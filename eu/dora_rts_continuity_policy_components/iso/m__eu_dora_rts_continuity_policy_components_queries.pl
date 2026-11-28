@@ -1,199 +1,109 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_continuity_policy_components_queries, [dora_rts_continuity_policy_components_profile_keys/1, dora_rts_continuity_policy_components_what_if/4, dora_rts_continuity_policy_components_compliance_check/3, dora_rts_continuity_policy_components_eligibility/2, financial_entity_is_article_16_1_entity/0, dora_entity_type/0, continuity_policy_describes_objectives/0, continuity_policy_describes_scope_including_limitations_and_exclusions/0, continuity_policy_describes_timeframe/0, continuity_policy_describes_activation_and_deactivation_criteria/0, continuity_policy_provides_for_governance_and_organisation/0, continuity_policy_provides_for_alignment_on_failure_scenarios/0, continuity_policy_provides_for_alignment_on_recovery_objectives/0, continuity_policy_provides_for_severe_disruption_plans_and_risk_based_prioritisation/0, continuity_policy_provides_for_development_testing_and_review_of_response_and_recovery_plans/0, continuity_policy_provides_for_review_of_effectiveness/0, continuity_policy_aligned_to_communication_policy/0, continuity_policy_aligned_to_communication_and_crisis_communication_actions/0, central_counterparty_maximum_recovery_time_not_longer_than_two_hours/0, central_counterparty_policy_takes_into_account_external_links_and_interdependencies/0, central_counterparty_continuity_arrangements_based_on_disaster_scenarios/0, central_counterparty_identical_secondary_processing_site/0, central_counterparty_secondary_business_site/0, central_counterparty_need_for_additional_processing_sites_considered/0, central_counterparty_end_of_day_procedures_and_payments_completed/0, central_securities_depository_policy_takes_into_account_links_and_interdependencies/0, central_securities_depository_recovery_time_objective_not_longer_than_two_hours/0, trading_venue_trading_resumable_within_or_close_to_two_hours/0, trading_venue_data_loss_close_to_zero/0, crisis_communication_plans_in_place/0, communication_policies_for_internal_staff_and_external_stakeholders/0, staff_communication_policies_differentiate_between_staff/0, person_tasked_with_communication_strategy_and_public_and_media_function/0, description_of_continuity_policy_objectives/0, description_of_continuity_scope/0, description_of_continuity_timeframe/0, description_of_activation_and_deactivation_criteria/0, provisions_on_governance_and_organisation/0, provisions_on_alignment_on_failure_scenarios/0, provisions_on_alignment_on_recovery_objectives/0, provisions_on_severe_disruption_plans_and_prioritisation/0, provisions_on_response_and_recovery_plans/0, provisions_on_review_of_effectiveness/0, alignment_to_communication_policy/0, alignment_to_communication_and_crisis_communication_actions/0, central_counterparty_maximum_recovery_time/0, central_counterparty_external_links_and_interdependencies/0, central_counterparty_disaster_scenario_arrangements/0, central_counterparty_secondary_processing_site/0, central_counterparty_access_to_secondary_business_site/0, central_counterparty_additional_processing_sites/0, central_counterparty_end_of_day_procedures_and_payments/0, central_securities_depository_links_and_interdependencies/0, central_securities_depository_recovery_time_objective/0, trading_venue_resumption_of_trading/0, trading_venue_data_loss/0, crisis_communication_plans/0, communication_policies/0, differentiation_of_staff_in_communication_policies/0, communication_strategy_and_public_and_media_function/0, central_counterparty/0, central_securities_depository/0, trading_venue/0, unsure/0]).
+:- module(m__eu_dora_rts_continuity_policy_components_queries, [dora_rts_continuity_policy_components_profile_keys/1, dora_rts_continuity_policy_components_what_if/4, dora_rts_continuity_policy_components_compliance_check/3, dora_rts_continuity_policy_components_eligibility/2, dora_rts_continuity_policy_components_justification/3, complete/0, incomplete/0, none_outstanding/0, simplified_framework_entity/0]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2]).
+:- use_module(clausal_lists_extra, [clausal_is_list/1]).
+:- use_module(clausal_hof, [exclude/3]).
 :- use_module(library(reif), [memberd_t/3]).
 :- use_module(m__eu_dora_rts_continuity_policy_components_kernel, [dora_rts_continuity_policy_components_input_problems/2]).
 :- use_module(m__eu_dora_rts_continuity_policy_components_citations, [implements/1]).
-:- use_module(m__eu_dora_rts_continuity_policy_components_dora_rts_continuity_policy_components, [dora_rts_continuity_policy_components_status/2, dora_rts_continuity_policy_components_checklist/2, rts_continuity_policy_components_duties_required/3, rts_continuity_policy_components_duties_complete/3]).
+:- use_module(m__eu_dora_rts_continuity_policy_components_dora_rts_continuity_policy_components, [rts_continuity_policy_components_duties_required/3, rts_continuity_policy_components_duties_complete/3, dora_rts_continuity_policy_components_status/2, dora_rts_continuity_policy_components_checklist/2]).
 
-financial_entity_is_article_16_1_entity.
+complete.
 
-dora_entity_type.
+incomplete.
 
-continuity_policy_describes_objectives.
+none_outstanding.
 
-continuity_policy_describes_scope_including_limitations_and_exclusions.
-
-continuity_policy_describes_timeframe.
-
-continuity_policy_describes_activation_and_deactivation_criteria.
-
-continuity_policy_provides_for_governance_and_organisation.
-
-continuity_policy_provides_for_alignment_on_failure_scenarios.
-
-continuity_policy_provides_for_alignment_on_recovery_objectives.
-
-continuity_policy_provides_for_severe_disruption_plans_and_risk_based_prioritisation.
-
-continuity_policy_provides_for_development_testing_and_review_of_response_and_recovery_plans.
-
-continuity_policy_provides_for_review_of_effectiveness.
-
-continuity_policy_aligned_to_communication_policy.
-
-continuity_policy_aligned_to_communication_and_crisis_communication_actions.
-
-central_counterparty_maximum_recovery_time_not_longer_than_two_hours.
-
-central_counterparty_policy_takes_into_account_external_links_and_interdependencies.
-
-central_counterparty_continuity_arrangements_based_on_disaster_scenarios.
-
-central_counterparty_identical_secondary_processing_site.
-
-central_counterparty_secondary_business_site.
-
-central_counterparty_need_for_additional_processing_sites_considered.
-
-central_counterparty_end_of_day_procedures_and_payments_completed.
-
-central_securities_depository_policy_takes_into_account_links_and_interdependencies.
-
-central_securities_depository_recovery_time_objective_not_longer_than_two_hours.
-
-trading_venue_trading_resumable_within_or_close_to_two_hours.
-
-trading_venue_data_loss_close_to_zero.
-
-crisis_communication_plans_in_place.
-
-communication_policies_for_internal_staff_and_external_stakeholders.
-
-staff_communication_policies_differentiate_between_staff.
-
-person_tasked_with_communication_strategy_and_public_and_media_function.
-
-description_of_continuity_policy_objectives.
-
-description_of_continuity_scope.
-
-description_of_continuity_timeframe.
-
-description_of_activation_and_deactivation_criteria.
-
-provisions_on_governance_and_organisation.
-
-provisions_on_alignment_on_failure_scenarios.
-
-provisions_on_alignment_on_recovery_objectives.
-
-provisions_on_severe_disruption_plans_and_prioritisation.
-
-provisions_on_response_and_recovery_plans.
-
-provisions_on_review_of_effectiveness.
-
-alignment_to_communication_policy.
-
-alignment_to_communication_and_crisis_communication_actions.
-
-central_counterparty_maximum_recovery_time.
-
-central_counterparty_external_links_and_interdependencies.
-
-central_counterparty_disaster_scenario_arrangements.
-
-central_counterparty_secondary_processing_site.
-
-central_counterparty_access_to_secondary_business_site.
-
-central_counterparty_additional_processing_sites.
-
-central_counterparty_end_of_day_procedures_and_payments.
-
-central_securities_depository_links_and_interdependencies.
-
-central_securities_depository_recovery_time_objective.
-
-trading_venue_resumption_of_trading.
-
-trading_venue_data_loss.
-
-crisis_communication_plans.
-
-communication_policies.
-
-differentiation_of_staff_in_communication_policies.
-
-communication_strategy_and_public_and_media_function.
-
-central_counterparty.
-
-central_securities_depository.
-
-trading_venue.
-
-unsure.
+simplified_framework_entity.
 
 dora_rts_continuity_policy_components_profile_keys([financial_entity_is_article_16_1_entity, dora_entity_type, continuity_policy_describes_objectives, continuity_policy_describes_scope_including_limitations_and_exclusions, continuity_policy_describes_timeframe, continuity_policy_describes_activation_and_deactivation_criteria, continuity_policy_provides_for_governance_and_organisation, continuity_policy_provides_for_alignment_on_failure_scenarios, continuity_policy_provides_for_alignment_on_recovery_objectives, continuity_policy_provides_for_severe_disruption_plans_and_risk_based_prioritisation, continuity_policy_provides_for_development_testing_and_review_of_response_and_recovery_plans, continuity_policy_provides_for_review_of_effectiveness, continuity_policy_aligned_to_communication_policy, continuity_policy_aligned_to_communication_and_crisis_communication_actions, central_counterparty_maximum_recovery_time_not_longer_than_two_hours, central_counterparty_policy_takes_into_account_external_links_and_interdependencies, central_counterparty_continuity_arrangements_based_on_disaster_scenarios, central_counterparty_identical_secondary_processing_site, central_counterparty_secondary_business_site, central_counterparty_need_for_additional_processing_sites_considered, central_counterparty_end_of_day_procedures_and_payments_completed, central_securities_depository_policy_takes_into_account_links_and_interdependencies, central_securities_depository_recovery_time_objective_not_longer_than_two_hours, trading_venue_trading_resumable_within_or_close_to_two_hours, trading_venue_data_loss_close_to_zero, crisis_communication_plans_in_place, communication_policies_for_internal_staff_and_external_stakeholders, staff_communication_policies_differentiate_between_staff, person_tasked_with_communication_strategy_and_public_and_media_function]).
 
 dora_rts_continuity_policy_components_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    dora_rts_continuity_policy_components_input_problems(Profile, Problems),
-    what_if_status(Problems, Profile, OverriddenKey, NewValue, NewStatus).
-
-what_if_status([Problem|Problems], _, _, _, input_problems([Problem|Problems])).
-what_if_status([], Profile, OverriddenKey, NewValue, NewStatus) :-
-    removed_key(Profile, OverriddenKey, Remaining),
-    append(Remaining, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    clausal_is_list(Profile),
+    exclude(attribute_has_key(OverriddenKey), Profile, OtherAttributes),
+    append(OtherAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
     dora_rts_continuity_policy_components_status(Hypothesis, NewStatus).
 
-removed_key([], _, []).
-removed_key([attribute(ElementKey, _)|Elements], ProfileKey, Remaining) :-
-    ElementKey == ProfileKey,
-    removed_key(Elements, ProfileKey, Remaining).
-removed_key([attribute(ElementKey, ElementValue)|Elements], ProfileKey, [attribute(ElementKey, ElementValue)|Remaining]) :-
-    ElementKey \== ProfileKey,
-    removed_key(Elements, ProfileKey, Remaining).
+attribute_has_key(Key, attribute(ElementKey, _)) :-
+    ElementKey == Key.
 
-dora_rts_continuity_policy_components_compliance_check(Profile, omit_duty(DutyName), Verdict) :-
-    rts_continuity_policy_components_duties_required(Profile, Result, _Citations),
-    omission_verdict(Result, Profile, DutyName, Verdict).
+dora_rts_continuity_policy_components_compliance_check(Profile, Action, compliance(Status, Citations)) :-
+    rts_continuity_policy_components_duties_required(Profile, Result, RequiredCitations),
+    action_verdict(Result, Action, RequiredCitations, Status, Citations).
 
-omission_verdict(input_problems(Problems), _, _, input_problems(Problems)).
-omission_verdict(simplified_framework_entity, _, _, permitted([cite(eu_reg_2022_2554_art_16_1)])) :-
+action_verdict(required(DutyAtoms), adopt_policy_omitting(DutyAtom), RequiredCitations, Status, RequiredCitations) :-
+    implements(eu_reg_2024_1774_art_24_1),
+    memberd_t(DutyAtom, DutyAtoms, Applies),
+    omission_status(Applies, Status).
+action_verdict(required(_), adopt_policy_including_all_applying_duties, RequiredCitations, permitted, RequiredCitations) :-
+    implements(eu_reg_2024_1774_art_24_1).
+action_verdict(simplified_framework_entity, _, GateCitations, simplified_framework_entity, GateCitations) :-
     implements(eu_reg_2022_2554_art_16_1).
-omission_verdict(indeterminate([financial_entity_is_article_16_1_entity]), _, _, indeterminate([financial_entity_is_article_16_1_entity])) :-
-    implements(eu_reg_2022_2554_art_16_1).
-omission_verdict(indeterminate([dora_entity_type]), Profile, DutyName, Verdict) :-
-    implements(eu_reg_2024_1774_art_24_1),
-    rts_continuity_policy_components_duties_required([attribute(dora_entity_type, credit_institution)|Profile], required(GeneralDuties), _),
-    memberd_t(DutyName, GeneralDuties, IsGeneral),
-    untyped_omission(IsGeneral, Profile, DutyName, Verdict).
-omission_verdict(required(Duties), Profile, DutyName, Verdict) :-
-    implements(eu_reg_2024_1774_art_24_1),
-    memberd_t(DutyName, Duties, Applies),
-    typed_omission(Applies, Profile, DutyName, Verdict).
+action_verdict(indeterminate(MissingKeys), _, _, indeterminate(MissingKeys), []).
+action_verdict(input_problems(Problems), _, _, input_problems(Problems), []).
 
-untyped_omission(true, Profile, DutyName, forbidden(Citations)) :-
-    implements(eu_reg_2024_1774_art_24_1),
-    duty_citations(Profile, DutyName, Citations).
-untyped_omission(false, _, _, indeterminate([dora_entity_type])) :-
-    implements(eu_reg_2024_1774_art_24_2).
+omission_status(true, forbidden).
+omission_status(false, permitted).
 
-typed_omission(true, Profile, DutyName, forbidden(Citations)) :-
-    implements(eu_reg_2024_1774_art_24_1),
-    duty_citations(Profile, DutyName, Citations).
-typed_omission(false, Profile, DutyName, permitted([Paragraph])) :-
-    implements(eu_reg_2024_1774_art_24_2),
-    duty_citations(Profile, DutyName, Citations),
-    last(Citations, Paragraph).
-
-duty_citations(Profile, DutyName, Citations) :-
-    dora_rts_continuity_policy_components_checklist(Profile, Items),
-    member(item(DutyName, _, Citations), Items).
-
-dora_rts_continuity_policy_components_eligibility(Profile, Verdict) :-
+dora_rts_continuity_policy_components_eligibility(Profile, eligibility(Result, Checklist)) :-
     rts_continuity_policy_components_duties_complete(Profile, Result, _Citations),
-    eligibility_label(Result, Verdict).
+    result_checklist(Result, Profile, Checklist).
 
-eligibility_label(complete, complete).
-eligibility_label(incomplete, incomplete).
-eligibility_label(simplified_framework_entity, simplified_framework_entity).
-eligibility_label(indeterminate(_), indeterminate).
-eligibility_label(needs_legal_review(_, _), indeterminate).
-eligibility_label(input_problems(Problems), input_problems(Problems)).
+result_checklist(input_problems(_), _, []).
+result_checklist(complete, Profile, Checklist) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Checklist).
+result_checklist(incomplete, Profile, Checklist) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Checklist).
+result_checklist(simplified_framework_entity, Profile, Checklist) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Checklist).
+result_checklist(indeterminate(_), Profile, Checklist) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Checklist).
+result_checklist(needs_legal_review(_, _), Profile, Checklist) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Checklist).
+
+dora_rts_continuity_policy_components_justification(Profile, ItemId, Citations) :-
+    dora_rts_continuity_policy_components_checklist(Profile, Items),
+    member(item(ItemId, _, Citations), Items).
+
+test(omitting_an_applying_duty_is_forbidden) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], adopt_policy_omitting(crisis_communication_plans), compliance(forbidden, [_|_])).
+test(omitting_a_trading_venue_duty_is_permitted_for_a_credit_institution) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], adopt_policy_omitting(trading_venue_data_loss), compliance(permitted, _)).
+test(omitting_a_trading_venue_duty_is_forbidden_for_a_trading_venue) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, trading_venue)], adopt_policy_omitting(trading_venue_data_loss), compliance(forbidden, _)).
+test(including_every_duty_is_permitted) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty)], adopt_policy_including_all_applying_duties, compliance(permitted, _)).
+test(gate_true_compliance_is_simplified_framework_entity) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], adopt_policy_omitting(crisis_communication_plans), compliance(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)])).
+test(type_absent_compliance_asks_for_the_type) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false)], adopt_policy_omitting(crisis_communication_plans), compliance(indeterminate([dora_entity_type]), [])).
+test(compliance_check_answers_once) :-
+    findall(Verdict, dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], adopt_policy_omitting(crisis_communication_plans), Verdict), Verdicts),
+    length(Verdicts, 1).
+test(eligibility_of_an_empty_profile_is_indeterminate_with_a_checklist) :-
+    dora_rts_continuity_policy_components_eligibility([], eligibility(indeterminate([financial_entity_is_article_16_1_entity]), [_|_])).
+test(eligibility_of_a_gate_entity_is_simplified_framework_entity) :-
+    dora_rts_continuity_policy_components_eligibility([attribute(financial_entity_is_article_16_1_entity, true)], eligibility(simplified_framework_entity, [_|_])).
+test(eligibility_with_an_input_problem_has_no_checklist) :-
+    dora_rts_continuity_policy_components_eligibility([attribute(financial_entity_is_microenterprise, true)], eligibility(input_problems([unknown_key(financial_entity_is_microenterprise)]), [])).
+test(justification_of_the_gate_cites_article_16_1) :-
+    dora_rts_continuity_policy_components_justification([attribute(financial_entity_is_article_16_1_entity, true)], article_16_1_gate, [cite(eu_reg_2022_2554_art_16_1)]).
+test(what_if_the_gate_is_true) :-
+    dora_rts_continuity_policy_components_what_if([], financial_entity_is_article_16_1_entity, true, simplified_framework_entity).
+test(what_if_the_gate_is_false_asks_for_the_first_always_duty) :-
+    dora_rts_continuity_policy_components_what_if([attribute(financial_entity_is_article_16_1_entity, true)], financial_entity_is_article_16_1_entity, false, indeterminate([continuity_policy_describes_objectives])).
+test(result_atoms_are_defined) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    simplified_framework_entity.
+test(result_constructors_build_and_destructure) :-
+    Result = outstanding([crisis_communication_plans]),
+    Result = outstanding(Duties),
+    Duties == [crisis_communication_plans].
+
+test(omitting_an_applying_duty_is_not_permitted, fail) :-
+    dora_rts_continuity_policy_components_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], adopt_policy_omitting(crisis_communication_plans), compliance(permitted, _)).

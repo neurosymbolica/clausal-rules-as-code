@@ -4,24 +4,25 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% dora_ctpp_designation_profile_keys/1: the seventeen profile keys of the
-%   order's typed input contract, in root_exports order.
-% dora_ctpp_designation_input_problems/2: THE INPUT CHECK, re-exported from
-%   the kernel as the scaffold wrote it ([] = no problem).
-% dora_ctpp_designation_what_if/4 (#16 what-if): one key set to a hypothetical
-%   value, then the criteria status re-evaluated.
+% dora_ctpp_designation_what_if/4 (#16 what-if): replace one key of the
+%   attribute list and re-evaluate the status of
+%   ctpp_designation_criteria_status/3 (the principal functor of its RESULT).
+% dora_ctpp_designation_profile_keys/1: the seventeen keys of the typed
+%   input contract, in its order.
+% dora_ctpp_designation_input_problems/2: THE INPUT CHECK, re-exported as the
+%   kernel wrote it ([] = no problem).
 %
-% The profile is an ATTRIBUTE LIST, not a dict, so the kit's override_key/4
-% (a dict operation) cannot revise it. The what-if replaces the key's one
-% attribute in place (key identity is ==, reading (16)) or adds it when the
-% key is absent, so the revised profile never holds a duplicate key that the
-% original did not.
+% Query types of this domain: #2 eligibility (ctpp_designation_criteria_status/3,
+% decide_dora_ctpp_designation/2, dora_ctpp_designation_status/2) and #7
+% justification (dora_ctpp_designation_checklist/2, one cite(Key) per item)
+% live in the slice dora_ctpp_designation.clausal; this layer adds the what-if.
 %
-% The eligibility (#2) and justification (#7) query types are served by the
-% slice itself and registered in manifest.yaml query_interface:
-%   #2  ctpp_designation_criteria_status/3 (RESULT with its cite(...) list);
-%   #7  dora_ctpp_designation_checklist/2 (one cited item per ground or
-%       requirement, met items included).
+% The profile is an ATTRIBUTE LIST, not a dict, so query_combinators'
+% override_key/4 (a dict primitive) does not apply: the what-if replaces the
+% key with a local identity-based (==) walk: every element whose key is the
+% overridden key is dropped, and attribute(Key, Value) is put first. A
+% profile that is not an attribute list stays one that is not, so the input
+% check of the edited profile reports it.
 % =====================================================================
 
 :- module(queries, [
@@ -36,33 +37,45 @@
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_ctpp_designation_profile_keys([dora_entity_type, provider_subject_to_article_127_2_tfeu_oversight_framework, provider_is_ict_intra_group_service_provider, provider_provides_ict_services_solely_in_one_member_state, financial_entities_served_are_active_only_in_that_member_state, systemic_impact_figures, g_sii_served_count, o_sii_scores_of_o_siis_served, systemic_infrastructure_entities_served_count, systemic_other_entities_served_count, substitutability_figures, total_assets_of_users_within_eba_responsibility, total_assets_of_users_within_eiopa_responsibility, total_assets_of_users_within_esma_responsibility, provider_designated_as_critical, provider_is_part_of_a_group, provider_established_in_third_country]).
 
-% #16 what-if: re-evaluate with one key hypothetically set
+% #16 what-if: re-evaluate with one key hypothetically overridden
 dora_ctpp_designation_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    replace_or_add_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
-    dora_ctpp_designation_status(Hypothesis, NewStatus).
+    hypothesis_profile(Profile, OverriddenKey, NewValue, HypothesisProfile),
+    dora_ctpp_designation_status(HypothesisProfile, NewStatus).
 
-% replace_or_add_attribute(Profile, ProfileKey, NewValue, Revised): list
-% plumbing, complementary clauses on key identity (==).
-replace_or_add_attribute([], ProfileKey, NewValue, [attribute(ProfileKey, NewValue)]).
-replace_or_add_attribute([attribute(OtherKey, OtherValue)|RemainingAttributes], ProfileKey, NewValue, [attribute(OtherKey, OtherValue)|RevisedAttributes]) :-
-    OtherKey \== ProfileKey,
-    replace_or_add_attribute(RemainingAttributes, ProfileKey, NewValue, RevisedAttributes).
-replace_or_add_attribute([attribute(OtherKey, _)|RemainingAttributes], ProfileKey, NewValue, [attribute(ProfileKey, NewValue)|RemainingAttributes]) :-
-    OtherKey == ProfileKey.
+% ---- plumbing: replace one key of an attribute list (identity, ==) ----
+hypothesis_profile(Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|KeptElements]) :-
+    elements_without_key(Profile, OverriddenKey, KeptElements).
 
-test(the_profile_schema_has_seventeen_keys) :-
-    dora_ctpp_designation_profile_keys(ProfileKeys),
-    length(ProfileKeys, 17).
-test(what_if_replaces_a_present_key_in_place) :-
-    replace_or_add_attribute([attribute(g_sii_served_count, 0), attribute(provider_is_part_of_a_group, true)], g_sii_served_count, 1, Revised),
-    Revised == [attribute(g_sii_served_count, 1), attribute(provider_is_part_of_a_group, true)].
-test(what_if_adds_an_absent_key) :-
-    replace_or_add_attribute([], dora_entity_type, credit_institution, Revised),
-    Revised == [attribute(dora_entity_type, credit_institution)].
-test(what_if_re_evaluates_the_status) :-
-    dora_ctpp_designation_what_if([], dora_entity_type, credit_institution, Status),
-    Status == designation_not_applicable(financial_entity).
-test(what_if_does_not_keep_the_old_status, fail) :-
-    dora_ctpp_designation_what_if([], dora_entity_type, credit_institution, indeterminate(_)).
+elements_without_key(Term, _, Term) :-
+    var(Term).
+elements_without_key(Term, _, []) :-
+    Term == [].
+elements_without_key(Term, OverriddenKey, KeptElements) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    element_kept_t(Element, OverriddenKey, IsKept),
+    elements_without_key(Elements, OverriddenKey, LaterKeptElements),
+    keep_element(IsKept, Element, LaterKeptElements, KeptElements).
+elements_without_key(Term, _, Term) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+element_kept_t(Element, _, true) :-
+    var(Element).
+element_kept_t(Element, OverriddenKey, false) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == OverriddenKey.
+element_kept_t(Element, OverriddenKey, true) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== OverriddenKey.
+element_kept_t(Element, _, true) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+keep_element(true, Element, LaterKeptElements, [Element|LaterKeptElements]).
+keep_element(false, _, LaterKeptElements, LaterKeptElements).
 
 :- end_module(queries).

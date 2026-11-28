@@ -3,7 +3,11 @@ id: eu/dora_rts_physical_hr_identity_and_access
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,8 +15,11 @@ modules:
   - "dora_rts_physical_hr_identity_and_access"
   - "queries"
   - "fixtures"
-# public_interface: the predicates, grouped per submodule -- kept in sync
-# with the :- module(...) export lists re-exported via __init__.clausal.
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via the package facade
+# __init__.clausal. The result atoms, the judgement value unsure, the profile key
+# atoms and the duty atoms are served as arity-0 facts of queries.clausal so the
+# package root carries each as an attribute (root_exports).
 public_interface:
   # -- kernel.clausal --
   # -- citations.clausal --
@@ -45,130 +52,127 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
+  - "unsure/0"
+  - "financial_entity_is_article_16_1_entity/0"
+  - "physical_and_environmental_security_policy_specified_documented_and_implemented/0"
+  - "physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile/0"
+  - "physical_security_policy_refers_to_section_on_physical_access_controls/0"
+  - "physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas/0"
+  - "physical_security_policy_contains_measures_securing_ict_assets_within_and_outside_premises/0"
+  - "physical_security_policy_contains_measures_of_appropriate_maintenance/0"
+  - "physical_security_policy_contains_clear_desk_policy_for_papers/0"
+  - "physical_security_policy_contains_clear_screen_policy_for_information_processing_facilities/0"
+  - "physical_security_policy_contains_measures_protecting_unattended_ict_assets/0"
+  - "human_resource_policy_identifies_and_assigns_ict_security_responsibilities/0"
+  - "human_resource_policy_requires_staff_to_be_informed_of_and_adhere_to_ict_security_policies/0"
+  - "human_resource_policy_requires_staff_to_be_aware_of_reporting_channels/0"
+  - "human_resource_policy_requires_staff_to_return_assets_upon_termination_of_employment/0"
+  - "identity_management_policies_and_procedures_developed_documented_and_implemented/0"
+  - "identity_management_assigns_unique_identity_corresponding_to_unique_user_account/0"
+  - "identity_management_contains_lifecycle_management_process_for_identities_and_accounts/0"
+  - "records_of_all_identity_assignments_maintained_and_kept/0"
+  - "automated_solutions_for_lifecycle_identity_management_deployed_where_feasible_and_appropriate/0"
+  - "access_control_policy_developed_documented_and_implemented/0"
+  - "access_control_policy_assigns_access_rights_on_need_to_know_need_to_use_and_least_privilege/0"
+  - "access_control_policy_contains_segregation_of_duties/0"
+  - "access_control_policy_contains_provision_on_user_accountability/0"
+  - "access_control_policy_contains_provision_on_restrictions_of_access_to_ict_assets/0"
+  - "account_management_procedures_assign_roles_for_granting_reviewing_and_revoking_access_rights/0"
+  - "account_management_procedures_assign_privileged_emergency_and_administrator_access_on_need_to_use_or_ad_hoc_basis/0"
+  - "account_management_procedures_withdraw_access_rights_without_undue_delay/0"
+  - "account_management_procedures_update_access_rights_where_necessary_and_at_the_required_intervals/0"
+  - "access_control_policy_uses_authentication_methods_commensurate_to_classification_and_risk_profile/0"
+  - "access_control_policy_uses_strong_authentication_methods_where_required/0"
+  - "physical_access_controls_identify_and_log_persons_authorised_to_access_premises/0"
+  - "physical_access_rights_to_critical_ict_assets_granted_to_authorised_persons_only/0"
+  - "physical_access_to_premises_data_centres_and_sensitive_areas_monitored/0"
+  - "physical_access_rights_reviewed_and_unnecessary_rights_promptly_revoked/0"
+  - "retention_period_for_the_purposes_of_point_e_i_established/0"
+  - "dedicated_accounts_used_for_administrative_tasks_where_possible/0"
+  - "automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate/0"
+  - "physical_and_environmental_security_policy/0"
+  - "physical_security_policy_design_basis/0"
+  - "reference_to_physical_access_controls_section/0"
+  - "protection_of_premises_data_centres_and_sensitive_areas/0"
+  - "securing_of_ict_assets_within_and_outside_premises/0"
+  - "appropriate_maintenance_of_assets_and_access_control_devices/0"
+  - "clear_desk_policy_for_papers/0"
+  - "clear_screen_policy/0"
+  - "protection_of_unattended_ict_assets/0"
+  - "ict_security_responsibilities/0"
+  - "staff_informed_of_and_adhering_to_ict_security_policies/0"
+  - "staff_aware_of_reporting_channels/0"
+  - "return_of_assets_upon_termination_of_employment/0"
+  - "identity_management_policies_and_procedures/0"
+  - "unique_identity_for_each_user_account/0"
+  - "identity_and_account_lifecycle_management_process/0"
+  - "records_of_identity_assignments/0"
+  - "automated_identity_lifecycle_solutions/0"
+  - "access_control_policy/0"
+  - "need_to_know_and_least_privilege_access_rights/0"
+  - "segregation_of_duties/0"
+  - "user_accountability/0"
+  - "restrictions_of_access_to_ict_assets/0"
+  - "roles_for_granting_reviewing_and_revoking_access/0"
+  - "privileged_emergency_and_administrator_access/0"
+  - "withdrawal_of_access_rights/0"
+  - "update_of_access_rights/0"
+  - "authentication_methods_commensurate_to_classification_and_risk/0"
+  - "strong_authentication_methods/0"
+  - "identification_and_logging_of_authorised_persons/0"
+  - "physical_access_rights_to_critical_ict_assets/0"
+  - "monitoring_of_physical_access/0"
+  - "review_of_physical_access_rights/0"
+  - "retention_period_for_point_e_i/0"
+  - "dedicated_administrative_accounts/0"
+  - "automated_privileged_access_management/0"
   # -- fixtures.clausal --
   - "dora_rts_physical_hr_identity_and_access_subject/1"
   - "dora_rts_physical_hr_identity_and_access_profile_for/2"
   - "dora_rts_physical_hr_identity_and_access_assess/2"
 
-# root_atoms: the root_exports atoms the reference scorer reads off the package
-# root (bare atoms, not predicates; never in a :- module export list).
-root_atoms:
-  # the result atoms
-  - "complete"
-  - "incomplete"
-  - "none_outstanding"
-  - "simplified_framework_entity"
-  # the profile keys
-  - "financial_entity_is_article_16_1_entity"
-  - "physical_and_environmental_security_policy_specified_documented_and_implemented"
-  - "physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile"
-  - "physical_security_policy_refers_to_section_on_physical_access_controls"
-  - "physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas"
-  - "physical_security_policy_contains_measures_securing_ict_assets_within_and_outside_premises"
-  - "physical_security_policy_contains_measures_of_appropriate_maintenance"
-  - "physical_security_policy_contains_clear_desk_policy_for_papers"
-  - "physical_security_policy_contains_clear_screen_policy_for_information_processing_facilities"
-  - "physical_security_policy_contains_measures_protecting_unattended_ict_assets"
-  - "human_resource_policy_identifies_and_assigns_ict_security_responsibilities"
-  - "human_resource_policy_requires_staff_to_be_informed_of_and_adhere_to_ict_security_policies"
-  - "human_resource_policy_requires_staff_to_be_aware_of_reporting_channels"
-  - "human_resource_policy_requires_staff_to_return_assets_upon_termination_of_employment"
-  - "identity_management_policies_and_procedures_developed_documented_and_implemented"
-  - "identity_management_assigns_unique_identity_corresponding_to_unique_user_account"
-  - "identity_management_contains_lifecycle_management_process_for_identities_and_accounts"
-  - "records_of_all_identity_assignments_maintained_and_kept"
-  - "automated_solutions_for_lifecycle_identity_management_deployed_where_feasible_and_appropriate"
-  - "access_control_policy_developed_documented_and_implemented"
-  - "access_control_policy_assigns_access_rights_on_need_to_know_need_to_use_and_least_privilege"
-  - "access_control_policy_contains_segregation_of_duties"
-  - "access_control_policy_contains_provision_on_user_accountability"
-  - "access_control_policy_contains_provision_on_restrictions_of_access_to_ict_assets"
-  - "account_management_procedures_assign_roles_for_granting_reviewing_and_revoking_access_rights"
-  - "account_management_procedures_assign_privileged_emergency_and_administrator_access_on_need_to_use_or_ad_hoc_basis"
-  - "account_management_procedures_withdraw_access_rights_without_undue_delay"
-  - "account_management_procedures_update_access_rights_where_necessary_and_at_the_required_intervals"
-  - "access_control_policy_uses_authentication_methods_commensurate_to_classification_and_risk_profile"
-  - "access_control_policy_uses_strong_authentication_methods_where_required"
-  - "physical_access_controls_identify_and_log_persons_authorised_to_access_premises"
-  - "physical_access_rights_to_critical_ict_assets_granted_to_authorised_persons_only"
-  - "physical_access_to_premises_data_centres_and_sensitive_areas_monitored"
-  - "physical_access_rights_reviewed_and_unnecessary_rights_promptly_revoked"
-  - "retention_period_for_the_purposes_of_point_e_i_established"
-  - "dedicated_accounts_used_for_administrative_tasks_where_possible"
-  - "automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate"
-  # the duty atoms
-  - "physical_and_environmental_security_policy"
-  - "physical_security_policy_design_basis"
-  - "reference_to_physical_access_controls_section"
-  - "protection_of_premises_data_centres_and_sensitive_areas"
-  - "securing_of_ict_assets_within_and_outside_premises"
-  - "appropriate_maintenance_of_assets_and_access_control_devices"
-  - "clear_desk_policy_for_papers"
-  - "clear_screen_policy"
-  - "protection_of_unattended_ict_assets"
-  - "ict_security_responsibilities"
-  - "staff_informed_of_and_adhering_to_ict_security_policies"
-  - "staff_aware_of_reporting_channels"
-  - "return_of_assets_upon_termination_of_employment"
-  - "identity_management_policies_and_procedures"
-  - "unique_identity_for_each_user_account"
-  - "identity_and_account_lifecycle_management_process"
-  - "records_of_identity_assignments"
-  - "automated_identity_lifecycle_solutions"
-  - "access_control_policy"
-  - "need_to_know_and_least_privilege_access_rights"
-  - "segregation_of_duties"
-  - "user_accountability"
-  - "restrictions_of_access_to_ict_assets"
-  - "roles_for_granting_reviewing_and_revoking_access"
-  - "privileged_emergency_and_administrator_access"
-  - "withdrawal_of_access_rights"
-  - "update_of_access_rights"
-  - "authentication_methods_commensurate_to_classification_and_risk"
-  - "strong_authentication_methods"
-  - "identification_and_logging_of_authorised_persons"
-  - "physical_access_rights_to_critical_ict_assets"
-  - "monitoring_of_physical_access"
-  - "review_of_physical_access_rights"
-  - "retention_period_for_point_e_i"
-  - "dedicated_administrative_accounts"
-  - "automated_privileged_access_management"
-  # the judgement value
-  - "unsure"
-
 # Independence classification: no external scorer yet -- the only check is a
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages this domain imports: none (it imports only the kit).
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. It imports none (only the kit's formalize_lib and library(reif)).
 uses: []
 
-scope: >-
-  For ONE financial entity presupposed to be within the scope of DORA, which of
-  the duties of Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
-  risk management) Articles 18 (physical and environmental security policy), 19
-  (ICT security elements of the human resource policy), 20 (identity management)
-  and 21 (access control) apply to it, whether it has performed all of them, and
-  which are outstanding; thirty-six duties, each a caller judgement (true, false
-  or unsure), each applying always. The gate is Regulation (EU) 2022/2554 (DORA)
-  Article 16(1), first subparagraph, read with RTS Articles 1 and 28(1) - an
-  entity listed there gets simplified_framework_entity. Out of scope - whether the
-  entity is a financial entity within the scope of DORA (DORA Articles 2 and 3),
-  who the Article 16(1) entities are and the duties of the simplified framework
-  (DORA Article 16(1) second subparagraph, 16(2), 16(3); RTS Articles 28 to 41),
-  the other articles of the RTS and DORA Articles 5 to 15, and every date (RTS
-  Article 42). An unsure judgement that decides is handed to a lawyer as
-  needs_legal_review; whether a duty is performed well is the caller's judgement.
+scope: "Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management
+  supplementing Regulation (EU) 2022/2554, DORA), Articles 18 (physical and environmental
+  security policy), 19 (ICT security elements of the human resource policy), 20 (identity
+  management) and 21 (access control), with DORA Article 16(1), first subparagraph, as
+  the gate of every query. For ONE financial entity, presupposed to be a financial entity
+  within the scope of DORA, it answers which of the thirty-six duties apply
+  (physical_hr_identity_and_access_duties_required/3), whether all of them are performed
+  (physical_hr_identity_and_access_duties_complete/3) and which are outstanding
+  (physical_hr_identity_and_access_duties_outstanding/3). Each duty is a caller judgement
+  (true, false or unsure); an unsure duty that decides is handed to a lawyer as
+  needs_legal_review(open_textured(Key, cite(Key)), ...). An entity listed in DORA Art
+  16(1), first subparagraph, is answered simplified_framework_entity. Out of scope: whether
+  the entity is a financial entity within the scope of DORA (open question Q1); the
+  simplified ICT risk management framework (DORA Art 16(1) second subparagraph, 16(2) and
+  16(3); RTS Articles 28 to 41); the other articles of the RTS; DORA Articles 5 to 15;
+  the date of application (RTS Art 42)."
 
 sources:
-  - "Commission Delegated Regulation (EU) 2024/1774 of 13 March 2024 supplementing Regulation (EU) 2022/2554 with regulatory technical standards specifying ICT risk management tools, methods, processes and policies and the simplified ICT risk management framework, OJ L, 2024/1774, 25.6.2024 (CELEX 32024R1774), Articles 18, 19, 20 and 21; Article 1 lead words and Article 28(1) read only for the gate (pinned original OJ text, pin folder eu/dora_rts_physical_hr_identity_and_access/sources/)"
-  - "Regulation (EU) 2022/2554 of the European Parliament and of the Council of 14 December 2022 on digital operational resilience for the financial sector (DORA), OJ L 333, 27.12.2022, p. 1 (CELEX 32022R2554), Article 16(1), first subparagraph (the gate); Article 4(1) and Article 15 lead words and point (b) read only for readings (15) and (16)"
+  - "Commission Delegated Regulation (EU) 2024/1774 of 13 March 2024 supplementing Regulation
+    (EU) 2022/2554 with regard to regulatory technical standards specifying ICT risk management
+    tools, methods, processes, and policies and the simplified ICT risk management framework,
+    OJ L, 2024/1774, 25.6.2024 (CELEX 32024R1774, original OJ text): Articles 18, 19, 20 and
+    21; Article 1 and Article 28(1) read only for readings (2) and (16)."
+  - "Regulation (EU) 2022/2554 of the European Parliament and of the Council of 14 December
+    2022 on digital operational resilience for the financial sector (DORA), OJ L 333,
+    27.12.2022, p. 1 (CELEX 32022R2554, original OJ text): Article 16(1), first subparagraph
+    (the gate); Article 4(1) and Article 15, lead words and point (b), read only for readings
+    (15) and (16)."
 
 query_interface:
-  2: "dora_rts_physical_hr_identity_and_access_status/2"            # eligibility: complete | incomplete | simplified_framework_entity | status compound
-  7: "dora_rts_physical_hr_identity_and_access_checklist/2"         # justification: one item per duty with cite(...) provenance
-  13: "physical_hr_identity_and_access_duties_complete/3"           # compliance_check: are the Article 18 to 21 duties performed
-  16: "dora_rts_physical_hr_identity_and_access_what_if/4"          # what_if: re-evaluate under an overridden key
+  2: "dora_rts_physical_hr_identity_and_access_status/2"           # eligibility/status verdict
+  7: "dora_rts_physical_hr_identity_and_access_checklist/2"        # justification: cited checklist
+  13: "physical_hr_identity_and_access_duties_complete/3"          # compliance_check: are the duties performed
+  16: "dora_rts_physical_hr_identity_and_access_what_if/4"         # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings

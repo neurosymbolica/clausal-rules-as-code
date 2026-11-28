@@ -4,73 +4,61 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(pairs), [pairs_keys/2]).
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(m__eu_dora_rts_incident_policy_and_detection_dora_rts_incident_policy_and_detection, [decide_dora_rts_incident_policy_and_detection/2]).
 
-dora_rts_incident_policy_and_detection_subject(simplified_framework_entity_case).
-dora_rts_incident_policy_and_detection_subject(gate_absent_case).
-dora_rts_incident_policy_and_detection_subject(fully_performed_case).
-dora_rts_incident_policy_and_detection_subject(one_duty_failed_case).
-dora_rts_incident_policy_and_detection_subject(two_duties_failed_case).
-dora_rts_incident_policy_and_detection_subject(policy_and_secure_retention_failed_case).
-dora_rts_incident_policy_and_detection_subject(false_and_absent_case).
-dora_rts_incident_policy_and_detection_subject(absent_duty_case).
-dora_rts_incident_policy_and_detection_subject(absent_before_unsure_case).
-dora_rts_incident_policy_and_detection_subject(unsure_referral_case).
-dora_rts_incident_policy_and_detection_subject(ill_formed_case).
-dora_rts_incident_policy_and_detection_subject(not_attribute_list_case).
+dora_rts_incident_policy_and_detection_subject(all_duties_performed).
+dora_rts_incident_policy_and_detection_subject(one_duty_not_performed).
+dora_rts_incident_policy_and_detection_subject(article_16_1_entity).
+dora_rts_incident_policy_and_detection_subject(gate_absent).
+dora_rts_incident_policy_and_detection_subject(one_duty_unsure).
+dora_rts_incident_policy_and_detection_subject(one_duty_absent).
+dora_rts_incident_policy_and_detection_subject(one_duty_not_performed_others_absent).
+dora_rts_incident_policy_and_detection_subject(lead_and_secure_retention_not_performed).
+dora_rts_incident_policy_and_detection_subject(gate_given_unsure).
+dora_rts_incident_policy_and_detection_subject(duplicate_and_unknown_keys).
+dora_rts_incident_policy_and_detection_subject(not_an_attribute_list).
 
-case_profile(simplified_framework_entity_case, true, [ict_related_incident_policy_developed_documented_and_implemented - false, criticality_of_affected_services_considered - false]).
-case_profile(gate_absent_case, absent, []).
-case_profile(fully_performed_case, false, []).
-case_profile(one_duty_failed_case, false, [criticality_of_affected_services_considered - false]).
-case_profile(two_duties_failed_case, false, [incident_evidence_retained_for_a_period_no_longer_than_necessary - false, criteria_triggering_incident_detection_and_response_considered - false]).
-case_profile(policy_and_secure_retention_failed_case, false, [ict_related_incident_policy_developed_documented_and_implemented - false, incident_evidence_retained_in_a_secure_manner - false]).
-case_profile(false_and_absent_case, false, [list_of_relevant_internal_and_external_contacts_established - false, information_on_anomalous_activities_recorded_analysed_and_evaluated - absent]).
-case_profile(absent_duty_case, false, [criticality_of_affected_services_considered - absent]).
-case_profile(absent_before_unsure_case, false, [alerts_prioritised_within_expected_resolution_time - unsure, alerting_tools_include_automated_alerts_on_data_source_and_log_integrity - absent]).
-case_profile(unsure_referral_case, false, [alerts_prioritised_within_expected_resolution_time - unsure]).
+performed_duty_attributes([attribute(ict_related_incident_policy_developed_documented_and_implemented, true), attribute(ict_related_incident_management_process_documented, true), attribute(list_of_relevant_internal_and_external_contacts_established, true), attribute(technical_organisational_and_operational_incident_management_mechanisms_operated, true), attribute(incident_evidence_retained_for_a_period_no_longer_than_necessary, true), attribute(mechanisms_to_analyse_significant_or_recurring_incidents_and_patterns_implemented, true), attribute(incident_evidence_retained_in_a_secure_manner, true), attribute(clear_roles_and_responsibilities_for_detection_and_response_set, true), attribute(factors_threats_and_provider_incident_notifications_collected_monitored_and_analysed, true), attribute(anomalous_activities_identified_and_alerting_tools_implemented, true), attribute(alerts_prioritised_within_expected_resolution_time, true), attribute(information_on_anomalous_activities_recorded_analysed_and_evaluated, true), attribute(alerting_tools_include_automated_alerts_on_data_source_and_log_integrity, true), attribute(records_of_anomalous_activities_protected_against_tampering_and_unauthorised_access, true), attribute(information_on_each_detected_anomalous_activity_logged, true), attribute(criteria_triggering_incident_detection_and_response_considered, true), attribute(criticality_of_affected_services_considered, true)]).
 
-dora_rts_incident_policy_and_detection_profile_for(Subject, Profile) :-
-    case_profile(Subject, GateValue, Changes),
-    built_profile(GateValue, Changes, Profile).
-dora_rts_incident_policy_and_detection_profile_for(ill_formed_case, [attribute(financial_entity_is_article_16_1_entity, unsure), attribute(ict_related_incident_policy_developed_documented_and_implemented, true), attribute(ict_related_incident_policy_developed_documented_and_implemented, true), attribute(microenterprise, true)]).
-dora_rts_incident_policy_and_detection_profile_for(not_attribute_list_case, [attribute(financial_entity_is_article_16_1_entity, false), financial_entity]).
+value_replaced([], _, _, []).
+value_replaced([attribute(Key, _)|Attributes], Key, Value, [attribute(Key, Value)|Replaced]) :-
+    value_replaced(Attributes, Key, Value, Replaced).
+value_replaced([attribute(OtherKey, OtherValue)|Attributes], Key, Value, [attribute(OtherKey, OtherValue)|Replaced]) :-
+    dif(OtherKey, Key),
+    value_replaced(Attributes, Key, Value, Replaced).
 
-duty_keys([ict_related_incident_policy_developed_documented_and_implemented, ict_related_incident_management_process_documented, list_of_relevant_internal_and_external_contacts_established, technical_organisational_and_operational_incident_management_mechanisms_operated, incident_evidence_retained_for_a_period_no_longer_than_necessary, mechanisms_to_analyse_significant_or_recurring_incidents_and_patterns_implemented, incident_evidence_retained_in_a_secure_manner, clear_roles_and_responsibilities_for_detection_and_response_set, factors_threats_and_provider_incident_notifications_collected_monitored_and_analysed, anomalous_activities_identified_and_alerting_tools_implemented, alerts_prioritised_within_expected_resolution_time, information_on_anomalous_activities_recorded_analysed_and_evaluated, alerting_tools_include_automated_alerts_on_data_source_and_log_integrity, records_of_anomalous_activities_protected_against_tampering_and_unauthorised_access, information_on_each_detected_anomalous_activity_logged, criteria_triggering_incident_detection_and_response_considered, criticality_of_affected_services_considered]).
+key_removed([], _, []).
+key_removed([attribute(Key, _)|Attributes], Key, Remaining) :-
+    key_removed(Attributes, Key, Remaining).
+key_removed([attribute(OtherKey, OtherValue)|Attributes], Key, [attribute(OtherKey, OtherValue)|Remaining]) :-
+    dif(OtherKey, Key),
+    key_removed(Attributes, Key, Remaining).
 
-built_profile(GateValue, Changes, Profile) :-
-    duty_keys(DutyKeys),
-    pairs_keys(Changes, ChangedKeys),
-    findall(attribute(Key, Value), (member(Key, DutyKeys), changed_value(ChangedKeys, Changes, Key, Value)), DutyAttributes),
-    gate_attributes(GateValue, GateAttributes),
-    append(GateAttributes, DutyAttributes, Profile).
-
-changed_value(ChangedKeys, Changes, Key, Value) :-
-    memberd_t(Key, ChangedKeys, Changed),
-    value_from(Changed, Changes, Key, Value).
-
-value_from(false, _, _, true).
-value_from(true, Changes, Key, Value) :-
-    member(Key - Value, Changes),
-    dif(Value, absent).
-
-gate_attributes(absent, []).
-gate_attributes(GateValue, [attribute(financial_entity_is_article_16_1_entity, GateValue)]) :-
-    dif(GateValue, absent).
+dora_rts_incident_policy_and_detection_profile_for(all_duties_performed, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    performed_duty_attributes(Attributes).
+dora_rts_incident_policy_and_detection_profile_for(one_duty_not_performed, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    performed_duty_attributes(Performed),
+    value_replaced(Performed, criticality_of_affected_services_considered, false, Attributes).
+dora_rts_incident_policy_and_detection_profile_for(article_16_1_entity, [attribute(financial_entity_is_article_16_1_entity, true)|Attributes]) :-
+    performed_duty_attributes(Attributes).
+dora_rts_incident_policy_and_detection_profile_for(gate_absent, Attributes) :-
+    performed_duty_attributes(Attributes).
+dora_rts_incident_policy_and_detection_profile_for(one_duty_unsure, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    performed_duty_attributes(Performed),
+    value_replaced(Performed, alerts_prioritised_within_expected_resolution_time, unsure, Attributes).
+dora_rts_incident_policy_and_detection_profile_for(one_duty_absent, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    performed_duty_attributes(Performed),
+    key_removed(Performed, alerts_prioritised_within_expected_resolution_time, Attributes).
+dora_rts_incident_policy_and_detection_profile_for(one_duty_not_performed_others_absent, [attribute(financial_entity_is_article_16_1_entity, false), attribute(incident_evidence_retained_in_a_secure_manner, false)]).
+dora_rts_incident_policy_and_detection_profile_for(lead_and_secure_retention_not_performed, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    performed_duty_attributes(Performed),
+    value_replaced(Performed, ict_related_incident_policy_developed_documented_and_implemented, false, FirstReplaced),
+    value_replaced(FirstReplaced, incident_evidence_retained_in_a_secure_manner, false, Attributes).
+dora_rts_incident_policy_and_detection_profile_for(gate_given_unsure, [attribute(financial_entity_is_article_16_1_entity, unsure)|Attributes]) :-
+    performed_duty_attributes(Attributes).
+dora_rts_incident_policy_and_detection_profile_for(duplicate_and_unknown_keys, [attribute(financial_entity_is_article_16_1_entity, false), attribute(entity_size, small), attribute(financial_entity_is_article_16_1_entity, false)]).
+dora_rts_incident_policy_and_detection_profile_for(not_an_attribute_list, not_an_attribute_list).
 
 dora_rts_incident_policy_and_detection_assess(Subject, Result) :-
     dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
     decide_dora_rts_incident_policy_and_detection(Profile, Result).
-
-test(every_subject_has_one_profile) :-
-    findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
-    findall(Subject, (member(Subject, Subjects), dora_rts_incident_policy_and_detection_profile_for(Subject, _)), Profiled),
-    Profiled == Subjects.
-test(the_fully_performed_profile_has_eighteen_keys) :-
-    dora_rts_incident_policy_and_detection_profile_for(fully_performed_case, Profile),
-    length(Profile, 18).
-test(an_absent_change_drops_the_key) :-
-    dora_rts_incident_policy_and_detection_profile_for(absent_duty_case, Profile),
-    length(Profile, 17).

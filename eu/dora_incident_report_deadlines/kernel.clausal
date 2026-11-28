@@ -1,0 +1,392 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/dora_incident_report_deadlines (temporal family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
+%
+% Sources: Commission Delegated Regulation (EU) 2025/301 Art 5(1), (2) and
+% (4) to (6) (the time limits of the reports named by Regulation (EU)
+% 2022/2554 (DORA) Art 19(4)), and Regulation (EEC, Euratom) No 1182/71
+% Art 3 (the one month, counted over the Gregorian calendar). The
+% statutory figures (4, 24 and 72 hours, one month, noon) live in the
+% slice dora_incident_report_deadlines.clausal, never here: this file is
+% the input check and the Gregorian calendar floor, and decides nothing
+% statutory.
+%
+% What lives here, and why:
+% - dora_incident_report_deadlines_input_problems/2: the order's input
+%   check of the PROFILE (THE INPUT CHECK), written from the typed
+%   input_contract, called by the slice and re-exported by queries.
+% - dora_incident_report_deadlines_calendar_date_t/2: true when a term is
+%   a ground date(Y, M, D) of three integers naming a real Gregorian day in
+%   the years 1 to 9999. Called here (bank_holidays) and by the slice (the
+%   date arguments of every query), so the two checks are one.
+% - dora_incident_report_deadlines_month_length/3: the days of a month of
+%   the Gregorian calendar, for any year (also the year 10000 an END may
+%   reach, reading (14)). Called here and by the slice (the month-end clamp
+%   of Regulation 1182/71 Art 3(2)(c)).
+%
+% Atoms and data terms need NO declaration and NO import. The result terms
+% every file spells alike:
+%   ends(period_end(Date, Hour, Minute))
+%       the RESULT of the three period-end queries: Date a date(Y, M, D)
+%       term, Hour 0 to 24, Minute 0 to 59; Hour 24 only with Minute 0
+%       (the end of Date); never Hour 0 with Minute 0.
+%   met | not_met
+%       the RESULT atoms of the three deadline-met queries.
+%   indeterminate([Key])
+%       the one absent profile key the answer needs (never the bare atom).
+%   input_problems(Problems)
+%       Problems a list of duplicate_key(Key), wrong_type(Key) and
+%       unknown_key(Key), in the order THE INPUT CHECK fixes.
+%   dora_incident_report_deadlines_verdict(Result, Citations)
+%       the facade's verdict term: Result one of the above, Citations the
+%       query's fixed list of cite(Key) terms, [] for a status compound.
+% =====================================================================
+
+:- module(kernel, [
+    dora_incident_report_deadlines_input_problems/2,
+    dora_incident_report_deadlines_calendar_date_t/2,
+    dora_incident_report_deadlines_month_length/3
+]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% dora_incident_report_deadlines_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% The argument problems of each query (dates, hours, minutes) are added by the slice,
+% after these.
+dora_incident_report_deadlines_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [entity_excluded_from_weekend_relief, competent_authority_decision_notified, bank_holidays],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(entity_excluded_from_weekend_relief, fact).
+key_type(competent_authority_decision_notified, fact).
+key_type(bank_holidays, holiday_list).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(fact, Value, T) :-
+    in_type_t(boolean, Value, T).
+
+in_type_t(holiday_list, Value, T) :-
+    in_type_t(list(date), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(date, Value, T) :-
+    calendar_date_t(Value, T).
+
+in_type_t(list(Type), Value, T) :-
+    list_in_type_t(Value, Type, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% list_in_type_t(Value, Type, T): T is true when Value is a list whose every element is in Type.
+list_in_type_t(Value, _, true) :-
+    Value == [].
+list_in_type_t([Element|Elements], Type, T) :-
+    in_type_t(Type, Element, ElementInType),
+    list_in_type_t(Elements, Type, ElementsInType),
+    truth_and(ElementInType, ElementsInType, T).
+list_in_type_t(Value, _, false) :-
+    Value \== [],
+    Value \= [_|_].
+
+% integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
+% float, an atom or a compound term.
+integer_t(Value, true) :-
+    integer(Value).
+integer_t(Value, false) :-
+    float(Value).
+integer_t(Value, false) :-
+    atom(Value).
+integer_t(Value, false) :-
+    compound(Value).
+
+% ---- the Gregorian calendar floor (shared with the slice) -------
+% dora_incident_report_deadlines_calendar_date_t(Value, T): T is true when Value is a ground
+% date(Year, Month, DayNumber) of three integers naming a real day of the Gregorian
+% calendar in the years 1 to 9999 (reading (14)); false for anything else, an unbound
+% Value or a Value with an unbound part included. Exactly one answer; it never raises.
+dora_incident_report_deadlines_calendar_date_t(Value, T) :-
+    value_in_type_t(date, Value, T).
+
+% calendar_date_t(Value, T): for a ground Value, T is true when Value is
+% date(Year, Month, DayNumber), three integers that name a real day of the Gregorian
+% calendar in the years 1 to 9999.
+calendar_date_t(date(Year, Month, DayNumber), T) :-
+    integer_t(Year, YearIsInteger),
+    integer_t(Month, MonthIsInteger),
+    integer_t(DayNumber, DayNumberIsInteger),
+    truth_and(YearIsInteger, MonthIsInteger, YearAndMonthAreIntegers),
+    truth_and(YearAndMonthAreIntegers, DayNumberIsInteger, AllAreIntegers),
+    calendar_day_t(AllAreIntegers, Year, Month, DayNumber, T).
+calendar_date_t(Value, false) :-
+    Value \= date(_, _, _).
+
+calendar_day_t(false, _, _, _, false).
+calendar_day_t(true, Year, Month, DayNumber, T) :-
+    between_t(1, 9999, Year, IsYear),
+    year_day_t(IsYear, Year, Month, DayNumber, T).
+
+year_day_t(false, _, _, _, false).
+year_day_t(true, Year, Month, DayNumber, T) :-
+    between_t(1, 12, Month, IsMonth),
+    day_of_month_t(IsMonth, Year, Month, DayNumber, T).
+
+day_of_month_t(false, _, _, _, false).
+day_of_month_t(true, Year, Month, DayNumber, T) :-
+    month_length(Year, Month, Length),
+    between_t(1, Length, DayNumber, T).
+
+between_t(Lowest, Highest, Number, true) :-
+    Number >= Lowest,
+    Number =< Highest.
+between_t(Lowest, _, Number, false) :-
+    Number < Lowest.
+between_t(_, Highest, Number, false) :-
+    Number > Highest.
+
+% dora_incident_report_deadlines_month_length(Year, Month, Length): the days of Month of
+% Year in the Gregorian calendar, for any integer Year (the year 10000 an END may reach
+% included) and Month 1 to 12.
+dora_incident_report_deadlines_month_length(Year, Month, Length) :-
+    month_length(Year, Month, Length).
+
+month_length(_, 1, 31).
+month_length(Year, 2, Length) :-
+    leap_year_t(Year, IsLeapYear),
+    february_length(IsLeapYear, Length).
+month_length(_, 3, 31).
+month_length(_, 4, 30).
+month_length(_, 5, 31).
+month_length(_, 6, 30).
+month_length(_, 7, 31).
+month_length(_, 8, 31).
+month_length(_, 9, 30).
+month_length(_, 10, 31).
+month_length(_, 11, 30).
+month_length(_, 12, 31).
+
+february_length(true, 29).
+february_length(false, 28).
+
+% The remainders are computed first and compared one at a time.
+leap_year_t(Year, IsLeapYear) :-
+    FourYearRemainder is Year mod 4,
+    CenturyRemainder is Year mod 100,
+    FourCenturyRemainder is Year mod 400,
+    gregorian_leap_year_t(FourYearRemainder, CenturyRemainder, FourCenturyRemainder,
+                          IsLeapYear).
+
+gregorian_leap_year_t(_, _, 0, true).
+gregorian_leap_year_t(0, CenturyRemainder, _, true) :-
+    CenturyRemainder =\= 0.
+gregorian_leap_year_t(_, 0, FourCenturyRemainder, false) :-
+    FourCenturyRemainder =\= 0.
+gregorian_leap_year_t(FourYearRemainder, _, _, false) :-
+    FourYearRemainder =\= 0.
+
+% ---- tests ------------------------------------------------------
+test(a_well_formed_profile_has_no_problem) :-
+    findall(Problems,
+            dora_incident_report_deadlines_input_problems(
+                [attribute(entity_excluded_from_weekend_relief, false),
+                 attribute(competent_authority_decision_notified, true),
+                 attribute(bank_holidays, [date(2025, 4, 21), date(2025, 12, 25)])],
+                Problems),
+            Answers),
+    Answers == [[]].
+test(an_empty_profile_has_no_problem) :-
+    dora_incident_report_deadlines_input_problems([], Problems),
+    Problems == [].
+test(an_empty_holiday_list_is_well_typed) :-
+    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [])], Problems),
+    Problems == [].
+test(an_element_that_is_not_an_attribute) :-
+    dora_incident_report_deadlines_input_problems([foo], Problems),
+    Problems == [wrong_type(profile)].
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    findall(Problems, dora_incident_report_deadlines_input_problems(_, Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+test(a_partial_profile_is_not_an_attribute_list) :-
+    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [])|_], Problems),
+    Problems == [wrong_type(profile)].
+test(a_duplicate_key_reads_no_value) :-
+    findall(Problems,
+            dora_incident_report_deadlines_input_problems(
+                [attribute(bank_holidays, x), attribute(bank_holidays, x)],
+                Problems),
+            Answers),
+    Answers == [[duplicate_key(bank_holidays)]].
+test(problems_in_contract_order_then_unknown_keys) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(colour, red),
+         attribute(bank_holidays, [x]),
+         attribute(entity_excluded_from_weekend_relief, yes),
+         attribute(colour, blue)],
+        Problems),
+    Problems == [wrong_type(entity_excluded_from_weekend_relief),
+                 wrong_type(bank_holidays),
+                 unknown_key(colour)].
+test(two_distinct_unbound_keys_are_two_unknown_keys) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(First, 1), attribute(Second, 2), attribute(First, 3)],
+        Problems),
+    Problems == [unknown_key(First), unknown_key(Second)].
+test(an_unbound_holiday_is_wrong_type) :-
+    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [_])], Problems),
+    Problems == [wrong_type(bank_holidays)].
+test(a_partial_holiday_list_is_wrong_type) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(bank_holidays, [date(2025, 1, 1)|_])],
+        Problems),
+    Problems == [wrong_type(bank_holidays)].
+test(an_unbound_fact_value_is_wrong_type) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(competent_authority_decision_notified, _)],
+        Problems),
+    Problems == [wrong_type(competent_authority_decision_notified)].
+test(a_real_leap_day_is_a_date) :-
+    dora_incident_report_deadlines_calendar_date_t(date(2028, 2, 29), true).
+test(an_unbound_date_is_not_a_date) :-
+    findall(T, dora_incident_report_deadlines_calendar_date_t(_, T), Answers),
+    Answers == [false].
+test(an_atom_is_not_a_date) :-
+    dora_incident_report_deadlines_calendar_date_t(foo, false).
+test(a_real_date_is_not_false, fail) :-
+    dora_incident_report_deadlines_calendar_date_t(date(2025, 3, 8), false).
+test(february_in_a_leap_year) :-
+    dora_incident_report_deadlines_month_length(2028, 2, 29).
+test(february_in_a_century_year) :-
+    dora_incident_report_deadlines_month_length(2100, 2, 28).
+test(february_in_a_four_century_year) :-
+    dora_incident_report_deadlines_month_length(2000, 2, 29).
+test(january_of_the_year_ten_thousand) :-
+    dora_incident_report_deadlines_month_length(10000, 1, 31).
+
+:- end_module(kernel).

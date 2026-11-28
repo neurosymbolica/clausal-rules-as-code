@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity presupposed to be within the scope of DORA, which of the duties of Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management) Articles 18 (physical and environmental security policy), 19 (ICT security elements of the human resource policy), 20 (identity management) and 21 (access control) apply to it, whether it has performed all of them, and which are outstanding; thirty-six duties, each a caller judgement (true, false or unsure), each applying always. The gate is Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph, read with RTS Articles 1 and 28(1) - an entity listed there gets simplified_framework_entity. Out of scope - whether the entity is a financial entity within the scope of DORA (DORA Articles 2 and 3), who the Article 16(1) entities are and the duties of the simplified framework (DORA Article 16(1) second subparagraph, 16(2), 16(3); RTS Articles 28 to 41), the other articles of the RTS and DORA Articles 5 to 15, and every date (RTS Article 42). An unsure judgement that decides is handed to a lawyer as needs_legal_review; whether a duty is performed well is the caller's judgement.
+Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management supplementing Regulation (EU) 2022/2554, DORA), Articles 18 (physical and environmental security policy), 19 (ICT security elements of the human resource policy), 20 (identity management) and 21 (access control), with DORA Article 16(1), first subparagraph, as the gate of every query. For ONE financial entity, presupposed to be a financial entity within the scope of DORA, it answers which of the thirty-six duties apply (physical_hr_identity_and_access_duties_required/3), whether all of them are performed (physical_hr_identity_and_access_duties_complete/3) and which are outstanding (physical_hr_identity_and_access_duties_outstanding/3). Each duty is a caller judgement (true, false or unsure); an unsure duty that decides is handed to a lawyer as needs_legal_review(open_textured(Key, cite(Key)), ...). An entity listed in DORA Art 16(1), first subparagraph, is answered simplified_framework_entity. Out of scope: whether the entity is a financial entity within the scope of DORA (open question Q1); the simplified ICT risk management framework (DORA Art 16(1) second subparagraph, 16(2) and 16(3); RTS Articles ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity presupposed to be within the scope of DORA, which of th
 
 ## What was checked
 
-- 183 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 190 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

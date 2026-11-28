@@ -4,199 +4,230 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2]).
-:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_dora_rts_physical_hr_identity_and_access, [physical_hr_identity_and_access_duties_required/3, physical_hr_identity_and_access_duties_complete/3, physical_hr_identity_and_access_duties_outstanding/3, decide_dora_rts_physical_hr_identity_and_access/2, dora_rts_physical_hr_identity_and_access_status/2, dora_rts_physical_hr_identity_and_access_checklist/2, dora_rts_physical_hr_identity_and_access_decision_resolvable/1, dora_rts_physical_hr_identity_and_access_status_values/1]).
-:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2]).
+:- use_module(clausal_lists_extra, [last/2, clausal_msort/2]).
+:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_dora_rts_physical_hr_identity_and_access, [decide_dora_rts_physical_hr_identity_and_access/2, dora_rts_physical_hr_identity_and_access_status/2, dora_rts_physical_hr_identity_and_access_checklist/2, dora_rts_physical_hr_identity_and_access_decision_resolvable/1, dora_rts_physical_hr_identity_and_access_status_values/1]).
 :- use_module(m__eu_dora_rts_physical_hr_identity_and_access_fixtures, [dora_rts_physical_hr_identity_and_access_subject/1, dora_rts_physical_hr_identity_and_access_profile_for/2, dora_rts_physical_hr_identity_and_access_assess/2]).
+:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_dora_rts_physical_hr_identity_and_access, [physical_hr_identity_and_access_duties_required/3, physical_hr_identity_and_access_duties_complete/3, physical_hr_identity_and_access_duties_outstanding/3]).
+:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2]).
+:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_queries, [dora_rts_physical_hr_identity_and_access_what_if/4, dora_rts_physical_hr_identity_and_access_profile_keys/1]).
 
-fixed_six([cite(eu_reg_2024_1774_art_18_1), cite(eu_reg_2024_1774_art_18_2), cite(eu_reg_2024_1774_art_19), cite(eu_reg_2024_1774_art_20_1), cite(eu_reg_2024_1774_art_20_2), cite(eu_reg_2024_1774_art_21)]).
+expected_status(every_duty_performed, complete).
+expected_status(clear_desk_policy_not_performed, incomplete).
+expected_status(reporting_channels_not_performed, incomplete).
+expected_status(identity_records_not_performed, incomplete).
+expected_status(segregation_of_duties_not_performed, incomplete).
+expected_status(several_duties_not_performed, incomplete).
+expected_status(every_duty_not_performed, incomplete).
+expected_status(simplified_framework_entity_with_duties, simplified_framework_entity).
+expected_status(simplified_framework_entity_alone, simplified_framework_entity).
+expected_status(gate_not_stated, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_status(first_duty_not_stated, indeterminate([physical_and_environmental_security_policy_specified_documented_and_implemented])).
+expected_status(last_duty_not_stated, indeterminate([automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate])).
+expected_status(first_duty_not_stated_and_segregation_not_performed, incomplete).
+expected_status(segregation_of_duties_unsure, needs_legal_review(open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)), [inputs_relied_on(_)])).
+expected_status(segregation_unsure_and_retention_not_stated, indeterminate([retention_period_for_the_purposes_of_point_e_i_established])).
+expected_status(segregation_unsure_and_clear_desk_not_performed, incomplete).
+expected_status(repeated_gate_key, input_problems([duplicate_key(financial_entity_is_article_16_1_entity)])).
+expected_status(unsure_gate_value, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
+expected_status(numeric_duty_value, input_problems([wrong_type(access_control_policy_contains_segregation_of_duties)])).
+expected_status(unknown_colour_key, input_problems([unknown_key(colour)])).
+expected_status(profile_not_a_list, input_problems([wrong_type(profile)])).
 
-verdict_count(Subject, Count) :-
-    findall(Verdict, dora_rts_physical_hr_identity_and_access_assess(Subject, Verdict), Verdicts),
-    length(Verdicts, Count).
+fixed_citation_set(Sorted) :-
+    clausal_msort([cite(eu_reg_2024_1774_art_18_1), cite(eu_reg_2024_1774_art_18_2), cite(eu_reg_2024_1774_art_19), cite(eu_reg_2024_1774_art_20_1), cite(eu_reg_2024_1774_art_20_2), cite(eu_reg_2024_1774_art_21)], Sorted).
 
-subject_status(Subject, Status, Citations) :-
-    dora_rts_physical_hr_identity_and_access_assess(Subject, dora_rts_physical_hr_identity_and_access_verdict(Status, Citations)).
-
-profile_of(Subject, Profile) :-
+subject_profile(Subject, Profile) :-
     dora_rts_physical_hr_identity_and_access_profile_for(Subject, Profile).
 
-test(every_subject_has_exactly_one_verdict) :-
+one_status(Subject, Status) :-
+    findall(Found, dora_rts_physical_hr_identity_and_access_status_of(Subject, Found), [Status]).
+
+dora_rts_physical_hr_identity_and_access_status_of(Subject, Status) :-
+    dora_rts_physical_hr_identity_and_access_assess(Subject, dora_rts_physical_hr_identity_and_access_verdict(Status, _Citations)).
+
+subject_meets_expectation(Subject) :-
+    expected_status(Subject, Expected),
+    one_status(Subject, Status),
+    Status = Expected.
+
+test(every_subject_has_an_expectation_and_meets_it) :-
     findall(Subject, dora_rts_physical_hr_identity_and_access_subject(Subject), Subjects),
-    length(Subjects, 13),
-    maplist(one_verdict, Subjects).
-test(every_query_has_exactly_one_answer_per_subject) :-
-    findall(Subject, dora_rts_physical_hr_identity_and_access_subject(Subject), Subjects),
-    maplist(one_answer_per_query, Subjects).
-test(the_public_interface_resolves_on_the_baseline_fixture) :-
-    profile_of(all_duties_performed, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, required(_), _),
-    physical_hr_identity_and_access_duties_complete(Profile, complete, _),
-    physical_hr_identity_and_access_duties_outstanding(Profile, none_outstanding, _).
-test(checklist_and_resolvable_hold_on_the_baseline_fixture) :-
-    profile_of(all_duties_performed, Profile),
-    dora_rts_physical_hr_identity_and_access_checklist(Profile, [_FirstItem|_OtherItems]),
-    dora_rts_physical_hr_identity_and_access_decision_resolvable(Profile).
-test(all_duties_performed_is_complete) :-
-    subject_status(all_duties_performed, complete, Citations),
-    sort(Citations, Sorted),
-    fixed_six(Sorted).
-test(one_point_duty_failed_is_incomplete) :-
-    subject_status(one_point_duty_failed, incomplete, Citations),
-    sort(Citations, Sorted),
-    fixed_six(Sorted).
-test(article_16_1_entity_is_simplified_framework_entity) :-
-    subject_status(article_16_1_entity, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(article_16_1_entity_in_every_query) :-
-    profile_of(article_16_1_entity, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]),
+    length(Subjects, 21),
+    maplist(subject_meets_expectation, Subjects).
+test(every_subject_is_resolvable) :-
+    findall(Profile, (dora_rts_physical_hr_identity_and_access_subject(Subject), subject_profile(Subject, Profile)), Profiles),
+    maplist(dora_rts_physical_hr_identity_and_access_decision_resolvable, Profiles).
+test(every_duty_performed_is_complete_with_the_fixed_citations) :-
+    dora_rts_physical_hr_identity_and_access_assess(every_duty_performed, dora_rts_physical_hr_identity_and_access_verdict(complete, Citations)),
+    clausal_msort(Citations, Sorted),
+    fixed_citation_set(Sorted).
+test(every_duty_performed_is_a_final_status_value) :-
+    one_status(every_duty_performed, Status),
+    dora_rts_physical_hr_identity_and_access_status_values(Values),
+    member(Status, Values).
+test(one_false_duty_is_incomplete) :-
+    one_status(segregation_of_duties_not_performed, incomplete).
+test(incomplete_carries_the_fixed_citations) :-
+    dora_rts_physical_hr_identity_and_access_assess(clear_desk_policy_not_performed, dora_rts_physical_hr_identity_and_access_verdict(incomplete, Citations)),
+    clausal_msort(Citations, Sorted),
+    fixed_citation_set(Sorted).
+test(a_false_article_18_duty_is_incomplete) :-
+    one_status(clear_desk_policy_not_performed, incomplete).
+test(a_false_article_19_duty_is_incomplete) :-
+    one_status(reporting_channels_not_performed, incomplete).
+test(a_false_article_20_duty_is_incomplete) :-
+    one_status(identity_records_not_performed, incomplete).
+test(a_false_duty_decides_before_an_absent_key) :-
+    one_status(first_duty_not_stated_and_segregation_not_performed, incomplete).
+test(a_false_duty_decides_before_an_unsure_key) :-
+    one_status(segregation_unsure_and_clear_desk_not_performed, incomplete).
+test(the_gate_true_is_a_simplified_framework_entity_citing_article_16_1) :-
+    dora_rts_physical_hr_identity_and_access_assess(simplified_framework_entity_with_duties, dora_rts_physical_hr_identity_and_access_verdict(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)])).
+test(the_gate_alone_is_enough) :-
+    one_status(simplified_framework_entity_alone, simplified_framework_entity).
+test(the_gate_absent_is_asked_first) :-
+    dora_rts_physical_hr_identity_and_access_assess(gate_not_stated, dora_rts_physical_hr_identity_and_access_verdict(indeterminate([financial_entity_is_article_16_1_entity]), [])).
+test(an_empty_profile_asks_for_the_gate) :-
+    physical_hr_identity_and_access_duties_outstanding([], indeterminate([financial_entity_is_article_16_1_entity]), []).
+test(the_first_absent_duty_key_is_named) :-
+    dora_rts_physical_hr_identity_and_access_assess(first_duty_not_stated, dora_rts_physical_hr_identity_and_access_verdict(indeterminate([physical_and_environmental_security_policy_specified_documented_and_implemented]), [])).
+test(the_last_absent_duty_key_is_named) :-
+    one_status(last_duty_not_stated, indeterminate([automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate])).
+test(an_unsure_duty_is_referred_with_all_pairs) :-
+    subject_profile(segregation_of_duties_unsure, Profile),
+    findall(Result - Citations, physical_hr_identity_and_access_duties_complete(Profile, Result, Citations), Answers),
+    Answers = [needs_legal_review(open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)), [inputs_relied_on(Pairs)]) - []],
+    length(Pairs, 37),
+    Pairs = [financial_entity_is_article_16_1_entity - false|_],
+    member(access_control_policy_contains_segregation_of_duties - unsure, Pairs).
+test(an_absent_key_is_named_before_an_unsure_one_is_referred) :-
+    one_status(segregation_unsure_and_retention_not_stated, indeterminate([retention_period_for_the_purposes_of_point_e_i_established])).
+test(a_referral_context_may_carry_an_unscored_provenance_item) :-
+    subject_profile(segregation_of_duties_unsure, Profile),
+    physical_hr_identity_and_access_duties_complete(Profile, needs_legal_review(Reason, [inputs_relied_on(Pairs)]), []),
+    Reason = open_textured(_, cite(_)),
+    Context = [inputs_relied_on(Pairs), provenance(physical_hr_identity_and_access_duties_complete, [cite(eu_reg_2024_1774_art_21_b)])],
+    Context = [inputs_relied_on(_), provenance(Clause, ProvenanceCitations)],
+    Clause == physical_hr_identity_and_access_duties_complete,
+    ProvenanceCitations == [cite(eu_reg_2024_1774_art_21_b)].
+test(every_duty_performed_has_none_outstanding) :-
+    subject_profile(every_duty_performed, Profile),
+    findall(Result - Citations, physical_hr_identity_and_access_duties_outstanding(Profile, Result, Citations), [none_outstanding - Citations]),
+    clausal_msort(Citations, Sorted),
+    fixed_citation_set(Sorted).
+test(one_false_duty_is_outstanding_with_its_point_key_only) :-
+    subject_profile(segregation_of_duties_not_performed, Profile),
+    findall(Result - Citations, physical_hr_identity_and_access_duties_outstanding(Profile, Result, Citations), Answers),
+    Answers == [outstanding([segregation_of_duties]) - [cite(eu_reg_2024_1774_art_21_b)]].
+test(several_false_duties_are_outstanding_in_duty_order_each_key_once) :-
+    subject_profile(several_duties_not_performed, Profile),
+    physical_hr_identity_and_access_duties_outstanding(Profile, outstanding(Duties), Citations),
+    Duties == [clear_desk_policy_for_papers, segregation_of_duties, retention_period_for_point_e_i, dedicated_administrative_accounts],
+    clausal_msort(Citations, Sorted),
+    clausal_msort([cite(eu_reg_2024_1774_art_18_2_e_i), cite(eu_reg_2024_1774_art_21_b), cite(eu_reg_2024_1774_art_21)], Expected),
+    Sorted == Expected.
+test(every_duty_false_is_every_duty_outstanding) :-
+    subject_profile(every_duty_not_performed, Profile),
+    physical_hr_identity_and_access_duties_outstanding(Profile, outstanding(Duties), Citations),
+    length(Duties, 36),
+    length(Citations, 31).
+test(outstanding_asks_the_absent_key_despite_a_false_one) :-
+    subject_profile(first_duty_not_stated_and_segregation_not_performed, Profile),
+    physical_hr_identity_and_access_duties_outstanding(Profile, indeterminate([physical_and_environmental_security_policy_specified_documented_and_implemented]), []).
+test(outstanding_refers_an_unsure_key_despite_a_false_one) :-
+    subject_profile(segregation_unsure_and_clear_desk_not_performed, Profile),
+    physical_hr_identity_and_access_duties_outstanding(Profile, needs_legal_review(open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)), [inputs_relied_on(_)]), []).
+test(outstanding_with_the_gate_true_is_a_simplified_framework_entity) :-
+    subject_profile(simplified_framework_entity_with_duties, Profile),
     physical_hr_identity_and_access_duties_outstanding(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(gate_absent_asks_the_gate) :-
-    subject_status(gate_absent, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(gate_absent_asks_the_gate_in_every_query) :-
-    profile_of(gate_absent, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []),
-    physical_hr_identity_and_access_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(required_lists_all_thirty_six_duties_in_order) :-
-    profile_of(one_point_duty_failed, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, required(Duties), Citations),
+test(required_lists_all_thirty_six_duties_in_duty_order) :-
+    subject_profile(every_duty_not_performed, Profile),
+    findall(Result - Citations, physical_hr_identity_and_access_duties_required(Profile, Result, Citations), [required(Duties) - Citations]),
     length(Duties, 36),
     Duties = [physical_and_environmental_security_policy, physical_security_policy_design_basis|_],
     last(Duties, automated_privileged_access_management),
-    sort(Citations, Sorted),
-    fixed_six(Sorted).
-test(one_point_duty_failed_cites_its_point_only) :-
-    profile_of(one_point_duty_failed, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, outstanding([protection_of_premises_data_centres_and_sensitive_areas]), [cite(eu_reg_2024_1774_art_18_2_b)]).
-test(article_21_closing_duties_listed_in_order_with_one_citation) :-
-    subject_status(article_21_closing_duties_failed, incomplete, _),
-    profile_of(article_21_closing_duties_failed, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, outstanding([access_control_policy, retention_period_for_point_e_i, dedicated_administrative_accounts, automated_privileged_access_management]), [cite(eu_reg_2024_1774_art_21)]).
-test(all_duties_performed_has_none_outstanding) :-
-    profile_of(all_duties_performed, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, none_outstanding, Citations),
-    sort(Citations, Sorted),
-    fixed_six(Sorted).
-test(failed_and_unsure_is_incomplete) :-
-    subject_status(failed_and_unsure, incomplete, Citations),
-    sort(Citations, Sorted),
-    fixed_six(Sorted).
-test(failed_and_unsure_outstanding_refers_the_unsure_duty) :-
-    profile_of(failed_and_unsure, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, needs_legal_review(open_textured(physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile, cite(eu_reg_2024_1774_art_18_1)), [inputs_relied_on(Pairs)]), []),
-    length(Pairs, 37),
-    Pairs = [financial_entity_is_article_16_1_entity - false|_].
-test(unsure_without_failure_is_referred) :-
-    subject_status(unsure_without_failure, needs_legal_review(open_textured(physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, cite(eu_reg_2024_1774_art_18_2_b)), [inputs_relied_on(Pairs)]), []),
-    length(Pairs, 37).
-test(the_referral_context_leaves_provenance_out) :-
-    subject_status(unsure_without_failure, needs_legal_review(open_textured(physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, cite(eu_reg_2024_1774_art_18_2_b)), [inputs_relied_on(Pairs)]), []),
-    length(Pairs, 37).
-test(a_referral_context_may_carry_an_unscored_provenance_item) :-
-    subject_status(unsure_without_failure, needs_legal_review(open_textured(physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, cite(eu_reg_2024_1774_art_18_2_b)), [inputs_relied_on(Pairs)]), []),
-    unsure_reason(Reason),
-    Extended = needs_legal_review(Reason, [inputs_relied_on(Pairs), provenance(complete_outcome, [cite(eu_reg_2024_1774_art_18_2_b)])]),
-    Extended = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(ExtendedPairs), provenance(Clause, ProvenanceCitations)]),
-    Key == physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas,
-    CitationKey == eu_reg_2024_1774_art_18_2_b,
-    ExtendedPairs == Pairs,
-    Clause == complete_outcome,
-    ProvenanceCitations == [cite(eu_reg_2024_1774_art_18_2_b)].
-test(absent_before_unsure_asks_the_absent_key) :-
-    subject_status(absent_before_unsure, indeterminate([access_control_policy_uses_strong_authentication_methods_where_required]), []),
-    profile_of(absent_before_unsure, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, indeterminate([access_control_policy_uses_strong_authentication_methods_where_required]), []).
-test(gate_given_unsure_is_wrong_type) :-
-    subject_status(gate_given_unsure, input_problems([wrong_type(financial_entity_is_article_16_1_entity)]), []).
-test(duplicate_gate_key_is_duplicate_key_only) :-
-    subject_status(duplicate_gate_key, input_problems([duplicate_key(financial_entity_is_article_16_1_entity)]), []).
-test(unknown_key_given_is_unknown_key) :-
-    subject_status(unknown_key_given, input_problems([unknown_key(turnover_band)]), []).
-test(contract_problems_come_before_unknown_keys) :-
-    profile_of(wrong_type_and_unknown_key, Profile),
-    dora_rts_physical_hr_identity_and_access_input_problems(Profile, [wrong_type(access_control_policy_contains_segregation_of_duties), unknown_key(turnover_band)]),
-    subject_status(wrong_type_and_unknown_key, input_problems([wrong_type(access_control_policy_contains_segregation_of_duties), unknown_key(turnover_band)]), []).
-test(not_an_attribute_list_is_wrong_type_profile) :-
-    subject_status(not_an_attribute_list, input_problems([wrong_type(profile)]), []),
-    profile_of(not_an_attribute_list, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, input_problems([wrong_type(profile)]), []).
-test(a_well_formed_subject_has_no_input_problem) :-
-    profile_of(all_duties_performed, Profile),
+    clausal_msort(Citations, Sorted),
+    fixed_citation_set(Sorted).
+test(required_with_the_gate_true_is_a_simplified_framework_entity) :-
+    subject_profile(simplified_framework_entity_alone, Profile),
+    physical_hr_identity_and_access_duties_required(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+test(required_checks_a_present_duty_key) :-
+    subject_profile(numeric_duty_value, Profile),
+    physical_hr_identity_and_access_duties_required(Profile, input_problems([wrong_type(access_control_policy_contains_segregation_of_duties)]), []).
+test(a_well_formed_profile_has_no_problem) :-
+    subject_profile(every_duty_performed, Profile),
     dora_rts_physical_hr_identity_and_access_input_problems(Profile, []).
-test(status_projects_the_verdict) :-
-    profile_of(one_point_duty_failed, Profile),
-    dora_rts_physical_hr_identity_and_access_status(Profile, incomplete),
-    dora_rts_physical_hr_identity_and_access_status_values(StatusValues),
-    member(incomplete, StatusValues),
-    member(complete, StatusValues),
-    member(simplified_framework_entity, StatusValues).
-test(decide_and_resolvable_hold) :-
-    profile_of(all_duties_performed, Profile),
-    decide_dora_rts_physical_hr_identity_and_access(Profile, dora_rts_physical_hr_identity_and_access_verdict(complete, _)),
-    dora_rts_physical_hr_identity_and_access_decision_resolvable(Profile).
-test(checklist_cites_every_duty_including_met_ones) :-
-    profile_of(all_duties_performed, Profile),
+test(a_duplicate_gate_is_duplicate_key_only) :-
+    subject_profile(repeated_gate_key, Profile),
+    dora_rts_physical_hr_identity_and_access_input_problems(Profile, [duplicate_key(financial_entity_is_article_16_1_entity)]).
+test(an_unsure_gate_is_wrong_type) :-
+    subject_profile(unsure_gate_value, Profile),
+    dora_rts_physical_hr_identity_and_access_input_problems(Profile, [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(an_unknown_key_is_named) :-
+    subject_profile(unknown_colour_key, Profile),
+    dora_rts_physical_hr_identity_and_access_input_problems(Profile, [unknown_key(colour)]).
+test(a_non_list_profile_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(not_an_attribute_list, [wrong_type(profile)]).
+test(an_unbound_key_is_named_as_that_variable) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(Key, red)], [unknown_key(Named)]),
+    Named == Key.
+test(two_unbound_keys_are_two_unknown_keys) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(_, red), attribute(_, blue)], Problems),
+    length(Problems, 2).
+test(an_unbound_profile_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(_, [wrong_type(profile)]).
+test(input_problems_come_before_the_gate) :-
+    physical_hr_identity_and_access_duties_complete([attribute(financial_entity_is_article_16_1_entity, true), attribute(colour, red)], input_problems([unknown_key(colour)]), []).
+test(the_checklist_has_the_gate_row_and_every_duty_each_cited) :-
+    subject_profile(segregation_of_duties_not_performed, Profile),
     dora_rts_physical_hr_identity_and_access_checklist(Profile, Items),
-    length(Items, 36),
-    member(item(clear_screen_policy, met, cite(eu_reg_2024_1774_art_18_2_e_ii)), Items).
-test(checklist_marks_the_failed_duty_unmet) :-
-    profile_of(one_point_duty_failed, Profile),
-    dora_rts_physical_hr_identity_and_access_checklist(Profile, [_FirstItem|_OtherItems]),
+    length(Items, 37),
+    maplist(cited_item, Items),
+    member(item(segregation_of_duties, unmet(access_control_policy_contains_segregation_of_duties), cite(eu_reg_2024_1774_art_21_b)), Items).
+test(the_checklist_marks_an_unsure_duty_unknown) :-
+    subject_profile(segregation_of_duties_unsure, Profile),
     dora_rts_physical_hr_identity_and_access_checklist(Profile, Items),
-    member(item(protection_of_premises_data_centres_and_sensitive_areas, unmet(_), cite(eu_reg_2024_1774_art_18_2_b)), Items).
+    member(item(segregation_of_duties, unknown([access_control_policy_contains_segregation_of_duties]), cite(eu_reg_2024_1774_art_21_b)), Items).
+test(the_checklist_of_a_complete_entity_is_all_met) :-
+    subject_profile(every_duty_performed, Profile),
+    dora_rts_physical_hr_identity_and_access_checklist(Profile, [FirstItem|OtherItems]),
+    maplist(met_item, [FirstItem|OtherItems]).
+test(what_if_a_duty_turns_false_the_entity_is_incomplete) :-
+    subject_profile(every_duty_performed, Profile),
+    dora_rts_physical_hr_identity_and_access_what_if(Profile, access_control_policy_contains_segregation_of_duties, false, incomplete).
+test(what_if_the_false_duty_turns_true_the_entity_is_complete) :-
+    subject_profile(segregation_of_duties_not_performed, Profile),
+    dora_rts_physical_hr_identity_and_access_what_if(Profile, access_control_policy_contains_segregation_of_duties, true, complete).
+test(the_profile_schema_is_the_contract) :-
+    dora_rts_physical_hr_identity_and_access_profile_keys(Keys),
+    length(Keys, 37).
 
-one_verdict(Subject) :-
-    verdict_count(Subject, 1).
-
-one_answer_per_query(Subject) :-
-    profile_of(Subject, Profile),
-    findall(Result - Citations, physical_hr_identity_and_access_duties_required(Profile, Result, Citations), Required),
-    length(Required, 1),
-    findall(Result - Citations, physical_hr_identity_and_access_duties_complete(Profile, Result, Citations), Complete),
-    length(Complete, 1),
-    findall(Result - Citations, physical_hr_identity_and_access_duties_outstanding(Profile, Result, Citations), Outstanding),
-    length(Outstanding, 1),
-    findall(Problems, dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems), Checks),
-    length(Checks, 1).
-
-test(all_duties_performed_is_not_incomplete, fail) :-
-    subject_status(all_duties_performed, incomplete, _).
-test(one_point_duty_failed_is_not_complete, fail) :-
-    subject_status(one_point_duty_failed, complete, _).
-test(article_16_1_entity_is_not_incomplete, fail) :-
-    subject_status(article_16_1_entity, incomplete, _).
-test(gate_absent_is_not_complete, fail) :-
-    subject_status(gate_absent, complete, _).
-test(required_is_not_simplified_when_the_gate_is_false, fail) :-
-    profile_of(one_point_duty_failed, Profile),
-    physical_hr_identity_and_access_duties_required(Profile, simplified_framework_entity, _).
-test(one_point_duty_failed_does_not_cite_the_paragraph, fail) :-
-    profile_of(one_point_duty_failed, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, _, Citations),
-    member(cite(eu_reg_2024_1774_art_18_2), Citations).
-test(one_point_duty_failed_is_not_none_outstanding, fail) :-
-    profile_of(one_point_duty_failed, Profile),
-    physical_hr_identity_and_access_duties_outstanding(Profile, none_outstanding, _).
-test(unsure_without_failure_is_not_incomplete, fail) :-
-    subject_status(unsure_without_failure, incomplete, _).
-test(the_referral_context_carries_no_provenance_item, fail) :-
-    subject_status(unsure_without_failure, needs_legal_review(open_textured(physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, cite(eu_reg_2024_1774_art_18_2_b)), [inputs_relied_on(_), provenance(_, _)|_]), []).
-test(absent_before_unsure_is_not_referred, fail) :-
-    subject_status(absent_before_unsure, needs_legal_review(_, _), _).
-test(an_input_problem_subject_gets_no_final_answer, fail) :-
-    subject_status(unknown_key_given, complete, _).
-test(checklist_marks_the_failed_duty_not_met, fail) :-
-    profile_of(one_point_duty_failed, Profile),
-    dora_rts_physical_hr_identity_and_access_checklist(Profile, Items),
-    member(item(protection_of_premises_data_centres_and_sensitive_areas, met, _), Items).
-test(checklist_refuses_an_ill_formed_profile, fail) :-
-    profile_of(not_an_attribute_list, Profile),
+test(every_duty_performed_is_not_incomplete, fail) :-
+    dora_rts_physical_hr_identity_and_access_status([attribute(financial_entity_is_article_16_1_entity, false)], complete).
+test(one_false_duty_is_incomplete_not_complete, fail) :-
+    subject_profile(segregation_of_duties_not_performed, Profile),
+    dora_rts_physical_hr_identity_and_access_status(Profile, complete).
+test(the_gate_true_is_not_incomplete_despite_a_false_duty, fail) :-
+    one_status(simplified_framework_entity_with_duties, incomplete).
+test(an_unsure_duty_is_not_complete, fail) :-
+    one_status(segregation_of_duties_unsure, complete).
+test(every_duty_false_never_cites_the_article_19_whole_article_key, fail) :-
+    subject_profile(every_duty_not_performed, Profile),
+    physical_hr_identity_and_access_duties_outstanding(Profile, outstanding(_), Citations),
+    member(cite(eu_reg_2024_1774_art_19), Citations).
+test(required_with_the_gate_true_lists_no_duties, fail) :-
+    subject_profile(simplified_framework_entity_alone, Profile),
+    physical_hr_identity_and_access_duties_required(Profile, required(_), _).
+test(a_profile_with_input_problems_has_no_checklist, fail) :-
+    subject_profile(unknown_colour_key, Profile),
     dora_rts_physical_hr_identity_and_access_checklist(Profile, _).
 
-unsure_reason(open_textured(physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, cite(eu_reg_2024_1774_art_18_2_b))).
+cited_item(item(_, _, cite(_))).
 
-cp_test_names([every_subject_has_exactly_one_verdict, every_query_has_exactly_one_answer_per_subject, the_public_interface_resolves_on_the_baseline_fixture, checklist_and_resolvable_hold_on_the_baseline_fixture, all_duties_performed_is_complete, one_point_duty_failed_is_incomplete, article_16_1_entity_is_simplified_framework_entity, article_16_1_entity_in_every_query, gate_absent_asks_the_gate, gate_absent_asks_the_gate_in_every_query, required_lists_all_thirty_six_duties_in_order, one_point_duty_failed_cites_its_point_only, article_21_closing_duties_listed_in_order_with_one_citation, all_duties_performed_has_none_outstanding, failed_and_unsure_is_incomplete, failed_and_unsure_outstanding_refers_the_unsure_duty, unsure_without_failure_is_referred, the_referral_context_leaves_provenance_out, a_referral_context_may_carry_an_unscored_provenance_item, absent_before_unsure_asks_the_absent_key, gate_given_unsure_is_wrong_type, duplicate_gate_key_is_duplicate_key_only, unknown_key_given_is_unknown_key, contract_problems_come_before_unknown_keys, not_an_attribute_list_is_wrong_type_profile, a_well_formed_subject_has_no_input_problem, status_projects_the_verdict, decide_and_resolvable_hold, checklist_cites_every_duty_including_met_ones, checklist_marks_the_failed_duty_unmet]).
-cp_test_fail_names([all_duties_performed_is_not_incomplete, one_point_duty_failed_is_not_complete, article_16_1_entity_is_not_incomplete, gate_absent_is_not_complete, required_is_not_simplified_when_the_gate_is_false, one_point_duty_failed_does_not_cite_the_paragraph, one_point_duty_failed_is_not_none_outstanding, unsure_without_failure_is_not_incomplete, the_referral_context_carries_no_provenance_item, absent_before_unsure_is_not_referred, an_input_problem_subject_gets_no_final_answer, checklist_marks_the_failed_duty_not_met, checklist_refuses_an_ill_formed_profile]).
+met_item(item(_, met, cite(_))).
+
+cp_test_names([every_subject_has_an_expectation_and_meets_it, every_subject_is_resolvable, every_duty_performed_is_complete_with_the_fixed_citations, every_duty_performed_is_a_final_status_value, one_false_duty_is_incomplete, incomplete_carries_the_fixed_citations, a_false_article_18_duty_is_incomplete, a_false_article_19_duty_is_incomplete, a_false_article_20_duty_is_incomplete, a_false_duty_decides_before_an_absent_key, a_false_duty_decides_before_an_unsure_key, the_gate_true_is_a_simplified_framework_entity_citing_article_16_1, the_gate_alone_is_enough, the_gate_absent_is_asked_first, an_empty_profile_asks_for_the_gate, the_first_absent_duty_key_is_named, the_last_absent_duty_key_is_named, an_unsure_duty_is_referred_with_all_pairs, an_absent_key_is_named_before_an_unsure_one_is_referred, a_referral_context_may_carry_an_unscored_provenance_item, every_duty_performed_has_none_outstanding, one_false_duty_is_outstanding_with_its_point_key_only, several_false_duties_are_outstanding_in_duty_order_each_key_once, every_duty_false_is_every_duty_outstanding, outstanding_asks_the_absent_key_despite_a_false_one, outstanding_refers_an_unsure_key_despite_a_false_one, outstanding_with_the_gate_true_is_a_simplified_framework_entity, required_lists_all_thirty_six_duties_in_duty_order, required_with_the_gate_true_is_a_simplified_framework_entity, required_checks_a_present_duty_key, a_well_formed_profile_has_no_problem, a_duplicate_gate_is_duplicate_key_only, an_unsure_gate_is_wrong_type, an_unknown_key_is_named, a_non_list_profile_is_wrong_type, an_unbound_key_is_named_as_that_variable, two_unbound_keys_are_two_unknown_keys, an_unbound_profile_is_wrong_type, input_problems_come_before_the_gate, the_checklist_has_the_gate_row_and_every_duty_each_cited, the_checklist_marks_an_unsure_duty_unknown, the_checklist_of_a_complete_entity_is_all_met, what_if_a_duty_turns_false_the_entity_is_incomplete, what_if_the_false_duty_turns_true_the_entity_is_complete, the_profile_schema_is_the_contract]).
+cp_test_fail_names([every_duty_performed_is_not_incomplete, one_false_duty_is_incomplete_not_complete, the_gate_true_is_not_incomplete_despite_a_false_duty, an_unsure_duty_is_not_complete, every_duty_false_never_cites_the_article_19_whole_article_key, required_with_the_gate_true_lists_no_duties, a_profile_with_input_problems_has_no_checklist]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

@@ -1,0 +1,141 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/dora_incident_report_deadlines.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% The declared query types are served by the slice's six contract queries,
+% which the package facade re-exports:
+%   #15 deadline         initial_notification_period_end/9,
+%                        intermediate_report_period_end/6,
+%                        final_report_period_end/4
+%                        (the END of each time limit, ends(period_end(D, H, MI)));
+%   #13 compliance_check initial_notification_deadline_met/12,
+%                        intermediate_report_deadline_met/9,
+%                        final_report_deadline_met/7
+%                        (met | not_met for a submission at a given moment).
+% This layer adds:
+%   dora_incident_report_deadlines_what_if/4      (#16 what-if): one profile key
+%       overridden (replaced, or added when absent), the request re-decided;
+%   dora_incident_report_deadlines_profile_keys/1: the profile key schema;
+%   dora_incident_report_deadlines_input_problems/2: the kernel's input check,
+%       re-exported as the scaffold wrote it;
+%   entity_excluded_from_weekend_relief/0, competent_authority_decision_notified/0,
+%   bank_holidays/0: the three profile key atoms served as package-root
+%       attributes (root_exports), in the contract's order.
+%
+% The kit what_if/5 and override_key/4 work on dicts; the profile of this
+% order is an attribute list, so the override is written here over the list.
+% =====================================================================
+
+:- module(queries, [
+    dora_incident_report_deadlines_profile_keys/1,
+    dora_incident_report_deadlines_input_problems/2,
+    dora_incident_report_deadlines_what_if/4,
+    entity_excluded_from_weekend_relief/0,
+    competent_authority_decision_notified/0,
+    bank_holidays/0
+]).
+
+:- use_module(eu/dora_incident_report_deadlines/kernel, [dora_incident_report_deadlines_input_problems/2]).
+:- use_module(eu/dora_incident_report_deadlines/dora_incident_report_deadlines, [decide_dora_incident_report_deadlines/2]).
+
+% The keys of the order's typed input contract, in its order (root_exports order).
+dora_incident_report_deadlines_profile_keys([
+    entity_excluded_from_weekend_relief,
+    competent_authority_decision_notified,
+    bank_holidays
+]).
+
+% The profile key atoms, served as package-root attributes (root_exports). They
+% decide nothing: each names a key of the profile.
+entity_excluded_from_weekend_relief.
+competent_authority_decision_notified.
+bank_holidays.
+
+% #16 what-if: the request (a query name with its inputs, the profile first) is
+% re-decided with every attribute of OverriddenKey replaced by one
+% attribute(OverriddenKey, NewValue). NewVerdict is the facade's verdict term
+% dora_incident_report_deadlines_verdict(Result, Citations). A request whose
+% profile is not a proper list has no hypothesis and no answer here.
+dora_incident_report_deadlines_what_if(Request, OverriddenKey, NewValue, NewVerdict) :-
+    compound(Request),
+    Request =.. [QueryName, Profile|Inputs],
+    profile_without_key(Profile, OverriddenKey, KeptAttributes),
+    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    HypotheticalRequest =.. [QueryName, Hypothesis|Inputs],
+    decide_dora_incident_report_deadlines(HypotheticalRequest, NewVerdict).
+
+% profile_without_key(Profile, Key, Kept): the elements of Profile other than the
+% attributes whose key is identical (==) to Key, in their order.
+profile_without_key(Profile, _, []) :-
+    Profile == [].
+profile_without_key(Profile, Key, Kept) :-
+    nonvar(Profile),
+    Profile = [Element|Elements],
+    element_kept(Element, Key, Kept, Rest),
+    profile_without_key(Elements, Key, Rest).
+
+element_kept(Element, Key, Kept, Kept) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == Key.
+element_kept(Element, Key, [Element|Rest], Rest) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== Key.
+element_kept(Element, _, [Element|Rest], Rest) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+element_kept(Element, _, [Element|Rest], Rest) :-
+    var(Element).
+
+% ---- tests ------------------------------------------------------------
+test(the_profile_keys_follow_the_contract_order) :-
+    dora_incident_report_deadlines_profile_keys(Keys),
+    Keys == [entity_excluded_from_weekend_relief,
+             competent_authority_decision_notified,
+             bank_holidays].
+test(the_profile_key_atoms_are_served) :-
+    entity_excluded_from_weekend_relief,
+    competent_authority_decision_notified,
+    bank_holidays.
+test(what_if_an_excluded_entity_keeps_the_saturday_end) :-
+    dora_incident_report_deadlines_what_if(
+        initial_notification_period_end(
+            [attribute(entity_excluded_from_weekend_relief, false),
+             attribute(competent_authority_decision_notified, false),
+             attribute(bank_holidays, [])],
+            date(2025, 3, 7), 20, 0,
+            date(2025, 3, 7), 20, 1),
+        entity_excluded_from_weekend_relief,
+        true,
+        dora_incident_report_deadlines_verdict(Result, _)),
+    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
+test(what_if_the_relief_stays_when_the_entity_is_not_excluded) :-
+    dora_incident_report_deadlines_what_if(
+        initial_notification_period_end(
+            [attribute(entity_excluded_from_weekend_relief, true),
+             attribute(competent_authority_decision_notified, false),
+             attribute(bank_holidays, [])],
+            date(2025, 3, 7), 20, 0,
+            date(2025, 3, 7), 20, 1),
+        entity_excluded_from_weekend_relief,
+        false,
+        dora_incident_report_deadlines_verdict(Result, _)),
+    Result == ends(period_end(date(2025, 3, 10), 12, 0)).
+test(what_if_the_absent_holidays_are_given) :-
+    findall(Verdict,
+            dora_incident_report_deadlines_what_if(
+                final_report_period_end([], date(2025, 3, 15)),
+                bank_holidays,
+                [],
+                Verdict),
+            Verdicts),
+    Verdicts = [dora_incident_report_deadlines_verdict(Result, _)],
+    Result == ends(period_end(date(2025, 4, 15), 24, 0)).
+test(the_input_check_is_reexported) :-
+    dora_incident_report_deadlines_input_problems([foo], Problems),
+    Problems == [wrong_type(profile)].
+
+:- end_module(queries).

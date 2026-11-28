@@ -5,82 +5,94 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(m__eu_dora_rts_physical_hr_identity_and_access_dora_rts_physical_hr_identity_and_access, [decide_dora_rts_physical_hr_identity_and_access/2]).
-:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_queries, [dora_rts_physical_hr_identity_and_access_profile_keys/1]).
+:- use_module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_contract_keys/1]).
 
-dora_rts_physical_hr_identity_and_access_subject(all_duties_performed).
-dora_rts_physical_hr_identity_and_access_subject(one_point_duty_failed).
-dora_rts_physical_hr_identity_and_access_subject(article_16_1_entity).
-dora_rts_physical_hr_identity_and_access_subject(gate_absent).
-dora_rts_physical_hr_identity_and_access_subject(article_21_closing_duties_failed).
-dora_rts_physical_hr_identity_and_access_subject(failed_and_unsure).
-dora_rts_physical_hr_identity_and_access_subject(unsure_without_failure).
-dora_rts_physical_hr_identity_and_access_subject(absent_before_unsure).
-dora_rts_physical_hr_identity_and_access_subject(gate_given_unsure).
-dora_rts_physical_hr_identity_and_access_subject(duplicate_gate_key).
-dora_rts_physical_hr_identity_and_access_subject(unknown_key_given).
-dora_rts_physical_hr_identity_and_access_subject(wrong_type_and_unknown_key).
-dora_rts_physical_hr_identity_and_access_subject(not_an_attribute_list).
+dora_rts_physical_hr_identity_and_access_subject(every_duty_performed).
+dora_rts_physical_hr_identity_and_access_subject(clear_desk_policy_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(reporting_channels_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(identity_records_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(segregation_of_duties_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(several_duties_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(every_duty_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(simplified_framework_entity_with_duties).
+dora_rts_physical_hr_identity_and_access_subject(simplified_framework_entity_alone).
+dora_rts_physical_hr_identity_and_access_subject(gate_not_stated).
+dora_rts_physical_hr_identity_and_access_subject(first_duty_not_stated).
+dora_rts_physical_hr_identity_and_access_subject(last_duty_not_stated).
+dora_rts_physical_hr_identity_and_access_subject(first_duty_not_stated_and_segregation_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(segregation_of_duties_unsure).
+dora_rts_physical_hr_identity_and_access_subject(segregation_unsure_and_retention_not_stated).
+dora_rts_physical_hr_identity_and_access_subject(segregation_unsure_and_clear_desk_not_performed).
+dora_rts_physical_hr_identity_and_access_subject(repeated_gate_key).
+dora_rts_physical_hr_identity_and_access_subject(unsure_gate_value).
+dora_rts_physical_hr_identity_and_access_subject(numeric_duty_value).
+dora_rts_physical_hr_identity_and_access_subject(unknown_colour_key).
+dora_rts_physical_hr_identity_and_access_subject(profile_not_a_list).
 
-dora_rts_physical_hr_identity_and_access_profile_for(all_duties_performed, Profile) :-
-    performed_profile(false, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(one_point_duty_failed, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, false, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(article_16_1_entity, Profile) :-
-    performed_profile(true, Performed),
-    with_value(Performed, physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, false, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(gate_absent, Profile) :-
-    performed_profile(false, Performed),
-    without_key(Performed, financial_entity_is_article_16_1_entity, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(article_21_closing_duties_failed, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, access_control_policy_developed_documented_and_implemented, false, FirstFailed),
-    with_value(FirstFailed, retention_period_for_the_purposes_of_point_e_i_established, false, SecondFailed),
-    with_value(SecondFailed, dedicated_accounts_used_for_administrative_tasks_where_possible, false, ThirdFailed),
-    with_value(ThirdFailed, automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate, false, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(failed_and_unsure, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate, false, Failed),
-    with_value(Failed, physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile, unsure, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(unsure_without_failure, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, unsure, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(absent_before_unsure, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile, unsure, Unsure),
-    without_key(Unsure, access_control_policy_uses_strong_authentication_methods_where_required, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(gate_given_unsure, Profile) :-
-    performed_profile(unsure, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(duplicate_gate_key, [attribute(financial_entity_is_article_16_1_entity, false)|Performed]) :-
-    performed_profile(false, Performed).
-dora_rts_physical_hr_identity_and_access_profile_for(unknown_key_given, Profile) :-
-    performed_profile(false, Performed),
-    append(Performed, [attribute(turnover_band, small)], Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(wrong_type_and_unknown_key, Profile) :-
-    performed_profile(false, Performed),
-    with_value(Performed, access_control_policy_contains_segregation_of_duties, 7, WrongType),
-    append([attribute(turnover_band, small)], WrongType, Profile).
-dora_rts_physical_hr_identity_and_access_profile_for(not_an_attribute_list, [attribute(financial_entity_is_article_16_1_entity, false), entity(bank)]).
+dora_rts_physical_hr_identity_and_access_profile_for(every_duty_performed, Profile) :-
+    stated_gate_profile(false, true, [], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(clear_desk_policy_not_performed, Profile) :-
+    stated_gate_profile(false, true, [physical_security_policy_contains_clear_desk_policy_for_papers - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(reporting_channels_not_performed, Profile) :-
+    stated_gate_profile(false, true, [human_resource_policy_requires_staff_to_be_aware_of_reporting_channels - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(identity_records_not_performed, Profile) :-
+    stated_gate_profile(false, true, [records_of_all_identity_assignments_maintained_and_kept - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(segregation_of_duties_not_performed, Profile) :-
+    stated_gate_profile(false, true, [access_control_policy_contains_segregation_of_duties - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(several_duties_not_performed, Profile) :-
+    stated_gate_profile(false, true, [physical_security_policy_contains_clear_desk_policy_for_papers - false, access_control_policy_contains_segregation_of_duties - false, retention_period_for_the_purposes_of_point_e_i_established - false, dedicated_accounts_used_for_administrative_tasks_where_possible - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(every_duty_not_performed, Profile) :-
+    stated_gate_profile(false, false, [], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(simplified_framework_entity_with_duties, Profile) :-
+    stated_gate_profile(true, true, [access_control_policy_contains_segregation_of_duties - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(simplified_framework_entity_alone, Profile) :-
+    Profile = [attribute(financial_entity_is_article_16_1_entity, true)].
+dora_rts_physical_hr_identity_and_access_profile_for(gate_not_stated, Profile) :-
+    duty_attributes(true, [], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(first_duty_not_stated, Profile) :-
+    stated_gate_profile(false, true, [physical_and_environmental_security_policy_specified_documented_and_implemented - dropped], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(last_duty_not_stated, Profile) :-
+    stated_gate_profile(false, true, [automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate - dropped], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(first_duty_not_stated_and_segregation_not_performed, Profile) :-
+    stated_gate_profile(false, true, [physical_and_environmental_security_policy_specified_documented_and_implemented - dropped, access_control_policy_contains_segregation_of_duties - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(segregation_of_duties_unsure, Profile) :-
+    stated_gate_profile(false, true, [access_control_policy_contains_segregation_of_duties - unsure], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(segregation_unsure_and_retention_not_stated, Profile) :-
+    stated_gate_profile(false, true, [access_control_policy_contains_segregation_of_duties - unsure, retention_period_for_the_purposes_of_point_e_i_established - dropped], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(segregation_unsure_and_clear_desk_not_performed, Profile) :-
+    stated_gate_profile(false, true, [access_control_policy_contains_segregation_of_duties - unsure, physical_security_policy_contains_clear_desk_policy_for_papers - false], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(repeated_gate_key, Profile) :-
+    stated_gate_profile(false, true, [], BaseProfile),
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false)|BaseProfile].
+dora_rts_physical_hr_identity_and_access_profile_for(unsure_gate_value, Profile) :-
+    stated_gate_profile(unsure, true, [], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(numeric_duty_value, Profile) :-
+    stated_gate_profile(false, true, [access_control_policy_contains_segregation_of_duties - 1], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(unknown_colour_key, Profile) :-
+    stated_gate_profile(false, true, [], BaseProfile),
+    append(BaseProfile, [attribute(colour, red)], Profile).
+dora_rts_physical_hr_identity_and_access_profile_for(profile_not_a_list, not_an_attribute_list).
 
-performed_profile(GateValue, [attribute(GateKey, GateValue)|DutyAttributes]) :-
-    dora_rts_physical_hr_identity_and_access_profile_keys([GateKey|DutyKeys]),
-    maplist(performed_attribute, DutyKeys, DutyAttributes).
+stated_gate_profile(GateValue, DefaultValue, Changes, [attribute(financial_entity_is_article_16_1_entity, GateValue)|Attributes]) :-
+    duty_attributes(DefaultValue, Changes, Attributes).
 
-performed_attribute(Key, attribute(Key, true)).
+duty_attributes(DefaultValue, Changes, Attributes) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys([_GateKey|DutyKeys]),
+    changed_attributes(DutyKeys, DefaultValue, Changes, Attributes).
 
-with_value([], _, _, []).
-with_value([attribute(Key, _)|Remaining], Key, Value, [attribute(Key, Value)|Replaced]) :-
-    with_value(Remaining, Key, Value, Replaced).
-with_value([attribute(OtherKey, OtherValue)|Remaining], Key, Value, [attribute(OtherKey, OtherValue)|Replaced]) :-
-    dif(OtherKey, Key),
-    with_value(Remaining, Key, Value, Replaced).
+changed_attributes([], _, _, []).
+changed_attributes([Key|Keys], DefaultValue, Changes, Attributes) :-
+    findall(Value, member(Key - Value, Changes), Values),
+    chosen_value(Values, DefaultValue, Chosen),
+    changed_attributes(Keys, DefaultValue, Changes, LaterAttributes),
+    add_attribute(Chosen, Key, LaterAttributes, Attributes).
 
-without_key([], _, []).
-without_key([attribute(Key, _)|Remaining], Key, Kept) :-
-    without_key(Remaining, Key, Kept).
-without_key([attribute(OtherKey, OtherValue)|Remaining], Key, [attribute(OtherKey, OtherValue)|Kept]) :-
-    dif(OtherKey, Key),
-    without_key(Remaining, Key, Kept).
+chosen_value([], DefaultValue, DefaultValue).
+chosen_value([Value|_], _, Value).
+
+add_attribute(dropped, _, Attributes, Attributes).
+add_attribute(Value, Key, Attributes, [attribute(Key, Value)|Attributes]) :-
+    dif(Value, dropped).
 
 dora_rts_physical_hr_identity_and_access_assess(Subject, Result) :-
     dora_rts_physical_hr_identity_and_access_profile_for(Subject, Profile),

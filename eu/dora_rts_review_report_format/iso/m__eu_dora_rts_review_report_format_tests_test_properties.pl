@@ -4,129 +4,116 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [clausal_is_list/1]).
-:- use_module(m__eu_dora_rts_review_report_format_dora_rts_review_report_format, [decide_dora_rts_review_report_format/2, ict_risk_framework_review_report_duties_required/3, ict_risk_framework_review_report_duties_complete/3, ict_risk_framework_review_report_duties_outstanding/3]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(m__eu_dora_rts_review_report_format_kernel, [dora_rts_review_report_format_input_problems/2]).
+:- use_module(m__eu_dora_rts_review_report_format_dora_rts_review_report_format, [ict_risk_framework_review_report_duties_required/3, ict_risk_framework_review_report_duties_complete/3, ict_risk_framework_review_report_duties_outstanding/3, decide_dora_rts_review_report_format/2]).
 :- use_module(m__eu_dora_rts_review_report_format_fixtures, [dora_rts_review_report_format_subject/1, dora_rts_review_report_format_profile_for/2]).
+
+all_subjects(SubjectSet) :-
+    findall(Subject, dora_rts_review_report_format_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet).
 
 subject_classifies(Subject) :-
     dora_rts_review_report_format_subject(Subject),
     dora_rts_review_report_format_profile_for(Subject, Profile),
     decide_dora_rts_review_report_format(Profile, _Verdict).
 
-all_subjects(Subjects) :-
-    findall(Subject, dora_rts_review_report_format_subject(Subject), Subjects).
-
-test(totality_every_subject_classifies) :-
-    findall(Subject, dora_rts_review_report_format_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
-    sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_subject_has_one_answer_per_query) :-
-    all_subjects(Subjects),
-    findall(Subject, (dora_rts_review_report_format_subject(Subject), one_answer_each(Subject)), Deterministic),
-    Deterministic == Subjects.
-test(every_answer_has_the_contract_shape) :-
-    all_subjects(Subjects),
-    findall(Subject, (dora_rts_review_report_format_subject(Subject), well_formed_subject(Subject)), WellFormed),
-    WellFormed == Subjects.
-test(every_cited_key_is_in_the_vocabulary) :-
-    findall(Key, cited_key(Key), Keys),
-    sort(Keys, KeySet),
-    KeySet = [_|_],
-    citation_vocabulary(Vocabulary),
-    maplist(in_vocabulary(Vocabulary), KeySet).
-test(completeness_and_outstanding_agree_on_every_subject) :-
-    all_subjects(Subjects),
-    findall(Subject, (dora_rts_review_report_format_subject(Subject), queries_agree(Subject)), Agreeing),
-    Agreeing == Subjects.
-
-one_answer_each(Subject) :-
+one_required_answer(Subject) :-
     dora_rts_review_report_format_profile_for(Subject, Profile),
-    findall(Result - Citations, ict_risk_framework_review_report_duties_required(Profile, Result, Citations), [_]),
-    findall(Result - Citations, ict_risk_framework_review_report_duties_complete(Profile, Result, Citations), [_]),
+    findall(Result - Citations, ict_risk_framework_review_report_duties_required(Profile, Result, Citations), [_]).
+
+one_complete_answer(Subject) :-
+    dora_rts_review_report_format_profile_for(Subject, Profile),
+    findall(Result - Citations, ict_risk_framework_review_report_duties_complete(Profile, Result, Citations), [_]).
+
+one_outstanding_answer(Subject) :-
+    dora_rts_review_report_format_profile_for(Subject, Profile),
     findall(Result - Citations, ict_risk_framework_review_report_duties_outstanding(Profile, Result, Citations), [_]).
 
-fixed_citations_given(Citations) :-
-    sort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)].
-
-distinct_citations(Citations) :-
-    sort(Citations, Sorted),
-    length(Citations, Count),
-    length(Sorted, Count).
-
-answer_shape(complete, Citations) :-
-    fixed_citations_given(Citations).
-answer_shape(incomplete, Citations) :-
-    fixed_citations_given(Citations).
-answer_shape(none_outstanding, Citations) :-
-    fixed_citations_given(Citations).
-answer_shape(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-answer_shape(framework_review_report_not_requested, []).
-answer_shape(required([_|_]), [_|_]).
-answer_shape(outstanding([_|_]), [_|_]).
-answer_shape(indeterminate([Key]), []) :-
-    atom(Key).
-answer_shape(needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]), []) :-
-    atom(Key),
-    atom(CitationKey),
-    clausal_is_list(Pairs).
-answer_shape(input_problems([_|_]), []).
-
-well_formed_subject(Subject) :-
+one_input_check_answer(Subject) :-
     dora_rts_review_report_format_profile_for(Subject, Profile),
-    ict_risk_framework_review_report_duties_required(Profile, RequiredResult, RequiredCitations),
-    answer_shape(RequiredResult, RequiredCitations),
-    distinct_citations(RequiredCitations),
-    ict_risk_framework_review_report_duties_complete(Profile, CompleteResult, CompleteCitations),
-    answer_shape(CompleteResult, CompleteCitations),
-    distinct_citations(CompleteCitations),
-    ict_risk_framework_review_report_duties_outstanding(Profile, OutstandingResult, OutstandingCitations),
-    answer_shape(OutstandingResult, OutstandingCitations),
-    distinct_citations(OutstandingCitations).
+    findall(Problems, dora_rts_review_report_format_input_problems(Profile, Problems), [_]).
 
-citation_vocabulary([eu_reg_2024_1774_art_27_1, eu_reg_2024_1774_art_27_2_a_i, eu_reg_2024_1774_art_27_2_a_ii, eu_reg_2024_1774_art_27_2_a_iii, eu_reg_2024_1774_art_27_2_a_iv, eu_reg_2024_1774_art_27_2_b, eu_reg_2024_1774_art_27_2_c, eu_reg_2024_1774_art_27_2, eu_reg_2024_1774_art_27_2_d, eu_reg_2024_1774_art_27_2_e, eu_reg_2024_1774_art_27_2_f, eu_reg_2024_1774_art_27_2_g, eu_reg_2024_1774_art_27_2_h_i, eu_reg_2024_1774_art_27_2_h_ii, eu_reg_2024_1774_art_27_2_h_iii, eu_reg_2024_1774_art_27_2_h_iv, eu_reg_2024_1774_art_27_2_h_v, eu_reg_2024_1774_art_27_2_h_vi, eu_reg_2024_1774_art_27_2_i, eu_reg_2024_1774_art_27_2_j, eu_reg_2024_1774_art_27_2_k_i, eu_reg_2024_1774_art_27_2_k_ii, eu_reg_2024_1774_art_27_2_k_iii, eu_reg_2024_1774_art_27_2_l_i, eu_reg_2024_1774_art_27_2_l_ii, eu_reg_2024_1774_art_27_2_l_iii, eu_reg_2024_1774_art_27_2_l_iv, eu_reg_2022_2554_art_16_1]).
+citations_fit(indeterminate([_]), []).
+citations_fit(needs_legal_review(open_textured(_, cite(_)), [inputs_relied_on(_)]), []).
+citations_fit(input_problems([_|_]), []).
+citations_fit(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+citations_fit(framework_review_report_not_requested, []).
+citations_fit(complete, Citations) :-
+    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]).
+citations_fit(incomplete, Citations) :-
+    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]).
 
-query_citations(Profile, Citations) :-
-    ict_risk_framework_review_report_duties_required(Profile, _, Citations).
-query_citations(Profile, Citations) :-
-    ict_risk_framework_review_report_duties_complete(Profile, _, Citations).
-query_citations(Profile, Citations) :-
-    ict_risk_framework_review_report_duties_outstanding(Profile, _, Citations).
-
-cited_key(Key) :-
-    dora_rts_review_report_format_subject(Subject),
+complete_citations_fit(Subject) :-
     dora_rts_review_report_format_profile_for(Subject, Profile),
-    query_citations(Profile, Citations),
-    member(cite(Key), Citations).
+    ict_risk_framework_review_report_duties_complete(Profile, Result, Citations),
+    citations_fit(Result, Citations).
 
-in_vocabulary(Vocabulary, Key) :-
-    member(Key, Vocabulary).
-
-outstanding_kind(none_outstanding, final_none).
-outstanding_kind(outstanding(_), final_some).
-outstanding_kind(indeterminate(_), open).
-outstanding_kind(needs_legal_review(_, _), open).
-outstanding_kind(input_problems(_), refused).
-outstanding_kind(simplified_framework_entity, gate).
-outstanding_kind(framework_review_report_not_requested, request).
-
-agrees_kind(final_none, complete).
-agrees_kind(final_some, incomplete).
-agrees_kind(open, _).
-agrees_kind(refused, input_problems(_)).
-agrees_kind(gate, simplified_framework_entity).
-agrees_kind(request, framework_review_report_not_requested).
-
-queries_agree(Subject) :-
+outstanding_within_required(Subject) :-
     dora_rts_review_report_format_profile_for(Subject, Profile),
     ict_risk_framework_review_report_duties_outstanding(Profile, OutstandingResult, _),
-    ict_risk_framework_review_report_duties_complete(Profile, CompleteResult, _),
-    outstanding_kind(OutstandingResult, Kind),
-    agrees_kind(Kind, CompleteResult).
+    ict_risk_framework_review_report_duties_required(Profile, RequiredResult, _),
+    outstanding_fits(OutstandingResult, RequiredResult).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_one_answer_per_query, every_answer_has_the_contract_shape, every_cited_key_is_in_the_vocabulary, completeness_and_outstanding_agree_on_every_subject]).
-cp_test_fail_names([]).
+outstanding_fits(outstanding(Duties), required(RequiredDuties)) :-
+    maplist(duty_among(RequiredDuties), Duties).
+outstanding_fits(none_outstanding, required(_)).
+outstanding_fits(indeterminate(_), _).
+outstanding_fits(needs_legal_review(_, _), _).
+outstanding_fits(input_problems(_), _).
+outstanding_fits(simplified_framework_entity, simplified_framework_entity).
+outstanding_fits(framework_review_report_not_requested, framework_review_report_not_requested).
+
+duty_among(RequiredDuties, Duty) :-
+    member(Duty, RequiredDuties).
+
+completeness_agrees(Subject) :-
+    dora_rts_review_report_format_profile_for(Subject, Profile),
+    ict_risk_framework_review_report_duties_complete(Profile, CompleteResult, _),
+    ict_risk_framework_review_report_duties_outstanding(Profile, OutstandingResult, _),
+    agreeing(CompleteResult, OutstandingResult).
+
+agreeing(complete, none_outstanding).
+agreeing(incomplete, outstanding([_|_])).
+agreeing(simplified_framework_entity, simplified_framework_entity).
+agreeing(framework_review_report_not_requested, framework_review_report_not_requested).
+agreeing(indeterminate([_]), indeterminate([_])).
+agreeing(needs_legal_review(Reason, _), needs_legal_review(Reason, _)).
+agreeing(input_problems(Problems), input_problems(Problems)).
+
+test(totality_every_subject_classifies) :-
+    all_subjects(SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
+test(determinism_required_query) :-
+    all_subjects(SubjectSet),
+    maplist(one_required_answer, SubjectSet).
+test(determinism_complete_query) :-
+    all_subjects(SubjectSet),
+    maplist(one_complete_answer, SubjectSet).
+test(determinism_outstanding_query) :-
+    all_subjects(SubjectSet),
+    maplist(one_outstanding_answer, SubjectSet).
+test(determinism_input_check) :-
+    all_subjects(SubjectSet),
+    maplist(one_input_check_answer, SubjectSet).
+test(citations_are_fixed_for_each_result_form) :-
+    all_subjects(SubjectSet),
+    maplist(complete_citations_fit, SubjectSet).
+test(outstanding_duties_are_required_duties) :-
+    all_subjects(SubjectSet),
+    maplist(outstanding_within_required, SubjectSet).
+test(completeness_agrees_with_the_outstanding_list) :-
+    all_subjects(SubjectSet),
+    maplist(completeness_agrees, SubjectSet).
+
+test(the_agreement_property_rejects_a_mismatch, fail) :-
+    agreeing(complete, outstanding([report_states_conclusions])).
+test(the_citation_property_rejects_an_empty_citation_list, fail) :-
+    citations_fit(complete, []).
+
+cp_test_names([totality_every_subject_classifies, determinism_required_query, determinism_complete_query, determinism_outstanding_query, determinism_input_check, citations_are_fixed_for_each_result_form, outstanding_duties_are_required_duties, completeness_agrees_with_the_outstanding_list]).
+cp_test_fail_names([the_agreement_property_rejects_a_mismatch, the_citation_property_rejects_an_empty_citation_list]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

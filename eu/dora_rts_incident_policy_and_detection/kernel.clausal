@@ -1,62 +1,68 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_incident_policy_and_detection (deontic family).
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE
-% determination slice (dora_rts_incident_policy_and_detection.clausal), so
-% no rule predicate is shared and none lives here.
-% Exception: the scaffold writes the order's input check
-% dora_rts_incident_policy_and_detection_input_problems/2 here, exported,
-% for the slice and queries.clausal to import. It is kept as written.
-% deontic family: STATUS is the vocabulary of duties owed and performed.
 %
-% Source (the law this package formalises; the drafter's reading, not a
-% lawyer's):
-%   Commission Delegated Regulation (EU) 2024/1774 (the RTS), Article 22
-%   (ICT-related incident management policy) and Article 23(1) to (6)
-%   (anomalous activities detection and criteria for ICT-related incident
-%   detection and response), pinned text of 32024R1774 (original OJ text);
-%   Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph
-%   (Articles 5 to 15 do not apply to the entities it lists), pinned text
-%   of 32022R2554 (original OJ text).
-% The input check below rests on the order's typed input contract, not on
-% a statutory provision, so it carries no implements/1 marker.
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS), Article 22
+% (ICT-related incident management policy) and Article 23(1) to (6) (detection of
+% anomalous activities and criteria for ICT-related incident detection and
+% response), with Regulation (EU) 2022/2554 (DORA), Article 16(1), first
+% subparagraph (the entities to which Articles 5 to 15 of DORA do not apply).
+% Pinned texts: 32024R1774 and 32022R2554, the original OJ text as published.
 %
-% Atoms and data terms need NO declaration and NO import. The block below
-% only RECORDS the result terms so every file spells them alike.
+% DAG root of the determination-slices layout. It holds ONLY the predicates that
+% two or more files call:
+%   - dora_rts_incident_policy_and_detection_input_problems/2, the order's typed
+%     input check (INTERFACE - THE INPUT CHECK), written by the scaffold from the
+%     typed input contract and called first by every public query;
+%   - dora_rts_incident_policy_and_detection_inputs_relied_on/2, the PAIRS of
+%     inputs_relied_on(PAIRS): every Key-Value pair present in the profile, the
+%     value exactly as given, in root_exports (input_contract) order. Every
+%     referral row's inputs are all eighteen contract keys, so PAIRS is every
+%     present contract pair. It is profile plumbing and decides nothing statutory.
+% Neither predicate decides a statutory condition, so neither carries an
+% implements/1 marker.
 %
-% Result terms:
+% Atoms and data terms need NO declaration and NO import; nothing
+% vocabulary-shaped lives here. The block below RECORDS the result terms so
+% every file spells them alike.
+%
+% RESULT TERMS. Each contract query is Query(PROFILE, RESULT, CITATIONS):
+%   rts_incident_policy_and_detection_duties_required/3:
+%     RESULT required(DUTIES)            DUTIES all seventeen duty atoms, in duty order
+%            simplified_framework_entity  (DORA Art 16(1) entity)
+%   rts_incident_policy_and_detection_duties_complete/3:
+%     RESULT complete | incomplete | simplified_framework_entity
+%   rts_incident_policy_and_detection_duties_outstanding/3:
+%     RESULT none_outstanding
+%            outstanding(DUTIES)          DUTIES the failing duties, in duty order
+%            simplified_framework_entity
+%   Status compounds of every query (CITATIONS always []; never written bare):
+%     indeterminate([KEY])               exactly one bare missing key atom
+%     needs_legal_review(open_textured(KEY, cite(CITATION_KEY)),
+%                        [inputs_relied_on(PAIRS)])
+%                                        KEY the unsure judgement key, CITATION_KEY
+%                                        its referral citation; PAIRS Key-Value
+%                                        terms in root_exports order
+%     input_problems(PROBLEMS)           PROBLEMS duplicate_key(KEY), wrong_type(KEY),
+%                                        unknown_key(KEY) in the input-check order
+%   CITATIONS is a list of cite(KEY) terms: the fixed seven RTS keys
+%   (eu_reg_2024_1774_art_22, eu_reg_2024_1774_art_23_1 ... _23_6) for required,
+%   complete, incomplete and none_outstanding; each outstanding duty's own key,
+%   once, for outstanding(DUTIES); [cite(eu_reg_2022_2554_art_16_1)] for
+%   simplified_framework_entity.
+% Facade verdict term of the one determination slice:
 %   dora_rts_incident_policy_and_detection_verdict(Status, Citations)
-%     the facade verdict: Status and Citations are exactly the RESULT and
-%     CITATIONS of rts_incident_policy_and_detection_duties_complete/3.
-%   RESULT of rts_incident_policy_and_detection_duties_required/3:
-%     required(Duties)             Duties: the seventeen duty atoms, in duty order
-%     simplified_framework_entity  the DORA Art 16(1) gate is true
-%   RESULT of rts_incident_policy_and_detection_duties_complete/3:
-%     complete | incomplete | simplified_framework_entity
-%   RESULT of rts_incident_policy_and_detection_duties_outstanding/3:
-%     none_outstanding
-%     outstanding(Duties)          Duties: each failing duty atom, in duty order
-%     simplified_framework_entity
-%   Status compounds of every query (CITATIONS always []; never bare atoms):
-%     indeterminate([Key])         exactly one missing bare key atom
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)])
-%                                  Key: the unsure judgement key;
-%                                  CitationKey: its referral citation;
-%                                  Pairs: every present Key-Value, in
-%                                  root_exports order; optionally followed
-%                                  by one unscored provenance(Clause, Citations)
-%     input_problems(Problems)     Problems: duplicate_key(Key), wrong_type(Key)
-%                                  and unknown_key(Key) terms, in the order
-%                                  the input check fixes
-%   Citations: a set-like list of cite(Key) terms, each Key a citation key
-%   recorded in citations.clausal.
-%   Checklist labels: labels(complete, unsettled, incomplete) (the atom
-%   unsettled, so no bare atom shadows indeterminate/1).
+%   Status the RESULT of the complete query, Citations its CITATIONS.
+% Checklist rows (formalize_lib): item(DutyAtom, Status, cite(CitationKey)).
+%
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC PREDICATES and
+% the order pin it: an atom spelled differently is a DIFFERENT atom.
 % =====================================================================
 
-:- module(kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
+:- module(kernel, [
+    dora_rts_incident_policy_and_detection_input_problems/2,
+    dora_rts_incident_policy_and_detection_inputs_relied_on/2
+]).
 
 :- use_module(library(reif), [memberd_t/3]).
 
@@ -91,7 +97,7 @@ profile_problems(true, Profile, Problems) :-
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
-% The contract: each key and the type of its value.
+% The contract: each key and the type of its value, in root_exports order.
 key_type(financial_entity_is_article_16_1_entity, fact).
 key_type(ict_related_incident_policy_developed_documented_and_implemented, judgement).
 key_type(ict_related_incident_management_process_documented, judgement).
@@ -239,5 +245,79 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+% ---- PAIRS of inputs_relied_on(PAIRS) -----------------------------
+% dora_rts_incident_policy_and_detection_inputs_relied_on(Profile, Pairs): every
+% contract key present in Profile as Key-Value, the value exactly as given, in
+% root_exports (contract) order. Called only for a profile with no input problems,
+% so each contract key occurs at most once. Exactly one solution.
+dora_rts_incident_policy_and_detection_inputs_relied_on(Profile, Pairs) :-
+    findall(Key, key_type(Key, _), Keys),
+    findall(
+        Key-Value,
+        (   member(Key, Keys),
+            member(attribute(ElementKey, Value), Profile),
+            ElementKey == Key
+        ),
+        Pairs
+    ).
+
+% ---- tests ---------------------------------------------------------
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_incident_policy_and_detection_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(criticality_of_affected_services_considered, unsure)],
+        Problems),
+    Problems == [].
+test(the_empty_profile_has_no_problem) :-
+    dora_rts_incident_policy_and_detection_input_problems([], Problems),
+    Problems == [].
+test(an_atom_is_not_an_attribute_list) :-
+    dora_rts_incident_policy_and_detection_input_problems(profile, Problems),
+    Problems == [wrong_type(profile)].
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    dora_rts_incident_policy_and_detection_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(the_gate_does_not_take_unsure) :-
+    dora_rts_incident_policy_and_detection_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, unsure)],
+        Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity)].
+test(problems_come_in_contract_order_then_unknown_keys) :-
+    dora_rts_incident_policy_and_detection_input_problems(
+        [attribute(criticality_of_affected_services_considered, true),
+         attribute(other_key, 1),
+         attribute(financial_entity_is_article_16_1_entity, unsure),
+         attribute(criticality_of_affected_services_considered, maybe),
+         attribute(other_key, 2)],
+        Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity),
+                 duplicate_key(criticality_of_affected_services_considered),
+                 unknown_key(other_key)].
+test(two_distinct_unbound_keys_are_two_unknown_keys) :-
+    dora_rts_incident_policy_and_detection_input_problems(
+        [attribute(First, true), attribute(Second, true)],
+        Problems),
+    Problems == [unknown_key(First), unknown_key(Second)].
+test(the_input_check_has_one_answer) :-
+    findall(
+        Problems,
+        dora_rts_incident_policy_and_detection_input_problems(
+            [attribute(financial_entity_is_article_16_1_entity, true)],
+            Problems),
+        Answers),
+    Answers == [[]].
+test(pairs_follow_contract_order) :-
+    dora_rts_incident_policy_and_detection_inputs_relied_on(
+        [attribute(criticality_of_affected_services_considered, unsure),
+         attribute(financial_entity_is_article_16_1_entity, false)],
+        Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity-false,
+              criticality_of_affected_services_considered-unsure].
+test(an_absent_key_gives_no_pair) :-
+    dora_rts_incident_policy_and_detection_inputs_relied_on(
+        [attribute(financial_entity_is_article_16_1_entity, false)],
+        Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity-false].
 
 :- end_module(kernel).

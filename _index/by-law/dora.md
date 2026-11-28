@@ -2,7 +2,7 @@
 
 Digital Operational Resilience Act, Regulation (EU) 2022/2554
 
-37 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+38 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -19,6 +19,7 @@ Digital Operational Resilience Act, Regulation (EU) 2022/2554
 | [`eu/dora_ict_third_party_contract_provisions`](../../eu/dora_ict_third_party_contract_provisions/) | 28, 30 |
 | [`eu/dora_ict_third_party_entity_duties`](../../eu/dora_ict_third_party_entity_duties/) | 28, 29 |
 | [`eu/dora_incident_classification_thresholds`](../../eu/dora_incident_classification_thresholds/) | 18 |
+| [`eu/dora_incident_report_deadlines`](../../eu/dora_incident_report_deadlines/) | 19 |
 | [`eu/dora_information_sharing_arrangements`](../../eu/dora_information_sharing_arrangements/) | 45 |
 | [`eu/dora_oversight_information_and_investigations`](../../eu/dora_oversight_information_and_investigations/) | 36, 37, 38, 39, 40 |
 | [`eu/dora_payment_related_incidents`](../../eu/dora_payment_related_incidents/) | 2, 3, 18, 19, 23 |
@@ -28,7 +29,7 @@ Digital Operational Resilience Act, Regulation (EU) 2022/2554
 | [`eu/dora_resilience_testing_programme`](../../eu/dora_resilience_testing_programme/) | 24, 25 |
 | [`eu/dora_rts_asset_management_and_cryptography`](../../eu/dora_rts_asset_management_and_cryptography/) | 4, 15, 16 |
 | [`eu/dora_rts_change_management`](../../eu/dora_rts_change_management/) | 16 |
-| [`eu/dora_rts_continuity_policy_components`](../../eu/dora_rts_continuity_policy_components/) | 14, 15, 16 |
+| [`eu/dora_rts_continuity_policy_components`](../../eu/dora_rts_continuity_policy_components/) | 14, 16 |
 | [`eu/dora_rts_continuity_testing_and_recovery`](../../eu/dora_rts_continuity_testing_and_recovery/) | 16 |
 | [`eu/dora_rts_ict_operations_and_capacity`](../../eu/dora_rts_ict_operations_and_capacity/) | 16 |
 | [`eu/dora_rts_incident_policy_and_detection`](../../eu/dora_rts_incident_policy_and_detection/) | 16 |

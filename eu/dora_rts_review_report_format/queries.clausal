@@ -2,52 +2,51 @@
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_rts_review_report_format.
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, the kit primitives it reuses, and nothing else.
+% predicates it calls, and nothing else.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS) Art 27(1)
-% and (2), gated by Regulation (EU) 2022/2554 (DORA) Art 16(1), first
-% subparagraph, and the request of DORA Art 6(5), third sentence.
-% Every reading is the drafter's, not a lawyer's.
+% The order's own query types are served by the determination slice and
+% re-exported through the package facade:
+%   #13 compliance_check: ict_risk_framework_review_report_duties_complete/3
+%       (is the report, as submitted on the request, compliant with Art 27);
+%   #2  eligibility: decide_dora_rts_review_report_format/2, the verdict
+%       with its fixed citations, and dora_rts_review_report_format_status/2;
+%   #7  justification: dora_rts_review_report_format_checklist/2, one
+%       cited item per duty.
+% This layer adds:
+%   dora_rts_review_report_format_what_if/4       (#16 what-if): override one key,
+%                                                 re-evaluate the completeness verdict;
+%   dora_rts_review_report_format_profile_keys/1  the top-level profile key schema;
+%   dora_rts_review_report_format_input_problems/2 re-exported from the kernel
+%                                                 ([] = a well-formed profile).
 %
-% Query types served here (the three scored queries live in the slice):
-%   #13 compliance_check: dora_rts_review_report_format_compliance_check/3
-%       is submitting the report, as profiled, allowed under Art 27? A thin
-%       THE LIMBS fix is not expressible in kit/compliance_lib's lattice).
-%       It answers on Article 27 as it applies, the RTS being in force
-%       under its Article 42 (reading (17)); no date is read.
-%   #2  eligibility: dora_rts_review_report_format_status/2 (the slice) and
-%       dora_rts_review_report_format_assessment/2, the kit assess/6 view
-%       over the duties that are not excluded (a coarse view; the three
-%       queries govern where they differ).
-%   #7  justification: the slice's checklist (cite(...) per item), read
-%       here through requirement/4.
-%   #16 what-if: dora_rts_review_report_format_what_if/4. The profile is an
-%       ATTRIBUTE LIST, not a dict, so the override is the local list
-%       plumbing override_attribute/4 (kit override_key/4 takes a dict).
-%   dora_rts_review_report_format_profile_keys/1: the profile key schema.
-%   dora_rts_review_report_format_input_problems/2: re-exported from the
-%       kernel as the scaffold wrote it.
+% ROOT EXPORTS. The order's result atoms, its duty atoms, its thirty-six
+% profile key atoms and the judgement value unsure are read by the scorer
+% as package-root attributes, so each is DEFINED here as a zero-arity fact
+% and exported. The result constructors (required/1, outstanding/1,
+% indeterminate/1, needs_legal_review/2, open_textured/2,
+% inputs_relied_on/1, provenance/2, input_problems/1, unknown_key/1,
+% wrong_type/1, duplicate_key/1) are defined as shape checks: they are
+% never called as queries. unknown_key/1 is pure data (its key may be any
+% term, an unbound variable included), so it has no clause: its field is
+% named by the constructors declaration below. None of these decides
+% anything statutory, so none carries a provenance marker.
 %
-% ROOT EXPORTS: the result atoms, the judgement value unsure, the
-% thirty-six profile key atoms and the twenty-nine duty atoms are read as
-% package-root attributes, so each is DEFINED here as a predicate and
-% exported. The result constructors are exported as data: they have no
-% clauses (their fields are named by the constructors/1 directive).
-% They are vocabulary, never called as queries, and decide nothing
-% statutory (no implements/1 marker).
+% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
+% the attribute-list plumbing below (every occurrence of the key is replaced
+% by one attribute(Key, Value)); it decides nothing statutory and carries no
+% provenance marker.
 % =====================================================================
 
 :- module(queries, [
     dora_rts_review_report_format_profile_keys/1,
     dora_rts_review_report_format_input_problems/2,
     dora_rts_review_report_format_what_if/4,
-    dora_rts_review_report_format_compliance_check/3,
-    dora_rts_review_report_format_assessment/2,
     complete/0,
     incomplete/0,
     none_outstanding/0,
     simplified_framework_entity/0,
     framework_review_report_not_requested/0,
+    unsure/0,
     required/1,
     outstanding/1,
     indeterminate/1,
@@ -59,7 +58,6 @@
     unknown_key/1,
     wrong_type/1,
     duplicate_key/1,
-    unsure/0,
     financial_entity_is_article_16_1_entity/0,
     authority_requested_framework_review_report/0,
     financial_entity_is_microenterprise/0,
@@ -127,119 +125,66 @@
     report_uses_external_sources/0
 ]).
 
-:- use_module(formalize_lib, [assess/6]).
 :- use_module(eu/dora_rts_review_report_format/kernel, [dora_rts_review_report_format_input_problems/2]).
-:- use_module(eu/dora_rts_review_report_format/citations, [implements/1]).
-:- use_module(eu/dora_rts_review_report_format/dora_rts_review_report_format, [
-    decide_dora_rts_review_report_format/2,
-    dora_rts_review_report_format_status/2,
-    dora_rts_review_report_format_checklist/2
-]).
+:- use_module(eu/dora_rts_review_report_format/dora_rts_review_report_format, [dora_rts_review_report_format_status/2]).
 
-:- constructors([
-    required(duties),
-    outstanding(duties),
-    indeterminate(missing_keys),
-    needs_legal_review(reason, context),
-    open_textured(key, citation),
-    inputs_relied_on(pairs),
-    provenance(clause, citations),
-    input_problems(problems),
-    unknown_key(key),
-    wrong_type(key),
-    duplicate_key(key)
-]).
+:- constructors([unknown_key(key)]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_rts_review_report_format_profile_keys([financial_entity_is_article_16_1_entity, authority_requested_framework_review_report, financial_entity_is_microenterprise, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, review_initiated_following_ict_related_incidents, identified_weaknesses_not_subject_to_corrective_measures, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, review_report_in_searchable_electronic_format, review_report_identifies_entity_and_group_structure, review_report_describes_context, review_report_summarises_changes_since_previous_report, review_report_gives_executive_summary, review_report_states_approval_date, review_report_describes_reason_for_review, review_report_references_initiating_instructions_or_conclusions, review_report_lists_incidents_with_root_cause_analysis, review_report_states_review_period_dates, review_report_indicates_responsible_function, review_report_describes_major_changes_and_improvements, review_report_analyses_impact_of_changes, review_report_summarises_findings_and_severity, review_report_summarises_remediation_measures, review_report_gives_measure_dates_and_progress, review_report_gives_measure_tools_and_functions, review_report_describes_resource_impact, review_report_informs_on_authority_information_process, review_report_explains_residual_risk_acceptance, review_report_informs_on_planned_developments, review_report_states_conclusions, review_report_lists_past_reviews, review_report_states_corrective_measure_implementation, review_report_describes_corrective_measure_improvements, review_report_uses_internal_audit_results, review_report_uses_compliance_assessments, review_report_uses_resilience_testing_results, review_report_uses_external_sources]).
 
-% ---- #16 what-if --------------------------------------------------------
-% Re-evaluate the completeness status with one key hypothetically set.
+% #16 what-if: re-evaluate the completeness verdict with one key overridden
 dora_rts_review_report_format_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    is_list(Profile),
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_rts_review_report_format_status(Hypothesis, NewStatus).
 
-% override_attribute(Elements, Key, Value, NewElements): the first item of
-% Key takes Value; an absent Key is added at the end (list plumbing only).
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([attribute(ElementKey, _)|Elements], Key, Value, [attribute(Key, Value)|Elements]) :-
-    ElementKey == Key.
-override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|LaterElements]) :-
-    ElementKey \== Key,
-    override_attribute(Elements, Key, Value, LaterElements).
+% attribute_override(Profile, Key, Value, Hypothesis): every attribute of Key
+% is dropped and one attribute(Key, Value) is added at the end. Keys compare
+% by identity (==), as in the input check.
+attribute_override([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+attribute_override([attribute(OtherKey, OtherValue)|Remaining], OverriddenKey, NewValue, [attribute(OtherKey, OtherValue)|NewRemaining]) :-
+    OtherKey \== OverriddenKey,
+    attribute_override(Remaining, OverriddenKey, NewValue, NewRemaining).
+attribute_override([attribute(SameKey, _)|Remaining], OverriddenKey, NewValue, NewRemaining) :-
+    SameKey == OverriddenKey,
+    attribute_override(Remaining, OverriddenKey, NewValue, NewRemaining).
 
-% ---- #13 compliance check -------------------------------------------
-% Is the proposed action (submitting the report as profiled) allowed
-% under RTS Art 27(1) and (2)? Article 27 is read as it applies, the RTS
-% being in force under its Article 42; no date is read (reading (17)).
-% Exactly one answer per profile and action.
-dora_rts_review_report_format_compliance_check(Profile, submit_review_report, Answer) :-
-    implements(eu_reg_2024_1774_art_42),
-    implements(eu_reg_2024_1774_art_27_1),
-    implements(eu_reg_2024_1774_art_27_2),
-    decide_dora_rts_review_report_format(Profile, dora_rts_review_report_format_verdict(Result, _Citations)),
-    compliance_answer(Result, Answer).
-% Any other action is not one Article 27 regulates.
-dora_rts_review_report_format_compliance_check(_, Action, not_applicable) :-
-    implements(eu_reg_2024_1774_art_27_1),
-    dif(Action, submit_review_report).
-
-% compliance_answer(CompletenessResult, Answer): one row per result form.
-compliance_answer(complete, permitted).
-compliance_answer(incomplete, not_permitted).
-compliance_answer(simplified_framework_entity, not_applicable).
-compliance_answer(framework_review_report_not_requested, not_applicable).
-compliance_answer(indeterminate(_), missing_information).
-compliance_answer(needs_legal_review(_, _), referred_to_lawyer).
-compliance_answer(input_problems(_), malformed_profile).
-
-% ---- #2 eligibility / #7 justification through the kit --------------
-% requirement(Duty, Profile, Status, Citation): RequirementId FIRST, read
-% from the slice's cited checklist; the duty's first citation rides along.
-requirement(Duty, Profile, Status, Citation) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    dora_rts_review_report_format_checklist(Profile, Items),
-    member(item(Duty, SliceStatus, [Citation|_]), Items),
-    kit_status(SliceStatus, Status).
-
-% The slice's item statuses that the kit grades; inapplicable duties and
-% the scope or input rows have none.
-kit_status(met, met).
-kit_status(unmet(Key), unmet(missing_from_report(Key))).
-kit_status(unknown(Keys), unknown(Keys)).
-
-dora_rts_review_report_format_assessment(Profile, Assessment) :-
-    dora_rts_review_report_format_checklist(Profile, Items),
-    findall(Duty,
-            ( member(item(Duty, SliceStatus, _), Items),
-              kit_status(SliceStatus, _) ),
-            Duties),
-    assessment_from_duties(Duties, Profile, Items, Assessment).
-
-% No duty to grade: the gate, the request or the input check settled it.
-assessment_from_duties([], _, Items, assessment(review_report, not_applicable, Items)) :-
-    implements(eu_reg_2024_1774_art_27_2).
-assessment_from_duties([Duty|LaterDuties], Profile, _, Assessment) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    assess(review_report,
-           [Duty|LaterDuties],
-           Profile,
-           requirement,
-           labels(complete, missing_information, incomplete),
-           Assessment).
-
-% ---- ROOT EXPORTS: result atoms ---------------------------------------
+% ---- root exports: the final answer atoms ----------------------------
 complete.
 incomplete.
 none_outstanding.
 simplified_framework_entity.
 framework_review_report_not_requested.
 
-% The judgement value besides true and false.
+% ---- root exports: the judgement value besides true and false --------
 unsure.
 
-% ---- ROOT EXPORTS: the thirty-six profile keys, in root_exports order --
+% ---- result constructors (shape checks, never called as queries) -----
+required(Duties) :-
+    is_list(Duties).
+outstanding(Duties) :-
+    is_list(Duties).
+indeterminate(MissingKeys) :-
+    is_list(MissingKeys).
+needs_legal_review(Reason, Context) :-
+    compound(Reason),
+    is_list(Context).
+open_textured(ProfileKey, cite(CitationKey)) :-
+    atom(ProfileKey),
+    atom(CitationKey).
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+provenance(Clause, Citations) :-
+    nonvar(Clause),
+    is_list(Citations).
+input_problems(Problems) :-
+    is_list(Problems).
+wrong_type(ProfileKey) :-
+    atom(ProfileKey).
+duplicate_key(ProfileKey) :-
+    atom(ProfileKey).
+
+% ---- root exports: the thirty-six profile key atoms -------------------
 financial_entity_is_article_16_1_entity.
 authority_requested_framework_review_report.
 financial_entity_is_microenterprise.
@@ -277,7 +222,7 @@ review_report_uses_compliance_assessments.
 review_report_uses_resilience_testing_results.
 review_report_uses_external_sources.
 
-% ---- ROOT EXPORTS: the twenty-nine duty atoms, in duty order ------------
+% ---- root exports: the twenty-nine duty atoms, in duty order ----------
 report_in_searchable_electronic_format.
 report_identifies_entity_and_group_structure.
 report_describes_context.
@@ -307,5 +252,54 @@ report_uses_internal_audit_results.
 report_uses_compliance_assessments.
 report_uses_resilience_testing_results.
 report_uses_external_sources.
+
+% ---- tests ------------------------------------------------------------
+test(what_if_lifting_the_gate_asks_for_the_request) :-
+    dora_rts_review_report_format_what_if([attribute(financial_entity_is_article_16_1_entity, true)], financial_entity_is_article_16_1_entity, false, Status),
+    Status == indeterminate([authority_requested_framework_review_report]).
+
+test(what_if_setting_the_gate_gives_simplified_framework_entity) :-
+    findall(Status, dora_rts_review_report_format_what_if([], financial_entity_is_article_16_1_entity, true, Status), Statuses),
+    Statuses == [simplified_framework_entity].
+
+test(what_if_withdrawing_the_request_gives_not_requested) :-
+    dora_rts_review_report_format_what_if([attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true)], authority_requested_framework_review_report, false, Status),
+    Status == framework_review_report_not_requested.
+
+test(what_if_does_not_leave_a_duplicate_key) :-
+    attribute_override([attribute(financial_entity_is_article_16_1_entity, true)], financial_entity_is_article_16_1_entity, false, Hypothesis),
+    dora_rts_review_report_format_input_problems(Hypothesis, Problems),
+    Problems == [].
+
+test(the_schema_has_thirty_six_keys) :-
+    dora_rts_review_report_format_profile_keys(KeyList),
+    length(KeyList, 36).
+
+test(every_schema_key_is_a_root_export) :-
+    dora_rts_review_report_format_profile_keys(KeyList),
+    maplist(call, KeyList).
+
+test(every_duty_atom_is_a_root_export) :-
+    maplist(call, [report_in_searchable_electronic_format, report_identifies_entity_and_group_structure, report_describes_context, report_summarises_changes_since_previous_report, report_gives_executive_summary, report_states_approval_date, report_describes_reason_for_review, report_references_initiating_instructions_or_conclusions, report_lists_incidents_with_root_cause_analysis, report_states_review_period_dates, report_indicates_responsible_function, report_describes_major_changes_and_improvements, report_analyses_impact_of_changes, report_summarises_findings_and_severity, report_summarises_remediation_measures, report_gives_measure_dates_and_progress, report_gives_measure_tools_and_functions, report_describes_resource_impact, report_informs_on_authority_information_process, report_explains_residual_risk_acceptance, report_informs_on_planned_developments, report_states_conclusions, report_lists_past_reviews, report_states_corrective_measure_implementation, report_describes_corrective_measure_improvements, report_uses_internal_audit_results, report_uses_compliance_assessments, report_uses_resilience_testing_results, report_uses_external_sources]).
+
+test(the_result_atoms_are_root_exports) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    simplified_framework_entity,
+    framework_review_report_not_requested,
+    unsure.
+
+test(the_constructors_accept_their_shapes) :-
+    required([report_in_searchable_electronic_format]),
+    outstanding([report_states_conclusions]),
+    indeterminate([financial_entity_is_article_16_1_entity]),
+    open_textured(review_report_describes_context, cite(eu_reg_2024_1774_art_27_2_a_ii)),
+    needs_legal_review(open_textured(review_report_describes_context, cite(eu_reg_2024_1774_art_27_2_a_ii)), [inputs_relied_on([])]),
+    inputs_relied_on([financial_entity_is_article_16_1_entity-false]),
+    provenance(refer_or_complete, []),
+    input_problems([wrong_type(profile)]),
+    wrong_type(profile),
+    duplicate_key(financial_entity_is_article_16_1_entity).
 
 :- end_module(queries).

@@ -4,7 +4,7 @@
 
 ## Scope
 
-Article 31 of Regulation (EU) 2022/2554 (DORA), read with its Articles 2 and 3 for the categories of financial entities and the definitions the readings name, and Articles 1 to 3 and 5 of Commission Delegated Regulation (EU) 2024/1502 (THE CRITERIA REGULATION). For ONE undertaking providing ICT services (THE PROVIDER) it decides: whether Article 31(8) excludes THE PROVIDER from designation as a critical ICT third-party service provider and otherwise whether it fulfils every 'step 1' sub-criterion, so that the ESAs go on to the 'step 2' assessment (ctpp_designation_criteria_status/3); which 'step 1' sub-criteria the stated figures fulfil, and in which categories of financial entities (ctpp_step_1_indicators/3); which ESA Article 31(1), point (b), appoints as Lead Overseer, or that the largest sums are tied (ctpp_lead_overseer/3); and which duties Article 31(4), the last sentence of Article 31(5) and Article 31(13) place on a designated provider (ctpp_designated_provider_duties/3). Out of scope (see deferred_set and excluded_set): the 'step 2' assessment, the designation itself, the notifications, reasoned statement and periods of the authorities' procedure, the list of critical ...
+The criteria for the designation of ONE undertaking that provides ICT services (THE PROVIDER) as a critical ICT third-party service provider for financial entities under Article 31 of Regulation (EU) 2022/2554 (DORA), read with Articles 2(1), 2(2), 2(4) and 3, points (19), (20) and (32), and Articles 1, 2, 3 and 5 of Commission Delegated Regulation (EU) 2024/1502. Decided here: whether Article 31(8), points (i) to (iv), excludes THE PROVIDER from designation, and otherwise whether it fulfils every 'step 1' sub-criterion (sub-criteria 1.1 and 1.2, 2.1 and 2.2, 4.1 and 4.2), so that the ESAs go on to the 'step 2' assessment (ctpp_designation_criteria_status/3); which 'step 1' sub-criteria the stated figures fulfil and in which categories of financial entities (ctpp_step_1_indicators/3); which ESA Article 31(1), point (b), appoints as Lead Overseer, a tie of equal largest sums answered as lead_overseer_tied (ctpp_lead_overseer/3); and which duties Article 31(4), (5) last sentence and (13) place on a provider designated as critical (ctpp_designated_provider_duties/3). Out of scope (deferred set): the 'step 2' assessment, the designation itself, the notifications and periods of the ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Article 31 of Regulation (EU) 2022/2554 (DORA), read with its Articles 2 and 3 f
 
 ## What was checked
 
-- 222 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 210 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

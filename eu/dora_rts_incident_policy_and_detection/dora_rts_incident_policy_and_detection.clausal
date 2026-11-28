@@ -1,52 +1,48 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% dora_rts_incident_policy_and_detection.clausal -- the dora_rts_incident_policy_and_detection DETERMINATION
-% for eu/dora_rts_incident_policy_and_detection, self-contained top to bottom: its duty table,
-% its referral rows, its gate, its three queries, its checklist and its
-% verdict assembly (deontic family: duties owed and performed).
+% dora_rts_incident_policy_and_detection.clausal -- the \u0022dora_rts_incident_policy_and_detection\u0022
+% DETERMINATION for eu/dora_rts_incident_policy_and_detection, self-contained top to
+% bottom: its duty table (the statutory value facts), its readers, its three
+% contract queries, its checklist, its verdict assembly and the status projection.
 %
-% Source (the drafter's reading, not a lawyer's):
-%   Commission Delegated Regulation (EU) 2024/1774 (the RTS), Article 22
-%   (ICT-related incident management policy: lead words, points (a) to (e)
-%   and the second subparagraph) and Article 23(1) to (6) (detection of
-%   anomalous activities and criteria for ICT-related incident detection
-%   and response); Regulation (EU) 2022/2554 (DORA), Article 16(1), first
-%   subparagraph (Articles 5 to 15 do not apply to the entities listed),
-%   read as the gate (readings (2) and (3)).
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS), Article 22
+% (lead words, points (a) to (e), second subparagraph) and Article 23(1) to (6);
+% Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph (the gate).
+% Pinned texts 32024R1774 and 32022R2554, the original OJ text as published.
 %
-% Structure (defeasible, cut-free):
-%   - the input check (kernel) comes first;
-%   - the DORA Art 16(1) gate is the defeater: true defeats every duty and
-%     each query answers simplified_framework_entity;
-%   - otherwise every duty applies (reading (13)); each duty key is a
-%     caller judgement true / false / unsure (reading (4)), handed to a
-%     lawyer when unsure (open_textured), never replaced by a crisp test.
-% Every route is a clause with a disjoint guard and its result in the head.
+% Shape (deontic): seventeen duties, each applying always once the gate is false
+% (reading (13)). The gate (DORA Art 16(1)) is the one DEFEATER of every duty: a
+% true gate defeats Articles 22 and 23 as a whole (reading (3)). No once/1 and no
+% cut: the defeater is a guarded complementary clause on the gate's state.
+% Each duty key is a caller judgement (true, false, unsure): the open texture
+% ('clear', 'effectively', 'promptly', 'relevant', ...) is handed to the caller,
+% and unsure is referred as needs_legal_review(open_textured(...), ...) (reading (4)).
+% No figure is read (readings (9), (10), (15)): no constant is declared.
 % =====================================================================
 
 :- module(dora_rts_incident_policy_and_detection, [
+    rts_incident_policy_and_detection_duties_required/3,
+    rts_incident_policy_and_detection_duties_complete/3,
+    rts_incident_policy_and_detection_duties_outstanding/3,
     decide_dora_rts_incident_policy_and_detection/2,
     dora_rts_incident_policy_and_detection_status/2,
     dora_rts_incident_policy_and_detection_checklist/2,
     dora_rts_incident_policy_and_detection_decision_resolvable/1,
-    dora_rts_incident_policy_and_detection_status_values/1,
-    rts_incident_policy_and_detection_duties_required/3,
-    rts_incident_policy_and_detection_duties_complete/3,
-    rts_incident_policy_and_detection_duties_outstanding/3
+    dora_rts_incident_policy_and_detection_status_values/1
 ]).
 
-:- use_module(eu/dora_rts_incident_policy_and_detection/kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/citations, [implements/1]).
 :- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(library(reif), [memberd_t/3, if_/3]).
+:- use_module(eu/dora_rts_incident_policy_and_detection/kernel, [
+    dora_rts_incident_policy_and_detection_input_problems/2,
+    dora_rts_incident_policy_and_detection_inputs_relied_on/2
+]).
+:- use_module(eu/dora_rts_incident_policy_and_detection/citations, [implements/1]).
 
-% ---- statutory VALUE facts owned by this determination ---------------
-% The verdict vocabulary of the facade (the RESULT atoms of
-% rts_incident_policy_and_detection_duties_complete/3).
-dora_rts_incident_policy_and_detection_status_values([complete, incomplete, simplified_framework_entity]).
-
-% THE SEVENTEEN DUTIES, in DUTY ORDER (the printed order of the text):
-% duty(DutyAtom, ProfileKey, cite(CitationKey)).
+% ---- statutory VALUE facts: the seventeen duties, in DUTY ORDER --------
+% duty(DutyAtom, ProfileKey, cite(CitationKey)): the printed order of the text,
+% the closing subparagraph of Art 22 after its point (e) and that of Art 23(2)
+% after its point (d) (reading (6)). The citation of each row is both the duty's
+% citation and the referral citation of its judgement key (THE LIMBS).
 duty(ict_related_incident_policy, ict_related_incident_policy_developed_documented_and_implemented, cite(eu_reg_2024_1774_art_22)).
 duty(documentation_of_incident_management_process, ict_related_incident_management_process_documented, cite(eu_reg_2024_1774_art_22_a)).
 duty(list_of_relevant_contacts, list_of_relevant_internal_and_external_contacts_established, cite(eu_reg_2024_1774_art_22_b)).
@@ -65,29 +61,7 @@ duty(logging_of_detected_anomalous_activities, information_on_each_detected_anom
 duty(consideration_of_incident_detection_criteria, criteria_triggering_incident_detection_and_response_considered, cite(eu_reg_2024_1774_art_23_5)).
 duty(consideration_of_criticality_of_affected_services, criticality_of_affected_services_considered, cite(eu_reg_2024_1774_art_23_6)).
 
-% THE REFERRAL ROWS, as the order states them:
-% referral(Situation, Reason, Input, cite(CitationKey)). Each row relies on
-% all eighteen keys (PAIRS: every key present in the profile).
-referral(ict_related_incident_policy_unclear, open_textured, ict_related_incident_policy_developed_documented_and_implemented, cite(eu_reg_2024_1774_art_22)).
-referral(documentation_of_incident_management_process_unclear, open_textured, ict_related_incident_management_process_documented, cite(eu_reg_2024_1774_art_22_a)).
-referral(list_of_relevant_contacts_unclear, open_textured, list_of_relevant_internal_and_external_contacts_established, cite(eu_reg_2024_1774_art_22_b)).
-referral(incident_management_mechanisms_unclear, open_textured, technical_organisational_and_operational_incident_management_mechanisms_operated, cite(eu_reg_2024_1774_art_22_c)).
-referral(retention_of_incident_evidence_unclear, open_textured, incident_evidence_retained_for_a_period_no_longer_than_necessary, cite(eu_reg_2024_1774_art_22_d)).
-referral(analysis_of_significant_or_recurring_incidents_unclear, open_textured, mechanisms_to_analyse_significant_or_recurring_incidents_and_patterns_implemented, cite(eu_reg_2024_1774_art_22_e)).
-referral(secure_retention_of_incident_evidence_unclear, open_textured, incident_evidence_retained_in_a_secure_manner, cite(eu_reg_2024_1774_art_22)).
-referral(detection_and_response_roles_and_responsibilities_unclear, open_textured, clear_roles_and_responsibilities_for_detection_and_response_set, cite(eu_reg_2024_1774_art_23_1)).
-referral(collection_monitoring_and_analysis_unclear, open_textured, factors_threats_and_provider_incident_notifications_collected_monitored_and_analysed, cite(eu_reg_2024_1774_art_23_2_a)).
-referral(identification_of_anomalies_and_alerting_tools_unclear, open_textured, anomalous_activities_identified_and_alerting_tools_implemented, cite(eu_reg_2024_1774_art_23_2_b)).
-referral(prioritisation_of_alerts_unclear, open_textured, alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)).
-referral(recording_and_evaluation_of_anomalous_activities_unclear, open_textured, information_on_anomalous_activities_recorded_analysed_and_evaluated, cite(eu_reg_2024_1774_art_23_2_d)).
-referral(automated_alerts_on_data_source_and_log_integrity_unclear, open_textured, alerting_tools_include_automated_alerts_on_data_source_and_log_integrity, cite(eu_reg_2024_1774_art_23_2)).
-referral(protection_of_records_of_anomalous_activities_unclear, open_textured, records_of_anomalous_activities_protected_against_tampering_and_unauthorised_access, cite(eu_reg_2024_1774_art_23_3)).
-referral(logging_of_detected_anomalous_activities_unclear, open_textured, information_on_each_detected_anomalous_activity_logged, cite(eu_reg_2024_1774_art_23_4)).
-referral(consideration_of_incident_detection_criteria_unclear, open_textured, criteria_triggering_incident_detection_and_response_considered, cite(eu_reg_2024_1774_art_23_5)).
-referral(consideration_of_criticality_of_affected_services_unclear, open_textured, criticality_of_affected_services_considered, cite(eu_reg_2024_1774_art_23_6)).
-
-% THE FIXED CITATIONS (reading (17)): the article and paragraphs the
-% duties are checked against, whatever the entity.
+% THE FIXED CITATIONS (reading (17)): the article and paragraphs checked.
 fixed_citations([
     cite(eu_reg_2024_1774_art_22),
     cite(eu_reg_2024_1774_art_23_1),
@@ -98,341 +72,362 @@ fixed_citations([
     cite(eu_reg_2024_1774_art_23_6)
 ]).
 
-% The gate's citation (reading (2)).
+% The citation of the gate (DORA Art 16(1), first subparagraph).
 gate_citations([cite(eu_reg_2022_2554_art_16_1)]).
 
-% ---- profile plumbing (decides nothing statutory) ---------------------
-% The eighteen keys in root_exports order: the gate, then the duty keys.
-contract_keys([financial_entity_is_article_16_1_entity|DutyKeys]) :-
-    findall(Key, duty(_, Key, _), DutyKeys).
+% The verdict vocabulary of the facade (the final RESULT atoms of the complete query).
+dora_rts_incident_policy_and_detection_status_values([complete, incomplete, simplified_framework_entity]).
 
-% key_state(Profile, Key, State): absent, or the value as given. Called
-% only on a profile that passed the input check (each key at most once).
-key_state(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
-key_state(Profile, Key, Value) :-
-    profile_get(Profile, Key, Value).
+% ---- profile plumbing: the state of one key -----------------------------
+% Exactly one clause holds: the key is absent, or it is given with its value.
+% Called only for a profile with no input problems (each key at most once).
+key_state(Profile, ProfileKey, absent) :-
+    profile_lacks(Profile, ProfileKey).
+key_state(Profile, ProfileKey, given(Value)) :-
+    profile_get(Profile, ProfileKey, Value).
 
-% Key-State for every duty key, in duty order.
+% duty_states(Profile, States): one state(DutyAtom, ProfileKey, Citation, KeyState)
+% per duty, in duty order.
 duty_states(Profile, States) :-
-    findall(Key-State,
-            (duty(_, Key, _), key_state(Profile, Key, State)),
-            States).
+    findall(
+        state(DutyAtom, ProfileKey, CitationTerm, KeyState),
+        (   duty(DutyAtom, ProfileKey, CitationTerm),
+            key_state(Profile, ProfileKey, KeyState)
+        ),
+        States
+    ).
 
-% The first key (in the given order) whose state is State.
-first_with_state([Key-State|_], State, Key).
-first_with_state([_-Other|Pairs], State, Key) :-
-    dif(Other, State),
-    first_with_state(Pairs, State, Key).
+% ---- the readers of the duty states (each applies a duty: a key false fails it) ----
+% A duty FAILS when its key is false (reading (4)).
+failing_duties(States, FailingDuties) :-
+    implements(eu_reg_2024_1774_art_22),
+    findall(
+        DutyAtom,
+        member(state(DutyAtom, _, _, given(false)), States),
+        FailingDuties
+    ).
 
-% PAIRS: every Key-Value present in the profile, in root_exports order.
-present_pairs(Profile, Pairs) :-
-    contract_keys(Keys),
-    findall(Key-Value,
-            (member(Key, Keys), profile_get(Profile, Key, Value)),
-            Pairs).
+% The citation of each failing duty, each written once (order not scored).
+failing_citations(States, Citations) :-
+    implements(eu_reg_2024_1774_art_22),
+    findall(
+        CitationTerm,
+        member(state(_, _, CitationTerm, given(false)), States),
+        CollectedCitations
+    ),
+    sort(CollectedCitations, Citations).
 
-% The referral citation of an unsure judgement key (the firing row).
-referral_citation(Key, Citation) :-
-    referral(_, open_textured, Key, Citation).
+absent_duty_keys(States, AbsentKeys) :-
+    findall(
+        ProfileKey,
+        member(state(_, ProfileKey, _, absent), States),
+        AbsentKeys
+    ).
+
+unsure_duty_keys(States, UnsureKeys) :-
+    findall(
+        ProfileKey-CitationTerm,
+        member(state(_, ProfileKey, CitationTerm, given(unsure)), States),
+        UnsureKeys
+    ).
 
 all_duties(Duties) :-
-    findall(Duty, duty(Duty, _, _), Duties).
+    implements(eu_reg_2024_1774_art_22),
+    findall(DutyAtom, duty(DutyAtom, _, _), Duties).
 
-% The needs_legal_review answer for the first unsure duty key.
-referral_answer(Profile, States, needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])) :-
-    first_with_state(States, unsure, Key),
-    referral_citation(Key, Citation),
-    present_pairs(Profile, Pairs).
+% The referral of an unsure judgement: its own referral citation (the cite/1 term
+% of its duty row), and PAIRS every Key-Value pair present in the profile, in
+% root_exports order.
+referral(Profile, UnsureKey, CitationTerm, needs_legal_review(open_textured(UnsureKey, CitationTerm), [inputs_relied_on(Pairs)])) :-
+    dora_rts_incident_policy_and_detection_inputs_relied_on(Profile, Pairs).
 
-% ---- the gate: DORA Art 16(1), first subparagraph ---------------------
-gate_state(Profile, State) :-
-    key_state(Profile, financial_entity_is_article_16_1_entity, State).
-
-% ======================================================================
-% (A) rts_incident_policy_and_detection_duties_required/3
-% ======================================================================
-rts_incident_policy_and_detection_duties_required(Profile, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_input_problems(Profile, Problems),
-    required_after_check(Problems, Profile, Result, Citations).
-
+% ---- (A) rts_incident_policy_and_detection_duties_required/3 ------------
 % (R0) input problems first.
-required_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-required_after_check([], Profile, Result, Citations) :-
-    gate_state(Profile, Gate),
-    required_after_gate(Gate, Result, Citations).
+rts_incident_policy_and_detection_duties_required(Profile, input_problems([Problem|Problems]), []) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, [Problem|Problems]).
+rts_incident_policy_and_detection_duties_required(Profile, Result, Citations) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, []),
+    key_state(Profile, financial_entity_is_article_16_1_entity, GateState),
+    required_after_gate(GateState, Result, Citations).
 
-% (R-G1) the gate true defeats every duty.
-required_after_gate(true, simplified_framework_entity, Citations) :-
+% (R-G1) the defeater: an entity of DORA Art 16(1).
+required_after_gate(given(true), simplified_framework_entity, Citations) :-
     implements(eu_reg_2022_2554_art_16_1),
     gate_citations(Citations).
-% (R-G2) the gate absent is asked first.
-required_after_gate(absent, indeterminate([financial_entity_is_article_16_1_entity]), []).
-% (R1) every duty applies to every entity outside DORA Art 16(1).
-required_after_gate(false, required(Duties), Citations) :-
+% (R-G2) the gate absent.
+required_after_gate(absent, indeterminate([financial_entity_is_article_16_1_entity]), []) :-
+    implements(eu_reg_2022_2554_art_16_1).
+% (R1) not defeated: every duty applies (reading (13)).
+required_after_gate(given(false), required(Duties), Citations) :-
     implements(eu_reg_2024_1774_art_22),
     all_duties(Duties),
     fixed_citations(Citations).
 
-% ======================================================================
-% (B) rts_incident_policy_and_detection_duties_complete/3
-% ======================================================================
-rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_input_problems(Profile, Problems),
-    complete_after_check(Problems, Profile, Result, Citations).
-
+% ---- (B) rts_incident_policy_and_detection_duties_complete/3 ------------
 % (S0) input problems first.
-complete_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-complete_after_check([], Profile, Result, Citations) :-
-    gate_state(Profile, Gate),
-    complete_after_gate(Gate, Profile, Result, Citations).
+rts_incident_policy_and_detection_duties_complete(Profile, input_problems([Problem|Problems]), []) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, [Problem|Problems]).
+rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, []),
+    key_state(Profile, financial_entity_is_article_16_1_entity, GateState),
+    complete_after_gate(GateState, Profile, Result, Citations).
 
-% (S-G1) the gate true.
-complete_after_gate(true, _, simplified_framework_entity, Citations) :-
+% (S-G1) the defeater.
+complete_after_gate(given(true), _, simplified_framework_entity, Citations) :-
     implements(eu_reg_2022_2554_art_16_1),
     gate_citations(Citations).
-% (S-G2) the gate absent.
-complete_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []).
-% The gate false: the duties are read.
-complete_after_gate(false, Profile, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_16_1),
+% (S-G2) the gate absent: every duty key that matters is behind it.
+complete_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []) :-
+    implements(eu_reg_2022_2554_art_16_1).
+% Not defeated: the duties are read.
+complete_after_gate(given(false), Profile, Result, Citations) :-
+    implements(eu_reg_2024_1774_art_22),
     duty_states(Profile, States),
-    pairs_values(States, Values),
-    memberd_t(false, Values, HasFailure),
-    memberd_t(absent, Values, HasAbsent),
-    memberd_t(unsure, Values, HasUnsure),
-    complete_route(HasFailure, HasAbsent, HasUnsure, Profile, States, Result, Citations).
+    failing_duties(States, FailingDuties),
+    absent_duty_keys(States, AbsentKeys),
+    unsure_duty_keys(States, UnsureKeys),
+    complete_answer(FailingDuties, AbsentKeys, UnsureKeys, Profile, Result, Citations).
 
 % (S1) a failing duty decides before any absent or unsure key.
-complete_route(true, _, _, _, _, incomplete, Citations) :-
+complete_answer([_|_], _, _, _, incomplete, Citations) :-
     implements(eu_reg_2024_1774_art_22),
     fixed_citations(Citations).
 % (S2) the first absent duty key (no duty key is behind another).
-complete_route(false, true, _, _, States, indeterminate([Key]), []) :-
-    first_with_state(States, absent, Key).
+complete_answer([], [AbsentKey|_], _, _, indeterminate([AbsentKey]), []) :-
+    implements(eu_reg_2024_1774_art_22).
 % (S3) the first unsure duty key goes to a lawyer.
-complete_route(false, false, true, Profile, States, Result, []) :-
-    referral_answer(Profile, States, Result).
-% (S4) every duty performed.
-complete_route(false, false, false, _, _, complete, Citations) :-
+complete_answer([], [], [UnsureKey-CitationTerm|_], Profile, Referral, []) :-
+    referral(Profile, UnsureKey, CitationTerm, Referral).
+% (S4) every duty judged performed (reading (16)).
+complete_answer([], [], [], _, complete, Citations) :-
     implements(eu_reg_2024_1774_art_22),
     fixed_citations(Citations).
 
-% ======================================================================
-% (C) rts_incident_policy_and_detection_duties_outstanding/3
-% ======================================================================
-rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_input_problems(Profile, Problems),
-    outstanding_after_check(Problems, Profile, Result, Citations).
-
+% ---- (C) rts_incident_policy_and_detection_duties_outstanding/3 ---------
 % (M0) input problems first.
-outstanding_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-outstanding_after_check([], Profile, Result, Citations) :-
-    gate_state(Profile, Gate),
-    outstanding_after_gate(Gate, Profile, Result, Citations).
+rts_incident_policy_and_detection_duties_outstanding(Profile, input_problems([Problem|Problems]), []) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, [Problem|Problems]).
+rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations) :-
+    dora_rts_incident_policy_and_detection_input_problems(Profile, []),
+    key_state(Profile, financial_entity_is_article_16_1_entity, GateState),
+    outstanding_after_gate(GateState, Profile, Result, Citations).
 
-% (M-G1) the gate true.
-outstanding_after_gate(true, _, simplified_framework_entity, Citations) :-
+% (M-G1) the defeater.
+outstanding_after_gate(given(true), _, simplified_framework_entity, Citations) :-
     implements(eu_reg_2022_2554_art_16_1),
     gate_citations(Citations).
 % (M-G2) the gate absent.
-outstanding_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []).
-% The gate false: every duty must be known before the list is given.
-outstanding_after_gate(false, Profile, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_16_1),
-    duty_states(Profile, States),
-    pairs_values(States, Values),
-    memberd_t(absent, Values, HasAbsent),
-    memberd_t(unsure, Values, HasUnsure),
-    outstanding_route(HasAbsent, HasUnsure, Profile, States, Result, Citations).
-
-% (M1) the first absent duty key.
-outstanding_route(true, _, _, States, indeterminate([Key]), []) :-
-    first_with_state(States, absent, Key).
-% (M2) the first unsure duty key goes to a lawyer.
-outstanding_route(false, true, Profile, States, Result, []) :-
-    referral_answer(Profile, States, Result).
-% (M3) the final answer: each failing duty, in duty order.
-outstanding_route(false, false, _, States, Result, Citations) :-
+outstanding_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []) :-
+    implements(eu_reg_2022_2554_art_16_1).
+% Not defeated: every duty must be known before the list is given.
+outstanding_after_gate(given(false), Profile, Result, Citations) :-
     implements(eu_reg_2024_1774_art_22),
-    failing_duties(States, Failing),
-    outstanding_final(Failing, Result, Citations).
+    duty_states(Profile, States),
+    failing_duties(States, FailingDuties),
+    absent_duty_keys(States, AbsentKeys),
+    unsure_duty_keys(States, UnsureKeys),
+    outstanding_answer(AbsentKeys, UnsureKeys, FailingDuties, Profile, States, Result, Citations).
 
-% A duty FAILS when its key is false.
-failing_duties(States, Failing) :-
-    findall(Duty,
-            (duty(Duty, Key, _), member(Key-false, States)),
-            Failing).
-
-outstanding_final([], none_outstanding, Citations) :-
+% (M1) the first absent duty key; a false key does not end this query.
+outstanding_answer([AbsentKey|_], _, _, _, _, indeterminate([AbsentKey]), []) :-
+    implements(eu_reg_2024_1774_art_22).
+% (M2) the first unsure duty key goes to a lawyer.
+outstanding_answer([], [UnsureKey-CitationTerm|_], _, Profile, _, Referral, []) :-
+    referral(Profile, UnsureKey, CitationTerm, Referral).
+% (M3) none outstanding.
+outstanding_answer([], [], [], _, _, none_outstanding, Citations) :-
     implements(eu_reg_2024_1774_art_22),
     fixed_citations(Citations).
-outstanding_final([Duty|Duties], outstanding([Duty|Duties]), Citations) :-
+% (M3) the failing duties, in duty order, each with its own citation once.
+outstanding_answer([], [], [FirstFailing|LaterFailing], _, States, outstanding([FirstFailing|LaterFailing]), Citations) :-
     implements(eu_reg_2024_1774_art_22),
-    findall(Citation,
-            (member(Failing, [Duty|Duties]), duty(Failing, _, Citation)),
-            RawCitations),
-    sort(RawCitations, Citations).
+    failing_citations(States, Citations).
 
-% ---- facade verdict: the RESULT and CITATIONS of the complete query ---
+% ---- facade: the verdict of the slice -----------------------------------
+% Status is the RESULT of the complete query, Citations its CITATIONS.
 decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(Status, Citations)) :-
     rts_incident_policy_and_detection_duties_complete(Profile, Status, Citations).
 
-% ---- projection: Status only ------------------------------------------
+% ---- projection: Status only --------------------------------------------
 dora_rts_incident_policy_and_detection_status(Profile, Status) :-
     decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(Status, _Citations)).
 
-% ---- checklist: one row per duty, each with its own cite(...) ---------
-% Only for a profile that passes the input check. met: performed;
-% unmet(not_performed): judged not performed; unknown([Key]): absent or
-% unsure (the caller's judgement is still owed).
-dora_rts_incident_policy_and_detection_checklist(Profile, Items) :-
+% ---- checklist: one row for the gate, then one row per duty -------------
+% The gate row reads the requirement 'Articles 22 and 23 apply': met when the
+% entity is not one of DORA Art 16(1), unmet when it is, unknown when absent.
+% Each duty row: met (true), unmet(not_performed) (false), unknown([Key])
+% (absent, or unsure: the caller cannot judge it). Every row carries cite(...).
+% Only a profile with no input problems has a checklist.
+dora_rts_incident_policy_and_detection_checklist(Profile, [GateItem|DutyItems]) :-
     dora_rts_incident_policy_and_detection_input_problems(Profile, []),
-    findall(item(Duty, Status, Citation),
-            (duty(Duty, Key, Citation),
-             key_state(Profile, Key, State),
-             item_status(State, Key, Status)),
-            Items).
+    key_state(Profile, financial_entity_is_article_16_1_entity, GateState),
+    gate_item(GateState, GateItem),
+    duty_states(Profile, States),
+    maplist(duty_item, States, DutyItems).
 
-item_status(true, _, met).
-item_status(false, _, unmet(not_performed)).
-item_status(absent, Key, unknown([Key])).
-item_status(unsure, Key, unknown([Key])).
+gate_item(given(false), item(articles_22_and_23_apply, met, cite(eu_reg_2022_2554_art_16_1))) :-
+    implements(eu_reg_2022_2554_art_16_1).
+gate_item(given(true), item(articles_22_and_23_apply, unmet(simplified_framework_entity), cite(eu_reg_2022_2554_art_16_1))) :-
+    implements(eu_reg_2022_2554_art_16_1).
+gate_item(absent, item(articles_22_and_23_apply, unknown([financial_entity_is_article_16_1_entity]), cite(eu_reg_2022_2554_art_16_1))) :-
+    implements(eu_reg_2022_2554_art_16_1).
+
+% Each duty row carries the cite/1 term of its duty table row.
+duty_item(state(DutyAtom, _, CitationTerm, given(true)), item(DutyAtom, met, CitationTerm)).
+duty_item(state(DutyAtom, _, CitationTerm, given(false)), item(DutyAtom, unmet(not_performed), CitationTerm)).
+duty_item(state(DutyAtom, ProfileKey, CitationTerm, given(unsure)), item(DutyAtom, unknown([ProfileKey]), CitationTerm)).
+duty_item(state(DutyAtom, ProfileKey, CitationTerm, absent), item(DutyAtom, unknown([ProfileKey]), CitationTerm)).
 
 dora_rts_incident_policy_and_detection_decision_resolvable(Profile) :-
     decide_dora_rts_incident_policy_and_detection(Profile, _Verdict).
 
-% ---- test helpers (plumbing, no marker) --------------------------------
-profile_all(GateValue, DutyValue, [attribute(financial_entity_is_article_16_1_entity, GateValue)|Attributes]) :-
-    findall(attribute(Key, DutyValue), duty(_, Key, _), Attributes).
+% ---- test helpers (profile building only) -------------------------------
+duty_attributes(Value, Attributes) :-
+    findall(attribute(ProfileKey, Value), duty(_, ProfileKey, _), Attributes).
 
-replace_attribute(Key, NewValue, attribute(AttributeKey, OldValue), attribute(AttributeKey, Value)) :-
-    if_(AttributeKey = Key, Value = NewValue, Value = OldValue).
+profile_with_duties(Value, [attribute(financial_entity_is_article_16_1_entity, false)|Attributes]) :-
+    duty_attributes(Value, Attributes).
 
-set_key(Profile, Key, Value, NewProfile) :-
-    maplist(replace_attribute(Key, Value), Profile, NewProfile).
+% attribute_value_replaced(Attributes, Key, Value, Replaced): Attributes with the
+% value of every attribute of Key replaced by Value (ground atom keys only).
+attribute_value_replaced([], _, _, []).
+attribute_value_replaced([attribute(Key, _)|Attributes], Key, Value, [attribute(Key, Value)|Replaced]) :-
+    attribute_value_replaced(Attributes, Key, Value, Replaced).
+attribute_value_replaced([attribute(OtherKey, OtherValue)|Attributes], Key, Value, [attribute(OtherKey, OtherValue)|Replaced]) :-
+    dif(OtherKey, Key),
+    attribute_value_replaced(Attributes, Key, Value, Replaced).
 
-attribute_has_key(Key, attribute(AttributeKey, _)) :-
-    AttributeKey == Key.
-
-drop_key(Profile, Key, NewProfile) :-
-    exclude(attribute_has_key(Key), Profile, NewProfile).
-
-% ---- tests -------------------------------------------------------------
-test(required_lists_all_seventeen_duties) :-
-    profile_all(false, true, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, required(Duties), Citations),
-    length(Duties, 17),
-    Duties = [ict_related_incident_policy|_],
-    last(Duties, consideration_of_criticality_of_affected_services),
-    fixed_citations(Fixed),
-    Citations == Fixed.
-
-test(required_reads_no_duty_key) :-
-    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], required(Duties), _),
+% ---- tests ---------------------------------------------------------------
+test(seventeen_duties_are_tabled) :-
+    findall(DutyAtom, duty(DutyAtom, _, _), Duties),
     length(Duties, 17).
 
+test(required_lists_every_duty_in_order) :-
+    findall(
+        Result-Citations,
+        rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], Result, Citations),
+        Answers
+    ),
+    Answers = [required(Duties)-Citations],
+    length(Duties, 17),
+    Duties = [ict_related_incident_policy, documentation_of_incident_management_process|_],
+    last(Duties, consideration_of_criticality_of_affected_services),
+    fixed_citations(Citations).
+
 test(required_gate_true_is_simplified_framework_entity) :-
-    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], Result, Citations),
+    Result == simplified_framework_entity,
+    Citations == [cite(eu_reg_2022_2554_art_16_1)].
 
-test(required_gate_true_is_not_required, fail) :-
-    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], required(_), _).
+test(required_gate_absent_names_the_gate) :-
+    rts_incident_policy_and_detection_duties_required([], Result, Citations),
+    Result == indeterminate([financial_entity_is_article_16_1_entity]),
+    Citations == [].
 
-test(required_gate_absent_is_indeterminate) :-
-    rts_incident_policy_and_detection_duties_required([], indeterminate([financial_entity_is_article_16_1_entity]), []).
+test(required_checks_present_duty_keys) :-
+    rts_incident_policy_and_detection_duties_required(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(criticality_of_affected_services_considered, maybe)],
+        Result,
+        Citations),
+    Result == input_problems([wrong_type(criticality_of_affected_services_considered)]),
+    Citations == [].
 
-test(complete_when_every_duty_true) :-
-    profile_all(false, true, Profile),
-    findall(Result-Citations, rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations), Answers),
+test(all_true_is_complete_once) :-
+    profile_with_duties(true, Profile),
+    findall(
+        Result-Citations,
+        rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations),
+        Answers
+    ),
     fixed_citations(Fixed),
     Answers == [complete-Fixed].
 
-test(gate_true_complete_is_simplified_framework_entity) :-
-    profile_all(true, false, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+test(one_false_with_others_absent_is_incomplete) :-
+    rts_incident_policy_and_detection_duties_complete(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(criticality_of_affected_services_considered, false)],
+        Result,
+        _Citations),
+    Result == incomplete.
 
-test(gate_absent_named_before_duty_keys) :-
-    profile_all(false, true, Full),
-    drop_key(Full, financial_entity_is_article_16_1_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
+test(one_false_is_not_complete, fail) :-
+    rts_incident_policy_and_detection_duties_complete(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(criticality_of_affected_services_considered, false)],
+        complete,
+        _Citations).
 
-test(false_decides_before_absent_in_complete) :-
-    profile_all(false, true, Full),
-    drop_key(Full, ict_related_incident_policy_developed_documented_and_implemented, Dropped),
-    set_key(Dropped, criticality_of_affected_services_considered, false, Profile),
-    findall(Result, rts_incident_policy_and_detection_duties_complete(Profile, Result, _), Results),
-    Results == [incomplete].
+test(complete_names_the_first_absent_duty_key) :-
+    rts_incident_policy_and_detection_duties_complete(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(ict_related_incident_policy_developed_documented_and_implemented, unsure)],
+        Result,
+        Citations),
+    Result == indeterminate([ict_related_incident_management_process_documented]),
+    Citations == [].
 
-test(false_with_absent_is_not_complete, fail) :-
-    profile_all(false, true, Full),
-    set_key(Full, criticality_of_affected_services_considered, false, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
-
-test(first_absent_duty_key_is_named) :-
-    profile_all(false, true, Full),
-    drop_key(Full, prioritisation_marker_unused, Same),
-    drop_key(Same, alerts_prioritised_within_expected_resolution_time, Dropped),
-    drop_key(Dropped, criticality_of_affected_services_considered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([alerts_prioritised_within_expected_resolution_time]), []).
-
-test(unsure_judgement_is_referred) :-
-    profile_all(false, true, Full),
-    set_key(Full, clear_roles_and_responsibilities_for_detection_and_response_set, unsure, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(open_textured(clear_roles_and_responsibilities_for_detection_and_response_set, cite(eu_reg_2024_1774_art_23_1)), [inputs_relied_on(Pairs)]), []),
+test(complete_refers_the_first_unsure_key) :-
+    duty_attributes(true, TrueAttributes),
+    attribute_value_replaced(TrueAttributes, alerts_prioritised_within_expected_resolution_time, unsure, Attributes),
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false)|Attributes],
+    rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations),
+    Result = needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(Pairs)]),
     length(Pairs, 18),
-    Pairs = [financial_entity_is_article_16_1_entity-false|_].
+    Pairs = [financial_entity_is_article_16_1_entity-false|_],
+    Citations == [].
 
-test(absent_named_before_unsure) :-
-    profile_all(false, true, Full),
-    set_key(Full, ict_related_incident_policy_developed_documented_and_implemented, unsure, Unsure),
-    drop_key(Unsure, criticality_of_affected_services_considered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([criticality_of_affected_services_considered]), []).
+test(complete_gate_true_is_simplified_framework_entity) :-
+    rts_incident_policy_and_detection_duties_complete([attribute(financial_entity_is_article_16_1_entity, true), attribute(criticality_of_affected_services_considered, false)], Result, _Citations),
+    Result == simplified_framework_entity.
 
-test(outstanding_lists_failing_duties_in_order) :-
-    profile_all(false, true, Full),
-    set_key(Full, incident_evidence_retained_in_a_secure_manner, false, First),
-    set_key(First, ict_related_incident_policy_developed_documented_and_implemented, false, Profile),
-    findall(Result-Citations, rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations), Answers),
-    Answers == [outstanding([ict_related_incident_policy, secure_retention_of_incident_evidence])-[cite(eu_reg_2024_1774_art_22)]].
+test(outstanding_lists_failing_duties_with_their_citations) :-
+    duty_attributes(true, TrueAttributes),
+    attribute_value_replaced(TrueAttributes, ict_related_incident_policy_developed_documented_and_implemented, false, FirstAttributes),
+    attribute_value_replaced(FirstAttributes, incident_evidence_retained_in_a_secure_manner, false, SecondAttributes),
+    attribute_value_replaced(SecondAttributes, criticality_of_affected_services_considered, false, Attributes),
+    findall(
+        Result-Citations,
+        rts_incident_policy_and_detection_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false)|Attributes], Result, Citations),
+        Answers
+    ),
+    Answers = [outstanding(Duties)-Citations],
+    Duties == [ict_related_incident_policy, secure_retention_of_incident_evidence, consideration_of_criticality_of_affected_services],
+    sort(Citations, SortedCitations),
+    SortedCitations == [cite(eu_reg_2024_1774_art_22), cite(eu_reg_2024_1774_art_23_6)].
 
-test(outstanding_names_absent_despite_false) :-
-    profile_all(false, true, Full),
-    set_key(Full, ict_related_incident_policy_developed_documented_and_implemented, false, Failed),
-    drop_key(Failed, criticality_of_affected_services_considered, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([criticality_of_affected_services_considered]), []).
+test(outstanding_all_true_is_none_outstanding) :-
+    profile_with_duties(true, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, Result, _Citations),
+    Result == none_outstanding.
 
-test(none_outstanding_when_every_duty_true) :-
-    profile_all(false, true, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, Citations),
-    fixed_citations(Fixed),
-    Citations == Fixed.
+test(outstanding_false_does_not_end_the_query) :-
+    rts_incident_policy_and_detection_duties_outstanding(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(ict_related_incident_policy_developed_documented_and_implemented, false)],
+        Result,
+        _Citations),
+    Result == indeterminate([ict_related_incident_management_process_documented]).
 
-test(all_false_outstanding_cites_each_duty_once) :-
-    profile_all(false, false, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(Duties), Citations),
-    length(Duties, 17),
-    length(Citations, 16).
+test(outstanding_gate_absent_names_the_gate) :-
+    profile_with_duties(false, [_|Attributes]),
+    rts_incident_policy_and_detection_duties_outstanding(Attributes, Result, _Citations),
+    Result == indeterminate([financial_entity_is_article_16_1_entity]).
 
-test(unknown_key_is_an_input_problem) :-
-    rts_incident_policy_and_detection_duties_complete([attribute(colour, blue)], input_problems([unknown_key(colour)]), []).
+test(input_problems_come_first) :-
+    rts_incident_policy_and_detection_duties_outstanding(not_a_profile, Result, Citations),
+    Result == input_problems([wrong_type(profile)]),
+    Citations == [].
 
-test(unsure_gate_is_wrong_type) :-
-    rts_incident_policy_and_detection_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, unsure)], input_problems([wrong_type(financial_entity_is_article_16_1_entity)]), []).
-
-test(unsure_gate_gets_no_final_answer, fail) :-
-    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, unsure)], required(_), _).
-
-test(facade_verdict_matches_complete_query) :-
-    profile_all(false, true, Profile),
-    decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(complete, _)),
-    dora_rts_incident_policy_and_detection_status(Profile, complete).
-
-test(checklist_carries_one_cited_row_per_duty) :-
-    profile_all(false, true, Full),
-    set_key(Full, prioritisation_unused_key, false, Same),
-    set_key(Same, alerts_prioritised_within_expected_resolution_time, false, Profile),
+test(checklist_has_a_cited_row_per_duty_and_the_gate) :-
+    profile_with_duties(true, Profile),
     dora_rts_incident_policy_and_detection_checklist(Profile, Items),
-    length(Items, 17),
-    member(item(prioritisation_of_alerts, unmet(not_performed), cite(eu_reg_2024_1774_art_23_2_c)), Items).
+    length(Items, 18),
+    Items = [item(articles_22_and_23_apply, met, cite(eu_reg_2022_2554_art_16_1))|_].
+
+test(facade_verdict_follows_the_complete_query) :-
+    profile_with_duties(false, Profile),
+    decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(incomplete, _Citations)),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
 
 :- end_module(dora_rts_incident_policy_and_detection).

@@ -1,0 +1,284 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/dora_incident_report_deadlines
+shape_family: temporal
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "dora_incident_report_deadlines"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal, listed there)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- dora_incident_report_deadlines.clausal --
+  - "initial_notification_period_end/9"
+  - "initial_notification_deadline_met/12"
+  - "intermediate_report_period_end/6"
+  - "intermediate_report_deadline_met/9"
+  - "final_report_period_end/4"
+  - "final_report_deadline_met/7"
+  - "met/0"
+  - "not_met/0"
+  - "ends/1"
+  - "period_end/3"
+  - "indeterminate/1"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  - "decide_dora_incident_report_deadlines/2"
+  - "dora_incident_report_deadlines_status/2"
+  - "dora_incident_report_deadlines_checklist/2"
+  - "dora_incident_report_deadlines_decision_resolvable/1"
+  - "dora_incident_report_deadlines_status_values/1"
+  # -- queries.clausal --
+  - "dora_incident_report_deadlines_profile_keys/1"
+  - "dora_incident_report_deadlines_input_problems/2"
+  - "dora_incident_report_deadlines_what_if/4"
+  # root_exports: the three profile key atoms, in input_contract order
+  - "entity_excluded_from_weekend_relief/0"
+  - "competent_authority_decision_notified/0"
+  - "bank_holidays/0"
+  # -- fixtures.clausal --
+  - "dora_incident_report_deadlines_subject/1"
+  - "dora_incident_report_deadlines_profile_for/2"
+  - "dora_incident_report_deadlines_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. This domain imports only kit modules (formalize_lib) and
+# libraries, no shared backbone package.
+uses: []
+
+scope: >-
+  For ONE major ICT-related incident of ONE financial entity, the END of the
+  time limit of each of the three reports named by Article 19(4) of Regulation
+  (EU) 2022/2554 (DORA) -- the initial notification, the intermediate report and
+  the final report -- under Article 5(1), 5(2) and 5(4) to (6) of Commission
+  Delegated Regulation (EU) 2025/301, the one month of the final report counted
+  under Articles 1 and 3 of Regulation (EEC, Euratom) No 1182/71; for each
+  report, the END as period_end(DATE, HOUR, MINUTE) and whether a submission at
+  a given moment met it (met or not_met). The four, 24 and 72 hours are counted
+  by plain addition, a partial hour counted as a whole hour; an END falling on a
+  Saturday, a Sunday or a bank holiday of the caller's list moves to noon of the
+  next working day, unless Art 5(5) or a notified Art 5(6) decision takes the
+  initial notification or intermediate report out of that rule. Out of scope
+  (deferred or excluded): whether the incident is major or when it should have
+  been classified, whether a report is due, who is a financial entity, which
+  authority receives a report, its content, the updated intermediate report,
+  the triggers of Art 19(4)(b) and (c), informing the authority of a delay
+  (Art 5(3)), and time zones. Every reading is the drafter's, not a lawyer's;
+  the seven LAWYER QUESTIONS of the order are named and not sent.
+
+sources:
+  - "Regulation (EU) 2022/2554 of the European Parliament and of the Council (DORA), OJ L 333, 27.12.2022, Article 19(4), points (a) to (c)"
+  - "Commission Delegated Regulation (EU) 2025/301 (content and time limits of the incident reports), Article 5(1), points (a) to (c), Article 5(2) and Article 5(4) to (6)"
+  - "Regulation (EEC, Euratom) No 1182/71 determining the rules applicable to periods, dates and time limits, OJ L 124, 8.6.1971, Article 1, Article 2(2) and Article 3(1) to (4)"
+
+query_interface:
+  2: "dora_incident_report_deadlines_status/2"          # status projection of a request
+  13: "initial_notification_deadline_met/12"            # compliance_check: met | not_met (also intermediate_report_deadline_met/9, final_report_deadline_met/7)
+  15: "initial_notification_period_end/9"               # deadline: the END of the limit (also intermediate_report_period_end/6, final_report_period_end/4)
+  16: "dora_incident_report_deadlines_what_if/4"        # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: headings
+  units:
+  - 32022R2554#art_019
+  - 32025R0301#art_005
+  - 31971R1182#art_002
+  - 31971R1182#art_003
+  reason: The headings of DORA Art 19 ('Reporting of major ICT-related incidents and
+    voluntary notification of significant cyber threats') and of Art 5 of Delegated
+    Regulation 2025/301 ('Time limits for the initial notification, and for the intermediate
+    and final reports') name their Articles; the units 'Article 2' and 'Article 3'
+    of Regulation 1182/71 carry only the Article number. No rule of this order rests
+    on them.
+  consequence: None for a caller.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: other_paragraphs_of_dora_article_19
+  units:
+  - 32022R2554#parag_019.001
+  - 32022R2554#parag_019.002
+  - 32022R2554#parag_019.003
+  - 32022R2554#parag_019.005
+  - 32022R2554#parag_019.006
+  - 32022R2554#point_019.006_a
+  - 32022R2554#point_019.006_b
+  - 32022R2554#point_019.006_c
+  - 32022R2554#point_019.006_d
+  - 32022R2554#point_019.006_e
+  - 32022R2554#parag_019.007
+  - 32022R2554#parag_019.008
+  reason: DORA Art 19(1) (the duty to report to the competent authority, the templates
+    and the channels), 19(2) (voluntary notification of significant cyber threats),
+    19(3) (informing clients), 19(5) (outsourcing of the reporting) and 19(6) to (8)
+    (what the authorities do with a report) say nothing about the time limits this
+    order computes (reading (2)).
+  consequence: No answer says to whom, how or whether a report is made, or anything
+    on clients or cyber threats.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: triggers_and_open_textured_words
+  partial: true
+  units:
+  - 32022R2554#point_019.004_b
+  - 32022R2554#point_019.004_c
+  - 32025R0301#point_005.001_a
+  - 32025R0301#point_005.001_b
+  reason: Points (b) and (c) of DORA Art 19(4) and points (a) and (b) of Art 5(1)
+    of Delegated Regulation 2025/301 are read for their limits. The triggers 'as soon
+    as the status of the original incident has changed significantly or the handling
+    of the major ICT-related incident has changed based on new information available',
+    the updated notifications, the conditions of the final report (root cause analysis
+    completed, actual impact figures available), the words 'as early as possible'
+    and the updated intermediate report of the second sentence of Art 5(1)(b) ('without
+    undue delay, and in any case when the regular activities have been recovered')
+    are not formalised (readings (3) and (8); open question (Q10)).
+  consequence: No answer says whether a report was due earlier than its END, or gives
+    an END for an updated intermediate report.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: informing_the_authority_of_a_delay
+  units:
+  - 32025R0301#parag_005.003
+  reason: Art 5(3) of Delegated Regulation 2025/301 (an entity unable to meet a limit
+    informs the competent authority without undue delay, but no later than the limit,
+    and explains the reasons) is a separate duty, not formalised.
+  consequence: A not_met answer says nothing about whether the delay was announced
+    or explained.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: public_holidays_of_regulation_1182_71
+  units:
+  - 31971R1182#parag_002.001
+  reason: Art 2(1) of Regulation 1182/71 defines public holidays for that Regulation
+    (the days designated in the Member State or institution in which action is to
+    be taken, published by the Commission). This order reads the bank holidays of
+    Art 5(4) of Delegated Regulation 2025/301 from the caller's list bank_holidays
+    instead (open question (Q8), open question (Q4)).
+  consequence: The caller gives the bank holidays; no published list is read.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: hour_and_day_rules_of_regulation_1182_71
+  partial: true
+  units:
+  - 31971R1182#parag_003.001
+  - 31971R1182#point_003.002_a
+  - 31971R1182#point_003.002_b
+  - 31971R1182#point_003.002_d
+  reason: 'The first sentence of Art 3(1) and Art 3(2)(a) of Regulation 1182/71 (periods
+    in hours: the hour of the event not counted; the end with the expiry of the last
+    hour) are not applied to the hour limits, which are counted by plain addition
+    (reading (6); open question (Q1)). Art 3(2)(b) (periods in days) and Art 3(2)(d)
+    (parts of months) are not engaged: no limit of this order is in days or in parts
+    of months.'
+  consequence: 'Every hour END is the earlier of the two readings of open question
+    (Q1): under the other it would be later, by up to one hour.'
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: shift_of_regulation_1182_71_article_3_4
+  partial: true
+  units:
+  - 31971R1182#parag_003.004
+  reason: Art 3(4) of Regulation 1182/71 (a period expressed otherwise than in hours
+    whose last day is a public holiday, Sunday or Saturday ends with the expiry of
+    the last hour of the following working day) is read as displaced by Art 5(4) of
+    Delegated Regulation 2025/301 for the final report (reading (11); open question
+    (Q4)), and by its own words it does not reach the hour limits. Its words 'a period
+    expressed otherwise than in hours' are quoted for reading (11).
+  consequence: A final report END on a non-working day moves to noon of the next working
+    day, not to its end.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: two_working_days_of_regulation_1182_71
+  units:
+  - 31971R1182#parag_003.005
+  reason: 'Art 3(5) of Regulation 1182/71 (any period of two days or more includes
+    at least two working days) is not formalised: the one-month period is not checked
+    for its working days.'
+  consequence: A one-month period whose days the caller lists almost all as bank holidays
+    is not extended by Art 3(5).
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: lead_words_of_delegated_regulation_article_5_1
+  partial: true
+  units:
+  - 32025R0301#parag_005.001
+  reason: The lead words of Art 5(1) of Delegated Regulation 2025/301 ('Financial
+    entities shall submit the initial notification and the intermediate and final
+    reports as referred to in Article 19(4), points (a), (b) and (c), of Regulation
+    (EU) 2022/2554 within the following time limits') only introduce points (a) to
+    (c), which are formalised under their own keys; the duty to submit itself is presupposed
+    (reading (2)) and no answer key of the order names this paragraph.
+  consequence: None for a caller; the limits are those of points (a) to (c).
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: financial_entities_in_scope
+  instrument: Regulation (EU) 2022/2554 Art 2
+  cites:
+  - 32022R2554#art_002
+  reason: Not pinned in this domain. Whether the entity is a financial entity to which
+    Art 19 applies is presupposed (reading (2)).
+  consequence: The answers presuppose a financial entity within DORA.
+- what: classification_as_major
+  instrument: Commission Delegated Regulation (EU) 2024/1772 Art 8
+  cites:
+  - 32024R1772#art_008
+  reason: Not pinned in this domain. Whether the incident is major, and when it was
+    classified as major, is the caller's (reading (2); open question (Q12)).
+  consequence: The CLASSIFICATION moment is taken as given.
+- what: essential_or_important_entities_for_article_5_5
+  instrument: Directive (EU) 2022/2555 Art 3
+  cites:
+  - 32022L2555#art_003
+  reason: Not pinned in this domain. Whether an entity is identified as essential
+    or important under NIS2 Art 3 (one of the entities of Art 5(5) of Delegated Regulation
+    2025/301) is folded into the fact key entity_excluded_from_weekend_relief (reading
+    (12)).
+  consequence: The caller decides whether Art 5(5) takes the entity out of the weekend
+    rule.
+- what: date_of_application
+  instrument: Regulation (EU) 2022/2554 Art 64
+  cites:
+  - 32022R2554#art_064
+  reason: 'Not pinned in this domain. No date of application is read: the order answers
+    as if DORA and Delegated Regulation 2025/301 apply to the incident.'
+  consequence: The caller checks that the incident falls on or after the date of application.

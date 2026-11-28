@@ -6,8 +6,8 @@ One page per act, generated from `catalog.json`; do not edit by hand.
 |---|---|
 | [GDPR](gdpr.md) | 54 |
 | [AI Act](ai-act.md) | 13 |
-| [DORA](dora.md) | 37 |
-| [NIS2](nis2.md) | 9 |
+| [DORA](dora.md) | 38 |
+| [NIS2](nis2.md) | 10 |
 | [Cyber Resilience Act](cra.md) | 3 |
 | [ePrivacy Directive](eprivacy.md) | 5 |
 | [Digital Markets Act](dma.md) | 3 |

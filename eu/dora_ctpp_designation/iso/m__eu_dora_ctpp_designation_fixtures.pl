@@ -6,124 +6,131 @@
 :- use_module(library(dif)).
 :- use_module(m__eu_dora_ctpp_designation_dora_ctpp_designation, [decide_dora_ctpp_designation/2]).
 
-dora_ctpp_designation_subject(fixture_step_1_fulfilled_exact_ten_percent).
-dora_ctpp_designation_subject(fixture_impact_just_below_ten_percent).
-dora_ctpp_designation_subject(fixture_financial_entity_provider).
-dora_ctpp_designation_subject(fixture_not_a_provider).
-dora_ctpp_designation_subject(fixture_tfeu_oversight_excluded).
-dora_ctpp_designation_subject(fixture_intra_group_excluded).
-dora_ctpp_designation_subject(fixture_single_member_state_excluded).
-dora_ctpp_designation_subject(fixture_point_iv_one_fact_only).
-dora_ctpp_designation_subject(fixture_step_1_fails_impact_split_categories).
-dora_ctpp_designation_subject(fixture_o_sii_score_exactly_3000).
-dora_ctpp_designation_subject(fixture_o_sii_score_3001).
-dora_ctpp_designation_subject(fixture_two_o_siis).
-dora_ctpp_designation_subject(fixture_three_o_siis).
-dora_ctpp_designation_subject(fixture_two_other_systemic_entities).
-dora_ctpp_designation_subject(fixture_three_other_systemic_entities).
-dora_ctpp_designation_subject(fixture_substitutability_just_below).
-dora_ctpp_designation_subject(fixture_migration_share_exactly_ten_percent).
-dora_ctpp_designation_subject(fixture_pooled_payment_institutions).
-dora_ctpp_designation_subject(fixture_pooled_payment_institutions_below).
-dora_ctpp_designation_subject(fixture_synonym_alone).
-dora_ctpp_designation_subject(fixture_missing_type).
-dora_ctpp_designation_subject(fixture_missing_point_iv).
-dora_ctpp_designation_subject(fixture_missing_substitutability).
-dora_ctpp_designation_subject(fixture_lead_overseer_eiopa).
-dora_ctpp_designation_subject(fixture_lead_overseer_tied_eba_eiopa).
-dora_ctpp_designation_subject(fixture_duties_group_third_country).
-dora_ctpp_designation_subject(fixture_duties_notification_only).
-dora_ctpp_designation_subject(fixture_not_designated).
-dora_ctpp_designation_subject(fixture_input_problems_float_and_duplicate).
-dora_ctpp_designation_subject(fixture_directive_2013_36_type).
-dora_ctpp_designation_subject(fixture_unbound_key).
+dora_ctpp_designation_subject(fulfilling_provider).
+dora_ctpp_designation_subject(financial_entity_provider).
+dora_ctpp_designation_subject(exempted_payment_institution_provider).
+dora_ctpp_designation_subject(not_an_ict_provider).
+dora_ctpp_designation_subject(oversight_framework_provider).
+dora_ctpp_designation_subject(intra_group_provider).
+dora_ctpp_designation_subject(single_member_state_provider).
+dora_ctpp_designation_subject(solely_one_member_state_entities_active_elsewhere).
+dora_ctpp_designation_subject(entity_share_one_below_threshold).
+dora_ctpp_designation_subject(asset_share_one_below_threshold).
+dora_ctpp_designation_subject(shares_met_in_different_categories).
+dora_ctpp_designation_subject(other_systemically_important_score_above_floor).
+dora_ctpp_designation_subject(other_systemically_important_score_at_floor).
+dora_ctpp_designation_subject(three_other_systemically_important_institutions).
+dora_ctpp_designation_subject(two_other_systemically_important_institutions).
+dora_ctpp_designation_subject(three_other_systemic_entities_served).
+dora_ctpp_designation_subject(two_other_systemic_entities_served).
+dora_ctpp_designation_subject(difficult_migration_share_at_threshold).
+dora_ctpp_designation_subject(difficult_migration_share_one_below_threshold).
+dora_ctpp_designation_subject(without_alternative_share_one_below_threshold).
+dora_ctpp_designation_subject(pooled_payment_institutions).
+dora_ctpp_designation_subject(payment_institution_record_alone).
+dora_ctpp_designation_subject(exempted_payment_institution_record_only).
+dora_ctpp_designation_subject(entity_type_missing).
+dora_ctpp_designation_subject(oversight_framework_fact_missing).
+dora_ctpp_designation_subject(intra_group_fact_missing).
+dora_ctpp_designation_subject(point_iv_fact_missing).
+dora_ctpp_designation_subject(float_count_given).
+dora_ctpp_designation_subject(directive_2013_36_exempted_type_given).
+dora_ctpp_designation_subject(duplicate_key_given).
+dora_ctpp_designation_subject(unknown_key_given).
+dora_ctpp_designation_subject(lead_overseer_two_way_tie).
+dora_ctpp_designation_subject(lead_overseer_one_below_tie).
+dora_ctpp_designation_subject(lead_overseer_one_above_tie).
+dora_ctpp_designation_subject(lead_overseer_three_way_tie).
+dora_ctpp_designation_subject(not_designated_provider).
+dora_ctpp_designation_subject(designated_provider_outside_group_in_union).
 
-base_provider_profile([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false), attribute(provider_provides_ict_services_solely_in_one_member_state, false), attribute(financial_entities_served_are_active_only_in_that_member_state, false), attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]), attribute(g_sii_served_count, 1), attribute(o_sii_scores_of_o_siis_served, []), attribute(systemic_infrastructure_entities_served_count, 1), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])]).
+fulfilling_attributes([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false), attribute(provider_provides_ict_services_solely_in_one_member_state, false), attribute(financial_entities_served_are_active_only_in_that_member_state, false), attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]), attribute(g_sii_served_count, 1), attribute(o_sii_scores_of_o_siis_served, []), attribute(systemic_infrastructure_entities_served_count, 1), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)]), attribute(total_assets_of_users_within_eba_responsibility, 500), attribute(total_assets_of_users_within_eiopa_responsibility, 300), attribute(total_assets_of_users_within_esma_responsibility, 200), attribute(provider_designated_as_critical, true), attribute(provider_is_part_of_a_group, true), attribute(provider_established_in_third_country, true)]).
 
-provider_with(Overrides, Profile) :-
-    base_provider_profile(BaseProfile),
-    foldl(override_attribute, Overrides, BaseProfile, Profile).
+fulfilling_with_all(Overrides, Profile) :-
+    fulfilling_attributes(BaseProfile),
+    foldl(apply_override, Overrides, BaseProfile, Profile).
 
-provider_without(DroppedKeys, Profile) :-
-    base_provider_profile(BaseProfile),
-    foldl(drop_attribute, DroppedKeys, BaseProfile, Profile).
+apply_override(NewKey - NewValue, ProfileIn, ProfileOut) :-
+    profile_with_attribute(ProfileIn, NewKey, NewValue, ProfileOut).
 
-override_attribute(attribute(ProfileKey, AttributeValue), ProfileIn, ProfileOut) :-
-    set_attribute(ProfileIn, ProfileKey, AttributeValue, ProfileOut).
+profile_with_attribute([], NewKey, NewValue, [attribute(NewKey, NewValue)]).
+profile_with_attribute([attribute(ExistingKey, ExistingValue)|Elements], NewKey, NewValue, [attribute(ExistingKey, ExistingValue)|NewElements]) :-
+    ExistingKey \== NewKey,
+    profile_with_attribute(Elements, NewKey, NewValue, NewElements).
+profile_with_attribute([attribute(ExistingKey, _)|Elements], NewKey, NewValue, [attribute(NewKey, NewValue)|Elements]) :-
+    ExistingKey == NewKey.
 
-drop_attribute(ProfileKey, ProfileIn, ProfileOut) :-
-    remove_attribute(ProfileIn, ProfileKey, ProfileOut).
-
-set_attribute([], ProfileKey, AttributeValue, [attribute(ProfileKey, AttributeValue)]).
-set_attribute([attribute(OtherKey, OtherValue)|RemainingAttributes], ProfileKey, AttributeValue, [attribute(OtherKey, OtherValue)|RevisedAttributes]) :-
-    OtherKey \== ProfileKey,
-    set_attribute(RemainingAttributes, ProfileKey, AttributeValue, RevisedAttributes).
-set_attribute([attribute(OtherKey, _)|RemainingAttributes], ProfileKey, AttributeValue, [attribute(ProfileKey, AttributeValue)|RemainingAttributes]) :-
-    OtherKey == ProfileKey.
-
-remove_attribute([], _, []).
-remove_attribute([attribute(OtherKey, OtherValue)|RemainingAttributes], ProfileKey, [attribute(OtherKey, OtherValue)|RevisedAttributes]) :-
-    OtherKey \== ProfileKey,
-    remove_attribute(RemainingAttributes, ProfileKey, RevisedAttributes).
-remove_attribute([attribute(OtherKey, _)|RemainingAttributes], ProfileKey, RevisedAttributes) :-
-    OtherKey == ProfileKey,
-    remove_attribute(RemainingAttributes, ProfileKey, RevisedAttributes).
-
-dora_ctpp_designation_profile_for(fixture_step_1_fulfilled_exact_ten_percent, Profile) :-
-    provider_with([], Profile).
-dora_ctpp_designation_profile_for(fixture_impact_just_below_ten_percent, Profile) :-
-    provider_with([attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 21, 3000, 30000)])], Profile).
-dora_ctpp_designation_profile_for(fixture_financial_entity_provider, Profile) :-
-    provider_with([attribute(dora_entity_type, credit_institution)], Profile).
-dora_ctpp_designation_profile_for(fixture_not_a_provider, Profile) :-
-    provider_with([attribute(dora_entity_type, none_of_the_listed_types)], Profile).
-dora_ctpp_designation_profile_for(fixture_tfeu_oversight_excluded, Profile) :-
-    provider_with([attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, true)], Profile).
-dora_ctpp_designation_profile_for(fixture_intra_group_excluded, Profile) :-
-    provider_with([attribute(provider_is_ict_intra_group_service_provider, true)], Profile).
-dora_ctpp_designation_profile_for(fixture_single_member_state_excluded, Profile) :-
-    provider_with([attribute(provider_provides_ict_services_solely_in_one_member_state, true), attribute(financial_entities_served_are_active_only_in_that_member_state, true)], Profile).
-dora_ctpp_designation_profile_for(fixture_point_iv_one_fact_only, Profile) :-
-    provider_with([attribute(provider_provides_ict_services_solely_in_one_member_state, true)], Profile).
-dora_ctpp_designation_profile_for(fixture_step_1_fails_impact_split_categories, Profile) :-
-    provider_with([attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 1, 30000), category_share_figures(insurance_undertaking, 1, 20, 3000, 30000)])], Profile).
-dora_ctpp_designation_profile_for(fixture_o_sii_score_exactly_3000, Profile) :-
-    provider_with([attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [3000])], Profile).
-dora_ctpp_designation_profile_for(fixture_o_sii_score_3001, Profile) :-
-    provider_with([attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [3001])], Profile).
-dora_ctpp_designation_profile_for(fixture_two_o_siis, Profile) :-
-    provider_with([attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [100, 200])], Profile).
-dora_ctpp_designation_profile_for(fixture_three_o_siis, Profile) :-
-    provider_with([attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [100, 200, 300])], Profile).
-dora_ctpp_designation_profile_for(fixture_two_other_systemic_entities, Profile) :-
-    provider_with([attribute(systemic_infrastructure_entities_served_count, 0), attribute(systemic_other_entities_served_count, 2)], Profile).
-dora_ctpp_designation_profile_for(fixture_three_other_systemic_entities, Profile) :-
-    provider_with([attribute(systemic_infrastructure_entities_served_count, 0), attribute(systemic_other_entities_served_count, 3)], Profile).
-dora_ctpp_designation_profile_for(fixture_substitutability_just_below, Profile) :-
-    provider_with([attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 1, 1, 11)])], Profile).
-dora_ctpp_designation_profile_for(fixture_migration_share_exactly_ten_percent, Profile) :-
-    provider_with([attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 0, 2, 20)])], Profile).
-dora_ctpp_designation_profile_for(fixture_pooled_payment_institutions, Profile) :-
-    provider_with([attribute(systemic_impact_figures, [category_share_figures(payment_institution, 1, 10, 1, 10), category_share_figures(exempted_payment_institution, 1, 10, 1, 10)])], Profile).
-dora_ctpp_designation_profile_for(fixture_pooled_payment_institutions_below, Profile) :-
-    provider_with([attribute(systemic_impact_figures, [category_share_figures(payment_institution, 0, 10, 0, 10), category_share_figures(exempted_payment_institution, 1, 2, 1, 2)])], Profile).
-dora_ctpp_designation_profile_for(fixture_synonym_alone, Profile) :-
-    provider_with([attribute(systemic_impact_figures, [category_share_figures(exempted_payment_institution, 1, 2, 1, 2)])], Profile).
-dora_ctpp_designation_profile_for(fixture_missing_type, []).
-dora_ctpp_designation_profile_for(fixture_missing_point_iv, Profile) :-
-    provider_without([provider_provides_ict_services_solely_in_one_member_state, financial_entities_served_are_active_only_in_that_member_state], Profile).
-dora_ctpp_designation_profile_for(fixture_missing_substitutability, Profile) :-
-    provider_without([substitutability_figures], Profile).
-dora_ctpp_designation_profile_for(fixture_lead_overseer_eiopa, [attribute(total_assets_of_users_within_eba_responsibility, 100), attribute(total_assets_of_users_within_eiopa_responsibility, 101), attribute(total_assets_of_users_within_esma_responsibility, 100)]).
-dora_ctpp_designation_profile_for(fixture_lead_overseer_tied_eba_eiopa, [attribute(total_assets_of_users_within_eba_responsibility, 101), attribute(total_assets_of_users_within_eiopa_responsibility, 101), attribute(total_assets_of_users_within_esma_responsibility, 100)]).
-dora_ctpp_designation_profile_for(fixture_duties_group_third_country, [attribute(provider_designated_as_critical, true), attribute(provider_is_part_of_a_group, true), attribute(provider_established_in_third_country, true)]).
-dora_ctpp_designation_profile_for(fixture_duties_notification_only, [attribute(provider_designated_as_critical, true), attribute(provider_is_part_of_a_group, false), attribute(provider_established_in_third_country, false)]).
-dora_ctpp_designation_profile_for(fixture_not_designated, [attribute(provider_designated_as_critical, false), attribute(provider_is_part_of_a_group, true), attribute(provider_established_in_third_country, true)]).
-dora_ctpp_designation_profile_for(fixture_input_problems_float_and_duplicate, [attribute(g_sii_served_count, FloatCount), attribute(provider_is_part_of_a_group, true), attribute(provider_is_part_of_a_group, false)]) :-
-    FloatCount is float(1).
-dora_ctpp_designation_profile_for(fixture_directive_2013_36_type, Profile) :-
-    provider_with([attribute(dora_entity_type, institution_exempted_pursuant_to_directive_2013_36)], Profile).
-dora_ctpp_designation_profile_for(fixture_unbound_key, [attribute(_UnboundKey, 1)]).
+dora_ctpp_designation_profile_for(fulfilling_provider, Profile) :-
+    fulfilling_with_all([], Profile).
+dora_ctpp_designation_profile_for(financial_entity_provider, Profile) :-
+    fulfilling_with_all([dora_entity_type - credit_institution], Profile).
+dora_ctpp_designation_profile_for(exempted_payment_institution_provider, Profile) :-
+    fulfilling_with_all([dora_entity_type - exempted_payment_institution], Profile).
+dora_ctpp_designation_profile_for(not_an_ict_provider, Profile) :-
+    fulfilling_with_all([dora_entity_type - none_of_the_listed_types], Profile).
+dora_ctpp_designation_profile_for(oversight_framework_provider, Profile) :-
+    fulfilling_with_all([provider_subject_to_article_127_2_tfeu_oversight_framework - true], Profile).
+dora_ctpp_designation_profile_for(intra_group_provider, Profile) :-
+    fulfilling_with_all([provider_is_ict_intra_group_service_provider - true], Profile).
+dora_ctpp_designation_profile_for(single_member_state_provider, Profile) :-
+    fulfilling_with_all([provider_provides_ict_services_solely_in_one_member_state - true, financial_entities_served_are_active_only_in_that_member_state - true], Profile).
+dora_ctpp_designation_profile_for(solely_one_member_state_entities_active_elsewhere, Profile) :-
+    fulfilling_with_all([provider_provides_ict_services_solely_in_one_member_state - true, financial_entities_served_are_active_only_in_that_member_state - false], Profile).
+dora_ctpp_designation_profile_for(entity_share_one_below_threshold, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(credit_institution, 2, 21, 3000, 30000)]], Profile).
+dora_ctpp_designation_profile_for(asset_share_one_below_threshold, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(credit_institution, 2, 20, 2999, 30000)]], Profile).
+dora_ctpp_designation_profile_for(shares_met_in_different_categories, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(credit_institution, 2, 20, 1, 30000), category_share_figures(investment_firm, 1, 20, 3000, 30000)]], Profile).
+dora_ctpp_designation_profile_for(other_systemically_important_score_above_floor, Profile) :-
+    fulfilling_with_all([g_sii_served_count - 0, o_sii_scores_of_o_siis_served - [3001]], Profile).
+dora_ctpp_designation_profile_for(other_systemically_important_score_at_floor, Profile) :-
+    fulfilling_with_all([g_sii_served_count - 0, o_sii_scores_of_o_siis_served - [3000]], Profile).
+dora_ctpp_designation_profile_for(three_other_systemically_important_institutions, Profile) :-
+    fulfilling_with_all([g_sii_served_count - 0, o_sii_scores_of_o_siis_served - [10, 20, 30]], Profile).
+dora_ctpp_designation_profile_for(two_other_systemically_important_institutions, Profile) :-
+    fulfilling_with_all([g_sii_served_count - 0, o_sii_scores_of_o_siis_served - [10, 20]], Profile).
+dora_ctpp_designation_profile_for(three_other_systemic_entities_served, Profile) :-
+    fulfilling_with_all([systemic_infrastructure_entities_served_count - 0, systemic_other_entities_served_count - 3], Profile).
+dora_ctpp_designation_profile_for(two_other_systemic_entities_served, Profile) :-
+    fulfilling_with_all([systemic_infrastructure_entities_served_count - 0, systemic_other_entities_served_count - 2], Profile).
+dora_ctpp_designation_profile_for(difficult_migration_share_at_threshold, Profile) :-
+    fulfilling_with_all([substitutability_figures - [category_substitutability_figures(credit_institution, 0, 2, 20)]], Profile).
+dora_ctpp_designation_profile_for(difficult_migration_share_one_below_threshold, Profile) :-
+    fulfilling_with_all([substitutability_figures - [category_substitutability_figures(credit_institution, 0, 2, 21)]], Profile).
+dora_ctpp_designation_profile_for(without_alternative_share_one_below_threshold, Profile) :-
+    fulfilling_with_all([substitutability_figures - [category_substitutability_figures(credit_institution, 2, 0, 21)]], Profile).
+dora_ctpp_designation_profile_for(pooled_payment_institutions, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(payment_institution, 1, 15, 100, 1500), category_share_figures(exempted_payment_institution, 1, 5, 100, 500)]], Profile).
+dora_ctpp_designation_profile_for(payment_institution_record_alone, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(payment_institution, 1, 15, 100, 1500)]], Profile).
+dora_ctpp_designation_profile_for(exempted_payment_institution_record_only, Profile) :-
+    fulfilling_with_all([systemic_impact_figures - [category_share_figures(exempted_payment_institution, 2, 20, 3000, 30000)]], Profile).
+dora_ctpp_designation_profile_for(entity_type_missing, []).
+dora_ctpp_designation_profile_for(oversight_framework_fact_missing, [attribute(dora_entity_type, ict_third_party_service_provider)]).
+dora_ctpp_designation_profile_for(intra_group_fact_missing, [attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false)]).
+dora_ctpp_designation_profile_for(point_iv_fact_missing, [attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false)]).
+dora_ctpp_designation_profile_for(float_count_given, Profile) :-
+    FloatCount is float(1),
+    fulfilling_with_all([g_sii_served_count - FloatCount], Profile).
+dora_ctpp_designation_profile_for(directive_2013_36_exempted_type_given, Profile) :-
+    fulfilling_with_all([dora_entity_type - institution_exempted_pursuant_to_directive_2013_36], Profile).
+dora_ctpp_designation_profile_for(duplicate_key_given, [attribute(g_sii_served_count, 1)|Profile]) :-
+    fulfilling_with_all([], Profile).
+dora_ctpp_designation_profile_for(unknown_key_given, [attribute(annual_turnover, 5)|Profile]) :-
+    fulfilling_with_all([], Profile).
+dora_ctpp_designation_profile_for(lead_overseer_two_way_tie, Profile) :-
+    fulfilling_with_all([total_assets_of_users_within_eiopa_responsibility - 500], Profile).
+dora_ctpp_designation_profile_for(lead_overseer_one_below_tie, Profile) :-
+    fulfilling_with_all([total_assets_of_users_within_eiopa_responsibility - 499], Profile).
+dora_ctpp_designation_profile_for(lead_overseer_one_above_tie, Profile) :-
+    fulfilling_with_all([total_assets_of_users_within_eiopa_responsibility - 501], Profile).
+dora_ctpp_designation_profile_for(lead_overseer_three_way_tie, Profile) :-
+    fulfilling_with_all([total_assets_of_users_within_eiopa_responsibility - 500, total_assets_of_users_within_esma_responsibility - 500], Profile).
+dora_ctpp_designation_profile_for(not_designated_provider, Profile) :-
+    fulfilling_with_all([provider_designated_as_critical - false], Profile).
+dora_ctpp_designation_profile_for(designated_provider_outside_group_in_union, Profile) :-
+    fulfilling_with_all([provider_is_part_of_a_group - false, provider_established_in_third_country - false], Profile).
 
 dora_ctpp_designation_assess(Subject, Result) :-
     dora_ctpp_designation_profile_for(Subject, Profile),

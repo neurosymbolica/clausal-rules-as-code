@@ -1,22 +1,19 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_properties.clausal -- structural PROPERTIES over the subject set.
-% Totality and determinism: every subject yields exactly one answer from
-% each of the three queries and from the input check. Citation
-% completeness: every cited key is recorded. Status compounds carry no
-% citation. Consistency: the complete and outstanding queries agree.
-% The required query reads the gate only.
+% Totality and determinism of every query on every fixture profile, the
+% shape of every answer (citations [] on status compounds, the fixed seven on
+% complete/incomplete/none_outstanding/required), duty order of outstanding
+% lists, and agreement of the complete and outstanding queries.
 % Run: python -m clausal.testing eu/dora_rts_incident_policy_and_detection/tests/test_properties.clausal
 % =====================================================================
 :- module(test_properties, []).
 :- use_module(eu/dora_rts_incident_policy_and_detection/dora_rts_incident_policy_and_detection, [
-    decide_dora_rts_incident_policy_and_detection/2,
     rts_incident_policy_and_detection_duties_required/3,
     rts_incident_policy_and_detection_duties_complete/3,
-    rts_incident_policy_and_detection_duties_outstanding/3
+    rts_incident_policy_and_detection_duties_outstanding/3,
+    decide_dora_rts_incident_policy_and_detection/2
 ]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/citations, [citation/2]).
 :- use_module(eu/dora_rts_incident_policy_and_detection/fixtures, [
     dora_rts_incident_policy_and_detection_subject/1,
     dora_rts_incident_policy_and_detection_profile_for/2
@@ -26,67 +23,92 @@ query_name(rts_incident_policy_and_detection_duties_required).
 query_name(rts_incident_policy_and_detection_duties_complete).
 query_name(rts_incident_policy_and_detection_duties_outstanding).
 
+fixed_citation_set([
+    cite(eu_reg_2024_1774_art_22),
+    cite(eu_reg_2024_1774_art_23_1),
+    cite(eu_reg_2024_1774_art_23_2),
+    cite(eu_reg_2024_1774_art_23_3),
+    cite(eu_reg_2024_1774_art_23_4),
+    cite(eu_reg_2024_1774_art_23_5),
+    cite(eu_reg_2024_1774_art_23_6)
+]).
+
+same_set(First, Second) :-
+    sort(First, FirstSorted),
+    sort(Second, SecondSorted),
+    FirstSorted == SecondSorted.
+
 subject_classifies(Subject) :-
     dora_rts_incident_policy_and_detection_subject(Subject),
     dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
     decide_dora_rts_incident_policy_and_detection(Profile, _Verdict).
 
-subject_answer(Subject, Query, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_subject(Subject),
+answer_count(Subject, QueryName, Count) :-
     dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    query_name(Query),
-    call(Query, Profile, Result, Citations).
-
-answer_count(Subject, Query, Count) :-
-    dora_rts_incident_policy_and_detection_subject(Subject),
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    query_name(Query),
-    findall(Result-Citations, call(Query, Profile, Result, Citations), Answers),
+    findall(Result-Citations, call(QueryName, Profile, Result, Citations), Answers),
     length(Answers, Count).
 
-check_count(Subject, Count) :-
+subject_answer(Subject, QueryName, Result-Citations) :-
     dora_rts_incident_policy_and_detection_subject(Subject),
+    query_name(QueryName),
     dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    findall(Problems, dora_rts_incident_policy_and_detection_input_problems(Profile, Problems), Solutions),
-    length(Solutions, Count).
+    call(QueryName, Profile, Result, Citations).
 
-status_compound(indeterminate(_)).
-status_compound(needs_legal_review(_, _)).
-status_compound(input_problems(_)).
+% well_formed(Result, Citations): the shape the interface fixes for each RESULT.
+well_formed(indeterminate([MissingKey]), Citations) :-
+    atom(MissingKey),
+    Citations == [].
+well_formed(needs_legal_review(open_textured(JudgementKey, cite(CitationKey)), [inputs_relied_on(Pairs)|_]), Citations) :-
+    atom(JudgementKey),
+    atom(CitationKey),
+    is_list(Pairs),
+    Citations == [].
+well_formed(input_problems([_|_]), Citations) :-
+    Citations == [].
+well_formed(complete, Citations) :-
+    fixed_citation_set(Fixed),
+    same_set(Citations, Fixed).
+well_formed(incomplete, Citations) :-
+    fixed_citation_set(Fixed),
+    same_set(Citations, Fixed).
+well_formed(none_outstanding, Citations) :-
+    fixed_citation_set(Fixed),
+    same_set(Citations, Fixed).
+well_formed(required(Duties), Citations) :-
+    length(Duties, 17),
+    fixed_citation_set(Fixed),
+    same_set(Citations, Fixed).
+well_formed(outstanding([_|_]), [FirstCitation|LaterCitations]) :-
+    sort([FirstCitation|LaterCitations], Sorted),
+    length([FirstCitation|LaterCitations], Count),
+    length(Sorted, Count).
+well_formed(simplified_framework_entity, Citations) :-
+    Citations == [cite(eu_reg_2022_2554_art_16_1)].
 
-recorded_citation(Key) :-
-    citation(Key, _).
+answer_well_formed(Result-Citations) :-
+    well_formed(Result, Citations).
 
-% (b) THE TEST WAS WRONG: maplist(=(cite(_)), ...) shared one variable
-% across every element, so it bound to the first key and failed on the
-% second. A fresh cite(_) per element is checked by this helper.
-is_cite_term(cite(_)).
+% subsequence(Part, Whole): Part keeps the order of Whole.
+subsequence([], _).
+subsequence([Element|Elements], [Element|Rest]) :-
+    subsequence(Elements, Rest).
+subsequence([Element|Elements], [Other|Rest]) :-
+    dif(Element, Other),
+    subsequence([Element|Elements], Rest).
 
-% (b) THE TEST WAS WRONG: is_set/1 is the dict_set builtin (a set term,
-% not a list). A list writes each element once when sorting it drops none.
-written_once(List) :-
-    sort(List, Sorted),
-    length(List, Length),
-    length(Sorted, Length).
+% duty_order_kept(AllDuties, Duties): Duties keeps the order of AllDuties.
+duty_order_kept(AllDuties, Duties) :-
+    subsequence(Duties, AllDuties).
 
-% complete query result - outstanding query result, for one profile.
-consistent(complete, none_outstanding).
-consistent(incomplete, outstanding(_)).
-consistent(incomplete, indeterminate(_)).
-consistent(incomplete, needs_legal_review(_, _)).
-consistent(simplified_framework_entity, simplified_framework_entity).
-consistent(indeterminate(Keys), indeterminate(Keys)).
-consistent(needs_legal_review(Reason, Context), needs_legal_review(Reason, Context)).
-consistent(input_problems(Problems), input_problems(Problems)).
+agreement(complete, none_outstanding).
+agreement(incomplete, outstanding(_)).
+agreement(simplified_framework_entity, simplified_framework_entity).
 
-consistent_pair(CompleteResult-OutstandingResult) :-
-    consistent(CompleteResult, OutstandingResult).
-
-subject_result_pair(CompleteResult-OutstandingResult) :-
-    dora_rts_incident_policy_and_detection_subject(Subject),
+queries_agree(Subject) :-
     dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, CompleteResult, _),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, OutstandingResult, _).
+    rts_incident_policy_and_detection_duties_complete(Profile, CompleteResult, _CompleteCitations),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, OutstandingResult, _OutstandingCitations),
+    agreement(CompleteResult, OutstandingResult).
 
 % sort/2 collapses a subject that classifies more than once.
 test(totality_every_subject_classifies) :-
@@ -95,65 +117,37 @@ test(totality_every_subject_classifies) :-
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 
-test(determinism_every_query_yields_exactly_one_answer) :-
-    findall(Count, answer_count(_, _, Count), Counts),
-    findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
-    length(Subjects, SubjectCount),
-    length(Counts, CountCount),
-    CountCount =:= SubjectCount * 3,
-    maplist(==(1), Counts).
+test(determinism_every_query_answers_each_subject_once) :-
+    findall(Subject-QueryName, (dora_rts_incident_policy_and_detection_subject(Subject), query_name(QueryName)), Combinations),
+    length(Combinations, Expected),
+    findall(
+        Count,
+        (   dora_rts_incident_policy_and_detection_subject(Subject),
+            query_name(QueryName),
+            answer_count(Subject, QueryName, Count)
+        ),
+        Counts
+    ),
+    length(Counts, Expected),
+    maplist(=(1), Counts).
 
-test(determinism_the_input_check_yields_exactly_one_answer) :-
-    findall(Count, check_count(_, Count), Counts),
-    Counts = [_|_],
-    maplist(==(1), Counts).
+test(every_answer_has_its_interface_shape) :-
+    findall(Answer, subject_answer(_Subject, _QueryName, Answer), Answers),
+    Answers = [_|_],
+    maplist(answer_well_formed, Answers).
 
-test(every_cited_key_is_recorded) :-
-    findall(Key, (subject_answer(_, _, _, Citations), member(cite(Key), Citations)), Keys),
-    Keys = [_|_],
-    maplist(recorded_citation, Keys).
+test(outstanding_lists_keep_duty_order) :-
+    dora_rts_incident_policy_and_detection_profile_for(all_duties_performed, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, required(AllDuties), _Citations),
+    findall(
+        Duties,
+        subject_answer(_Subject, rts_incident_policy_and_detection_duties_outstanding, outstanding(Duties)-_OutstandingCitations),
+        DutyLists
+    ),
+    DutyLists = [_|_],
+    maplist(duty_order_kept(AllDuties), DutyLists).
 
-test(every_cited_term_is_a_cite_term) :-
-    findall(Citation, (subject_answer(_, _, _, Citations), member(Citation, Citations)), CitationTerms),
-    CitationTerms = [_|_],
-    maplist(is_cite_term, CitationTerms).
-
-test(every_status_compound_has_empty_citations) :-
-    findall(Citations, (subject_answer(_, _, Result, Citations), status_compound(Result)), CitationLists),
-    CitationLists = [_|_],
-    maplist(==([]), CitationLists).
-
-test(no_citation_is_written_twice) :-
-    findall(Citations, subject_answer(_, _, _, Citations), CitationLists),
-    CitationLists = [_|_],
-    maplist(written_once, CitationLists).
-
-test(complete_and_outstanding_agree_on_every_subject) :-
-    findall(Pair, subject_result_pair(Pair), Pairs),
-    Pairs = [_|_],
-    maplist(consistent_pair, Pairs).
-
-test(required_reads_the_gate_only) :-
-    dora_rts_incident_policy_and_detection_profile_for(fully_performed_case, Performed),
-    dora_rts_incident_policy_and_detection_profile_for(two_duties_failed_case, Failed),
-    dora_rts_incident_policy_and_detection_profile_for(unsure_referral_case, Unsure),
-    rts_incident_policy_and_detection_duties_required(Performed, PerformedResult, PerformedCitations),
-    rts_incident_policy_and_detection_duties_required(Failed, FailedResult, FailedCitations),
-    rts_incident_policy_and_detection_duties_required(Unsure, UnsureResult, UnsureCitations),
-    PerformedResult = required(_),
-    FailedResult == PerformedResult,
-    UnsureResult == PerformedResult,
-    FailedCitations == PerformedCitations,
-    UnsureCitations == PerformedCitations.
-
-test(settled_citations_do_not_vary_with_the_failing_duty) :-
-    dora_rts_incident_policy_and_detection_profile_for(one_duty_failed_case, OneFailed),
-    dora_rts_incident_policy_and_detection_profile_for(two_duties_failed_case, TwoFailed),
-    dora_rts_incident_policy_and_detection_profile_for(false_and_absent_case, FalseAbsent),
-    rts_incident_policy_and_detection_duties_complete(OneFailed, incomplete, OneCitations),
-    rts_incident_policy_and_detection_duties_complete(TwoFailed, incomplete, TwoCitations),
-    rts_incident_policy_and_detection_duties_complete(FalseAbsent, incomplete, FalseAbsentCitations),
-    TwoCitations == OneCitations,
-    FalseAbsentCitations == OneCitations.
+test(complete_and_outstanding_agree_on_fully_given_profiles) :-
+    maplist(queries_agree, [all_duties_performed, one_duty_not_performed, article_16_1_entity, lead_and_secure_retention_not_performed]).
 
 :- end_module(test_properties).

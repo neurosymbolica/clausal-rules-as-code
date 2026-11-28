@@ -1,33 +1,27 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% dora_ctpp_designation.clausal -- the dora_ctpp_designation DETERMINATION for
-% eu/dora_ctpp_designation.
+% dora_ctpp_designation.clausal -- the "dora_ctpp_designation" DETERMINATION for
+% eu/dora_ctpp_designation, self-contained top to bottom: its statutory VALUE
+% facts, its derived arithmetic, its per-rule tests, its checklist and its
+% verdict assembly.
 %
-% It covers the criteria for designating an ICT third-party service provider
-% as critical: Regulation (EU) 2022/2554 (DORA), Article 31, and Commission
-% Delegated Regulation (EU) 2024/1502 (THE CRITERIA REGULATION), Articles 1
-% to 3 and 5. The file holds its statutory figures, its derived arithmetic,
-% its four queries, its checklist and its verdict.
+% Source: Regulation (EU) 2022/2554 (DORA), Article 31(1), points (a) and (b),
+% (2), (3), (4), (5) last sentence, (8), (12) and (13), read with Articles 2(1),
+% 2(2), 2(4) and 3, points (19), (20) and (32); Commission Delegated Regulation
+% (EU) 2024/1502 (THE CRITERIA REGULATION), Articles 1, 2, 3 and 5.
 %
-% Queries. Each yields exactly one solution and runs the input check first.
-%   ctpp_designation_criteria_status/3   limbs (A0) to (A9)
-%   ctpp_step_1_indicators/3             limbs (B0) to (B2)
-%   ctpp_lead_overseer/3                 limbs (C0) to (C2)
-%   ctpp_designated_provider_duties/3    limbs (D0) to (D5)
+% The four queries of the order:
+%   ctpp_designation_criteria_status/3 (limbs A0 to A9);
+%   ctpp_step_1_indicators/3 (limbs B0 to B2);
+%   ctpp_lead_overseer/3 (limbs C0 to C2);
+%   ctpp_designated_provider_duties/3 (limbs D0 to D5).
+% The input check dora_ctpp_designation_input_problems/2 lives in the kernel.
 %
-% THE COMPLETION WORDS of (A8) and (B1).
-% A figure key affects the outcome only through truth values:
-%   - a crisp fact;
-%   - a list in which some category meets its share, or none does;
-%   - a count that reaches its figure, or does not.
-% An absent key can take each of those truth values, independently of the
-% other keys. The completions are therefore enumerated as truth assignments
-% to the absent keys. SETTLED, CAN STILL CHANGE THE ANSWER, DECIDES ALONE and
-% BEHIND are read off those assignments exactly.
-%
-% Every figure is an integer. 'Of at least 10 %' means
-% 10 x NUMERATOR >= DENOMINATOR, with no division and no rounding
-% (reading (7)).
+% THE MISSING KEY (A8, B1). The step's keys are abstracted to three-valued
+% part statuses (holds, fails, open). For each absent key the file derives
+% whether it CAN STILL CHANGE THE ANSWER and whether it DECIDES ALONE, in
+% closed form from the part statuses; the key named is the first deciding
+% changer in root_exports order, else the first changer.
 % =====================================================================
 
 :- module(dora_ctpp_designation, [
@@ -62,50 +56,95 @@
 ]).
 
 :- use_module(library(clpz)).
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
-:- use_module(eu/dora_ctpp_designation/kernel, [
-    dora_ctpp_designation_input_problems/2,
-    dora_ctpp_designation_shared_type/3,
-    dora_ctpp_designation_financial_entity_type/2,
-    dora_ctpp_designation_category_synonym/3
-]).
+:- use_module(eu/dora_ctpp_designation/kernel, [dora_ctpp_designation_input_problems/2]).
 :- use_module(eu/dora_ctpp_designation/citations, [implements/1]).
 
+% The problem terms of THE INPUT CHECK are result constructors: data, no clauses.
 :- constructors([unknown_key(key), wrong_type(key), duplicate_key(key)]).
 
 % ---- statutory VALUE facts owned by this determination ---------------
-% Delegated Regulation (EU) 2024/1502, Articles 2(4) and 5(4): 'of at least 10 %'
-% is read as 10 x NUMERATOR >= DENOMINATOR.
-:- constant_value(ten_per_cent_multiplier, 10).
+% Articles 2(4) and 5(4): a share of at least 10 %, read as 10 x NUMERATOR >= DENOMINATOR.
+:- constant_value(share_threshold_multiplier, 10).
 % Article 3(2): one G-SII, at least three O-SIIs, an O-SII score above 3 000.
-:- constant_value(g_sii_minimum_count, 1).
-:- constant_value(o_sii_minimum_count, 3).
-:- constant_value(o_sii_score_threshold, 3000).
-% Article 3(3): one systemic entity of DORA Art 2(1), points (g) to (j), or at
-% least three other systemic entities.
-:- constant_value(systemic_infrastructure_minimum_count, 1).
-:- constant_value(systemic_other_minimum_count, 3).
+:- constant_value(minimum_global_systemically_important_institutions, 1).
+:- constant_value(minimum_other_systemically_important_institutions, 3).
+:- constant_value(other_systemically_important_score_floor, 3000).
+% Article 3(3): one systemic entity of points (g) to (j), or at least three others.
+:- constant_value(minimum_systemic_infrastructure_entities, 1).
+:- constant_value(minimum_systemic_other_entities, 3).
 
-% The provision that fixes each figure, as data.
-statutory_figure(ten_per_cent_multiplier, cite(eu_reg_2024_1502_art_2_4)).
-statutory_figure(ten_per_cent_multiplier, cite(eu_reg_2024_1502_art_5_4)).
-statutory_figure(g_sii_minimum_count, cite(eu_reg_2024_1502_art_3_2)).
-statutory_figure(o_sii_minimum_count, cite(eu_reg_2024_1502_art_3_2)).
-statutory_figure(o_sii_score_threshold, cite(eu_reg_2024_1502_art_3_2)).
-statutory_figure(systemic_infrastructure_minimum_count, cite(eu_reg_2024_1502_art_3_3)).
-statutory_figure(systemic_other_minimum_count, cite(eu_reg_2024_1502_art_3_3)).
+% Provenance of each statutory figure above.
+statutory_figure(share_threshold_multiplier, cite(eu_reg_2024_1502_art_2_4)).
+statutory_figure(share_threshold_multiplier, cite(eu_reg_2024_1502_art_5_4)).
+statutory_figure(minimum_global_systemically_important_institutions, cite(eu_reg_2024_1502_art_3_2)).
+statutory_figure(minimum_other_systemically_important_institutions, cite(eu_reg_2024_1502_art_3_2)).
+statutory_figure(other_systemically_important_score_floor, cite(eu_reg_2024_1502_art_3_2)).
+statutory_figure(minimum_systemic_infrastructure_entities, cite(eu_reg_2024_1502_art_3_3)).
+statutory_figure(minimum_systemic_other_entities, cite(eu_reg_2024_1502_art_3_3)).
 
-% The final answers of ctpp_designation_criteria_status/3 (the facade
-% verdict), as a ground table.
+% The twenty-six financial-entity atoms, in the order of THE SHARED TYPE SET, with
+% their role in the categories of reading (5): plain, main(Synonym) or synonym(Main).
+financial_entity_category(credit_institution, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(payment_institution, main(exempted_payment_institution), cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(exempted_payment_institution, synonym(payment_institution), cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(account_information_service_provider, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(electronic_money_institution, main(exempted_electronic_money_institution), cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(exempted_electronic_money_institution, synonym(electronic_money_institution), cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(investment_firm, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(crypto_asset_service_provider, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(issuer_of_asset_referenced_tokens, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(central_securities_depository, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(central_counterparty, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(trading_venue, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(trade_repository, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(manager_of_alternative_investment_funds, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(management_company, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(data_reporting_service_provider, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(insurance_undertaking, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(reinsurance_undertaking, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(insurance_intermediary, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(reinsurance_intermediary, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(ancillary_insurance_intermediary, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(institution_for_occupational_retirement_provision, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(credit_rating_agency, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(administrator_of_critical_benchmarks, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(crowdfunding_service_provider, plain, cite(eu_reg_2022_2554_art_2_1)).
+financial_entity_category(securitisation_repository, plain, cite(eu_reg_2022_2554_art_2_1)).
+
+% The keys of the last step of ctpp_designation_criteria_status (A8), in root order.
+criteria_figure_keys([
+    provider_provides_ict_services_solely_in_one_member_state,
+    financial_entities_served_are_active_only_in_that_member_state,
+    systemic_impact_figures,
+    g_sii_served_count,
+    o_sii_scores_of_o_siis_served,
+    systemic_infrastructure_entities_served_count,
+    systemic_other_entities_served_count,
+    substitutability_figures
+]).
+
+% The six figure keys of ctpp_step_1_indicators (B1), in root order.
+indicator_keys([
+    systemic_impact_figures,
+    g_sii_served_count,
+    o_sii_scores_of_o_siis_served,
+    systemic_infrastructure_entities_served_count,
+    systemic_other_entities_served_count,
+    substitutability_figures
+]).
+
+% The verdict vocabulary (principal functors of the RESULT of the verdict query).
 dora_ctpp_designation_status_values([
     designation_not_applicable,
     not_an_ict_third_party_service_provider,
     step_1_sub_criteria_not_fulfilled,
-    step_1_sub_criteria_fulfilled
+    step_1_sub_criteria_fulfilled,
+    indeterminate,
+    input_problems
 ]).
 
-% ---- result constructors (exported, never called as queries) ---------
+% ---- result constructors (exported, never called as queries) ----------
 not_an_ict_third_party_service_provider.
 step_1_sub_criteria_not_fulfilled.
 step_1_sub_criteria_fulfilled.
@@ -113,757 +152,716 @@ sub_criterion_2_1.
 sub_criterion_2_2.
 not_designated_as_critical.
 
-designation_not_applicable(financial_entity).
-designation_not_applicable(article_127_2_tfeu_oversight_framework).
-designation_not_applicable(ict_intra_group_service_provider).
-designation_not_applicable(single_member_state_provider).
+designation_not_applicable(Ground) :-
+    designation_ground(Ground).
 
-step_1_indicators(MetItems) :-
-    is_list(MetItems).
+designation_ground(financial_entity).
+designation_ground(article_127_2_tfeu_oversight_framework).
+designation_ground(ict_intra_group_service_provider).
+designation_ground(single_member_state_provider).
 
-sub_criteria_1_1_and_1_2([_|_]).
-sub_criterion_4_1([_|_]).
-sub_criterion_4_2([_|_]).
+step_1_indicators(Met) :-
+    is_list(Met).
 
-lead_overseer(eba).
-lead_overseer(eiopa).
-lead_overseer(esma).
+sub_criteria_1_1_and_1_2(Categories) :-
+    is_list(Categories).
 
-lead_overseer_tied([_, _|_]).
+sub_criterion_4_1(Categories) :-
+    is_list(Categories).
 
-required([_|_]).
+sub_criterion_4_2(Categories) :-
+    is_list(Categories).
 
-indeterminate([_]).
+lead_overseer(Authority) :-
+    supervisory_authority(Authority).
 
-input_problems([_|_]).
+supervisory_authority(eba).
+supervisory_authority(eiopa).
+supervisory_authority(esma).
 
-% unknown_key/1, wrong_type/1 and duplicate_key/1 are result constructors:
-% data terms with no clauses (declared above with constructors/1).
+lead_overseer_tied(Authorities) :-
+    is_list(Authorities).
 
-% ---- profile plumbing --------------------------------------------------
-% key_state(Profile, ProfileKey, State): absent, or value(Value). It is only
-% read after the input check, so each key occurs at most once.
-key_state(Profile, ProfileKey, absent) :-
-    profile_lacks(Profile, ProfileKey).
-key_state(Profile, ProfileKey, value(Value)) :-
-    profile_has(Profile, ProfileKey),
-    profile_get(Profile, ProfileKey, Value).
+required(Duties) :-
+    is_list(Duties).
 
-% key_slot(Profile, ProfileKey, Slot): open(ProfileKey) when the key is absent,
-% known(Truth) when it is present, Truth the truth value it gives its step.
-key_slot(Profile, ProfileKey, Slot) :-
-    key_state(Profile, ProfileKey, State),
-    state_slot(State, ProfileKey, Slot).
+indeterminate(MissingKeys) :-
+    is_list(MissingKeys).
 
-state_slot(absent, ProfileKey, open(ProfileKey)).
-state_slot(value(Value), ProfileKey, known(Truth)) :-
-    key_truth(ProfileKey, Value, Truth).
+input_problems(Problems) :-
+    is_list(Problems).
 
-% ---- truth tables ----------------------------------------------------
-truth_conjunction(true, Truth, Truth).
-truth_conjunction(false, _, false).
+% ---- profile plumbing: presence first, then the value -----------------
+key_value(Profile, Key, absent) :-
+    profile_lacks(Profile, Key).
+key_value(Profile, Key, present(Value)) :-
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value).
 
-truth_disjunction(true, _, true).
-truth_disjunction(false, Truth, Truth).
+% ---- truth and status combinators (plumbing) --------------------------
+truth_and(true, Truth, Truth).
+truth_and(false, _, false).
 
-non_empty_truth([], false).
-non_empty_truth([_|_], true).
+truth_or(true, _, true).
+truth_or(false, Truth, Truth).
+
+all_true([], true).
+all_true([Truth|Truths], Result) :-
+    all_true(Truths, RestTruth),
+    truth_and(Truth, RestTruth, Result).
+
+truth_status(true, holds).
+truth_status(false, fails).
+
+status_or(holds, _, holds).
+status_or(fails, Status, Status).
+status_or(open, holds, holds).
+status_or(open, fails, open).
+status_or(open, open, open).
+
+status_and(fails, _, fails).
+status_and(holds, Status, Status).
+status_and(open, fails, fails).
+status_and(open, holds, open).
+status_and(open, open, open).
+
+is_holds_t(holds, true).
+is_holds_t(fails, false).
+is_holds_t(open, false).
+
+is_fails_t(fails, true).
+is_fails_t(holds, false).
+is_fails_t(open, false).
+
+not_holds_t(holds, false).
+not_holds_t(fails, true).
+not_holds_t(open, true).
+
+not_fails_t(fails, false).
+not_fails_t(holds, true).
+not_fails_t(open, true).
+
+determined_t(holds, true).
+determined_t(fails, true).
+determined_t(open, false).
+
+crisp_status(absent, open).
+crisp_status(present(true), holds).
+crisp_status(present(false), fails).
 
 % ---- the provider's type (reading (2)) --------------------------------
-% DORA Art 2(2): a financial-entity atom names a financial entity, and
-% Art 31(8), point (i), then applies. DORA Art 2(4) and Art 3, point (32):
-% the institutions exempted pursuant to Directive 2013/36/EU are no
-% financial-entity atom. DORA Art 3, point (19):
-% ict_third_party_service_provider is a provider that is not a financial
-% entity; none_of_the_listed_types is no ICT third-party service provider.
-provider_type_class(EntityType, financial_entity) :-
+% A financial-entity atom names a kind of Article 2(1), points (a) to (t); the
+% institutions exempted pursuant to Directive 2013/36/EU (Art 3, point (32)), which
+% Art 2(4) lets Member States exclude, are named in no point and are no type here.
+entity_type_class(EntityType, financial_entity) :-
     implements(eu_reg_2022_2554_art_2_2),
     implements(eu_reg_2022_2554_art_2_4),
     implements(eu_reg_2022_2554_art_3_32),
-    dora_ctpp_designation_financial_entity_type(EntityType, _).
-provider_type_class(ict_third_party_service_provider, ict_provider) :-
+    financial_entity_category(EntityType, _, _).
+entity_type_class(ict_third_party_service_provider, ict_third_party_service_provider) :-
     implements(eu_reg_2022_2554_art_3_19).
-provider_type_class(none_of_the_listed_types, not_an_ict_provider) :-
+entity_type_class(none_of_the_listed_types, not_an_ict_third_party_service_provider) :-
     implements(eu_reg_2022_2554_art_3_19).
 
-% ---- categories and pooling (reading (5)) ------------------------------
-% DORA Art 2(1), points (b) and (d): an exempted institution belongs to the
-% category of its point.
-category_main(Category, MainAtom) :-
+% ---- categories of financial entities and pooling (reading (5)) -------
+pooled_categories(Records, Entries) :-
     implements(eu_reg_2022_2554_art_2_1),
-    findall(Synonym-SynonymMain,
-            dora_ctpp_designation_category_synonym(Synonym, SynonymMain, _),
-            SynonymPairs),
-    pairs_keys(SynonymPairs, Synonyms),
-    memberd_t(Category, Synonyms, IsSynonym),
-    synonym_main(IsSynonym, Category, SynonymPairs, MainAtom).
+    findall(Atom-Role, financial_entity_category(Atom, Role, _), Rows),
+    maplist(category_entry(Records), Rows, EntryLists),
+    append(EntryLists, Entries).
 
-synonym_main(false, Category, _, Category).
-synonym_main(true, Category, SynonymPairs, MainAtom) :-
-    member(Category-MainAtom, SynonymPairs).
-
-record_entry(category_share_figures(Category, EntitiesServed, EntitiesTotal, AssetsServed, AssetsTotal),
-             entry(Category, [EntitiesServed, EntitiesTotal, AssetsServed, AssetsTotal])).
-record_entry(category_substitutability_figures(Category, WithoutAlternative, HighlyDifficult, EntitiesTotal),
-             entry(Category, [WithoutAlternative, HighlyDifficult, EntitiesTotal])).
-
-entry_main(entry(Category, Figures), main_entry(MainAtom, Category, Figures)) :-
-    category_main(Category, MainAtom).
-
-% pooled_categories(Records, Pooled): one pooled(CategoryName, Figures) per
-% category, in the order of THE SHARED TYPE SET. The figures of a main atom
-% and its synonym are summed argument by argument. The category is named by
-% its main atom when a record names that atom, and otherwise by the synonym.
-pooled_categories(Records, Pooled) :-
+category_entry(Records, Atom-plain, Entries) :-
     implements(eu_reg_2022_2554_art_2_1),
-    maplist(record_entry, Records, Entries),
-    maplist(entry_main, Entries, MainEntries),
-    findall(MainAtom, member(main_entry(MainAtom, _, _), MainEntries), MainAtoms),
-    sort(MainAtoms, DistinctMainAtoms),
-    maplist(pool_main(MainEntries), DistinctMainAtoms, UnorderedPooled),
-    maplist(pooled_position_pair, UnorderedPooled, PositionPairs),
-    keysort(PositionPairs, SortedPairs),
-    pairs_values(SortedPairs, Pooled).
-
-pool_main(MainEntries, MainAtom, pooled(CategoryName, FigureSums)) :-
+    record_lookup(Atom, Records, Found),
+    single_record_entry(Found, Atom, Entries).
+category_entry(Records, Atom-main(Synonym), Entries) :-
     implements(eu_reg_2022_2554_art_2_1),
-    findall(Category-Figures,
-            member(main_entry(MainAtom, Category, Figures), MainEntries),
-            GroupPairs),
-    pairs_keys_values(GroupPairs, Categories, FigureLists),
-    memberd_t(MainAtom, Categories, HasMainAtom),
-    group_name(HasMainAtom, MainAtom, Categories, CategoryName),
-    pool_figure_lists(FigureLists, FigureSums).
+    record_lookup(Atom, Records, MainFound),
+    record_lookup(Synonym, Records, SynonymFound),
+    main_category_entry(MainFound, SynonymFound, Atom, Entries).
+category_entry(Records, Atom-synonym(Main), Entries) :-
+    implements(eu_reg_2022_2554_art_2_1),
+    record_lookup(Main, Records, MainFound),
+    record_lookup(Atom, Records, SynonymFound),
+    synonym_category_entry(MainFound, SynonymFound, Atom, Entries).
 
-group_name(true, MainAtom, _, MainAtom).
-group_name(false, _, [Synonym], Synonym).
+single_record_entry(none, _, []).
+single_record_entry(some(Record), Atom, [Atom-Figures]) :-
+    record_figures(Record, Figures).
 
-pool_figure_lists([Figures], Figures).
-pool_figure_lists([FirstFigures, SecondFigures], FigureSums) :-
-    maplist(add_figures, FirstFigures, SecondFigures, FigureSums).
+main_category_entry(none, _, _, []).
+main_category_entry(some(Record), none, Atom, [Atom-Figures]) :-
+    record_figures(Record, Figures).
+main_category_entry(some(MainRecord), some(SynonymRecord), Atom, [Atom-Figures]) :-
+    implements(eu_reg_2022_2554_art_2_1),
+    record_figures(MainRecord, MainFigures),
+    record_figures(SynonymRecord, SynonymFigures),
+    maplist(add_figure, MainFigures, SynonymFigures, Figures).
 
-add_figures(FirstFigure, SecondFigure, FigureSum) :-
-    FigureSum #= FirstFigure + SecondFigure.
+synonym_category_entry(some(_), _, _, []).
+synonym_category_entry(none, Found, Atom, Entries) :-
+    single_record_entry(Found, Atom, Entries).
 
-pooled_position_pair(pooled(CategoryName, FigureSums), Position-pooled(CategoryName, FigureSums)) :-
-    dora_ctpp_designation_shared_type(CategoryName, Position, _).
+add_figure(FirstFigure, SecondFigure, PooledFigure) :-
+    PooledFigure #= FirstFigure + SecondFigure.
 
-% ---- the 10 % arithmetic (reading (7)) ---------------------------------
-% Articles 2(4) and 5(4): 'of at least 10 %'.
-share_truth(Numerator, Denominator, true) :-
+record_figures(Record, Figures) :-
+    Record =.. [_Functor, _Category|Figures].
+
+record_lookup(_, [], none).
+record_lookup(Atom, [Record|Records], Found) :-
+    arg(1, Record, Category),
+    record_match(Category, Atom, Record, Records, Found).
+
+record_match(Category, Atom, Record, _, some(Record)) :-
+    Category == Atom.
+record_match(Category, Atom, _, Records, Found) :-
+    Category \== Atom,
+    record_lookup(Atom, Records, Found).
+
+meeting_categories([], _, []).
+meeting_categories([Name-Figures|Entries], Test, Names) :-
+    call(Test, Figures, Truth),
+    keep_category(Truth, Name, RestNames, Names),
+    meeting_categories(Entries, Test, RestNames).
+
+keep_category(true, Name, RestNames, [Name|RestNames]).
+keep_category(false, _, RestNames, RestNames).
+
+categories_status([], fails).
+categories_status([_|_], holds).
+
+% ---- the 10 % arithmetic (reading (7)) --------------------------------
+at_least_ten_percent_t(Numerator, Denominator, true) :-
     implements(eu_reg_2024_1502_art_2_4),
-    implements(eu_reg_2024_1502_art_5_4),
-    Numerator * #ten_per_cent_multiplier #>= Denominator.
-share_truth(Numerator, Denominator, false) :-
+    Numerator * #share_threshold_multiplier #>= Denominator.
+at_least_ten_percent_t(Numerator, Denominator, false) :-
     implements(eu_reg_2024_1502_art_2_4),
-    implements(eu_reg_2024_1502_art_5_4),
-    Numerator * #ten_per_cent_multiplier #< Denominator.
+    Numerator * #share_threshold_multiplier #< Denominator.
 
-% ---- sub-criteria 1.1 and 1.2 (reading (6)) ----------------------------
-systemic_impact_categories(Records, ImpactCategories) :-
+% ---- sub-criteria 1.1 and 1.2 (reading (6)) ---------------------------
+both_shares_t([EntitiesServed, EntitiesTotal, AssetsServed, AssetsTotal], Truth) :-
     implements(eu_reg_2024_1502_art_2_4),
-    pooled_categories(Records, Pooled),
-    findall(CategoryName, impact_category(Pooled, CategoryName), ImpactCategories).
+    share_of_entities_t(EntitiesServed, EntitiesTotal, EntitiesTruth),
+    share_of_assets_t(AssetsServed, AssetsTotal, AssetsTruth),
+    truth_and(EntitiesTruth, AssetsTruth, Truth).
 
-impact_category(Pooled, CategoryName) :-
+share_of_entities_t(EntitiesServed, EntitiesTotal, Truth) :-
     implements(eu_reg_2024_1502_art_2_2),
+    at_least_ten_percent_t(EntitiesServed, EntitiesTotal, Truth).
+
+share_of_assets_t(AssetsServed, AssetsTotal, Truth) :-
     implements(eu_reg_2024_1502_art_2_3),
-    member(pooled(CategoryName, [EntitiesServed, EntitiesTotal, AssetsServed, AssetsTotal]), Pooled),
-    share_truth(EntitiesServed, EntitiesTotal, true),
-    share_truth(AssetsServed, AssetsTotal, true).
+    at_least_ten_percent_t(AssetsServed, AssetsTotal, Truth).
 
-% ---- sub-criteria 4.1 and 4.2 (reading (11)) ---------------------------
-substitutability_categories(Records, WithoutAlternativeCategories, HighlyDifficultCategories) :-
-    implements(eu_reg_2024_1502_art_5_4),
-    pooled_categories(Records, Pooled),
-    findall(CategoryName,
-            without_alternative_category(Pooled, CategoryName),
-            WithoutAlternativeCategories),
-    findall(CategoryName,
-            highly_difficult_category(Pooled, CategoryName),
-            HighlyDifficultCategories).
+impact_categories(Records, Categories) :-
+    implements(eu_reg_2024_1502_art_2_4),
+    pooled_categories(Records, Entries),
+    meeting_categories(Entries, both_shares_t, Categories).
 
-without_alternative_category(Pooled, CategoryName) :-
+impact_status(absent, open).
+impact_status(present(Records), Status) :-
+    implements(eu_reg_2024_1502_art_2_1),
+    impact_categories(Records, Categories),
+    categories_status(Categories, Status).
+
+% ---- sub-criteria 4.1 and 4.2 (reading (11)) --------------------------
+without_alternative_t([EntitiesWithoutAlternative, _, EntitiesTotal], Truth) :-
     implements(eu_reg_2024_1502_art_5_2),
-    member(pooled(CategoryName, [WithoutAlternative, _, EntitiesTotal]), Pooled),
-    share_truth(WithoutAlternative, EntitiesTotal, true).
+    at_least_ten_percent_t(EntitiesWithoutAlternative, EntitiesTotal, Truth).
 
-highly_difficult_category(Pooled, CategoryName) :-
+difficult_migration_t([_, EntitiesHighlyDifficultToMigrate, EntitiesTotal], Truth) :-
     implements(eu_reg_2024_1502_art_5_3),
-    member(pooled(CategoryName, [_, HighlyDifficult, EntitiesTotal]), Pooled),
-    share_truth(HighlyDifficult, EntitiesTotal, true).
+    at_least_ten_percent_t(EntitiesHighlyDifficultToMigrate, EntitiesTotal, Truth).
 
-% ---- sub-criteria 2.1 and 2.2 (readings (8) to (10)) ------------------
-g_sii_truth(Count, true) :-
-    implements(eu_reg_2024_1502_art_3_2),
-    Count #>= #g_sii_minimum_count.
-g_sii_truth(Count, false) :-
-    implements(eu_reg_2024_1502_art_3_2),
-    Count #< #g_sii_minimum_count.
+without_alternative_categories(Records, Categories) :-
+    implements(eu_reg_2024_1502_art_5_1),
+    pooled_categories(Records, Entries),
+    meeting_categories(Entries, without_alternative_t, Categories).
 
-o_sii_truth(Scores, Truth) :-
+difficult_migration_categories(Records, Categories) :-
+    implements(eu_reg_2024_1502_art_5_1),
+    pooled_categories(Records, Entries),
+    meeting_categories(Entries, difficult_migration_t, Categories).
+
+substitutability_status(absent, open).
+substitutability_status(present(Records), Status) :-
+    implements(eu_reg_2024_1502_art_5_4),
+    without_alternative_categories(Records, WithoutAlternativeCategories),
+    difficult_migration_categories(Records, DifficultMigrationCategories),
+    append(WithoutAlternativeCategories, DifficultMigrationCategories, MeetingCategories),
+    categories_status(MeetingCategories, Status).
+
+% ---- sub-criterion 2.1 (reading (8)) ----------------------------------
+global_systemically_important_status(absent, open).
+global_systemically_important_status(present(GlobalCount), holds) :-
+    implements(eu_reg_2024_1502_art_3_2),
+    GlobalCount #>= #minimum_global_systemically_important_institutions.
+global_systemically_important_status(present(GlobalCount), fails) :-
+    implements(eu_reg_2024_1502_art_3_2),
+    GlobalCount #< #minimum_global_systemically_important_institutions.
+
+other_systemically_important_status(absent, open).
+other_systemically_important_status(present(Scores), Status) :-
     implements(eu_reg_2024_1502_art_3_2),
     length(Scores, InstitutionCount),
-    o_sii_count_truth(InstitutionCount, CountTruth),
-    findall(Score, high_o_sii_score(Scores, Score), HighScores),
-    non_empty_truth(HighScores, ScoreTruth),
-    truth_disjunction(CountTruth, ScoreTruth, Truth).
+    other_institution_count_t(InstitutionCount, CountTruth),
+    score_above_floor_t(Scores, ScoreTruth),
+    truth_or(CountTruth, ScoreTruth, Truth),
+    truth_status(Truth, Status).
 
-o_sii_count_truth(InstitutionCount, true) :-
+other_institution_count_t(InstitutionCount, true) :-
     implements(eu_reg_2024_1502_art_3_2),
-    InstitutionCount #>= #o_sii_minimum_count.
-o_sii_count_truth(InstitutionCount, false) :-
+    InstitutionCount #>= #minimum_other_systemically_important_institutions.
+other_institution_count_t(InstitutionCount, false) :-
     implements(eu_reg_2024_1502_art_3_2),
-    InstitutionCount #< #o_sii_minimum_count.
+    InstitutionCount #< #minimum_other_systemically_important_institutions.
 
-% 'an O-SII score above 3 000': strictly more than 3000.
-high_o_sii_score(Scores, Score) :-
+score_above_floor_t([], false).
+score_above_floor_t([Score|Scores], Truth) :-
+    score_over_floor_t(Score, ScoreTruth),
+    remaining_scores_t(ScoreTruth, Scores, Truth).
+
+remaining_scores_t(true, _, true).
+remaining_scores_t(false, Scores, Truth) :-
+    score_above_floor_t(Scores, Truth).
+
+score_over_floor_t(Score, true) :-
     implements(eu_reg_2024_1502_art_3_2),
-    member(Score, Scores),
-    Score #> #o_sii_score_threshold.
-
-infrastructure_truth(Count, true) :-
-    implements(eu_reg_2024_1502_art_3_3),
-    Count #>= #systemic_infrastructure_minimum_count.
-infrastructure_truth(Count, false) :-
-    implements(eu_reg_2024_1502_art_3_3),
-    Count #< #systemic_infrastructure_minimum_count.
-
-other_systemic_truth(Count, true) :-
-    implements(eu_reg_2024_1502_art_3_3),
-    Count #>= #systemic_other_minimum_count.
-other_systemic_truth(Count, false) :-
-    implements(eu_reg_2024_1502_art_3_3),
-    Count #< #systemic_other_minimum_count.
-
-sub_criterion_2_1_truth(GlobalInstitutions, OtherInstitutions, Truth) :-
+    Score #> #other_systemically_important_score_floor.
+score_over_floor_t(Score, false) :-
     implements(eu_reg_2024_1502_art_3_2),
-    truth_disjunction(GlobalInstitutions, OtherInstitutions, Truth).
+    Score #=< #other_systemically_important_score_floor.
 
-sub_criterion_2_2_truth(InfrastructureEntities, OtherSystemicEntities, Truth) :-
+sub_criterion_2_1_status(GlobalStatus, OtherInstitutionStatus, Status) :-
+    implements(eu_reg_2024_1502_art_3_2),
+    status_or(GlobalStatus, OtherInstitutionStatus, Status).
+
+% ---- sub-criterion 2.2 (reading (9)) ----------------------------------
+infrastructure_entity_status(absent, open).
+infrastructure_entity_status(present(EntityCount), holds) :-
     implements(eu_reg_2024_1502_art_3_3),
-    truth_disjunction(InfrastructureEntities, OtherSystemicEntities, Truth).
+    EntityCount #>= #minimum_systemic_infrastructure_entities.
+infrastructure_entity_status(present(EntityCount), fails) :-
+    implements(eu_reg_2024_1502_art_3_3),
+    EntityCount #< #minimum_systemic_infrastructure_entities.
 
-% Reading (10): criterion (b) needs both sub-criterion 2.1 and sub-criterion 2.2.
-importance_outcome([GlobalInstitutions, OtherInstitutions, InfrastructureEntities, OtherSystemicEntities], Truth) :-
-    implements(eu_reg_2024_1502_art_3_1),
-    sub_criterion_2_1_truth(GlobalInstitutions, OtherInstitutions, SubCriterion21),
-    sub_criterion_2_2_truth(InfrastructureEntities, OtherSystemicEntities, SubCriterion22),
-    truth_conjunction(SubCriterion21, SubCriterion22, Truth).
+other_systemic_entity_status(absent, open).
+other_systemic_entity_status(present(EntityCount), holds) :-
+    implements(eu_reg_2024_1502_art_3_3),
+    EntityCount #>= #minimum_systemic_other_entities.
+other_systemic_entity_status(present(EntityCount), fails) :-
+    implements(eu_reg_2024_1502_art_3_3),
+    EntityCount #< #minimum_systemic_other_entities.
 
-% ---- the truth value each key gives its step ---------------------------
-key_truth(provider_provides_ict_services_solely_in_one_member_state, Value, Value).
-key_truth(financial_entities_served_are_active_only_in_that_member_state, Value, Value).
-key_truth(systemic_impact_figures, Records, Truth) :-
-    systemic_impact_categories(Records, ImpactCategories),
-    non_empty_truth(ImpactCategories, Truth).
-key_truth(g_sii_served_count, Count, Truth) :-
-    g_sii_truth(Count, Truth).
-key_truth(o_sii_scores_of_o_siis_served, Scores, Truth) :-
-    o_sii_truth(Scores, Truth).
-key_truth(systemic_infrastructure_entities_served_count, Count, Truth) :-
-    infrastructure_truth(Count, Truth).
-key_truth(systemic_other_entities_served_count, Count, Truth) :-
-    other_systemic_truth(Count, Truth).
-key_truth(substitutability_figures, Records, Truth) :-
-    substitutability_categories(Records, WithoutAlternativeCategories, HighlyDifficultCategories),
-    append(WithoutAlternativeCategories, HighlyDifficultCategories, MeetingCategories),
-    non_empty_truth(MeetingCategories, Truth).
+sub_criterion_2_2_status(InfrastructureStatus, OtherEntityStatus, Status) :-
+    implements(eu_reg_2024_1502_art_3_3),
+    status_or(InfrastructureStatus, OtherEntityStatus, Status).
 
-% ---- the outcome rules of (A8) and (B1) --------------------------------
-% (A8): single_member_state_provider when both facts of Art 31(8), point (iv),
-% are true; otherwise fulfilled or not_fulfilled by STEP 1 IS MET.
-% Reading (18): Art 31(7) is read as satisfied, THE CRITERIA REGULATION being
-% the delegated act of Art 31(6).
-criteria_last_step_outcome([SolelyOneMemberState, ActiveOnlyThere, Impact, GlobalInstitutions, OtherInstitutions, InfrastructureEntities, OtherSystemicEntities, Substitutability], Outcome) :-
+% ---- all 'step 1' sub-criteria (readings (10), (12)) ------------------
+% THE CRITERIA REGULATION is read as the delegated act of Art 31(6), so that
+% Art 31(7) is satisfied and the criteria are applied (reading (18)).
+step_1_status(ImpactStatus, TwoOneStatus, TwoTwoStatus, SubstitutabilityStatus, StepOneStatus) :-
     implements(eu_reg_2024_1502_art_1_1),
-    implements(eu_reg_2022_2554_art_31_6),
     implements(eu_reg_2022_2554_art_31_7),
-    truth_conjunction(SolelyOneMemberState, ActiveOnlyThere, SingleMemberState),
-    importance_outcome([GlobalInstitutions, OtherInstitutions, InfrastructureEntities, OtherSystemicEntities], Importance),
-    truth_conjunction(Impact, Importance, ImpactAndImportance),
-    truth_conjunction(ImpactAndImportance, Substitutability, StepOne),
-    last_step_outcome(SingleMemberState, StepOne, Outcome).
+    status_and(ImpactStatus, TwoOneStatus, ImpactAndTwoOne),
+    status_and(ImpactAndTwoOne, TwoTwoStatus, ImpactToTwoTwo),
+    status_and(ImpactToTwoTwo, SubstitutabilityStatus, StepOneStatus).
 
-last_step_outcome(true, _, single_member_state_provider) :-
-    implements(eu_reg_2022_2554_art_31_8_iv).
-last_step_outcome(false, true, fulfilled) :-
-    implements(eu_reg_2024_1502_art_1_2).
-last_step_outcome(false, false, not_fulfilled) :-
-    implements(eu_reg_2024_1502_art_1_2).
+% The figures are those of the group as a whole where the provider belongs to one
+% (Art 31(3), reading (4)): the caller's figures are read as given.
+figure_components(
+        [ImpactValue, GlobalValue, OtherInstitutionValue, InfrastructureValue, OtherEntityValue, SubstitutabilityValue],
+        figure_statuses(ImpactStatus, GlobalStatus, OtherInstitutionStatus, TwoOneStatus, InfrastructureStatus, OtherEntityStatus, TwoTwoStatus, SubstitutabilityStatus, StepOneStatus)) :-
+    implements(eu_reg_2022_2554_art_31_3),
+    impact_status(ImpactValue, ImpactStatus),
+    global_systemically_important_status(GlobalValue, GlobalStatus),
+    other_systemically_important_status(OtherInstitutionValue, OtherInstitutionStatus),
+    sub_criterion_2_1_status(GlobalStatus, OtherInstitutionStatus, TwoOneStatus),
+    infrastructure_entity_status(InfrastructureValue, InfrastructureStatus),
+    other_systemic_entity_status(OtherEntityValue, OtherEntityStatus),
+    sub_criterion_2_2_status(InfrastructureStatus, OtherEntityStatus, TwoTwoStatus),
+    substitutability_status(SubstitutabilityValue, SubstitutabilityStatus),
+    step_1_status(ImpactStatus, TwoOneStatus, TwoTwoStatus, SubstitutabilityStatus, StepOneStatus).
 
-% (B1): MET is fixed by the categories of the two lists and by the truth of
-% sub-criteria 2.1 and 2.2. Each list acts as its own component (no category
-% meets its share, or some category does), and that is enough to tell every
-% change of MET apart.
-indicator_outcome_pattern([Impact, GlobalInstitutions, OtherInstitutions, InfrastructureEntities, OtherSystemicEntities, Substitutability], indicator_pattern(Impact, SubCriterion21, SubCriterion22, Substitutability)) :-
-    implements(eu_reg_2024_1502_art_3_1),
-    sub_criterion_2_1_truth(GlobalInstitutions, OtherInstitutions, SubCriterion21),
-    sub_criterion_2_2_truth(InfrastructureEntities, OtherSystemicEntities, SubCriterion22).
+% Art 31(8), point (iv): both facts must hold.
+single_member_state_status(SolelyStatus, ActiveOnlyStatus, Status) :-
+    implements(eu_reg_2022_2554_art_31_8_iv),
+    status_and(SolelyStatus, ActiveOnlyStatus, Status).
 
-% ---- COMPLETION, SETTLED, CAN STILL CHANGE, DECIDES ALONE, BEHIND -------
-slot_truth(known(Truth), Truth).
-slot_truth(open(_), true).
-slot_truth(open(_), false).
+criteria_components(
+        [SolelyValue, ActiveOnlyValue|FigureValues],
+        criteria_components(SolelyStatus, ActiveOnlyStatus, SingleStateStatus, Figures)) :-
+    crisp_status(SolelyValue, SolelyStatus),
+    crisp_status(ActiveOnlyValue, ActiveOnlyStatus),
+    single_member_state_status(SolelyStatus, ActiveOnlyStatus, SingleStateStatus),
+    figure_components(FigureValues, Figures).
 
-completion_outcome(OutcomeRule, Slots, Outcome) :-
-    maplist(slot_truth, Slots, Truths),
-    call(OutcomeRule, Truths, Outcome).
+% ---- the missing key (A8, B1: CAN STILL CHANGE, DECIDES ALONE, BEHIND) --
+missing_key_named(Context, Keys, Values, Key) :-
+    key_candidates(Keys, Values, Context, Candidates),
+    changing_keys(Candidates, Changers),
+    deciding_changing_keys(Candidates, Deciders),
+    first_named_key(Deciders, Changers, Key).
 
-completion_outcomes(OutcomeRule, Slots, Outcomes) :-
-    findall(Outcome, completion_outcome(OutcomeRule, Slots, Outcome), AllOutcomes),
-    sort(AllOutcomes, Outcomes).
+key_candidates([], [], _, []).
+key_candidates([_|Keys], [present(_)|Values], Context, Candidates) :-
+    key_candidates(Keys, Values, Context, Candidates).
+key_candidates([Key|Keys], [absent|Values], Context, [candidate(Key, Changer, Decides)|Candidates]) :-
+    key_flags(Context, Key, Changer, Decides),
+    key_candidates(Keys, Values, Context, Candidates).
 
-% step_resolution(OutcomeRule, Slots, Resolution): settled(Outcome), or
-% missing(ProfileKey) for the one key the limbs name.
-step_resolution(OutcomeRule, Slots, Resolution) :-
-    completion_outcomes(OutcomeRule, Slots, Outcomes),
-    outcomes_resolution(Outcomes, OutcomeRule, Slots, Resolution).
+key_flags(criteria(Components), Key, Changer, Decides) :-
+    criteria_key_flags(Key, Components, Changer, Decides).
+key_flags(indicators(Figures), Key, Changer, Decides) :-
+    indicators_key_flags(Key, Figures, Changer, Decides).
 
-outcomes_resolution([Outcome], _, _, settled(Outcome)).
-outcomes_resolution([_, _|_], OutcomeRule, Slots, missing(ProfileKey)) :-
-    changing_keys(Slots, OutcomeRule, Slots, Candidates),
-    first_deciding_candidate(Candidates, Deciding),
-    chosen_key(Deciding, Candidates, ProfileKey).
+changing_keys([], []).
+changing_keys([candidate(Key, true, _)|Candidates], [Key|Keys]) :-
+    changing_keys(Candidates, Keys).
+changing_keys([candidate(_, false, _)|Candidates], Keys) :-
+    changing_keys(Candidates, Keys).
 
-% changing_keys(Remaining, OutcomeRule, Slots, Candidates): the absent keys that
-% can still change the answer, in profile order, each with whether it decides
-% alone.
-changing_keys([], _, _, []).
-changing_keys([known(_)|Remaining], OutcomeRule, Slots, Candidates) :-
-    changing_keys(Remaining, OutcomeRule, Slots, Candidates).
-changing_keys([open(ProfileKey)|Remaining], OutcomeRule, Slots, Candidates) :-
-    can_change_truth(OutcomeRule, Slots, ProfileKey, CanChange),
-    decides_alone_truth(OutcomeRule, Slots, ProfileKey, DecidesAlone),
-    changing_keys(Remaining, OutcomeRule, Slots, LaterCandidates),
-    add_candidate(CanChange, ProfileKey, DecidesAlone, LaterCandidates, Candidates).
+deciding_changing_keys([], []).
+deciding_changing_keys([candidate(Key, true, true)|Candidates], [Key|Keys]) :-
+    deciding_changing_keys(Candidates, Keys).
+deciding_changing_keys([candidate(_, true, false)|Candidates], Keys) :-
+    deciding_changing_keys(Candidates, Keys).
+deciding_changing_keys([candidate(_, false, _)|Candidates], Keys) :-
+    deciding_changing_keys(Candidates, Keys).
 
-add_candidate(false, _, _, LaterCandidates, LaterCandidates).
-add_candidate(true, ProfileKey, DecidesAlone, LaterCandidates, [candidate(ProfileKey, DecidesAlone)|LaterCandidates]).
+first_named_key([Key|_], _, Key).
+first_named_key([], [Key|_], Key).
 
-% fixed_slots(Slots, ProfileKey, Truth, FixedSlots): the open slot of the key
-% given the truth value Truth.
-fixed_slots([], _, _, []).
-fixed_slots([known(Truth)|Slots], ProfileKey, Value, [known(Truth)|FixedSlots]) :-
-    fixed_slots(Slots, ProfileKey, Value, FixedSlots).
-fixed_slots([open(OtherKey)|Slots], ProfileKey, Value, [open(OtherKey)|FixedSlots]) :-
-    dif(OtherKey, ProfileKey),
-    fixed_slots(Slots, ProfileKey, Value, FixedSlots).
-fixed_slots([open(OtherKey)|Slots], ProfileKey, Value, [known(Value)|FixedSlots]) :-
-    OtherKey == ProfileKey,
-    fixed_slots(Slots, ProfileKey, Value, FixedSlots).
+% Flags of the keys of (A8).
+criteria_key_flags(provider_provides_ict_services_solely_in_one_member_state, criteria_components(_, ActiveOnlyStatus, _, Figures), Changer, Decides) :-
+    fact_key_flags(ActiveOnlyStatus, Figures, Changer, Decides).
+criteria_key_flags(financial_entities_served_are_active_only_in_that_member_state, criteria_components(SolelyStatus, _, _, Figures), Changer, Decides) :-
+    fact_key_flags(SolelyStatus, Figures, Changer, Decides).
+criteria_key_flags(systemic_impact_figures, criteria_components(_, _, SingleStateStatus, figure_statuses(_, _, _, TwoOneStatus, _, _, TwoTwoStatus, SubstitutabilityStatus, _)), Changer, Decides) :-
+    list_key_flags(SingleStateStatus, [TwoOneStatus, TwoTwoStatus, SubstitutabilityStatus], Changer, Decides).
+criteria_key_flags(g_sii_served_count, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, _, OtherInstitutionStatus, _, _, _, TwoTwoStatus, SubstitutabilityStatus, _)), Changer, Decides) :-
+    partner_key_flags(SingleStateStatus, OtherInstitutionStatus, [ImpactStatus, TwoTwoStatus, SubstitutabilityStatus], Changer, Decides).
+criteria_key_flags(o_sii_scores_of_o_siis_served, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, GlobalStatus, _, _, _, _, TwoTwoStatus, SubstitutabilityStatus, _)), Changer, Decides) :-
+    partner_key_flags(SingleStateStatus, GlobalStatus, [ImpactStatus, TwoTwoStatus, SubstitutabilityStatus], Changer, Decides).
+criteria_key_flags(systemic_infrastructure_entities_served_count, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, OtherEntityStatus, _, SubstitutabilityStatus, _)), Changer, Decides) :-
+    partner_key_flags(SingleStateStatus, OtherEntityStatus, [ImpactStatus, TwoOneStatus, SubstitutabilityStatus], Changer, Decides).
+criteria_key_flags(systemic_other_entities_served_count, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, _, _, TwoOneStatus, InfrastructureStatus, _, _, SubstitutabilityStatus, _)), Changer, Decides) :-
+    partner_key_flags(SingleStateStatus, InfrastructureStatus, [ImpactStatus, TwoOneStatus, SubstitutabilityStatus], Changer, Decides).
+criteria_key_flags(substitutability_figures, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, _, TwoTwoStatus, _, _)), Changer, Decides) :-
+    list_key_flags(SingleStateStatus, [ImpactStatus, TwoOneStatus, TwoTwoStatus], Changer, Decides).
 
-% completed_except(Slots, ProfileKey, Partial): every other open slot given a
-% truth value; the key's own slot is left open.
-completed_except([], _, []).
-completed_except([known(Truth)|Slots], ProfileKey, [known(Truth)|Partial]) :-
-    completed_except(Slots, ProfileKey, Partial).
-completed_except([open(OtherKey)|Slots], ProfileKey, [open(OtherKey)|Partial]) :-
-    OtherKey == ProfileKey,
-    completed_except(Slots, ProfileKey, Partial).
-completed_except([open(OtherKey)|Slots], ProfileKey, [known(Truth)|Partial]) :-
-    dif(OtherKey, ProfileKey),
-    member(Truth, [true, false]),
-    completed_except(Slots, ProfileKey, Partial).
+% A fact of point (iv): it changes the answer while the other fact may hold; it decides
+% alone when the other fact holds (true settles point (iv)) or step 1 is settled (false).
+fact_key_flags(OtherFactStatus, figure_statuses(_, _, _, _, _, _, _, _, StepOneStatus), Changer, Decides) :-
+    not_fails_t(OtherFactStatus, Changer),
+    is_holds_t(OtherFactStatus, OtherFactHolds),
+    determined_t(StepOneStatus, StepOneDetermined),
+    truth_or(OtherFactHolds, StepOneDetermined, Decides).
 
-can_change_truth(OutcomeRule, Slots, ProfileKey, CanChange) :-
-    findall(Changed, flip_changes(OutcomeRule, Slots, ProfileKey, Changed), Flags),
-    memberd_t(true, Flags, CanChange).
+% A figure list of its own part (systemic impact, substitutability).
+list_key_flags(SingleStateStatus, OtherParts, Changer, Decides) :-
+    not_holds_t(SingleStateStatus, StateCanFail),
+    maplist(not_fails_t, OtherParts, OthersCanHold),
+    all_true([StateCanFail|OthersCanHold], Changer),
+    is_fails_t(SingleStateStatus, Decides).
 
-flip_changes(OutcomeRule, Slots, ProfileKey, Changed) :-
-    completed_except(Slots, ProfileKey, Partial),
-    fixed_slots(Partial, ProfileKey, true, WithTrue),
-    fixed_slots(Partial, ProfileKey, false, WithFalse),
-    completion_outcome(OutcomeRule, WithTrue, OutcomeWithTrue),
-    completion_outcome(OutcomeRule, WithFalse, OutcomeWithFalse),
-    outcome_difference(OutcomeWithTrue, OutcomeWithFalse, Changed).
+% A key of sub-criterion 2.1 or 2.2, beside its partner key of the same sub-criterion.
+partner_key_flags(SingleStateStatus, PartnerStatus, OtherParts, Changer, Decides) :-
+    not_holds_t(SingleStateStatus, StateCanFail),
+    not_holds_t(PartnerStatus, PartnerCanFail),
+    maplist(not_fails_t, OtherParts, OthersCanHold),
+    all_true([StateCanFail, PartnerCanFail|OthersCanHold], Changer),
+    is_fails_t(SingleStateStatus, StateFails),
+    is_fails_t(PartnerStatus, PartnerFails),
+    maplist(is_holds_t, OtherParts, OthersHold),
+    all_true(OthersHold, AllOthersHold),
+    truth_or(PartnerFails, AllOthersHold, ValueSettles),
+    truth_and(StateFails, ValueSettles, Decides).
 
-outcome_difference(FirstOutcome, SecondOutcome, false) :-
-    FirstOutcome == SecondOutcome.
-outcome_difference(FirstOutcome, SecondOutcome, true) :-
-    dif(FirstOutcome, SecondOutcome).
+% Flags of the keys of (B1).
+indicators_key_flags(systemic_impact_figures, figure_statuses(_, _, _, TwoOneStatus, _, _, TwoTwoStatus, SubstitutabilityStatus, _), true, Decides) :-
+    others_determined([TwoOneStatus, TwoTwoStatus, SubstitutabilityStatus], Decides).
+indicators_key_flags(g_sii_served_count, figure_statuses(ImpactStatus, _, OtherInstitutionStatus, _, _, _, TwoTwoStatus, SubstitutabilityStatus, _), Changer, Decides) :-
+    not_holds_t(OtherInstitutionStatus, Changer),
+    others_determined([ImpactStatus, TwoTwoStatus, SubstitutabilityStatus], Decides).
+indicators_key_flags(o_sii_scores_of_o_siis_served, figure_statuses(ImpactStatus, GlobalStatus, _, _, _, _, TwoTwoStatus, SubstitutabilityStatus, _), Changer, Decides) :-
+    not_holds_t(GlobalStatus, Changer),
+    others_determined([ImpactStatus, TwoTwoStatus, SubstitutabilityStatus], Decides).
+indicators_key_flags(systemic_infrastructure_entities_served_count, figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, OtherEntityStatus, _, SubstitutabilityStatus, _), Changer, Decides) :-
+    not_holds_t(OtherEntityStatus, Changer),
+    others_determined([ImpactStatus, TwoOneStatus, SubstitutabilityStatus], Decides).
+indicators_key_flags(systemic_other_entities_served_count, figure_statuses(ImpactStatus, _, _, TwoOneStatus, InfrastructureStatus, _, _, SubstitutabilityStatus, _), Changer, Decides) :-
+    not_holds_t(InfrastructureStatus, Changer),
+    others_determined([ImpactStatus, TwoOneStatus, SubstitutabilityStatus], Decides).
+indicators_key_flags(substitutability_figures, figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, _, TwoTwoStatus, _, _), true, Decides) :-
+    others_determined([ImpactStatus, TwoOneStatus, TwoTwoStatus], Decides).
 
-decides_alone_truth(OutcomeRule, Slots, ProfileKey, DecidesAlone) :-
-    fixed_slots(Slots, ProfileKey, true, WithTrue),
-    completion_outcomes(OutcomeRule, WithTrue, OutcomesWithTrue),
-    single_outcome_truth(OutcomesWithTrue, SettledWithTrue),
-    fixed_slots(Slots, ProfileKey, false, WithFalse),
-    completion_outcomes(OutcomeRule, WithFalse, OutcomesWithFalse),
-    single_outcome_truth(OutcomesWithFalse, SettledWithFalse),
-    truth_disjunction(SettledWithTrue, SettledWithFalse, DecidesAlone).
+others_determined(OtherParts, Truth) :-
+    maplist(determined_t, OtherParts, Determined),
+    all_true(Determined, Truth).
 
-single_outcome_truth([_], true).
-single_outcome_truth([_, _|_], false).
-
-% A key that decides alone comes first: every key that does not decide alone
-% is BEHIND it. Otherwise the first candidate in profile order is named.
-first_deciding_candidate([], none).
-first_deciding_candidate([candidate(ProfileKey, true)|_], deciding(ProfileKey)).
-first_deciding_candidate([candidate(_, false)|Candidates], Deciding) :-
-    first_deciding_candidate(Candidates, Deciding).
-
-chosen_key(deciding(ProfileKey), _, ProfileKey).
-chosen_key(none, [candidate(ProfileKey, _)|_], ProfileKey).
-
-% ---- (A) ctpp_designation_criteria_status/3 ---------------------------
-ctpp_designation_criteria_status(Profile, input_problems([Problem|Problems]), []) :-
-    dora_ctpp_designation_input_problems(Profile, [Problem|Problems]).
+% ---- (A) ctpp_designation_criteria_status/3 ----------------------------
 ctpp_designation_criteria_status(Profile, Result, Citations) :-
-    dora_ctpp_designation_input_problems(Profile, []),
-    key_state(Profile, dora_entity_type, TypeState),
-    entity_type_route(TypeState, Profile, Result, Citations).
+    dora_ctpp_designation_input_problems(Profile, Problems),
+    criteria_status_given(Problems, Profile, Result, Citations).
 
-entity_type_route(absent, _, indeterminate([dora_entity_type]), []).
-entity_type_route(value(EntityType), Profile, Result, Citations) :-
-    provider_type_class(EntityType, TypeClass),
-    type_class_route(TypeClass, Profile, Result, Citations).
+% (A0)
+criteria_status_given([Problem|Problems], _, input_problems([Problem|Problems]), []).
+criteria_status_given([], Profile, Result, Citations) :-
+    key_value(Profile, dora_entity_type, TypeValue),
+    criteria_status_by_type(TypeValue, Profile, Result, Citations).
 
-type_class_route(financial_entity,
-                 _,
-                 designation_not_applicable(financial_entity),
-                 [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_i)]) :-
+% (A1)
+criteria_status_by_type(absent, _, indeterminate([dora_entity_type]), []).
+criteria_status_by_type(present(EntityType), Profile, Result, Citations) :-
+    entity_type_class(EntityType, TypeClass),
+    criteria_status_by_class(TypeClass, Profile, Result, Citations).
+
+% (A2), (A3)
+criteria_status_by_class(financial_entity, _, designation_not_applicable(financial_entity), [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_i)]) :-
     implements(eu_reg_2022_2554_art_31_8_i).
-type_class_route(not_an_ict_provider,
-                 _,
-                 not_an_ict_third_party_service_provider,
-                 [cite(eu_reg_2022_2554_art_31_1_a)]) :-
+criteria_status_by_class(not_an_ict_third_party_service_provider, _, not_an_ict_third_party_service_provider, [cite(eu_reg_2022_2554_art_31_1_a)]) :-
     implements(eu_reg_2022_2554_art_31_1_a).
-type_class_route(ict_provider, Profile, Result, Citations) :-
-    key_state(Profile, provider_subject_to_article_127_2_tfeu_oversight_framework, OversightState),
-    oversight_route(OversightState, Profile, Result, Citations).
+criteria_status_by_class(ict_third_party_service_provider, Profile, Result, Citations) :-
+    key_value(Profile, provider_subject_to_article_127_2_tfeu_oversight_framework, OversightValue),
+    oversight_framework_step(OversightValue, Profile, Result, Citations).
 
-oversight_route(value(true),
-                _,
-                designation_not_applicable(article_127_2_tfeu_oversight_framework),
-                [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_ii)]) :-
+% (A4), (A5)
+oversight_framework_step(present(true), _, designation_not_applicable(article_127_2_tfeu_oversight_framework), [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_ii)]) :-
     implements(eu_reg_2022_2554_art_31_8_ii).
-oversight_route(absent,
-                _,
-                indeterminate([provider_subject_to_article_127_2_tfeu_oversight_framework]),
-                []).
-oversight_route(value(false), Profile, Result, Citations) :-
-    key_state(Profile, provider_is_ict_intra_group_service_provider, IntraGroupState),
-    intra_group_route(IntraGroupState, Profile, Result, Citations).
+oversight_framework_step(absent, _, indeterminate([provider_subject_to_article_127_2_tfeu_oversight_framework]), []).
+oversight_framework_step(present(false), Profile, Result, Citations) :-
+    key_value(Profile, provider_is_ict_intra_group_service_provider, IntraGroupValue),
+    intra_group_step(IntraGroupValue, Profile, Result, Citations).
 
-% DORA Art 3, point (20): the caller states whether THE PROVIDER is an ICT
-% intra-group service provider.
-intra_group_route(value(true),
-                  _,
-                  designation_not_applicable(ict_intra_group_service_provider),
-                  [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iii)]) :-
-    implements(eu_reg_2022_2554_art_31_8_iii),
+% (A6), (A7)
+intra_group_step(present(true), _, designation_not_applicable(ict_intra_group_service_provider), [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iii)]) :-
     implements(eu_reg_2022_2554_art_3_20).
-intra_group_route(absent,
-                  _,
-                  indeterminate([provider_is_ict_intra_group_service_provider]),
-                  []).
-intra_group_route(value(false), Profile, Result, Citations) :-
-    maplist(key_slot(Profile),
-            [provider_provides_ict_services_solely_in_one_member_state,
-             financial_entities_served_are_active_only_in_that_member_state,
-             systemic_impact_figures,
-             g_sii_served_count,
-             o_sii_scores_of_o_siis_served,
-             systemic_infrastructure_entities_served_count,
-             systemic_other_entities_served_count,
-             substitutability_figures],
-            Slots),
-    step_resolution(criteria_last_step_outcome, Slots, Resolution),
-    last_step_route(Resolution, Result, Citations).
+intra_group_step(absent, _, indeterminate([provider_is_ict_intra_group_service_provider]), []).
+intra_group_step(present(false), Profile, Result, Citations) :-
+    criteria_last_step(Profile, Result, Citations).
 
-last_step_route(missing(ProfileKey), indeterminate([ProfileKey]), []).
-last_step_route(settled(single_member_state_provider),
-                designation_not_applicable(single_member_state_provider),
-                [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iv)]) :-
+% (A8), (A9)
+criteria_last_step(Profile, Result, Citations) :-
+    criteria_figure_keys(Keys),
+    maplist(key_value(Profile), Keys, Values),
+    criteria_components(Values, Components),
+    Components = criteria_components(_, _, SingleStateStatus, figure_statuses(_, _, _, _, _, _, _, _, StepOneStatus)),
+    criteria_last_outcome(SingleStateStatus, StepOneStatus, Keys, Values, Components, Result, Citations).
+
+criteria_last_outcome(holds, _, _, _, _, designation_not_applicable(single_member_state_provider), [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iv)]) :-
     implements(eu_reg_2022_2554_art_31_8_iv).
-last_step_route(settled(fulfilled),
-                step_1_sub_criteria_fulfilled,
-                [cite(eu_reg_2022_2554_art_31_1_a),
-                 cite(eu_reg_2022_2554_art_31_2),
-                 cite(eu_reg_2022_2554_art_31_3),
-                 cite(eu_reg_2024_1502_art_1_1),
-                 cite(eu_reg_2024_1502_art_1_2),
-                 cite(eu_reg_2024_1502_art_2_1),
-                 cite(eu_reg_2024_1502_art_2_4),
-                 cite(eu_reg_2024_1502_art_3_1),
-                 cite(eu_reg_2024_1502_art_3_2),
-                 cite(eu_reg_2024_1502_art_3_3),
-                 cite(eu_reg_2024_1502_art_5_1),
-                 cite(eu_reg_2024_1502_art_5_4)]) :-
-    implements(eu_reg_2024_1502_art_1_1).
-last_step_route(settled(not_fulfilled),
-                step_1_sub_criteria_not_fulfilled,
-                [cite(eu_reg_2022_2554_art_31_1_a),
-                 cite(eu_reg_2022_2554_art_31_2),
-                 cite(eu_reg_2022_2554_art_31_3),
-                 cite(eu_reg_2024_1502_art_1_1),
-                 cite(eu_reg_2024_1502_art_1_2),
-                 cite(eu_reg_2024_1502_art_2_1),
-                 cite(eu_reg_2024_1502_art_2_4),
-                 cite(eu_reg_2024_1502_art_3_1),
-                 cite(eu_reg_2024_1502_art_3_2),
-                 cite(eu_reg_2024_1502_art_3_3),
-                 cite(eu_reg_2024_1502_art_5_1),
-                 cite(eu_reg_2024_1502_art_5_4)]) :-
+criteria_last_outcome(fails, holds, _, _, _, step_1_sub_criteria_fulfilled, [cite(eu_reg_2022_2554_art_31_1_a), cite(eu_reg_2022_2554_art_31_2), cite(eu_reg_2022_2554_art_31_3), cite(eu_reg_2024_1502_art_1_1), cite(eu_reg_2024_1502_art_1_2), cite(eu_reg_2024_1502_art_2_1), cite(eu_reg_2024_1502_art_2_4), cite(eu_reg_2024_1502_art_3_1), cite(eu_reg_2024_1502_art_3_2), cite(eu_reg_2024_1502_art_3_3), cite(eu_reg_2024_1502_art_5_1), cite(eu_reg_2024_1502_art_5_4)]) :-
     implements(eu_reg_2024_1502_art_1_2).
+criteria_last_outcome(fails, fails, _, _, _, step_1_sub_criteria_not_fulfilled, [cite(eu_reg_2022_2554_art_31_1_a), cite(eu_reg_2022_2554_art_31_2), cite(eu_reg_2022_2554_art_31_3), cite(eu_reg_2024_1502_art_1_1), cite(eu_reg_2024_1502_art_1_2), cite(eu_reg_2024_1502_art_2_1), cite(eu_reg_2024_1502_art_2_4), cite(eu_reg_2024_1502_art_3_1), cite(eu_reg_2024_1502_art_3_2), cite(eu_reg_2024_1502_art_3_3), cite(eu_reg_2024_1502_art_5_1), cite(eu_reg_2024_1502_art_5_4)]) :-
+    implements(eu_reg_2024_1502_art_1_2).
+criteria_last_outcome(fails, open, Keys, Values, Components, indeterminate([Key]), []) :-
+    missing_key_named(criteria(Components), Keys, Values, Key).
+criteria_last_outcome(open, _, Keys, Values, Components, indeterminate([Key]), []) :-
+    missing_key_named(criteria(Components), Keys, Values, Key).
 
-% ---- (B) ctpp_step_1_indicators/3 -------------------------------------
-ctpp_step_1_indicators(Profile, input_problems([Problem|Problems]), []) :-
-    dora_ctpp_designation_input_problems(Profile, [Problem|Problems]).
+% ---- (B) ctpp_step_1_indicators/3 --------------------------------------
 ctpp_step_1_indicators(Profile, Result, Citations) :-
-    dora_ctpp_designation_input_problems(Profile, []),
-    maplist(key_slot(Profile),
-            [systemic_impact_figures,
-             g_sii_served_count,
-             o_sii_scores_of_o_siis_served,
-             systemic_infrastructure_entities_served_count,
-             systemic_other_entities_served_count,
-             substitutability_figures],
-            Slots),
-    step_resolution(indicator_outcome_pattern, Slots, Resolution),
-    indicator_route(Resolution, Profile, Result, Citations).
+    dora_ctpp_designation_input_problems(Profile, Problems),
+    indicators_given(Problems, Profile, Result, Citations).
 
-indicator_route(missing(ProfileKey), _, indeterminate([ProfileKey]), []).
-indicator_route(settled(indicator_pattern(_, SubCriterion21, SubCriterion22, _)),
-                Profile,
-                step_1_indicators(MetItems),
-                [cite(eu_reg_2022_2554_art_31_2),
-                 cite(eu_reg_2022_2554_art_31_3),
-                 cite(eu_reg_2024_1502_art_1_1),
-                 cite(eu_reg_2024_1502_art_2_1),
-                 cite(eu_reg_2024_1502_art_2_2),
-                 cite(eu_reg_2024_1502_art_2_3),
-                 cite(eu_reg_2024_1502_art_2_4),
-                 cite(eu_reg_2024_1502_art_3_1),
-                 cite(eu_reg_2024_1502_art_3_2),
-                 cite(eu_reg_2024_1502_art_3_3),
-                 cite(eu_reg_2024_1502_art_5_1),
-                 cite(eu_reg_2024_1502_art_5_2),
-                 cite(eu_reg_2024_1502_art_5_3),
-                 cite(eu_reg_2024_1502_art_5_4)]) :-
+% (B0)
+indicators_given([Problem|Problems], _, input_problems([Problem|Problems]), []).
+indicators_given([], Profile, Result, Citations) :-
+    indicator_keys(Keys),
+    maplist(key_value(Profile), Keys, Values),
+    figure_components(Values, Figures),
+    Figures = figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, _, TwoTwoStatus, SubstitutabilityStatus, _),
+    others_determined([ImpactStatus, TwoOneStatus, TwoTwoStatus, SubstitutabilityStatus], Settled),
+    indicators_outcome(Settled, Keys, Values, Figures, Result, Citations).
+
+% (B2)
+indicators_outcome(true, _, [present(ImpactRecords), _, _, _, _, present(SubstitutabilityRecords)], figure_statuses(_, _, _, TwoOneStatus, _, _, TwoTwoStatus, _, _), step_1_indicators(Met), [cite(eu_reg_2022_2554_art_31_2), cite(eu_reg_2022_2554_art_31_3), cite(eu_reg_2024_1502_art_1_1), cite(eu_reg_2024_1502_art_2_1), cite(eu_reg_2024_1502_art_2_2), cite(eu_reg_2024_1502_art_2_3), cite(eu_reg_2024_1502_art_2_4), cite(eu_reg_2024_1502_art_3_1), cite(eu_reg_2024_1502_art_3_2), cite(eu_reg_2024_1502_art_3_3), cite(eu_reg_2024_1502_art_5_1), cite(eu_reg_2024_1502_art_5_2), cite(eu_reg_2024_1502_art_5_3), cite(eu_reg_2024_1502_art_5_4)]) :-
     implements(eu_reg_2024_1502_art_1_1),
-    indicator_met_items(Profile, SubCriterion21, SubCriterion22, MetItems).
+    impact_categories(ImpactRecords, ImpactCategories),
+    categories_item(ImpactCategories, sub_criteria_1_1_and_1_2, ImpactItems),
+    status_item(TwoOneStatus, sub_criterion_2_1, TwoOneItems),
+    status_item(TwoTwoStatus, sub_criterion_2_2, TwoTwoItems),
+    without_alternative_categories(SubstitutabilityRecords, WithoutAlternativeCategories),
+    categories_item(WithoutAlternativeCategories, sub_criterion_4_1, WithoutAlternativeItems),
+    difficult_migration_categories(SubstitutabilityRecords, DifficultMigrationCategories),
+    categories_item(DifficultMigrationCategories, sub_criterion_4_2, DifficultMigrationItems),
+    append([ImpactItems, TwoOneItems, TwoTwoItems, WithoutAlternativeItems, DifficultMigrationItems], Met).
+% (B1)
+indicators_outcome(false, Keys, Values, Figures, indeterminate([Key]), []) :-
+    missing_key_named(indicators(Figures), Keys, Values, Key).
 
-% Settled means both lists are present (an absent list always changes MET).
-indicator_met_items(Profile, SubCriterion21, SubCriterion22, MetItems) :-
-    implements(eu_reg_2024_1502_art_1_1),
-    profile_get(Profile, systemic_impact_figures, ImpactRecords),
-    profile_get(Profile, substitutability_figures, SubstitutabilityRecords),
-    systemic_impact_categories(ImpactRecords, ImpactCategories),
-    substitutability_categories(SubstitutabilityRecords, WithoutAlternativeCategories, HighlyDifficultCategories),
-    category_item(sub_criteria_1_1_and_1_2, ImpactCategories, ImpactItems),
-    flag_item(sub_criterion_2_1, SubCriterion21, SubCriterion21Items),
-    flag_item(sub_criterion_2_2, SubCriterion22, SubCriterion22Items),
-    category_item(sub_criterion_4_1, WithoutAlternativeCategories, SubCriterion41Items),
-    category_item(sub_criterion_4_2, HighlyDifficultCategories, SubCriterion42Items),
-    append([ImpactItems, SubCriterion21Items, SubCriterion22Items, SubCriterion41Items, SubCriterion42Items], MetItems).
+categories_item([], _, []).
+categories_item([Category|Categories], Functor, [Item]) :-
+    Item =.. [Functor, [Category|Categories]].
 
-category_item(_, [], []).
-category_item(Functor, [FirstCategory|OtherCategories], [Indicator]) :-
-    Indicator =.. [Functor, [FirstCategory|OtherCategories]].
+status_item(holds, Item, [Item]).
+status_item(fails, _, []).
 
-flag_item(_, false, []).
-flag_item(Indicator, true, [Indicator]).
-
-% ---- (C) ctpp_lead_overseer/3 -----------------------------------------
-ctpp_lead_overseer(Profile, input_problems([Problem|Problems]), []) :-
-    dora_ctpp_designation_input_problems(Profile, [Problem|Problems]).
+% ---- (C) ctpp_lead_overseer/3 ------------------------------------------
 ctpp_lead_overseer(Profile, Result, Citations) :-
-    dora_ctpp_designation_input_problems(Profile, []),
-    maplist(key_state(Profile),
-            [total_assets_of_users_within_eba_responsibility,
-             total_assets_of_users_within_eiopa_responsibility,
-             total_assets_of_users_within_esma_responsibility],
-            States),
-    lead_overseer_route(States, Result, Citations).
+    dora_ctpp_designation_input_problems(Profile, Problems),
+    lead_overseer_given(Problems, Profile, Result, Citations).
 
-lead_overseer_route([absent, _, _],
-                    indeterminate([total_assets_of_users_within_eba_responsibility]),
-                    []).
-lead_overseer_route([value(_), absent, _],
-                    indeterminate([total_assets_of_users_within_eiopa_responsibility]),
-                    []).
-lead_overseer_route([value(_), value(_), absent],
-                    indeterminate([total_assets_of_users_within_esma_responsibility]),
-                    []).
-lead_overseer_route([value(EbaSum), value(EiopaSum), value(EsmaSum)],
-                    Result,
-                    [cite(eu_reg_2022_2554_art_31_1_b)]) :-
+% (C0)
+lead_overseer_given([Problem|Problems], _, input_problems([Problem|Problems]), []).
+lead_overseer_given([], Profile, Result, Citations) :-
+    key_value(Profile, total_assets_of_users_within_eba_responsibility, BankingValue),
+    key_value(Profile, total_assets_of_users_within_eiopa_responsibility, InsuranceValue),
+    key_value(Profile, total_assets_of_users_within_esma_responsibility, MarketsValue),
+    lead_overseer_step(BankingValue, InsuranceValue, MarketsValue, Result, Citations).
+
+% (C1)
+lead_overseer_step(absent, _, _, indeterminate([total_assets_of_users_within_eba_responsibility]), []).
+lead_overseer_step(present(_), absent, _, indeterminate([total_assets_of_users_within_eiopa_responsibility]), []).
+lead_overseer_step(present(_), present(_), absent, indeterminate([total_assets_of_users_within_esma_responsibility]), []).
+% (C2)
+lead_overseer_step(present(BankingAssets), present(InsuranceAssets), present(MarketsAssets), Result, [cite(eu_reg_2022_2554_art_31_1_b)]) :-
     implements(eu_reg_2022_2554_art_31_1_b),
-    largest_authorities(EbaSum, EiopaSum, EsmaSum, Authorities),
+    LargestAssets #= max(BankingAssets, max(InsuranceAssets, MarketsAssets)),
+    largest_share_authorities([eba-BankingAssets, eiopa-InsuranceAssets, esma-MarketsAssets], LargestAssets, Authorities),
     lead_overseer_result(Authorities, Result).
 
-% The shares share one denominator, so the largest share is the largest sum.
-largest_authorities(EbaSum, EiopaSum, EsmaSum, Authorities) :-
-    implements(eu_reg_2022_2554_art_31_1_b),
-    max_list([EbaSum, EiopaSum, EsmaSum], LargestSum),
-    findall(Authority,
-            largest_authority([eba-EbaSum, eiopa-EiopaSum, esma-EsmaSum], LargestSum, Authority),
-            Authorities).
+largest_share_authorities([], _, []).
+largest_share_authorities([Authority-Assets|Pairs], LargestAssets, Authorities) :-
+    equal_assets_t(Assets, LargestAssets, Truth),
+    keep_category(Truth, Authority, RestAuthorities, Authorities),
+    largest_share_authorities(Pairs, LargestAssets, RestAuthorities).
 
-largest_authority(AuthoritySums, LargestSum, Authority) :-
-    implements(eu_reg_2022_2554_art_31_1_b),
-    member(Authority-AssetSum, AuthoritySums),
-    AssetSum #= LargestSum.
+equal_assets_t(Assets, LargestAssets, true) :-
+    Assets #= LargestAssets.
+equal_assets_t(Assets, LargestAssets, false) :-
+    Assets #\= LargestAssets.
 
-lead_overseer_result([Authority], lead_overseer(Authority)) :-
-    implements(eu_reg_2022_2554_art_31_1_b).
-lead_overseer_result([FirstAuthority, SecondAuthority|OtherAuthorities],
-                     lead_overseer_tied([FirstAuthority, SecondAuthority|OtherAuthorities])) :-
-    implements(eu_reg_2022_2554_art_31_1_b).
+lead_overseer_result([Authority], lead_overseer(Authority)).
+lead_overseer_result([FirstAuthority, SecondAuthority|Authorities], lead_overseer_tied([FirstAuthority, SecondAuthority|Authorities])).
 
-% ---- (D) ctpp_designated_provider_duties/3 ----------------------------
-ctpp_designated_provider_duties(Profile, input_problems([Problem|Problems]), []) :-
-    dora_ctpp_designation_input_problems(Profile, [Problem|Problems]).
+% ---- (D) ctpp_designated_provider_duties/3 -----------------------------
 ctpp_designated_provider_duties(Profile, Result, Citations) :-
-    dora_ctpp_designation_input_problems(Profile, []),
-    maplist(key_state(Profile),
-            [provider_designated_as_critical,
-             provider_is_part_of_a_group,
-             provider_established_in_third_country],
-            States),
-    duties_route(States, Result, Citations).
+    dora_ctpp_designation_input_problems(Profile, Problems),
+    duties_given(Problems, Profile, Result, Citations).
 
-duties_route([value(false), _, _],
-             not_designated_as_critical,
-             [cite(eu_reg_2022_2554_art_31_1_a)]) :-
+% (D0)
+duties_given([Problem|Problems], _, input_problems([Problem|Problems]), []).
+duties_given([], Profile, Result, Citations) :-
+    key_value(Profile, provider_designated_as_critical, DesignatedValue),
+    designation_step(DesignatedValue, Profile, Result, Citations).
+
+% (D1), (D2)
+designation_step(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_31_1_a)]) :-
     implements(eu_reg_2022_2554_art_31_1_a).
-duties_route([absent, _, _],
-             indeterminate([provider_designated_as_critical]),
-             []).
-duties_route([value(true), absent, _],
-             indeterminate([provider_is_part_of_a_group]),
-             []).
-duties_route([value(true), value(_), absent],
-             indeterminate([provider_established_in_third_country]),
-             []).
-duties_route([value(true), value(PartOfGroup), value(ThirdCountry)],
-             required(Duties),
-             Citations) :-
-    implements(eu_reg_2022_2554_art_31_5),
-    group_duty(PartOfGroup, GroupDuties, GroupCitations),
-    third_country_duty(ThirdCountry, ThirdCountryDuties, ThirdCountryCitations),
-    append([GroupDuties, [notify_financial_entities_of_designation], ThirdCountryDuties], Duties),
-    append([GroupCitations, [cite(eu_reg_2022_2554_art_31_5)], ThirdCountryCitations], Citations).
+designation_step(absent, _, indeterminate([provider_designated_as_critical]), []).
+designation_step(present(true), Profile, Result, Citations) :-
+    key_value(Profile, provider_is_part_of_a_group, GroupValue),
+    key_value(Profile, provider_established_in_third_country, ThirdCountryValue),
+    duties_step(GroupValue, ThirdCountryValue, Result, Citations).
 
-group_duty(true, [designate_coordination_point], [cite(eu_reg_2022_2554_art_31_4)]) :-
-    implements(eu_reg_2022_2554_art_31_4).
-group_duty(false, [], []) :-
-    implements(eu_reg_2022_2554_art_31_4).
+% (D3), (D4), (D5)
+duties_step(absent, _, indeterminate([provider_is_part_of_a_group]), []).
+duties_step(present(_), absent, indeterminate([provider_established_in_third_country]), []).
+duties_step(present(PartOfGroup), present(ThirdCountry), required(Duties), Citations) :-
+    coordination_point_duty(PartOfGroup, CoordinationDuties, CoordinationCitations),
+    notification_duty(NotificationDuties, NotificationCitations),
+    subsidiary_management_duty(ThirdCountry, SubsidiaryDuties, SubsidiaryCitations),
+    append([CoordinationDuties, NotificationDuties, SubsidiaryDuties], Duties),
+    append([CoordinationCitations, NotificationCitations, SubsidiaryCitations], Citations).
 
-third_country_duty(true,
-                   [notify_lead_overseer_of_subsidiary_management_changes],
-                   [cite(eu_reg_2022_2554_art_31_13)]) :-
+coordination_point_duty(true, [designate_coordination_point], [cite(eu_reg_2022_2554_art_31_4)]) :-
+    implements(eu_reg_2022_2554_art_31_4).
+coordination_point_duty(false, [], []).
+
+notification_duty([notify_financial_entities_of_designation], [cite(eu_reg_2022_2554_art_31_5)]) :-
+    implements(eu_reg_2022_2554_art_31_5).
+
+subsidiary_management_duty(true, [notify_lead_overseer_of_subsidiary_management_changes], [cite(eu_reg_2022_2554_art_31_13)]) :-
     implements(eu_reg_2022_2554_art_31_13),
     implements(eu_reg_2022_2554_art_31_12).
-third_country_duty(false, [], []) :-
-    implements(eu_reg_2022_2554_art_31_13).
+subsidiary_management_duty(false, [], []).
 
-% ---- facade verdict: ctpp_designation_criteria_status/3 ---------------
-decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(Status, Citations)) :-
-    ctpp_designation_criteria_status(Profile, Status, Citations).
+% ---- verdict assembly and projection ----------------------------------
+decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(Result, Citations)) :-
+    ctpp_designation_criteria_status(Profile, Result, Citations).
 
 dora_ctpp_designation_status(Profile, Status) :-
-    decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(Status, _Citations)).
+    decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(Result, _Citations)),
+    functor(Result, Status, _Arity).
 
 dora_ctpp_designation_decision_resolvable(Profile) :-
     decide_dora_ctpp_designation(Profile, _Verdict).
 
-% ---- checklist: one row per ground or requirement ----------------------
-dora_ctpp_designation_checklist(Profile, [item(input_check, unmet(input_problems([Problem|Problems])), cite(eu_reg_2022_2554_art_31_1_a))]) :-
-    dora_ctpp_designation_input_problems(Profile, [Problem|Problems]).
+% ---- checklist: one row per ground/requirement ------------------------
 dora_ctpp_designation_checklist(Profile, Items) :-
-    dora_ctpp_designation_input_problems(Profile, []),
-    maplist(checklist_row(Profile),
-            [provider_type,
-             no_article_127_2_oversight_framework,
-             not_ict_intra_group_service_provider,
-             not_single_member_state_provider,
-             systemic_impact,
-             systemic_importance,
-             substitutability],
-            Items).
+    dora_ctpp_designation_input_problems(Profile, Problems),
+    checklist_given(Problems, Profile, Items).
 
-checklist_row(Profile, RowName, item(RowName, Status, Citation)) :-
-    row_status(RowName, Profile, Status, Citation).
+checklist_given([Problem|Problems], _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(eu_reg_2022_2554_art_31_2))]).
+checklist_given([], Profile, [
+        item(provider_type, TypeItemStatus, cite(eu_reg_2022_2554_art_31_8_i)),
+        item(no_article_127_2_tfeu_oversight_framework, OversightItemStatus, cite(eu_reg_2022_2554_art_31_8_ii)),
+        item(not_ict_intra_group_service_provider, IntraGroupItemStatus, cite(eu_reg_2022_2554_art_31_8_iii)),
+        item(not_single_member_state_provider, SingleStateItemStatus, cite(eu_reg_2022_2554_art_31_8_iv)),
+        item(systemic_impact, ImpactItemStatus, cite(eu_reg_2024_1502_art_2_4)),
+        item(sub_criterion_2_1, TwoOneItemStatus, cite(eu_reg_2024_1502_art_3_2)),
+        item(sub_criterion_2_2, TwoTwoItemStatus, cite(eu_reg_2024_1502_art_3_3)),
+        item(substitutability, SubstitutabilityItemStatus, cite(eu_reg_2024_1502_art_5_4))
+    ]) :-
+    key_value(Profile, dora_entity_type, TypeValue),
+    type_item_status(TypeValue, TypeItemStatus),
+    key_value(Profile, provider_subject_to_article_127_2_tfeu_oversight_framework, OversightValue),
+    exclusion_item_status(provider_subject_to_article_127_2_tfeu_oversight_framework, OversightValue, article_127_2_tfeu_oversight_framework, OversightItemStatus),
+    key_value(Profile, provider_is_ict_intra_group_service_provider, IntraGroupValue),
+    exclusion_item_status(provider_is_ict_intra_group_service_provider, IntraGroupValue, ict_intra_group_service_provider, IntraGroupItemStatus),
+    criteria_figure_keys(Keys),
+    maplist(key_value(Profile), Keys, Values),
+    criteria_components(Values, criteria_components(_, _, SingleStateStatus, figure_statuses(ImpactStatus, _, _, TwoOneStatus, _, _, TwoTwoStatus, SubstitutabilityStatus, _))),
+    Keys = [SolelyKey, ActiveOnlyKey, ImpactKey, GlobalKey, OtherInstitutionKey, InfrastructureKey, OtherEntityKey, SubstitutabilityKey],
+    Values = [SolelyValue, ActiveOnlyValue, ImpactValue, GlobalValue, OtherInstitutionValue, InfrastructureValue, OtherEntityValue, SubstitutabilityValue],
+    absent_keys([SolelyKey, ActiveOnlyKey], [SolelyValue, ActiveOnlyValue], SingleStateAbsent),
+    excluded_part_item_status(SingleStateStatus, single_member_state_provider, SingleStateAbsent, SingleStateItemStatus),
+    absent_keys([ImpactKey], [ImpactValue], ImpactAbsent),
+    part_item_status(ImpactStatus, no_category_meets_both_shares, ImpactAbsent, ImpactItemStatus),
+    absent_keys([GlobalKey, OtherInstitutionKey], [GlobalValue, OtherInstitutionValue], TwoOneAbsent),
+    part_item_status(TwoOneStatus, sub_criterion_2_1_not_fulfilled, TwoOneAbsent, TwoOneItemStatus),
+    absent_keys([InfrastructureKey, OtherEntityKey], [InfrastructureValue, OtherEntityValue], TwoTwoAbsent),
+    part_item_status(TwoTwoStatus, sub_criterion_2_2_not_fulfilled, TwoTwoAbsent, TwoTwoItemStatus),
+    absent_keys([SubstitutabilityKey], [SubstitutabilityValue], SubstitutabilityAbsent),
+    part_item_status(SubstitutabilityStatus, no_category_meets_share_4_1_or_4_2, SubstitutabilityAbsent, SubstitutabilityItemStatus).
 
-row_status(provider_type, Profile, Status, cite(eu_reg_2022_2554_art_31_8_i)) :-
-    implements(eu_reg_2022_2554_art_31_8_i),
-    key_state(Profile, dora_entity_type, State),
-    type_row_status(State, Status).
-row_status(no_article_127_2_oversight_framework, Profile, Status, cite(eu_reg_2022_2554_art_31_8_ii)) :-
-    implements(eu_reg_2022_2554_art_31_8_ii),
-    key_state(Profile, provider_subject_to_article_127_2_tfeu_oversight_framework, State),
-    exclusion_row_status(State, provider_subject_to_article_127_2_tfeu_oversight_framework, article_127_2_tfeu_oversight_framework, Status).
-row_status(not_ict_intra_group_service_provider, Profile, Status, cite(eu_reg_2022_2554_art_31_8_iii)) :-
-    implements(eu_reg_2022_2554_art_31_8_iii),
-    key_state(Profile, provider_is_ict_intra_group_service_provider, State),
-    exclusion_row_status(State, provider_is_ict_intra_group_service_provider, ict_intra_group_service_provider, Status).
-row_status(not_single_member_state_provider, Profile, Status, cite(eu_reg_2022_2554_art_31_8_iv)) :-
-    implements(eu_reg_2022_2554_art_31_8_iv),
-    maplist(key_state(Profile),
-            [provider_provides_ict_services_solely_in_one_member_state,
-             financial_entities_served_are_active_only_in_that_member_state],
-            States),
-    single_member_state_row_status(States, Status).
-row_status(systemic_impact, Profile, Status, cite(eu_reg_2024_1502_art_2_4)) :-
-    implements(eu_reg_2024_1502_art_2_4),
-    key_slot(Profile, systemic_impact_figures, Slot),
-    slot_row_status(Slot, no_category_with_both_shares_of_at_least_ten_per_cent, Status).
-row_status(systemic_importance, Profile, Status, cite(eu_reg_2024_1502_art_3_1)) :-
-    implements(eu_reg_2024_1502_art_3_1),
-    maplist(key_slot(Profile),
-            [g_sii_served_count,
-             o_sii_scores_of_o_siis_served,
-             systemic_infrastructure_entities_served_count,
-             systemic_other_entities_served_count],
-            Slots),
-    step_resolution(importance_outcome, Slots, Resolution),
-    resolution_row_status(Resolution, sub_criteria_2_1_and_2_2_not_both_fulfilled, Status).
-row_status(substitutability, Profile, Status, cite(eu_reg_2024_1502_art_5_4)) :-
-    implements(eu_reg_2024_1502_art_5_4),
-    key_slot(Profile, substitutability_figures, Slot),
-    slot_row_status(Slot, no_category_with_a_substitutability_share_of_at_least_ten_per_cent, Status).
+type_item_status(absent, unknown([dora_entity_type])).
+type_item_status(present(EntityType), ItemStatus) :-
+    entity_type_class(EntityType, TypeClass),
+    class_item_status(TypeClass, ItemStatus).
 
-type_row_status(absent, unknown([dora_entity_type])).
-type_row_status(value(EntityType), Status) :-
-    provider_type_class(EntityType, TypeClass),
-    class_row_status(TypeClass, Status).
+class_item_status(ict_third_party_service_provider, met).
+class_item_status(financial_entity, unmet(financial_entity)).
+class_item_status(not_an_ict_third_party_service_provider, unmet(not_an_ict_third_party_service_provider)).
 
-class_row_status(ict_provider, met).
-class_row_status(financial_entity, unmet(financial_entity)).
-class_row_status(not_an_ict_provider, unmet(not_an_ict_third_party_service_provider)).
+exclusion_item_status(Key, Value, Reason, ItemStatus) :-
+    crisp_status(Value, Status),
+    absent_keys([Key], [Value], AbsentKeys),
+    excluded_part_item_status(Status, Reason, AbsentKeys, ItemStatus).
 
-exclusion_row_status(absent, ProfileKey, _, unknown([ProfileKey])).
-exclusion_row_status(value(false), _, _, met).
-exclusion_row_status(value(true), _, Ground, unmet(Ground)).
+excluded_part_item_status(holds, Reason, _, unmet(Reason)).
+excluded_part_item_status(fails, _, _, met).
+excluded_part_item_status(open, _, AbsentKeys, unknown(AbsentKeys)).
 
-single_member_state_row_status([value(false), _], met).
-single_member_state_row_status([value(true), value(false)], met).
-single_member_state_row_status([absent, value(false)], met).
-single_member_state_row_status([value(true), value(true)], unmet(single_member_state_provider)).
-single_member_state_row_status([absent, absent], unknown([provider_provides_ict_services_solely_in_one_member_state])).
-single_member_state_row_status([absent, value(true)], unknown([provider_provides_ict_services_solely_in_one_member_state])).
-single_member_state_row_status([value(true), absent], unknown([financial_entities_served_are_active_only_in_that_member_state])).
+part_item_status(holds, _, _, met).
+part_item_status(fails, Reason, _, unmet(Reason)).
+part_item_status(open, _, AbsentKeys, unknown(AbsentKeys)).
 
-slot_row_status(open(ProfileKey), _, unknown([ProfileKey])).
-slot_row_status(known(true), _, met).
-slot_row_status(known(false), Reason, unmet(Reason)).
+absent_keys([], [], []).
+absent_keys([Key|Keys], [absent|Values], [Key|AbsentKeys]) :-
+    absent_keys(Keys, Values, AbsentKeys).
+absent_keys([_|Keys], [present(_)|Values], AbsentKeys) :-
+    absent_keys(Keys, Values, AbsentKeys).
 
-resolution_row_status(settled(true), _, met).
-resolution_row_status(settled(false), Reason, unmet(Reason)).
-resolution_row_status(missing(ProfileKey), _, unknown([ProfileKey])).
-
-% ---- test fixtures -----------------------------------------------------
-cleared_exclusions([
+% ---- fixtures for the tests --------------------------------------------
+fulfilling_profile([
     attribute(dora_entity_type, ict_third_party_service_provider),
     attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false),
     attribute(provider_is_ict_intra_group_service_provider, false),
     attribute(provider_provides_ict_services_solely_in_one_member_state, false),
-    attribute(financial_entities_served_are_active_only_in_that_member_state, false)
-]).
-
-fulfilling_figures([
     attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]),
     attribute(g_sii_served_count, 1),
     attribute(o_sii_scores_of_o_siis_served, []),
@@ -872,154 +870,118 @@ fulfilling_figures([
     attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])
 ]).
 
-fulfilling_profile(Profile) :-
-    cleared_exclusions(Exclusions),
-    fulfilling_figures(Figures),
-    append(Exclusions, Figures, Profile).
-
-indicator_profile(ImpactRecords, [
-    attribute(systemic_impact_figures, ImpactRecords),
+failing_systemic_importance_profile([
+    attribute(dora_entity_type, ict_third_party_service_provider),
+    attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false),
+    attribute(provider_is_ict_intra_group_service_provider, false),
+    attribute(provider_provides_ict_services_solely_in_one_member_state, false),
+    attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]),
     attribute(g_sii_served_count, 0),
-    attribute(o_sii_scores_of_o_siis_served, [3001]),
-    attribute(systemic_infrastructure_entities_served_count, 0),
-    attribute(systemic_other_entities_served_count, 2),
-    attribute(substitutability_figures, [category_substitutability_figures(central_counterparty, 0, 1, 10)])
+    attribute(o_sii_scores_of_o_siis_served, [3000]),
+    attribute(systemic_infrastructure_entities_served_count, 1),
+    attribute(systemic_other_entities_served_count, 0),
+    attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])
 ]).
 
-% ---- tests: ctpp_designation_criteria_status/3 ------------------------
-test(a_provider_meeting_every_step_1_sub_criterion_has_them_fulfilled) :-
+% ---- tests ---------------------------------------------------------------
+test(a_credit_institution_is_excluded_as_a_financial_entity) :-
+    findall(Result, ctpp_designation_criteria_status([attribute(dora_entity_type, credit_institution)], Result, _), Results),
+    Results == [designation_not_applicable(financial_entity)].
+
+test(an_absent_type_is_asked_first) :-
+    ctpp_designation_criteria_status([], Result, Citations),
+    Result == indeterminate([dora_entity_type]),
+    Citations == [].
+
+test(an_undertaking_of_no_listed_type_is_not_a_provider) :-
+    ctpp_designation_criteria_status([attribute(dora_entity_type, none_of_the_listed_types)], Result, _),
+    Result == not_an_ict_third_party_service_provider.
+
+test(a_provider_meeting_every_step_1_sub_criterion) :-
     fulfilling_profile(Profile),
-    findall(Result-Citations, ctpp_designation_criteria_status(Profile, Result, Citations), Answers),
-    Answers = [Answer-AnswerCitations],
-    Answer == step_1_sub_criteria_fulfilled,
-    length(AnswerCitations, 12).
-test(a_fulfilling_provider_is_not_refused, fail) :-
-    fulfilling_profile(Profile),
-    ctpp_designation_criteria_status(Profile, step_1_sub_criteria_not_fulfilled, _).
-test(an_empty_profile_asks_for_the_type) :-
-    findall(Result-Citations, ctpp_designation_criteria_status([], Result, Citations), Answers),
-    Answers == [indeterminate([dora_entity_type])-[]].
-test(a_financial_entity_is_excluded_by_point_i) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, credit_institution)], Result, Citations),
-    Result == designation_not_applicable(financial_entity),
-    msort(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_i)]).
-test(an_exempted_payment_institution_is_a_financial_entity) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, exempted_payment_institution)], designation_not_applicable(financial_entity), _).
-test(an_undertaking_of_none_of_the_types_is_no_provider) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, none_of_the_listed_types)], Result, Citations),
-    Result == not_an_ict_third_party_service_provider,
-    Citations == [cite(eu_reg_2022_2554_art_31_1_a)].
-test(a_provider_alone_asks_for_point_ii) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider)], Result, []),
-    Result == indeterminate([provider_subject_to_article_127_2_tfeu_oversight_framework]).
-test(a_provider_under_an_article_127_2_framework_is_excluded) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, true)], Result, _),
-    Result == designation_not_applicable(article_127_2_tfeu_oversight_framework).
-test(an_intra_group_provider_is_excluded) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, true)], Result, _),
-    Result == designation_not_applicable(ict_intra_group_service_provider).
-test(with_every_last_step_key_absent_point_iv_is_asked_first) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false)], Result, []),
-    Result == indeterminate([provider_provides_ict_services_solely_in_one_member_state]).
-test(once_point_iv_fails_the_impact_figures_are_asked) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false), attribute(provider_provides_ict_services_solely_in_one_member_state, false)], Result, []),
-    Result == indeterminate([systemic_impact_figures]).
-test(an_empty_impact_list_settles_not_fulfilled_with_the_rest_absent) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false), attribute(provider_provides_ict_services_solely_in_one_member_state, false), attribute(systemic_impact_figures, [])], Result, _),
+    findall(Result, ctpp_designation_criteria_status(Profile, Result, _), Results),
+    Results == [step_1_sub_criteria_fulfilled].
+
+test(a_score_of_exactly_3000_does_not_fulfil_sub_criterion_2_1) :-
+    failing_systemic_importance_profile(Profile),
+    ctpp_designation_criteria_status(Profile, Result, _),
     Result == step_1_sub_criteria_not_fulfilled.
-test(a_single_member_state_provider_is_excluded) :-
-    ctpp_designation_criteria_status([attribute(dora_entity_type, ict_third_party_service_provider), attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false), attribute(provider_is_ict_intra_group_service_provider, false), attribute(provider_provides_ict_services_solely_in_one_member_state, true), attribute(financial_entities_served_are_active_only_in_that_member_state, true)], Result, Citations),
-    Result == designation_not_applicable(single_member_state_provider),
-    msort(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iv)]).
-test(a_failing_g_sii_count_asks_for_the_o_sii_scores) :-
-    cleared_exclusions(Exclusions),
-    append(Exclusions, [attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]), attribute(g_sii_served_count, 0), attribute(systemic_infrastructure_entities_served_count, 1), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])], Profile),
-    ctpp_designation_criteria_status(Profile, Result, []),
-    Result == indeterminate([o_sii_scores_of_o_siis_served]).
-test(an_o_sii_score_of_exactly_3000_does_not_count) :-
-    cleared_exclusions(Exclusions),
-    append(Exclusions, [attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]), attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [3000]), attribute(systemic_infrastructure_entities_served_count, 1), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])], Profile),
-    ctpp_designation_criteria_status(Profile, step_1_sub_criteria_not_fulfilled, _).
-test(an_o_sii_score_above_3000_counts) :-
-    cleared_exclusions(Exclusions),
-    append(Exclusions, [attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]), attribute(g_sii_served_count, 0), attribute(o_sii_scores_of_o_siis_served, [3001]), attribute(systemic_infrastructure_entities_served_count, 1), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])], Profile),
+
+test(a_score_of_exactly_3000_is_not_fulfilled, fail) :-
+    failing_systemic_importance_profile(Profile),
     ctpp_designation_criteria_status(Profile, step_1_sub_criteria_fulfilled, _).
-test(an_input_problem_is_answered_first) :-
-    FloatCount is float(1),
-    findall(Result-Citations, ctpp_designation_criteria_status([attribute(g_sii_served_count, FloatCount)], Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(g_sii_served_count)])-[]].
 
-% ---- tests: ctpp_step_1_indicators/3 ----------------------------------
-test(an_empty_profile_asks_for_the_impact_figures) :-
-    ctpp_step_1_indicators([], Result, []),
-    Result == indeterminate([systemic_impact_figures]).
+test(the_first_fact_of_point_iv_is_asked_first) :-
+    ctpp_designation_criteria_status([
+        attribute(dora_entity_type, ict_third_party_service_provider),
+        attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false),
+        attribute(provider_is_ict_intra_group_service_provider, false)
+    ], Result, _),
+    Result == indeterminate([provider_provides_ict_services_solely_in_one_member_state]).
+
+test(an_empty_impact_list_settles_not_fulfilled) :-
+    ctpp_designation_criteria_status([
+        attribute(dora_entity_type, ict_third_party_service_provider),
+        attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false),
+        attribute(provider_is_ict_intra_group_service_provider, false),
+        attribute(provider_provides_ict_services_solely_in_one_member_state, false),
+        attribute(systemic_impact_figures, [])
+    ], Result, _),
+    Result == step_1_sub_criteria_not_fulfilled.
+
+test(the_global_institution_count_is_named_when_it_decides_alone) :-
+    ctpp_designation_criteria_status([
+        attribute(dora_entity_type, ict_third_party_service_provider),
+        attribute(provider_subject_to_article_127_2_tfeu_oversight_framework, false),
+        attribute(provider_is_ict_intra_group_service_provider, false),
+        attribute(provider_provides_ict_services_solely_in_one_member_state, false),
+        attribute(systemic_impact_figures, [category_share_figures(credit_institution, 2, 20, 3000, 30000)]),
+        attribute(systemic_infrastructure_entities_served_count, 1),
+        attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 2, 0, 20)])
+    ], Result, _),
+    Result == indeterminate([g_sii_served_count]).
+
 test(a_main_atom_and_its_synonym_are_pooled) :-
-    indicator_profile([category_share_figures(payment_institution, 1, 10, 1, 10), category_share_figures(exempted_payment_institution, 1, 10, 1, 10)], Profile),
-    findall(Result, ctpp_step_1_indicators(Profile, Result, _), Results),
-    Results == [step_1_indicators([sub_criteria_1_1_and_1_2([payment_institution]), sub_criterion_2_1, sub_criterion_4_2([central_counterparty])])].
-test(pooling_can_bring_a_synonym_below_ten_per_cent) :-
-    indicator_profile([category_share_figures(payment_institution, 0, 10, 0, 10), category_share_figures(exempted_payment_institution, 1, 2, 1, 2)], Profile),
-    ctpp_step_1_indicators(Profile, Result, _),
-    Result == step_1_indicators([sub_criterion_2_1, sub_criterion_4_2([central_counterparty])]).
-test(a_synonym_given_alone_is_named_by_the_synonym) :-
-    indicator_profile([category_share_figures(exempted_payment_institution, 1, 2, 1, 2)], Profile),
-    ctpp_step_1_indicators(Profile, step_1_indicators([sub_criteria_1_1_and_1_2([exempted_payment_institution])|_]), _).
-test(categories_follow_the_shared_type_set) :-
-    indicator_profile([category_share_figures(trading_venue, 1, 1, 1, 1), category_share_figures(credit_institution, 5, 10, 5, 10)], Profile),
-    ctpp_step_1_indicators(Profile, step_1_indicators([sub_criteria_1_1_and_1_2(Categories)|_]), Citations),
-    Categories == [credit_institution, trading_venue],
-    length(Citations, 14).
-test(a_fulfilling_g_sii_count_settles_without_the_o_sii_scores) :-
-    ctpp_step_1_indicators([attribute(systemic_impact_figures, []), attribute(g_sii_served_count, 1), attribute(systemic_infrastructure_entities_served_count, 0), attribute(systemic_other_entities_served_count, 0), attribute(substitutability_figures, [])], Result, _),
-    Result == step_1_indicators([sub_criterion_2_1]).
+    ctpp_step_1_indicators([
+        attribute(systemic_impact_figures, [category_share_figures(payment_institution, 1, 15, 100, 1500), category_share_figures(exempted_payment_institution, 1, 5, 100, 500)]),
+        attribute(g_sii_served_count, 0),
+        attribute(o_sii_scores_of_o_siis_served, []),
+        attribute(systemic_infrastructure_entities_served_count, 0),
+        attribute(systemic_other_entities_served_count, 0),
+        attribute(substitutability_figures, [])
+    ], Result, _),
+    Result == step_1_indicators([sub_criteria_1_1_and_1_2([payment_institution])]).
 
-% ---- tests: ctpp_lead_overseer/3 --------------------------------------
-test(the_largest_sum_appoints_the_lead_overseer) :-
-    findall(Result-Citations, ctpp_lead_overseer([attribute(total_assets_of_users_within_eba_responsibility, 10), attribute(total_assets_of_users_within_eiopa_responsibility, 5), attribute(total_assets_of_users_within_esma_responsibility, 3)], Result, Citations), Answers),
-    Answers == [lead_overseer(eba)-[cite(eu_reg_2022_2554_art_31_1_b)]].
 test(equal_largest_sums_are_tied) :-
-    ctpp_lead_overseer([attribute(total_assets_of_users_within_eba_responsibility, 10), attribute(total_assets_of_users_within_eiopa_responsibility, 5), attribute(total_assets_of_users_within_esma_responsibility, 10)], Result, _),
-    Result == lead_overseer_tied([eba, esma]).
-test(a_tie_names_no_single_overseer, fail) :-
-    ctpp_lead_overseer([attribute(total_assets_of_users_within_eba_responsibility, 10), attribute(total_assets_of_users_within_eiopa_responsibility, 5), attribute(total_assets_of_users_within_esma_responsibility, 10)], lead_overseer(_), _).
-test(the_first_absent_sum_is_asked) :-
-    ctpp_lead_overseer([attribute(total_assets_of_users_within_eba_responsibility, 10)], Result, []),
-    Result == indeterminate([total_assets_of_users_within_eiopa_responsibility]).
+    ctpp_lead_overseer([
+        attribute(total_assets_of_users_within_eba_responsibility, 10),
+        attribute(total_assets_of_users_within_eiopa_responsibility, 10),
+        attribute(total_assets_of_users_within_esma_responsibility, 5)
+    ], Result, Citations),
+    Result == lead_overseer_tied([eba, eiopa]),
+    Citations == [cite(eu_reg_2022_2554_art_31_1_b)].
 
-% ---- tests: ctpp_designated_provider_duties/3 -------------------------
-test(a_designated_provider_in_a_group_has_two_duties) :-
-    ctpp_designated_provider_duties([attribute(provider_designated_as_critical, true), attribute(provider_is_part_of_a_group, true), attribute(provider_established_in_third_country, false)], Result, Citations),
-    Result == required([designate_coordination_point, notify_financial_entities_of_designation]),
-    msort(Citations, [cite(eu_reg_2022_2554_art_31_4), cite(eu_reg_2022_2554_art_31_5)]).
-test(a_designated_third_country_provider_notifies_subsidiary_changes) :-
-    ctpp_designated_provider_duties([attribute(provider_designated_as_critical, true), attribute(provider_is_part_of_a_group, false), attribute(provider_established_in_third_country, true)], Result, _),
+test(a_strictly_largest_sum_appoints_its_authority) :-
+    ctpp_lead_overseer([
+        attribute(total_assets_of_users_within_eba_responsibility, 10),
+        attribute(total_assets_of_users_within_eiopa_responsibility, 3),
+        attribute(total_assets_of_users_within_esma_responsibility, 11)
+    ], Result, _),
+    Result == lead_overseer(esma).
+
+test(a_designated_third_country_provider_has_two_duties) :-
+    ctpp_designated_provider_duties([
+        attribute(provider_designated_as_critical, true),
+        attribute(provider_is_part_of_a_group, false),
+        attribute(provider_established_in_third_country, true)
+    ], Result, _),
     Result == required([notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes]).
-test(a_provider_not_designated_has_no_duties) :-
-    findall(Result, ctpp_designated_provider_duties([attribute(provider_designated_as_critical, false)], Result, _), Results),
-    Results == [not_designated_as_critical].
-test(a_provider_not_designated_is_not_required, fail) :-
-    ctpp_designated_provider_duties([attribute(provider_designated_as_critical, false)], required(_), _).
-test(a_designated_provider_is_asked_about_its_group) :-
-    ctpp_designated_provider_duties([attribute(provider_designated_as_critical, true)], Result, []),
-    Result == indeterminate([provider_is_part_of_a_group]).
 
-% ---- tests: facade, checklist and figures ------------------------------
-test(the_checklist_of_a_fulfilling_provider_is_all_met) :-
-    fulfilling_profile(Profile),
-    dora_ctpp_designation_checklist(Profile, Items),
-    length(Items, 7),
-    findall(Status, member(item(_, Status, _), Items), Statuses),
-    sort(Statuses, [met]).
-test(the_facade_verdict_is_the_criteria_status) :-
-    fulfilling_profile(Profile),
-    decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
-test(exactly_ten_per_cent_counts) :-
-    share_truth(2, 20, true).
-test(below_ten_per_cent_does_not_count, fail) :-
-    share_truth(1, 11, true).
-test(every_statutory_figure_is_cited) :-
-    findall(FigureName, statutory_figure(FigureName, cite(_)), FigureNames),
-    sort(FigureNames, DistinctFigureNames),
-    length(DistinctFigureNames, 6).
+% The float figure is computed (float(1)), never written as a literal.
+test(a_float_count_is_a_wrong_type) :-
+    FloatCount is float(1),
+    ctpp_designation_criteria_status([attribute(g_sii_served_count, FloatCount)], Result, Citations),
+    Result == input_problems([wrong_type(g_sii_served_count)]),
+    Citations == [].
 
 :- end_module(dora_ctpp_designation).

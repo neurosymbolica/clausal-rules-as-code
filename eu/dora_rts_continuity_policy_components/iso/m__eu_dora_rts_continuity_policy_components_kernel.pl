@@ -1,15 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_continuity_policy_components_kernel, [dora_rts_continuity_policy_components_input_problems/2, dora_rts_continuity_policy_components_key_order/1, dora_rts_continuity_policy_components_key_type/2]).
+:- module(m__eu_dora_rts_continuity_policy_components_kernel, [dora_rts_continuity_policy_components_input_problems/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
-
-dora_rts_continuity_policy_components_key_order([financial_entity_is_article_16_1_entity, dora_entity_type, continuity_policy_describes_objectives, continuity_policy_describes_scope_including_limitations_and_exclusions, continuity_policy_describes_timeframe, continuity_policy_describes_activation_and_deactivation_criteria, continuity_policy_provides_for_governance_and_organisation, continuity_policy_provides_for_alignment_on_failure_scenarios, continuity_policy_provides_for_alignment_on_recovery_objectives, continuity_policy_provides_for_severe_disruption_plans_and_risk_based_prioritisation, continuity_policy_provides_for_development_testing_and_review_of_response_and_recovery_plans, continuity_policy_provides_for_review_of_effectiveness, continuity_policy_aligned_to_communication_policy, continuity_policy_aligned_to_communication_and_crisis_communication_actions, central_counterparty_maximum_recovery_time_not_longer_than_two_hours, central_counterparty_policy_takes_into_account_external_links_and_interdependencies, central_counterparty_continuity_arrangements_based_on_disaster_scenarios, central_counterparty_identical_secondary_processing_site, central_counterparty_secondary_business_site, central_counterparty_need_for_additional_processing_sites_considered, central_counterparty_end_of_day_procedures_and_payments_completed, central_securities_depository_policy_takes_into_account_links_and_interdependencies, central_securities_depository_recovery_time_objective_not_longer_than_two_hours, trading_venue_trading_resumable_within_or_close_to_two_hours, trading_venue_data_loss_close_to_zero, crisis_communication_plans_in_place, communication_policies_for_internal_staff_and_external_stakeholders, staff_communication_policies_differentiate_between_staff, person_tasked_with_communication_strategy_and_public_and_media_function]).
-
-dora_rts_continuity_policy_components_key_type(Key, Type) :-
-    key_type(Key, Type).
 
 dora_rts_continuity_policy_components_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -163,24 +158,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(key_order_has_twenty_nine_keys) :-
-    dora_rts_continuity_policy_components_key_order(Keys),
-    length(Keys, 29).
-test(key_order_starts_with_the_gate_then_the_type) :-
-    dora_rts_continuity_policy_components_key_order([financial_entity_is_article_16_1_entity, dora_entity_type|_]).
-test(every_ordered_key_has_a_type) :-
-    dora_rts_continuity_policy_components_key_order(Keys),
-    findall(Key, (member(Key, Keys), dora_rts_continuity_policy_components_key_type(Key, _)), Typed),
-    Typed == Keys.
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_continuity_policy_components_input_problems([], []).
-test(an_unsure_gate_is_wrong_type) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(a_true_gate_is_well_formed) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, true)], []).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    dora_rts_continuity_policy_components_input_problems(_, [wrong_type(profile)]).
-
-test(an_unsure_gate_is_not_well_formed, fail) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).

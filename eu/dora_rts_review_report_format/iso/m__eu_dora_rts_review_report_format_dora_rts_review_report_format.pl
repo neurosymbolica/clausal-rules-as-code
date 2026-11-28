@@ -1,529 +1,400 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_review_report_format_dora_rts_review_report_format, [decide_dora_rts_review_report_format/2, dora_rts_review_report_format_status/2, dora_rts_review_report_format_checklist/2, dora_rts_review_report_format_decision_resolvable/1, dora_rts_review_report_format_status_values/1, ict_risk_framework_review_report_duties_required/3, ict_risk_framework_review_report_duties_complete/3, ict_risk_framework_review_report_duties_outstanding/3]).
+:- module(m__eu_dora_rts_review_report_format_dora_rts_review_report_format, [ict_risk_framework_review_report_duties_required/3, ict_risk_framework_review_report_duties_complete/3, ict_risk_framework_review_report_duties_outstanding/3, decide_dora_rts_review_report_format/2, dora_rts_review_report_format_status/2, dora_rts_review_report_format_checklist/2, dora_rts_review_report_format_decision_resolvable/1, dora_rts_review_report_format_status_values/1]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2]).
-:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2, not_member/2]).
-:- use_module(library(reif), [memberd_t/3]).
+:- use_module(library(pairs), [pairs_keys_values/3]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
 :- use_module(m__eu_dora_rts_review_report_format_kernel, [dora_rts_review_report_format_input_problems/2]).
 :- use_module(m__eu_dora_rts_review_report_format_citations, [implements/1]).
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
 
 dora_rts_review_report_format_status_values([complete, incomplete, simplified_framework_entity, framework_review_report_not_requested]).
 
 fixed_citations([cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]).
 
-key_order([financial_entity_is_article_16_1_entity, authority_requested_framework_review_report, financial_entity_is_microenterprise, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, review_initiated_following_ict_related_incidents, identified_weaknesses_not_subject_to_corrective_measures, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, review_report_in_searchable_electronic_format, review_report_identifies_entity_and_group_structure, review_report_describes_context, review_report_summarises_changes_since_previous_report, review_report_gives_executive_summary, review_report_states_approval_date, review_report_describes_reason_for_review, review_report_references_initiating_instructions_or_conclusions, review_report_lists_incidents_with_root_cause_analysis, review_report_states_review_period_dates, review_report_indicates_responsible_function, review_report_describes_major_changes_and_improvements, review_report_analyses_impact_of_changes, review_report_summarises_findings_and_severity, review_report_summarises_remediation_measures, review_report_gives_measure_dates_and_progress, review_report_gives_measure_tools_and_functions, review_report_describes_resource_impact, review_report_informs_on_authority_information_process, review_report_explains_residual_risk_acceptance, review_report_informs_on_planned_developments, review_report_states_conclusions, review_report_lists_past_reviews, review_report_states_corrective_measure_implementation, review_report_describes_corrective_measure_improvements, review_report_uses_internal_audit_results, review_report_uses_compliance_assessments, review_report_uses_resilience_testing_results, review_report_uses_external_sources]).
+root_key_order([financial_entity_is_article_16_1_entity, authority_requested_framework_review_report, financial_entity_is_microenterprise, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, review_initiated_following_ict_related_incidents, identified_weaknesses_not_subject_to_corrective_measures, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, review_report_in_searchable_electronic_format, review_report_identifies_entity_and_group_structure, review_report_describes_context, review_report_summarises_changes_since_previous_report, review_report_gives_executive_summary, review_report_states_approval_date, review_report_describes_reason_for_review, review_report_references_initiating_instructions_or_conclusions, review_report_lists_incidents_with_root_cause_analysis, review_report_states_review_period_dates, review_report_indicates_responsible_function, review_report_describes_major_changes_and_improvements, review_report_analyses_impact_of_changes, review_report_summarises_findings_and_severity, review_report_summarises_remediation_measures, review_report_gives_measure_dates_and_progress, review_report_gives_measure_tools_and_functions, review_report_describes_resource_impact, review_report_informs_on_authority_information_process, review_report_explains_residual_risk_acceptance, review_report_informs_on_planned_developments, review_report_states_conclusions, review_report_lists_past_reviews, review_report_states_corrective_measure_implementation, review_report_describes_corrective_measure_improvements, review_report_uses_internal_audit_results, review_report_uses_compliance_assessments, review_report_uses_resilience_testing_results, review_report_uses_external_sources]).
 
-trigger_order([financial_entity_is_microenterprise, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, review_initiated_following_ict_related_incidents, identified_weaknesses_not_subject_to_corrective_measures, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges]).
+trigger_roster([financial_entity_is_microenterprise, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, review_initiated_following_ict_related_incidents, identified_weaknesses_not_subject_to_corrective_measures, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges]).
 
-duty_order([report_in_searchable_electronic_format, report_identifies_entity_and_group_structure, report_describes_context, report_summarises_changes_since_previous_report, report_gives_executive_summary, report_states_approval_date, report_describes_reason_for_review, report_references_initiating_instructions_or_conclusions, report_lists_incidents_with_root_cause_analysis, report_states_review_period_dates, report_indicates_responsible_function, report_describes_major_changes_and_improvements, report_analyses_impact_of_changes, report_summarises_findings_and_severity, report_summarises_remediation_measures, report_gives_measure_dates_and_progress, report_gives_measure_tools_and_functions, report_describes_resource_impact, report_informs_on_authority_information_process, report_explains_residual_risk_acceptance, report_informs_on_planned_developments, report_states_conclusions, report_lists_past_reviews, report_states_corrective_measure_implementation, report_describes_corrective_measure_improvements, report_uses_internal_audit_results, report_uses_compliance_assessments, report_uses_resilience_testing_results, report_uses_external_sources]).
+duty_roster([report_in_searchable_electronic_format, report_identifies_entity_and_group_structure, report_describes_context, report_summarises_changes_since_previous_report, report_gives_executive_summary, report_states_approval_date, report_describes_reason_for_review, report_references_initiating_instructions_or_conclusions, report_lists_incidents_with_root_cause_analysis, report_states_review_period_dates, report_indicates_responsible_function, report_describes_major_changes_and_improvements, report_analyses_impact_of_changes, report_summarises_findings_and_severity, report_summarises_remediation_measures, report_gives_measure_dates_and_progress, report_gives_measure_tools_and_functions, report_describes_resource_impact, report_informs_on_authority_information_process, report_explains_residual_risk_acceptance, report_informs_on_planned_developments, report_states_conclusions, report_lists_past_reviews, report_states_corrective_measure_implementation, report_describes_corrective_measure_improvements, report_uses_internal_audit_results, report_uses_compliance_assessments, report_uses_resilience_testing_results, report_uses_external_sources]).
 
-duty(report_in_searchable_electronic_format, review_report_in_searchable_electronic_format, [], [cite(eu_reg_2024_1774_art_27_1)]).
-duty(report_identifies_entity_and_group_structure, review_report_identifies_entity_and_group_structure, [], [cite(eu_reg_2024_1774_art_27_2_a_i)]).
-duty(report_describes_context, review_report_describes_context, [], [cite(eu_reg_2024_1774_art_27_2_a_ii)]).
-duty(report_summarises_changes_since_previous_report, review_report_summarises_changes_since_previous_report, [], [cite(eu_reg_2024_1774_art_27_2_a_iii)]).
-duty(report_gives_executive_summary, review_report_gives_executive_summary, [], [cite(eu_reg_2024_1774_art_27_2_a_iv)]).
-duty(report_states_approval_date, review_report_states_approval_date, [], [cite(eu_reg_2024_1774_art_27_2_b)]).
-duty(report_describes_reason_for_review, review_report_describes_reason_for_review, [], [cite(eu_reg_2024_1774_art_27_2_c)]).
-duty(report_references_initiating_instructions_or_conclusions, review_report_references_initiating_instructions_or_conclusions, [condition(review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, true)], [cite(eu_reg_2024_1774_art_27_2_c), cite(eu_reg_2024_1774_art_27_2)]).
-duty(report_lists_incidents_with_root_cause_analysis, review_report_lists_incidents_with_root_cause_analysis, [condition(review_initiated_following_ict_related_incidents, true)], [cite(eu_reg_2024_1774_art_27_2_c), cite(eu_reg_2024_1774_art_27_2)]).
-duty(report_states_review_period_dates, review_report_states_review_period_dates, [], [cite(eu_reg_2024_1774_art_27_2_d)]).
-duty(report_indicates_responsible_function, review_report_indicates_responsible_function, [], [cite(eu_reg_2024_1774_art_27_2_e)]).
-duty(report_describes_major_changes_and_improvements, review_report_describes_major_changes_and_improvements, [], [cite(eu_reg_2024_1774_art_27_2_f)]).
-duty(report_analyses_impact_of_changes, review_report_analyses_impact_of_changes, [], [cite(eu_reg_2024_1774_art_27_2_f), cite(eu_reg_2024_1774_art_27_2)]).
-duty(report_summarises_findings_and_severity, review_report_summarises_findings_and_severity, [], [cite(eu_reg_2024_1774_art_27_2_g)]).
-duty(report_summarises_remediation_measures, review_report_summarises_remediation_measures, [], [cite(eu_reg_2024_1774_art_27_2_h_i)]).
-duty(report_gives_measure_dates_and_progress, review_report_gives_measure_dates_and_progress, [], [cite(eu_reg_2024_1774_art_27_2_h_ii)]).
-duty(report_gives_measure_tools_and_functions, review_report_gives_measure_tools_and_functions, [], [cite(eu_reg_2024_1774_art_27_2_h_iii)]).
-duty(report_describes_resource_impact, review_report_describes_resource_impact, [], [cite(eu_reg_2024_1774_art_27_2_h_iv)]).
-duty(report_informs_on_authority_information_process, review_report_informs_on_authority_information_process, [], [cite(eu_reg_2024_1774_art_27_2_h_v)]).
-duty(report_explains_residual_risk_acceptance, review_report_explains_residual_risk_acceptance, [condition(identified_weaknesses_not_subject_to_corrective_measures, true)], [cite(eu_reg_2024_1774_art_27_2_h_vi)]).
-duty(report_informs_on_planned_developments, review_report_informs_on_planned_developments, [], [cite(eu_reg_2024_1774_art_27_2_i)]).
-duty(report_states_conclusions, review_report_states_conclusions, [], [cite(eu_reg_2024_1774_art_27_2_j)]).
-duty(report_lists_past_reviews, review_report_lists_past_reviews, [], [cite(eu_reg_2024_1774_art_27_2_k_i)]).
-duty(report_states_corrective_measure_implementation, review_report_states_corrective_measure_implementation, [], [cite(eu_reg_2024_1774_art_27_2_k_ii)]).
-duty(report_describes_corrective_measure_improvements, review_report_describes_corrective_measure_improvements, [condition(past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, true)], [cite(eu_reg_2024_1774_art_27_2_k_iii)]).
-duty(report_uses_internal_audit_results, review_report_uses_internal_audit_results, [condition(financial_entity_is_microenterprise, false)], [cite(eu_reg_2024_1774_art_27_2_l_i)]).
-duty(report_uses_compliance_assessments, review_report_uses_compliance_assessments, [], [cite(eu_reg_2024_1774_art_27_2_l_ii)]).
-duty(report_uses_resilience_testing_results, review_report_uses_resilience_testing_results, [], [cite(eu_reg_2024_1774_art_27_2_l_iii)]).
-duty(report_uses_external_sources, review_report_uses_external_sources, [], [cite(eu_reg_2024_1774_art_27_2_l_iv)]).
+duty(report_in_searchable_electronic_format, review_report_in_searchable_electronic_format, always, [cite(eu_reg_2024_1774_art_27_1)], cite(eu_reg_2024_1774_art_27_1)).
+duty(report_identifies_entity_and_group_structure, review_report_identifies_entity_and_group_structure, always, [cite(eu_reg_2024_1774_art_27_2_a_i)], cite(eu_reg_2024_1774_art_27_2_a_i)).
+duty(report_describes_context, review_report_describes_context, always, [cite(eu_reg_2024_1774_art_27_2_a_ii)], cite(eu_reg_2024_1774_art_27_2_a_ii)).
+duty(report_summarises_changes_since_previous_report, review_report_summarises_changes_since_previous_report, always, [cite(eu_reg_2024_1774_art_27_2_a_iii)], cite(eu_reg_2024_1774_art_27_2_a_iii)).
+duty(report_gives_executive_summary, review_report_gives_executive_summary, always, [cite(eu_reg_2024_1774_art_27_2_a_iv)], cite(eu_reg_2024_1774_art_27_2_a_iv)).
+duty(report_states_approval_date, review_report_states_approval_date, always, [cite(eu_reg_2024_1774_art_27_2_b)], cite(eu_reg_2024_1774_art_27_2_b)).
+duty(report_describes_reason_for_review, review_report_describes_reason_for_review, always, [cite(eu_reg_2024_1774_art_27_2_c)], cite(eu_reg_2024_1774_art_27_2_c)).
+duty(report_references_initiating_instructions_or_conclusions, review_report_references_initiating_instructions_or_conclusions, condition(review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, true), [cite(eu_reg_2024_1774_art_27_2_c), cite(eu_reg_2024_1774_art_27_2)], cite(eu_reg_2024_1774_art_27_2_c)).
+duty(report_lists_incidents_with_root_cause_analysis, review_report_lists_incidents_with_root_cause_analysis, condition(review_initiated_following_ict_related_incidents, true), [cite(eu_reg_2024_1774_art_27_2_c), cite(eu_reg_2024_1774_art_27_2)], cite(eu_reg_2024_1774_art_27_2_c)).
+duty(report_states_review_period_dates, review_report_states_review_period_dates, always, [cite(eu_reg_2024_1774_art_27_2_d)], cite(eu_reg_2024_1774_art_27_2_d)).
+duty(report_indicates_responsible_function, review_report_indicates_responsible_function, always, [cite(eu_reg_2024_1774_art_27_2_e)], cite(eu_reg_2024_1774_art_27_2_e)).
+duty(report_describes_major_changes_and_improvements, review_report_describes_major_changes_and_improvements, always, [cite(eu_reg_2024_1774_art_27_2_f)], cite(eu_reg_2024_1774_art_27_2_f)).
+duty(report_analyses_impact_of_changes, review_report_analyses_impact_of_changes, always, [cite(eu_reg_2024_1774_art_27_2_f), cite(eu_reg_2024_1774_art_27_2)], cite(eu_reg_2024_1774_art_27_2_f)).
+duty(report_summarises_findings_and_severity, review_report_summarises_findings_and_severity, always, [cite(eu_reg_2024_1774_art_27_2_g)], cite(eu_reg_2024_1774_art_27_2_g)).
+duty(report_summarises_remediation_measures, review_report_summarises_remediation_measures, always, [cite(eu_reg_2024_1774_art_27_2_h_i)], cite(eu_reg_2024_1774_art_27_2_h_i)).
+duty(report_gives_measure_dates_and_progress, review_report_gives_measure_dates_and_progress, always, [cite(eu_reg_2024_1774_art_27_2_h_ii)], cite(eu_reg_2024_1774_art_27_2_h_ii)).
+duty(report_gives_measure_tools_and_functions, review_report_gives_measure_tools_and_functions, always, [cite(eu_reg_2024_1774_art_27_2_h_iii)], cite(eu_reg_2024_1774_art_27_2_h_iii)).
+duty(report_describes_resource_impact, review_report_describes_resource_impact, always, [cite(eu_reg_2024_1774_art_27_2_h_iv)], cite(eu_reg_2024_1774_art_27_2_h_iv)).
+duty(report_informs_on_authority_information_process, review_report_informs_on_authority_information_process, always, [cite(eu_reg_2024_1774_art_27_2_h_v)], cite(eu_reg_2024_1774_art_27_2_h_v)).
+duty(report_explains_residual_risk_acceptance, review_report_explains_residual_risk_acceptance, condition(identified_weaknesses_not_subject_to_corrective_measures, true), [cite(eu_reg_2024_1774_art_27_2_h_vi)], cite(eu_reg_2024_1774_art_27_2_h_vi)).
+duty(report_informs_on_planned_developments, review_report_informs_on_planned_developments, always, [cite(eu_reg_2024_1774_art_27_2_i)], cite(eu_reg_2024_1774_art_27_2_i)).
+duty(report_states_conclusions, review_report_states_conclusions, always, [cite(eu_reg_2024_1774_art_27_2_j)], cite(eu_reg_2024_1774_art_27_2_j)).
+duty(report_lists_past_reviews, review_report_lists_past_reviews, always, [cite(eu_reg_2024_1774_art_27_2_k_i)], cite(eu_reg_2024_1774_art_27_2_k_i)).
+duty(report_states_corrective_measure_implementation, review_report_states_corrective_measure_implementation, always, [cite(eu_reg_2024_1774_art_27_2_k_ii)], cite(eu_reg_2024_1774_art_27_2_k_ii)).
+duty(report_describes_corrective_measure_improvements, review_report_describes_corrective_measure_improvements, condition(past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, true), [cite(eu_reg_2024_1774_art_27_2_k_iii)], cite(eu_reg_2024_1774_art_27_2_k_iii)).
+duty(report_uses_internal_audit_results, review_report_uses_internal_audit_results, condition(financial_entity_is_microenterprise, false), [cite(eu_reg_2024_1774_art_27_2_l_i)], cite(eu_reg_2024_1774_art_27_2_l_i)).
+duty(report_uses_compliance_assessments, review_report_uses_compliance_assessments, always, [cite(eu_reg_2024_1774_art_27_2_l_ii)], cite(eu_reg_2024_1774_art_27_2_l_ii)).
+duty(report_uses_resilience_testing_results, review_report_uses_resilience_testing_results, always, [cite(eu_reg_2024_1774_art_27_2_l_iii)], cite(eu_reg_2024_1774_art_27_2_l_iii)).
+duty(report_uses_external_sources, review_report_uses_external_sources, always, [cite(eu_reg_2024_1774_art_27_2_l_iv)], cite(eu_reg_2024_1774_art_27_2_l_iv)).
 
-referral(report_in_searchable_electronic_format_unclear, review_report_in_searchable_electronic_format, cite(eu_reg_2024_1774_art_27_1)).
-referral(report_identifies_entity_and_group_structure_unclear, review_report_identifies_entity_and_group_structure, cite(eu_reg_2024_1774_art_27_2_a_i)).
-referral(report_describes_context_unclear, review_report_describes_context, cite(eu_reg_2024_1774_art_27_2_a_ii)).
-referral(report_summarises_changes_since_previous_report_unclear, review_report_summarises_changes_since_previous_report, cite(eu_reg_2024_1774_art_27_2_a_iii)).
-referral(report_gives_executive_summary_unclear, review_report_gives_executive_summary, cite(eu_reg_2024_1774_art_27_2_a_iv)).
-referral(report_states_approval_date_unclear, review_report_states_approval_date, cite(eu_reg_2024_1774_art_27_2_b)).
-referral(report_describes_reason_for_review_unclear, review_report_describes_reason_for_review, cite(eu_reg_2024_1774_art_27_2_c)).
-referral(report_references_initiating_instructions_or_conclusions_unclear, review_report_references_initiating_instructions_or_conclusions, cite(eu_reg_2024_1774_art_27_2_c)).
-referral(report_lists_incidents_with_root_cause_analysis_unclear, review_report_lists_incidents_with_root_cause_analysis, cite(eu_reg_2024_1774_art_27_2_c)).
-referral(report_states_review_period_dates_unclear, review_report_states_review_period_dates, cite(eu_reg_2024_1774_art_27_2_d)).
-referral(report_indicates_responsible_function_unclear, review_report_indicates_responsible_function, cite(eu_reg_2024_1774_art_27_2_e)).
-referral(report_describes_major_changes_and_improvements_unclear, review_report_describes_major_changes_and_improvements, cite(eu_reg_2024_1774_art_27_2_f)).
-referral(report_analyses_impact_of_changes_unclear, review_report_analyses_impact_of_changes, cite(eu_reg_2024_1774_art_27_2_f)).
-referral(report_summarises_findings_and_severity_unclear, review_report_summarises_findings_and_severity, cite(eu_reg_2024_1774_art_27_2_g)).
-referral(report_summarises_remediation_measures_unclear, review_report_summarises_remediation_measures, cite(eu_reg_2024_1774_art_27_2_h_i)).
-referral(report_gives_measure_dates_and_progress_unclear, review_report_gives_measure_dates_and_progress, cite(eu_reg_2024_1774_art_27_2_h_ii)).
-referral(report_gives_measure_tools_and_functions_unclear, review_report_gives_measure_tools_and_functions, cite(eu_reg_2024_1774_art_27_2_h_iii)).
-referral(report_describes_resource_impact_unclear, review_report_describes_resource_impact, cite(eu_reg_2024_1774_art_27_2_h_iv)).
-referral(report_informs_on_authority_information_process_unclear, review_report_informs_on_authority_information_process, cite(eu_reg_2024_1774_art_27_2_h_v)).
-referral(report_explains_residual_risk_acceptance_unclear, review_report_explains_residual_risk_acceptance, cite(eu_reg_2024_1774_art_27_2_h_vi)).
-referral(report_informs_on_planned_developments_unclear, review_report_informs_on_planned_developments, cite(eu_reg_2024_1774_art_27_2_i)).
-referral(report_states_conclusions_unclear, review_report_states_conclusions, cite(eu_reg_2024_1774_art_27_2_j)).
-referral(report_lists_past_reviews_unclear, review_report_lists_past_reviews, cite(eu_reg_2024_1774_art_27_2_k_i)).
-referral(report_states_corrective_measure_implementation_unclear, review_report_states_corrective_measure_implementation, cite(eu_reg_2024_1774_art_27_2_k_ii)).
-referral(report_describes_corrective_measure_improvements_unclear, review_report_describes_corrective_measure_improvements, cite(eu_reg_2024_1774_art_27_2_k_iii)).
-referral(report_uses_internal_audit_results_unclear, review_report_uses_internal_audit_results, cite(eu_reg_2024_1774_art_27_2_l_i)).
-referral(report_uses_compliance_assessments_unclear, review_report_uses_compliance_assessments, cite(eu_reg_2024_1774_art_27_2_l_ii)).
-referral(report_uses_resilience_testing_results_unclear, review_report_uses_resilience_testing_results, cite(eu_reg_2024_1774_art_27_2_l_iii)).
-referral(report_uses_external_sources_unclear, review_report_uses_external_sources, cite(eu_reg_2024_1774_art_27_2_l_iv)).
+key_state(Profile, ProfileKey, absent) :-
+    profile_lacks(Profile, ProfileKey).
+key_state(Profile, ProfileKey, given(KeyValue)) :-
+    profile_get(Profile, ProfileKey, KeyValue).
 
-key_state(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
-key_state(Profile, Key, Value) :-
-    profile_has(Profile, Key),
-    profile_get(Profile, Key, Value).
+judgement_state(Profile, DutyKey, Judgement) :-
+    key_state(Profile, DutyKey, KeyState),
+    judgement_from(KeyState, Judgement).
+
+judgement_from(absent, absent).
+judgement_from(given(KeyValue), KeyValue).
+
+route_of(Profile, Route) :-
+    dora_rts_review_report_format_input_problems(Profile, Problems),
+    route_from_problems(Problems, Profile, Route).
+
+route_from_problems([Problem|Problems], _, problems([Problem|Problems])).
+route_from_problems([], Profile, Route) :-
+    key_state(Profile, financial_entity_is_article_16_1_entity, GateState),
+    gate_route(GateState, Profile, Route).
+
+gate_route(given(true), _, simplified) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    implements(eu_reg_2024_1774_art_28_1).
+gate_route(absent, _, gate_missing) :-
+    implements(eu_reg_2022_2554_art_16_1).
+gate_route(given(false), Profile, Route) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    key_state(Profile, authority_requested_framework_review_report, RequestState),
+    request_route(RequestState, Route).
+
+request_route(absent, request_missing) :-
+    implements(eu_reg_2022_2554_art_6_5).
+request_route(given(false), not_requested) :-
+    implements(eu_reg_2022_2554_art_6_5).
+request_route(given(true), engaged) :-
+    implements(eu_reg_2022_2554_art_6_5).
+
+route_answer(problems(Problems), input_problems(Problems), []).
+route_answer(simplified, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+route_answer(gate_missing, indeterminate([financial_entity_is_article_16_1_entity]), []).
+route_answer(request_missing, indeterminate([authority_requested_framework_review_report]), []).
+route_answer(not_requested, framework_review_report_not_requested, []).
+
+condition_state(_, always, holds) :-
+    implements(eu_reg_2024_1774_art_27_2).
+condition_state(Profile, condition(Trigger, WantedValue), ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    trigger_condition_state(Trigger, Profile, WantedValue, ConditionState).
+
+trigger_condition_state(financial_entity_is_microenterprise, Profile, WantedValue, ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2_l_i),
+    trigger_reading(Profile, financial_entity_is_microenterprise, WantedValue, ConditionState).
+trigger_condition_state(review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, Profile, WantedValue, ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    trigger_reading(Profile, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, WantedValue, ConditionState).
+trigger_condition_state(review_initiated_following_ict_related_incidents, Profile, WantedValue, ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    trigger_reading(Profile, review_initiated_following_ict_related_incidents, WantedValue, ConditionState).
+trigger_condition_state(identified_weaknesses_not_subject_to_corrective_measures, Profile, WantedValue, ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2_h_vi),
+    trigger_reading(Profile, identified_weaknesses_not_subject_to_corrective_measures, WantedValue, ConditionState).
+trigger_condition_state(past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, Profile, WantedValue, ConditionState) :-
+    implements(eu_reg_2024_1774_art_27_2_k_iii),
+    trigger_reading(Profile, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, WantedValue, ConditionState).
+
+trigger_reading(Profile, Trigger, WantedValue, ConditionState) :-
+    key_state(Profile, Trigger, KeyState),
+    condition_from(KeyState, WantedValue, ConditionState).
+
+condition_from(absent, _, open).
+condition_from(given(KeyValue), KeyValue, holds).
+condition_from(given(KeyValue), WantedValue, fails) :-
+    dif(KeyValue, WantedValue).
+
+duty_views(Profile, Views) :-
+    duty_roster(Roster),
+    maplist(duty_view(Profile), Roster, Views).
+
+duty_view(Profile, DutyAtom, view(DutyAtom, DutyKey, Condition, ConditionState, Judgement, DutyCitations, Referral)) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    duty(DutyAtom, DutyKey, Condition, DutyCitations, Referral),
+    condition_state(Profile, Condition, ConditionState),
+    judgement_state(Profile, DutyKey, Judgement).
+
+failing_duties(Views, Failing) :-
+    findall(DutyAtom - DutyCitations, member(view(DutyAtom, _, _, holds, false, DutyCitations, _), Views), Failing).
+
+unsure_duty_keys(Views, Unsure) :-
+    findall(DutyKey - Referral, member(view(_, DutyKey, _, holds, unsure, _, Referral), Views), Unsure).
+
+classified_keys(Views, Classified) :-
+    trigger_roster(Triggers),
+    maplist(trigger_class(Views), Triggers, TriggerPairs),
+    maplist(duty_key_class, Views, DutyPairs),
+    append(TriggerPairs, DutyPairs, Classified).
+
+trigger_class(Views, Trigger, Trigger - Class) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    member(view(_, _, condition(Trigger, _), ConditionState, Judgement, _, _), Views),
+    trigger_class_from(ConditionState, Judgement, Class).
+
+trigger_class_from(open, absent, plain).
+trigger_class_from(open, unsure, plain).
+trigger_class_from(open, false, alone).
+trigger_class_from(open, true, none).
+trigger_class_from(holds, _, none).
+trigger_class_from(fails, _, none).
+
+duty_key_class(view(_, DutyKey, _, ConditionState, Judgement, _, _), DutyKey - Class) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    duty_key_class_from(Judgement, ConditionState, Class).
+
+duty_key_class_from(absent, holds, alone).
+duty_key_class_from(absent, open, plain).
+duty_key_class_from(absent, fails, none).
+duty_key_class_from(true, _, none).
+duty_key_class_from(false, _, none).
+duty_key_class_from(unsure, _, none).
+
+keys_of_class(Classified, Class, KeyList) :-
+    findall(ProfileKey, member(ProfileKey - Class, Classified), KeyList).
+
+candidate_keys(Classified, KeyList) :-
+    findall(ProfileKey, (member(ProfileKey - Class, Classified), candidate_class(Class)), KeyList).
+
+candidate_class(alone).
+candidate_class(plain).
 
 relied_pairs(Profile, Pairs) :-
-    key_order(Keys),
-    findall(Key - Value, (member(Key, Keys), key_state(Profile, Key, Value), dif(Value, absent)), Pairs).
+    root_key_order(KeyList),
+    findall(ProfileKey - KeyValue, (member(ProfileKey, KeyList), profile_get(Profile, ProfileKey, KeyValue)), Pairs).
 
-gate_phase(Profile, decided(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)])) :-
-    implements(eu_reg_2022_2554_art_16_1),
-    implements(eu_reg_2024_1774_art_28_1),
-    key_state(Profile, financial_entity_is_article_16_1_entity, true).
-gate_phase(Profile, decided(indeterminate([financial_entity_is_article_16_1_entity]), [])) :-
-    implements(eu_reg_2022_2554_art_16_1),
-    key_state(Profile, financial_entity_is_article_16_1_entity, absent).
-gate_phase(Profile, Phase) :-
-    implements(eu_reg_2022_2554_art_16_1),
-    key_state(Profile, financial_entity_is_article_16_1_entity, false),
-    request_phase(Profile, Phase).
-
-request_phase(Profile, decided(indeterminate([authority_requested_framework_review_report]), [])) :-
-    implements(eu_reg_2022_2554_art_6_5),
-    key_state(Profile, authority_requested_framework_review_report, absent).
-request_phase(Profile, decided(framework_review_report_not_requested, [])) :-
-    implements(eu_reg_2022_2554_art_6_5),
-    key_state(Profile, authority_requested_framework_review_report, false).
-request_phase(Profile, proceed) :-
-    implements(eu_reg_2022_2554_art_6_5),
-    key_state(Profile, authority_requested_framework_review_report, true).
-
-condition_status(Profile, condition(Trigger, Wanted), Status) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    key_state(Profile, Trigger, State),
-    condition_state(State, Wanted, Status).
-
-condition_state(absent, _, open).
-condition_state(Wanted, Wanted, holds).
-condition_state(State, Wanted, fails) :-
-    dif(State, absent),
-    dif(State, Wanted).
-
-duty_applicability(_, [], applies).
-duty_applicability(Profile, [Condition|Conditions], Applicability) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    condition_status(Profile, Condition, Status),
-    duty_applicability(Profile, Conditions, RestApplicability),
-    combine_applicability(Status, RestApplicability, Applicability).
-
-combine_applicability(fails, _, excluded).
-combine_applicability(holds, Applicability, Applicability).
-combine_applicability(open, applies, open).
-combine_applicability(open, open, open).
-combine_applicability(open, excluded, excluded).
-
-duty_states(Profile, States) :-
-    duty_order(Duties),
-    maplist(duty_state(Profile), Duties, States).
-
-duty_state(Profile, Duty, duty_state(Duty, Key, Applicability, KeyState)) :-
-    duty(Duty, Key, Conditions, _),
-    duty_applicability(Profile, Conditions, Applicability),
-    key_state(Profile, Key, KeyState).
-
-applying_duties(States, Duties) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    findall(Duty, member(duty_state(Duty, _, applies, _), States), Duties).
-
-failing_duties(States, Duties) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    findall(Duty, member(duty_state(Duty, _, applies, false), States), Duties).
-
-open_unsure_keys(States, Keys) :-
-    findall(Key, (member(duty_state(_, Key, Applicability, unsure), States), dif(Applicability, excluded)), Keys).
-
-duty_citations(Duties, Citations) :-
-    findall(Citation, (member(Duty, Duties), duty(Duty, _, _, DutyCitations), member(Citation, DutyCitations)), AllCitations),
-    sort(AllCitations, Citations).
-
-related_keys(Duty, [Key|ConditionKeys]) :-
-    duty(Duty, Key, Conditions, _),
-    findall(Trigger, member(condition(Trigger, _), Conditions), ConditionKeys).
-
-referral_answer(Key, Profile, needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    referral(_, Key, Citation),
-    relied_pairs(Profile, Pairs).
-
-candidates(Mode, Profile, States, Candidates) :-
-    trigger_order(Triggers),
-    trigger_candidates(Triggers, Mode, Profile, States, TriggerCandidates),
-    duty_key_candidates(States, KeyCandidates),
-    append(TriggerCandidates, KeyCandidates, Candidates).
-
-trigger_candidates([], _, _, _, []).
-trigger_candidates([Trigger|Triggers], Mode, Profile, States, Candidates) :-
-    key_state(Profile, Trigger, State),
-    trigger_through(States, Trigger, Through),
-    trigger_alone(Mode, Profile, States, Trigger, Alone),
-    trigger_candidates(Triggers, Mode, Profile, States, LaterCandidates),
-    add_trigger_candidate(State, Through, Trigger, Alone, LaterCandidates, Candidates).
-
-add_trigger_candidate(absent, [Duty|Duties], Trigger, Alone, Later, [candidate(Trigger, Alone, [Duty|Duties])|Later]).
-add_trigger_candidate(absent, [], _, _, Later, Later).
-add_trigger_candidate(State, _, _, _, Later, Later) :-
-    dif(State, absent).
-
-trigger_through(States, Trigger, Through) :-
-    findall(Duty, (member(duty_state(Duty, _, Applicability, KeyState), States), dif(Applicability, excluded), dif(KeyState, true), duty(Duty, _, Conditions, _), member(condition(Trigger, _), Conditions)), Through).
-
-trigger_alone(completeness, Profile, States, Trigger, Alone) :-
-    findall(Duty, (member(duty_state(Duty, _, _, false), States), duty(Duty, _, Conditions, _), select(condition(Trigger, _), Conditions, OtherConditions), duty_applicability(Profile, OtherConditions, applies)), Witnesses),
-    alone_flag(Witnesses, Alone).
-trigger_alone(outstanding, Profile, States, Trigger, Alone) :-
-    findall(Duty, (member(duty_state(Duty, _, Applicability, KeyState), States), dif(Applicability, excluded), dif(KeyState, true), duty(Duty, _, Conditions, _), select(condition(Trigger, _), Conditions, OtherConditions), duty_applicability(Profile, OtherConditions, applies)), Witnesses),
-    alone_flag(Witnesses, Alone).
-
-alone_flag([], false).
-alone_flag([_|_], true).
-
-duty_key_candidates(States, Candidates) :-
-    findall(candidate(Key, Alone, [Duty]), (member(duty_state(Duty, Key, Applicability, absent), States), key_candidate_alone(Applicability, Alone)), Candidates).
-
-key_candidate_alone(applies, true).
-key_candidate_alone(open, false).
-
-unbehind_keys(Mode, Candidates, Keys) :-
-    findall(Key, (member(candidate(Key, Alone, Through), Candidates), behind_any_t(Mode, candidate(Key, Alone, Through), Candidates, false)), Keys).
-
-behind_any_t(_, _, [], false).
-behind_any_t(Mode, Candidate, [Rival|Rivals], Truth) :-
-    behind_t(Mode, Candidate, Rival, RivalTruth),
-    behind_any_t(Mode, Candidate, Rivals, LaterTruth),
-    truth_or(RivalTruth, LaterTruth, Truth).
-
-behind_t(outstanding, candidate(_, CandidateAlone, CandidateThrough), candidate(RivalKey, RivalAlone, _), Truth) :-
-    truth_not(CandidateAlone, CandidateNotAlone),
-    covers_t(CandidateThrough, RivalKey, Covers),
-    truth_and(RivalAlone, CandidateNotAlone, Both),
-    truth_and(Both, Covers, Truth).
-behind_t(completeness, candidate(CandidateKey, CandidateAlone, CandidateThrough), candidate(RivalKey, RivalAlone, RivalThrough), Truth) :-
-    truth_not(CandidateAlone, CandidateNotAlone),
-    truth_not(RivalAlone, RivalNotAlone),
-    truth_and(RivalAlone, CandidateNotAlone, FirstLimb),
-    covers_t(CandidateThrough, RivalKey, Covers),
-    escapes_t(RivalThrough, CandidateKey, Escapes),
-    truth_and(CandidateNotAlone, RivalNotAlone, NeitherAlone),
-    truth_and(NeitherAlone, Covers, Partial),
-    truth_and(Partial, Escapes, SecondLimb),
-    truth_or(FirstLimb, SecondLimb, Truth).
-
-covers_t([], _, true).
-covers_t([Duty|Duties], RivalKey, Truth) :-
-    related_keys(Duty, Keys),
-    memberd_t(RivalKey, Keys, Inside),
-    covers_t(Duties, RivalKey, LaterTruth),
-    truth_and(Inside, LaterTruth, Truth).
-
-escapes_t([], _, false).
-escapes_t([Duty|Duties], CandidateKey, Truth) :-
-    related_keys(Duty, Keys),
-    memberd_t(CandidateKey, Keys, Inside),
-    truth_not(Inside, Outside),
-    escapes_t(Duties, CandidateKey, LaterTruth),
-    truth_or(Outside, LaterTruth, Truth).
-
-truth_not(true, false).
-truth_not(false, true).
-
-truth_and(true, Truth, Truth).
-truth_and(false, _, false).
-
-truth_or(true, _, true).
-truth_or(false, Truth, Truth).
+citation_union(CitationLists, Citations) :-
+    append(CitationLists, Flattened),
+    sort(Flattened, Citations).
 
 ict_risk_framework_review_report_duties_required(Profile, Result, Citations) :-
-    dora_rts_review_report_format_input_problems(Profile, Problems),
-    required_after_check(Problems, Profile, Result, Citations).
+    route_of(Profile, Route),
+    required_answer(Route, Profile, Result, Citations).
 
-required_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-required_after_check([], Profile, Result, Citations) :-
-    gate_phase(Profile, Phase),
-    required_after_gate(Phase, Profile, Result, Citations).
+required_answer(engaged, Profile, Result, Citations) :-
+    trigger_roster(Triggers),
+    findall(Trigger, (member(Trigger, Triggers), profile_lacks(Profile, Trigger)), AbsentTriggers),
+    required_by_triggers(AbsentTriggers, Profile, Result, Citations).
+required_answer(Route, _, Result, Citations) :-
+    route_answer(Route, Result, Citations).
 
-required_after_gate(decided(Result, Citations), _, Result, Citations).
-required_after_gate(proceed, Profile, Result, Citations) :-
-    duty_states(Profile, States),
-    trigger_order(Triggers),
-    open_absent_triggers(Profile, States, Triggers, Missing),
-    required_from_missing(Missing, States, Result, Citations).
-
-open_absent_triggers(_, _, [], []).
-open_absent_triggers(Profile, States, [Trigger|Triggers], Keys) :-
-    key_state(Profile, Trigger, State),
-    findall(Duty, open_duty_on(States, Trigger, Duty), OpenDuties),
-    open_absent_triggers(Profile, States, Triggers, LaterKeys),
-    add_open_trigger(State, OpenDuties, Trigger, LaterKeys, Keys).
-
-open_duty_on(States, Trigger, Duty) :-
-    member(duty_state(Duty, _, Applicability, _), States),
-    dif(Applicability, excluded),
-    duty(Duty, _, Conditions, _),
-    member(condition(Trigger, _), Conditions).
-
-add_open_trigger(absent, [_|_], Trigger, Later, [Trigger|Later]).
-add_open_trigger(absent, [], _, Later, Later).
-add_open_trigger(State, _, _, Later, Later) :-
-    dif(State, absent).
-
-required_from_missing([Key|_], _, indeterminate([Key]), []) :-
-    implements(eu_reg_2024_1774_art_27_2).
-required_from_missing([], States, required(Duties), Citations) :-
+required_by_triggers([FirstKey|_], _, indeterminate([FirstKey]), []).
+required_by_triggers([], Profile, required(Duties), Citations) :-
     implements(eu_reg_2024_1774_art_27_2),
-    applying_duties(States, Duties),
-    duty_citations(Duties, Citations).
+    duty_roster(Roster),
+    findall(DutyAtom - DutyCitations, (member(DutyAtom, Roster), duty(DutyAtom, _, Condition, DutyCitations, _), condition_state(Profile, Condition, holds)), Pairs),
+    pairs_keys_values(Pairs, Duties, CitationLists),
+    citation_union(CitationLists, Citations).
 
 ict_risk_framework_review_report_duties_complete(Profile, Result, Citations) :-
-    dora_rts_review_report_format_input_problems(Profile, Problems),
-    complete_after_check(Problems, Profile, Result, Citations).
+    route_of(Profile, Route),
+    complete_answer(Route, Profile, Result, Citations).
 
-complete_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-complete_after_check([], Profile, Result, Citations) :-
-    gate_phase(Profile, Phase),
-    complete_after_gate(Phase, Profile, Result, Citations).
+complete_answer(engaged, Profile, Result, Citations) :-
+    duty_views(Profile, Views),
+    failing_duties(Views, Failing),
+    complete_by_failures(Failing, Profile, Views, Result, Citations).
+complete_answer(Route, _, Result, Citations) :-
+    route_answer(Route, Result, Citations).
 
-complete_after_gate(decided(Result, Citations), _, Result, Citations).
-complete_after_gate(proceed, Profile, Result, Citations) :-
-    duty_states(Profile, States),
-    failing_duties(States, Failing),
-    complete_from_failing(Failing, Profile, States, Result, Citations).
-
-complete_from_failing([_|_], _, _, incomplete, Citations) :-
+complete_by_failures([_|_], _, _, incomplete, Fixed) :-
     implements(eu_reg_2024_1774_art_27_2),
-    fixed_citations(Citations).
-complete_from_failing([], Profile, States, Result, Citations) :-
-    candidates(completeness, Profile, States, Candidates),
-    unbehind_keys(completeness, Candidates, Missing),
-    complete_from_missing(Missing, Profile, States, Result, Citations).
-
-complete_from_missing([Key|_], _, _, indeterminate([Key]), []).
-complete_from_missing([], Profile, States, Result, Citations) :-
-    open_unsure_keys(States, Unsure),
-    complete_from_unsure(Unsure, Profile, Result, Citations).
-
-complete_from_unsure([Key|_], Profile, Result, []) :-
-    referral_answer(Key, Profile, Result).
-complete_from_unsure([], _, complete, Citations) :-
+    fixed_citations(Fixed).
+complete_by_failures([], Profile, Views, Result, Citations) :-
     implements(eu_reg_2024_1774_art_27_2),
-    fixed_citations(Citations).
+    classified_keys(Views, Classified),
+    keys_of_class(Classified, alone, Alone),
+    keys_of_class(Classified, plain, Plain),
+    complete_by_candidates(Alone, Plain, Profile, Views, Result, Citations).
+
+complete_by_candidates([FirstKey|_], _, _, _, indeterminate([FirstKey]), []).
+complete_by_candidates([], [FirstKey|_], _, _, indeterminate([FirstKey]), []).
+complete_by_candidates([], [], Profile, Views, Result, Citations) :-
+    unsure_duty_keys(Views, Unsure),
+    refer_or_complete(Unsure, Profile, Result, Citations).
+
+refer_or_complete([DutyKey - Referral|_], Profile, needs_legal_review(open_textured(DutyKey, Referral), [inputs_relied_on(Pairs)]), []) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    relied_pairs(Profile, Pairs).
+refer_or_complete([], _, complete, Fixed) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    fixed_citations(Fixed).
 
 ict_risk_framework_review_report_duties_outstanding(Profile, Result, Citations) :-
-    dora_rts_review_report_format_input_problems(Profile, Problems),
-    outstanding_after_check(Problems, Profile, Result, Citations).
+    route_of(Profile, Route),
+    outstanding_answer(Route, Profile, Result, Citations).
 
-outstanding_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
-outstanding_after_check([], Profile, Result, Citations) :-
-    gate_phase(Profile, Phase),
-    outstanding_after_gate(Phase, Profile, Result, Citations).
+outstanding_answer(engaged, Profile, Result, Citations) :-
+    duty_views(Profile, Views),
+    classified_keys(Views, Classified),
+    candidate_keys(Classified, Candidates),
+    outstanding_by_candidates(Candidates, Profile, Views, Result, Citations).
+outstanding_answer(Route, _, Result, Citations) :-
+    route_answer(Route, Result, Citations).
 
-outstanding_after_gate(decided(Result, Citations), _, Result, Citations).
-outstanding_after_gate(proceed, Profile, Result, Citations) :-
-    duty_states(Profile, States),
-    candidates(outstanding, Profile, States, Candidates),
-    unbehind_keys(outstanding, Candidates, Missing),
-    outstanding_from_missing(Missing, Profile, States, Result, Citations).
+outstanding_by_candidates([FirstKey|_], _, _, indeterminate([FirstKey]), []).
+outstanding_by_candidates([], Profile, Views, Result, Citations) :-
+    unsure_duty_keys(Views, Unsure),
+    refer_or_list(Unsure, Profile, Views, Result, Citations).
 
-outstanding_from_missing([Key|_], _, _, indeterminate([Key]), []).
-outstanding_from_missing([], Profile, States, Result, Citations) :-
-    open_unsure_keys(States, Unsure),
-    outstanding_from_unsure(Unsure, Profile, States, Result, Citations).
-
-outstanding_from_unsure([Key|_], Profile, _, Result, []) :-
-    referral_answer(Key, Profile, Result).
-outstanding_from_unsure([], _, States, Result, Citations) :-
-    failing_duties(States, Failing),
-    outstanding_final(Failing, Result, Citations).
-
-outstanding_final([], none_outstanding, Citations) :-
+refer_or_list([DutyKey - Referral|_], Profile, _, needs_legal_review(open_textured(DutyKey, Referral), [inputs_relied_on(Pairs)]), []) :-
     implements(eu_reg_2024_1774_art_27_2),
-    fixed_citations(Citations).
-outstanding_final([Duty|Duties], outstanding([Duty|Duties]), Citations) :-
-    implements(eu_reg_2024_1774_art_27_2),
-    duty_citations([Duty|Duties], Citations).
+    relied_pairs(Profile, Pairs).
+refer_or_list([], _, Views, Result, Citations) :-
+    failing_duties(Views, Failing),
+    outstanding_from(Failing, Result, Citations).
 
-decide_dora_rts_review_report_format(Profile, dora_rts_review_report_format_verdict(Result, Citations)) :-
-    ict_risk_framework_review_report_duties_complete(Profile, Result, Citations).
+outstanding_from([], none_outstanding, Fixed) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    fixed_citations(Fixed).
+outstanding_from([FirstFailing|Failing], outstanding(Duties), Citations) :-
+    implements(eu_reg_2024_1774_art_27_2),
+    pairs_keys_values([FirstFailing|Failing], Duties, CitationLists),
+    citation_union(CitationLists, Citations).
+
+decide_dora_rts_review_report_format(Profile, dora_rts_review_report_format_verdict(Status, Citations)) :-
+    ict_risk_framework_review_report_duties_complete(Profile, Status, Citations).
 
 dora_rts_review_report_format_status(Profile, Status) :-
     decide_dora_rts_review_report_format(Profile, dora_rts_review_report_format_verdict(Status, _Citations)).
 
 dora_rts_review_report_format_checklist(Profile, Items) :-
-    dora_rts_review_report_format_input_problems(Profile, Problems),
-    checklist_after_check(Problems, Profile, Items).
+    route_of(Profile, Route),
+    checklist_by_route(Route, Profile, Items).
 
-checklist_after_check([Problem|Problems], _, [item(input, input_problems([Problem|Problems]), [])]).
-checklist_after_check([], Profile, Items) :-
-    gate_phase(Profile, Phase),
-    checklist_after_gate(Phase, Profile, Items).
+checklist_by_route(engaged, Profile, Items) :-
+    duty_views(Profile, Views),
+    maplist(duty_item, Views, Items).
+checklist_by_route(Route, _, [item(article_27_applicability, Result, Citations)]) :-
+    route_answer(Route, Result, Citations).
 
-checklist_after_gate(decided(Result, Citations), _, [item(scope_and_request, Result, Citations)]).
-checklist_after_gate(proceed, Profile, Items) :-
-    duty_states(Profile, States),
-    maplist(checklist_item, States, Items).
+duty_item(view(DutyAtom, DutyKey, Condition, ConditionState, Judgement, DutyCitations, _), item(DutyAtom, Status, DutyCitations)) :-
+    item_status(ConditionState, Judgement, DutyKey, Condition, Status).
 
-checklist_item(duty_state(Duty, Key, Applicability, KeyState), item(Duty, Status, Citations)) :-
-    duty(Duty, Key, Conditions, Citations),
-    item_status(Applicability, KeyState, Key, Conditions, Status).
-
-item_status(excluded, _, _, _, inapplicable).
-item_status(applies, true, _, _, met).
-item_status(applies, false, Key, _, unmet(Key)).
-item_status(applies, unsure, Key, _, unknown([Key])).
-item_status(applies, absent, Key, _, unknown([Key])).
-item_status(open, _, _, Conditions, unknown(TriggerKeys)) :-
-    findall(Trigger, member(condition(Trigger, _), Conditions), TriggerKeys).
+item_status(fails, _, _, _, inapplicable).
+item_status(holds, true, _, _, met).
+item_status(holds, false, DutyKey, _, unmet(DutyKey)).
+item_status(holds, unsure, DutyKey, _, unknown([DutyKey])).
+item_status(holds, absent, DutyKey, _, unknown([DutyKey])).
+item_status(open, true, _, _, met).
+item_status(open, false, _, condition(Trigger, _), unknown([Trigger])).
+item_status(open, unsure, _, condition(Trigger, _), unknown([Trigger])).
+item_status(open, absent, _, condition(Trigger, _), unknown([Trigger])).
 
 dora_rts_review_report_format_decision_resolvable(Profile) :-
     decide_dora_rts_review_report_format(Profile, _Verdict).
 
-test_profile(Overrides, Profile) :-
-    key_order(Keys),
-    test_attributes(Keys, Overrides, Profile).
+fixture_values([financial_entity_is_article_16_1_entity - false, authority_requested_framework_review_report - true, financial_entity_is_microenterprise - false, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions - true, review_initiated_following_ict_related_incidents - true, identified_weaknesses_not_subject_to_corrective_measures - true, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges - true, review_report_in_searchable_electronic_format - true, review_report_identifies_entity_and_group_structure - true, review_report_describes_context - true, review_report_summarises_changes_since_previous_report - true, review_report_gives_executive_summary - true, review_report_states_approval_date - true, review_report_describes_reason_for_review - true, review_report_references_initiating_instructions_or_conclusions - true, review_report_lists_incidents_with_root_cause_analysis - true, review_report_states_review_period_dates - true, review_report_indicates_responsible_function - true, review_report_describes_major_changes_and_improvements - true, review_report_analyses_impact_of_changes - true, review_report_summarises_findings_and_severity - true, review_report_summarises_remediation_measures - true, review_report_gives_measure_dates_and_progress - true, review_report_gives_measure_tools_and_functions - true, review_report_describes_resource_impact - true, review_report_informs_on_authority_information_process - true, review_report_explains_residual_risk_acceptance - true, review_report_informs_on_planned_developments - true, review_report_states_conclusions - true, review_report_lists_past_reviews - true, review_report_states_corrective_measure_implementation - true, review_report_describes_corrective_measure_improvements - true, review_report_uses_internal_audit_results - true, review_report_uses_compliance_assessments - true, review_report_uses_resilience_testing_results - true, review_report_uses_external_sources - true]).
 
-test_attributes([], _, []).
-test_attributes([Key|Keys], Overrides, Attributes) :-
-    test_value(Key, Overrides, Value),
-    test_attributes(Keys, Overrides, LaterAttributes),
-    add_test_attribute(Value, Key, LaterAttributes, Attributes).
+fixture_profile(Overrides, Profile) :-
+    fixture_values(Pairs),
+    maplist(fixture_attribute(Overrides), Pairs, Profile).
 
-add_test_attribute(absent, _, Later, Later).
-add_test_attribute(Value, Key, Later, [attribute(Key, Value)|Later]) :-
-    dif(Value, absent).
+fixture_attribute(Overrides, ProfileKey - Default, attribute(ProfileKey, KeyValue)) :-
+    override_value(Overrides, ProfileKey, Default, KeyValue).
 
-test_value(Key, Overrides, Value) :-
-    findall(Override, member(Key - Override, Overrides), Found),
-    override_or_base(Found, Key, Value).
+override_value([], _, Default, Default).
+override_value([ProfileKey - KeyValue|_], ProfileKey, _, KeyValue).
+override_value([Other - _|Remaining], ProfileKey, Default, KeyValue) :-
+    dif(Other, ProfileKey),
+    override_value(Remaining, ProfileKey, Default, KeyValue).
 
-override_or_base([Value|_], _, Value).
-override_or_base([], Key, Value) :-
-    base_value(Key, Value).
-
-base_value(financial_entity_is_article_16_1_entity, false).
-base_value(authority_requested_framework_review_report, true).
-base_value(financial_entity_is_microenterprise, false).
-base_value(review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, false).
-base_value(review_initiated_following_ict_related_incidents, false).
-base_value(identified_weaknesses_not_subject_to_corrective_measures, false).
-base_value(past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, false).
-base_value(Key, true) :-
-    duty(_, Key, _, _).
-
-test(full_report_is_complete) :-
-    test_profile([], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, complete, Citations),
-    sort(Citations, [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]).
-test(full_report_has_exactly_one_answer) :-
-    test_profile([], Profile),
+test(full_report_is_complete_once) :-
+    fixture_profile([], Profile),
     findall(Result - Citations, ict_risk_framework_review_report_duties_complete(Profile, Result, Citations), Answers),
-    length(Answers, 1).
-test(full_report_none_outstanding) :-
-    test_profile([], Profile),
-    findall(Result, ict_risk_framework_review_report_duties_outstanding(Profile, Result, _), Results),
-    Results == [none_outstanding].
-test(required_lists_twenty_five_duties) :-
-    test_profile([], Profile),
-    findall(Result, ict_risk_framework_review_report_duties_required(Profile, Result, _), [required(Duties)]),
-    length(Duties, 25),
-    Duties = [report_in_searchable_electronic_format|_],
-    last(Duties, report_uses_external_sources),
-    member(report_uses_internal_audit_results, Duties).
-test(microenterprise_drops_internal_audit) :-
-    test_profile([financial_entity_is_microenterprise - true], Profile),
-    ict_risk_framework_review_report_duties_required(Profile, required(Duties), Citations),
-    length(Duties, 24),
-    not_member(report_uses_internal_audit_results, Duties),
-    not_member(cite(eu_reg_2024_1774_art_27_2_l_i), Citations).
+    Answers == [complete - [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]].
+test(full_report_requires_every_duty) :-
+    fixture_profile([], Profile),
+    findall(Result, ict_risk_framework_review_report_duties_required(Profile, Result, _), Answers),
+    Answers = [required(Duties)],
+    length(Duties, 29),
+    duty_roster(Roster),
+    Duties == Roster.
+test(full_report_has_none_outstanding) :-
+    fixture_profile([], Profile),
+    findall(Result, ict_risk_framework_review_report_duties_outstanding(Profile, Result, _), Answers),
+    Answers == [none_outstanding].
+test(microenterprise_has_twenty_eight_duties) :-
+    fixture_profile([financial_entity_is_microenterprise - true], Profile),
+    ict_risk_framework_review_report_duties_required(Profile, required(Duties), _),
+    length(Duties, 28).
 test(gate_true_is_simplified_framework_entity) :-
-    test_profile([financial_entity_is_article_16_1_entity - true], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+    fixture_profile([financial_entity_is_article_16_1_entity - true], Profile),
+    findall(Result - Citations, ict_risk_framework_review_report_duties_complete(Profile, Result, Citations), Answers),
+    Answers == [simplified_framework_entity - [cite(eu_reg_2022_2554_art_16_1)]].
 test(gate_absent_is_asked_first) :-
-    test_profile([financial_entity_is_article_16_1_entity - absent, authority_requested_framework_review_report - absent], Profile),
-    ict_risk_framework_review_report_duties_required(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(request_absent_is_asked_next) :-
-    test_profile([authority_requested_framework_review_report - absent], Profile),
-    ict_risk_framework_review_report_duties_outstanding(Profile, indeterminate([authority_requested_framework_review_report]), []).
+    ict_risk_framework_review_report_duties_outstanding([], Result, Citations),
+    Result == indeterminate([financial_entity_is_article_16_1_entity]),
+    Citations == [].
 test(request_false_is_not_requested) :-
-    test_profile([authority_requested_framework_review_report - false], Profile),
-    ict_risk_framework_review_report_duties_outstanding(Profile, framework_review_report_not_requested, []).
-test(false_duty_is_incomplete) :-
-    test_profile([review_report_describes_context - false], Profile),
+    fixture_profile([authority_requested_framework_review_report - false], Profile),
+    ict_risk_framework_review_report_duties_required(Profile, framework_review_report_not_requested, []).
+test(bare_engaged_profile_asks_format_key_for_completeness) :-
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true)],
+    ict_risk_framework_review_report_duties_complete(Profile, Result, []),
+    Result == indeterminate([review_report_in_searchable_electronic_format]).
+test(bare_engaged_profile_asks_microenterprise_for_list) :-
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true)],
+    ict_risk_framework_review_report_duties_outstanding(Profile, Result, []),
+    Result == indeterminate([financial_entity_is_microenterprise]),
+    ict_risk_framework_review_report_duties_required(Profile, RequiredResult, []),
+    RequiredResult == indeterminate([financial_entity_is_microenterprise]).
+test(trigger_with_false_duty_key_decides_alone) :-
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true), attribute(review_report_explains_residual_risk_acceptance, false)],
+    ict_risk_framework_review_report_duties_complete(Profile, Result, []),
+    Result == indeterminate([identified_weaknesses_not_subject_to_corrective_measures]).
+test(false_duty_is_incomplete_whatever_is_absent) :-
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true), attribute(review_report_states_conclusions, false)],
     ict_risk_framework_review_report_duties_complete(Profile, incomplete, Citations),
-    sort(Citations, [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)]).
-test(false_duty_is_outstanding) :-
-    test_profile([review_report_describes_context - false], Profile),
-    ict_risk_framework_review_report_duties_outstanding(Profile, outstanding([report_describes_context]), [cite(eu_reg_2024_1774_art_27_2_a_ii)]).
-test(false_duty_decides_before_absent_key) :-
-    test_profile([review_report_describes_context - false, review_report_states_conclusions - absent], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, incomplete, _),
-    ict_risk_framework_review_report_duties_outstanding(Profile, indeterminate([review_report_states_conclusions]), []).
+    Citations == [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)].
+test(failing_condition_makes_duty_key_irrelevant) :-
+    fixture_profile([identified_weaknesses_not_subject_to_corrective_measures - false, review_report_explains_residual_risk_acceptance - false], Profile),
+    ict_risk_framework_review_report_duties_complete(Profile, complete, _).
 test(unsure_judgement_is_referred) :-
-    test_profile([review_report_states_conclusions - unsure], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, needs_legal_review(open_textured(review_report_states_conclusions, cite(eu_reg_2024_1774_art_27_2_j)), [inputs_relied_on(Pairs)]), []),
-    length(Pairs, 36),
-    member(review_report_states_conclusions - unsure, Pairs).
-test(absent_key_before_unsure_judgement) :-
-    test_profile([review_report_states_conclusions - unsure, review_report_uses_external_sources - absent], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, indeterminate([review_report_uses_external_sources]), []).
-test(trigger_waits_for_applying_key_in_completeness) :-
-    test_profile([financial_entity_is_microenterprise - absent, review_report_uses_internal_audit_results - absent, review_report_states_conclusions - absent], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, indeterminate([review_report_states_conclusions]), []).
-test(trigger_is_asked_first_in_outstanding) :-
-    test_profile([financial_entity_is_microenterprise - absent, review_report_uses_internal_audit_results - absent, review_report_states_conclusions - absent], Profile),
-    ict_risk_framework_review_report_duties_outstanding(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-test(trigger_with_false_key_decides_alone) :-
-    test_profile([past_corrective_measures_proved_ineffective_or_created_unexpected_challenges - absent, review_report_describes_corrective_measure_improvements - false, review_report_states_conclusions - absent], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, indeterminate([past_corrective_measures_proved_ineffective_or_created_unexpected_challenges]), []).
-test(absent_trigger_with_true_key_is_complete) :-
-    test_profile([financial_entity_is_microenterprise - absent], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, complete, _),
-    ict_risk_framework_review_report_duties_required(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-test(incident_initiation_adds_its_duty) :-
-    test_profile([review_initiated_following_ict_related_incidents - true, review_report_lists_incidents_with_root_cause_analysis - false], Profile),
-    ict_risk_framework_review_report_duties_outstanding(Profile, outstanding([report_lists_incidents_with_root_cause_analysis]), Citations),
-    sort(Citations, [cite(eu_reg_2024_1774_art_27_2), cite(eu_reg_2024_1774_art_27_2_c)]).
-test(failed_condition_ignores_duty_key) :-
-    test_profile([review_report_lists_incidents_with_root_cause_analysis - false], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, complete, _).
+    fixture_profile([review_report_describes_context - unsure], Profile),
+    ict_risk_framework_review_report_duties_complete(Profile, Result, []),
+    Result = needs_legal_review(open_textured(review_report_describes_context, cite(eu_reg_2024_1774_art_27_2_a_ii)), [inputs_relied_on(Pairs)]),
+    length(Pairs, 36).
+test(outstanding_lists_failing_duties_in_order) :-
+    fixture_profile([review_report_uses_external_sources - false, review_report_states_conclusions - false], Profile),
+    findall(Result - Citations, ict_risk_framework_review_report_duties_outstanding(Profile, Result, Citations), Answers),
+    Answers = [outstanding(Duties) - Cited],
+    Duties == [report_states_conclusions, report_uses_external_sources],
+    clausal_msort(Cited, Sorted),
+    Sorted == [cite(eu_reg_2024_1774_art_27_2_j), cite(eu_reg_2024_1774_art_27_2_l_iv)].
 test(unknown_key_is_an_input_problem) :-
-    ict_risk_framework_review_report_duties_complete([attribute(bogus, 1)], input_problems([unknown_key(bogus)]), []).
-test(checklist_carries_citations) :-
-    test_profile([review_report_describes_context - false], Profile),
+    ict_risk_framework_review_report_duties_complete([attribute(colour, blue)], Result, Citations),
+    Result == input_problems([unknown_key(colour)]),
+    Citations == [].
+test(checklist_marks_unmet_duty) :-
+    fixture_profile([review_report_states_conclusions - false], Profile),
     dora_rts_review_report_format_checklist(Profile, Items),
-    member(item(report_describes_context, unmet(review_report_describes_context), [cite(eu_reg_2024_1774_art_27_2_a_ii)]), Items),
-    member(item(report_references_initiating_instructions_or_conclusions, inapplicable, _), Items).
+    member(item(report_states_conclusions, unmet(review_report_states_conclusions), _), Items).
 test(facade_verdict_matches_completeness) :-
-    test_profile([], Profile),
-    dora_rts_review_report_format_status(Profile, complete).
+    fixture_profile([], Profile),
+    decide_dora_rts_review_report_format(Profile, dora_rts_review_report_format_verdict(complete, _)).
 
-test(full_report_is_not_incomplete, fail) :-
-    test_profile([], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, incomplete, _).
-test(gate_true_is_not_complete, fail) :-
-    test_profile([financial_entity_is_article_16_1_entity - true], Profile),
-    ict_risk_framework_review_report_duties_complete(Profile, complete, _).
-test(unknown_key_is_not_complete, fail) :-
-    ict_risk_framework_review_report_duties_complete([attribute(bogus, 1)], complete, _).
+test(microenterprise_report_omits_internal_audit, fail) :-
+    fixture_profile([financial_entity_is_microenterprise - true], Profile),
+    ict_risk_framework_review_report_duties_required(Profile, required(Duties), _),
+    member(report_uses_internal_audit_results, Duties).

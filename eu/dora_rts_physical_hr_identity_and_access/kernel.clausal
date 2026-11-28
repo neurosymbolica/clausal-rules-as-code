@@ -1,76 +1,57 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_physical_hr_identity_and_access (deontic family).
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> dora_rts_physical_hr_identity_and_access
+%          -> queries -> fixtures -> package facade
+% It holds ONLY the predicates that two or more files call:
+%   - dora_rts_physical_hr_identity_and_access_input_problems/2: THE INPUT CHECK of the
+%     order (written by the scaffold from the typed input_contract; kept as written).
+%   - dora_rts_physical_hr_identity_and_access_contract_keys/1: the thirty-seven profile
+%     keys in root_exports / input_contract order (read by the input check, by the
+%     slice and by queries for PAIRS).
+%   - dora_rts_physical_hr_identity_and_access_inputs_relied_on/2: the PAIRS of a
+%     referral, every present contract key as Key-Value in key order, value as given.
+% These are profile plumbing: they decide no statutory condition and carry no
+% implements/1 marker. Every statutory condition (the DORA Art 16(1) gate, each duty of
+% RTS Articles 18 to 21) is decided in the slice file, with its own marker.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk
-% management supplementing Regulation (EU) 2022/2554, DORA), Articles 18, 19,
-% 20 and 21 (Title II), with Regulation (EU) 2022/2554 (DORA) Art 16(1), first
-% subparagraph, as the gate. Pinned original OJ text of 32024R1774 and of
-% 32022R2554 (OJ L 333, 27.12.2022, p. 1); pin folder
-% eu/dora_rts_physical_hr_identity_and_access/sources/.
+% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS on ICT risk management
+% supplementing Regulation (EU) 2022/2554, DORA), Articles 18, 19, 20 and 21; and
+% Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph (the gate).
+% Pinned original OJ texts 32024R1774 and 32022R2554.
 %
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE
-% determination slice (dora_rts_physical_hr_identity_and_access.clausal),
-% so no domain predicate is shared and nothing domain-specific lives here.
-% The one exception is the order's typed input check,
-% dora_rts_physical_hr_identity_and_access_input_problems/2, which the
-% scaffold writes here from the typed input_contract and exports for the
-% slice and queries.clausal to import:
-%   :- use_module(eu/dora_rts_physical_hr_identity_and_access/kernel,
-%                 [dora_rts_physical_hr_identity_and_access_input_problems/2]).
-% The input check decides no statutory condition (it is profile plumbing
-% against the typed contract), so its clauses carry no implements/1 marker.
+% deontic family: STATUS is a modal vocabulary of duties performed or outstanding.
 %
-% deontic family: every duty of RTS Articles 18 to 21 is an obligation that
-% applies always (reading (3)); the gate DORA Art 16(1) defeats the Title II
-% duty rule (reading (2)).
-%
-% Atoms and data terms need NO declaration and NO import. The comment block
-% below only RECORDS the result terms so every file spells them alike.
-%
-% RESULT TERMS (spelled exactly as the order pins them):
-%   Contract queries, each Query(Profile, Result, Citations), one solution:
-%   - physical_hr_identity_and_access_duties_required/3
-%       Result: required(Duties)  -- Duties: all thirty-six duty atoms in
-%                                    DUTY ORDER; Citations: the fixed six
-%             | simplified_framework_entity  -- Citations
-%                                    [cite(eu_reg_2022_2554_art_16_1)]
-%             | a status compound (Citations []).
-%   - physical_hr_identity_and_access_duties_complete/3
-%       Result: complete | incomplete  -- Citations: the fixed six
-%             | simplified_framework_entity | a status compound.
-%   - physical_hr_identity_and_access_duties_outstanding/3
-%       Result: none_outstanding  -- Citations: the fixed six
-%             | outstanding(Duties) -- Duties: the false duties in DUTY
-%                 ORDER; Citations: each such duty's own citation key, once
-%             | simplified_framework_entity | a status compound.
-%   The fixed six: [cite(eu_reg_2024_1774_art_18_1),
-%     cite(eu_reg_2024_1774_art_18_2), cite(eu_reg_2024_1774_art_19),
-%     cite(eu_reg_2024_1774_art_20_1), cite(eu_reg_2024_1774_art_20_2),
-%     cite(eu_reg_2024_1774_art_21)].
-%   Status compounds (never final; Citations always []):
-%   - indeterminate([Key])  -- exactly one bare key atom; the bare atom of
-%                              the same name is never written.
-%   - needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)])
-%       Key: the unsure judgement key; CitationKey: its referral citation;
-%       Pairs: every Key-Value present in Profile, in root_exports order.
-%       An unscored provenance(Clause, Citations) item may follow.
-%   - input_problems(Problems)  -- Problems: duplicate_key(Key),
-%       wrong_type(Key) and unknown_key(Key) terms, or [wrong_type(profile)].
-%   Facade verdict of the slice:
-%   - dora_rts_physical_hr_identity_and_access_verdict(Status, Citations)
-%       Status: exactly the Result of the complete query; Citations: its
-%       Citations.
-%   Checklist (assess/6): assessment(dora_rts_physical_hr_identity_and_access,
-%       Decision, [item(DutyAtom, Status, cite(CitationKey)), ...]) with
-%       labels(complete, unresolved, incomplete).
+% RESULT TERMS (atoms and data terms need no declaration; recorded here so every file
+% spells them alike):
+%   Slice verdict term (scaffold facade):
+%     dora_rts_physical_hr_identity_and_access_verdict(Status, Citations)
+%       Status    -- the RESULT of physical_hr_identity_and_access_duties_complete/3;
+%       Citations -- a list of cite(Key) terms ([] for every status compound).
+%   RESULT of the three queries (the CALLED CONTRACT):
+%     required(Duties)            -- final; Duties all thirty-six duty atoms, DUTY ORDER;
+%     complete | incomplete       -- final atoms of the complete query;
+%     none_outstanding            -- final atom of the outstanding query;
+%     outstanding(Duties)         -- final; the failing duty atoms, DUTY ORDER;
+%     simplified_framework_entity -- final atom, gate true, cites eu_reg_2022_2554_art_16_1;
+%     indeterminate([Key])        -- status; exactly one bare key atom (never bare atom);
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])  -- status; optional unscored
+%                        provenance(Clause, Citations) item after inputs_relied_on;
+%     input_problems(Problems)    -- status; duplicate_key(Key), wrong_type(Key),
+%                                    unknown_key(Key), in THE INPUT CHECK order.
+%   Judgement value besides true and false: unsure.
 % =====================================================================
 
-:- module(kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2]).
+:- module(kernel, [
+    dora_rts_physical_hr_identity_and_access_input_problems/2,
+    dora_rts_physical_hr_identity_and_access_contract_keys/1,
+    dora_rts_physical_hr_identity_and_access_inputs_relied_on/2
+]).
 
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
 
 % ---- input checks: the problems a profile has, if any -----------
 % dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems): Problems = [] means the profile can be
@@ -270,5 +251,57 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+% ---- shared plumbing: the contract keys and the PAIRS of a referral ----
+% dora_rts_physical_hr_identity_and_access_contract_keys(Keys): the thirty-seven profile
+% keys in root_exports / input_contract order (the order of the key_type/2 facts above):
+% the gate first, then the thirty-six duty keys in duty order.
+dora_rts_physical_hr_identity_and_access_contract_keys(Keys) :-
+    findall(Key, key_type(Key, _), Keys).
+
+% dora_rts_physical_hr_identity_and_access_inputs_relied_on(Profile, Pairs): every
+% contract key present in Profile as Key-Value, in contract key order, the value exactly
+% as given. Every referral row of the order lists all thirty-seven keys as its inputs,
+% so this is the PAIRS of every needs_legal_review answer. Called only for a profile
+% whose input check gave [] (each key present at most once).
+dora_rts_physical_hr_identity_and_access_inputs_relied_on(Profile, Pairs) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys(Keys),
+    present_pairs(Keys, Profile, Pairs).
+
+present_pairs([], _, []).
+present_pairs([Key|Keys], Profile, [Key-Value|Pairs]) :-
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value),
+    present_pairs(Keys, Profile, Pairs).
+present_pairs([Key|Keys], Profile, Pairs) :-
+    profile_lacks(Profile, Key),
+    present_pairs(Keys, Profile, Pairs).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([], []).
+test(an_unknown_key_is_named) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(colour, red)], [unknown_key(colour)]).
+test(an_unsure_gate_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, unsure)],
+        [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(an_unsure_judgement_is_no_problem) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(
+        [attribute(access_control_policy_contains_segregation_of_duties, unsure)],
+        []).
+test(a_non_list_profile_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(profile, [wrong_type(profile)]).
+test(the_contract_has_thirty_seven_keys) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys(Keys),
+    length(Keys, 37).
+test(the_gate_is_the_first_contract_key) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys([financial_entity_is_article_16_1_entity|_]).
+test(pairs_follow_contract_order) :-
+    dora_rts_physical_hr_identity_and_access_inputs_relied_on(
+        [attribute(access_control_policy_contains_segregation_of_duties, unsure),
+         attribute(financial_entity_is_article_16_1_entity, false)],
+        Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity-false,
+              access_control_policy_contains_segregation_of_duties-unsure].
 
 :- end_module(kernel).

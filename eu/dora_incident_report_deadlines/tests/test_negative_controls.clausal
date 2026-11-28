@@ -1,0 +1,356 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss control (one
+% condition changed by one unit -> a different answer), proving the route
+% is LOAD-BEARING, and a `fail` test that the near-miss does NOT give the
+% positive answer. Every subject comes from fixtures.clausal; a misspelt
+% subject or atom fails its positive test.
+% Run: python -m clausal.testing eu/dora_incident_report_deadlines/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(eu/dora_incident_report_deadlines/dora_incident_report_deadlines, [
+    decide_dora_incident_report_deadlines/2,
+    dora_incident_report_deadlines_status_values/1
+]).
+:- use_module(eu/dora_incident_report_deadlines/fixtures, [dora_incident_report_deadlines_profile_for/2]).
+
+result_of(Subject, Result) :-
+    dora_incident_report_deadlines_profile_for(Subject, Case),
+    decide_dora_incident_report_deadlines(Case, dora_incident_report_deadlines_verdict(Result, _)).
+
+test(the_status_table_holds_every_near_miss_atom) :-
+    dora_incident_report_deadlines_status_values(StatusValues),
+    StatusValues == [met, not_met, ends, indeterminate, input_problems].
+
+% ---- initial notification, period end ---------------------------------
+% Art 5(1)(a) against Art 5(2): the classification at the 24-hour mark.
+test(day_limit_governs_at_the_mark) :-
+    result_of(initial_classification_at_day_limit, Result),
+    Result == ends(period_end(date(2025, 3, 4), 10, 0)).
+test(four_hours_govern_a_minute_after_the_mark) :-
+    result_of(initial_classification_one_minute_after_day_limit, Result),
+    Result == ends(period_end(date(2025, 3, 4), 14, 1)).
+test(a_minute_after_the_mark_is_not_cut_short, fail) :-
+    result_of(initial_classification_one_minute_after_day_limit, ends(period_end(date(2025, 3, 4), 10, 0))).
+
+% R3 against R7: 24:00 of a Friday against 00:01 of a Saturday.
+test(friday_midnight_end_stays) :-
+    result_of(initial_friday_midnight_end, Result),
+    Result == ends(period_end(date(2025, 3, 7), 24, 0)).
+test(saturday_end_moves_to_monday_noon) :-
+    result_of(initial_saturday_end_with_relief, Result),
+    Result == ends(period_end(date(2025, 3, 10), 12, 0)).
+test(saturday_end_with_relief_does_not_stay, fail) :-
+    result_of(initial_saturday_end_with_relief, ends(period_end(date(2025, 3, 8), 0, 1))).
+test(friday_midnight_end_does_not_move, fail) :-
+    result_of(initial_friday_midnight_end, ends(period_end(date(2025, 3, 10), 12, 0))).
+
+% R1: Art 5(5) takes the relief away.
+test(excluded_entity_keeps_the_saturday_end) :-
+    result_of(initial_saturday_end_excluded_entity, Result),
+    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
+test(excluded_entity_gets_no_monday_noon, fail) :-
+    result_of(initial_saturday_end_excluded_entity, ends(period_end(date(2025, 3, 10), 12, 0))).
+
+% R2: an Art 5(6) decision takes the relief away.
+test(decision_notified_keeps_the_saturday_end) :-
+    result_of(initial_saturday_end_decision_notified, Result),
+    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
+test(decision_notified_gets_no_monday_noon, fail) :-
+    result_of(initial_saturday_end_decision_notified, ends(period_end(date(2025, 3, 10), 12, 0))).
+
+% R4, R5, R6: the absent key named, against the same case with it given.
+test(absent_exclusion_is_named) :-
+    result_of(initial_saturday_end_exclusion_unknown, Result),
+    Result == indeterminate([entity_excluded_from_weekend_relief]).
+test(absent_exclusion_is_not_an_end, fail) :-
+    result_of(initial_saturday_end_exclusion_unknown, ends(_)).
+test(absent_decision_is_named) :-
+    result_of(initial_saturday_end_decision_unknown, Result),
+    Result == indeterminate([competent_authority_decision_notified]).
+test(absent_decision_is_not_an_end, fail) :-
+    result_of(initial_saturday_end_decision_unknown, ends(_)).
+test(absent_holidays_are_named) :-
+    result_of(initial_saturday_end_holidays_unknown, Result),
+    Result == indeterminate([bank_holidays]).
+test(absent_holidays_are_not_an_end, fail) :-
+    result_of(initial_saturday_end_holidays_unknown, ends(_)).
+test(given_keys_are_not_indeterminate, fail) :-
+    result_of(initial_saturday_end_with_relief, indeterminate(_)).
+
+% R7 with a bank holiday: Monday a holiday moves the noon to Tuesday.
+test(monday_holiday_moves_to_tuesday_noon) :-
+    result_of(initial_saturday_end_monday_holiday, Result),
+    Result == ends(period_end(date(2025, 3, 11), 12, 0)).
+test(monday_holiday_is_not_monday_noon, fail) :-
+    result_of(initial_saturday_end_monday_holiday, ends(period_end(date(2025, 3, 10), 12, 0))).
+
+% R3 with no fact key: a working day needs only the list.
+test(working_day_needs_no_fact_key) :-
+    result_of(initial_working_day_end_holidays_only, Result),
+    Result == ends(period_end(date(2025, 3, 3), 14, 0)).
+test(working_day_with_the_list_is_not_indeterminate, fail) :-
+    result_of(initial_working_day_end_holidays_only, indeterminate(_)).
+
+% Step 0: an hour of 24 against 23.
+test(hour_twenty_four_is_an_input_problem) :-
+    result_of(initial_hour_out_of_range, Result),
+    Result == input_problems([wrong_type(awareness_hour)]).
+test(hour_twenty_three_is_answered) :-
+    result_of(initial_last_hour_of_the_day, Result),
+    Result == ends(period_end(date(2025, 3, 4), 3, 0)).
+test(hour_twenty_three_is_no_input_problem, fail) :-
+    result_of(initial_last_hour_of_the_day, input_problems(_)).
+
+% The year range: the year 10000 an END reaches.
+test(year_ten_thousand_end_for_an_excluded_entity) :-
+    result_of(initial_end_in_the_year_ten_thousand_excluded_entity, Result),
+    Result == ends(period_end(date(10000, 1, 1), 3, 0)).
+test(year_ten_thousand_saturday_moves_to_monday_noon) :-
+    result_of(initial_end_in_the_year_ten_thousand_with_relief, Result),
+    Result == ends(period_end(date(10000, 1, 3), 12, 0)).
+
+% ---- initial notification, deadline met -------------------------------
+% S1 against S4.
+test(submission_on_the_end_is_met) :-
+    result_of(initial_submission_on_the_end, Result),
+    Result == met.
+test(submission_a_minute_late_is_not_met) :-
+    result_of(initial_submission_one_minute_late, Result),
+    Result == not_met.
+test(submission_a_minute_late_is_not_met_pair, fail) :-
+    result_of(initial_submission_one_minute_late, met).
+
+% HOURS_ELAPSED rounded up.
+test(twenty_three_hours_fifty_is_within_twenty_four) :-
+    result_of(initial_submission_within_twenty_four_hours_rounded_up, Result),
+    Result == met.
+test(twenty_four_hours_one_minute_is_outside) :-
+    result_of(initial_submission_one_minute_past_twenty_four_hours, Result),
+    Result == not_met.
+test(twenty_four_hours_one_minute_is_not_met_pair, fail) :-
+    result_of(initial_submission_one_minute_past_twenty_four_hours, met).
+
+% S9 against S5.
+test(by_monday_noon_is_met) :-
+    result_of(initial_submission_by_monday_noon, Result),
+    Result == met.
+test(after_monday_noon_is_not_met) :-
+    result_of(initial_submission_after_monday_noon, Result),
+    Result == not_met.
+test(after_monday_noon_is_not_met_pair, fail) :-
+    result_of(initial_submission_after_monday_noon, met).
+
+% S2.
+test(excluded_entity_on_the_end_is_met) :-
+    result_of(initial_submission_excluded_entity_on_the_end, Result),
+    Result == met.
+test(excluded_entity_after_the_end_is_not_met) :-
+    result_of(initial_submission_excluded_entity_after_the_end, Result),
+    Result == not_met.
+test(excluded_entity_after_the_end_is_not_met_pair, fail) :-
+    result_of(initial_submission_excluded_entity_after_the_end, met).
+
+% S3.
+test(decision_notified_on_the_end_is_met) :-
+    result_of(initial_submission_decision_notified_on_the_end, Result),
+    Result == met.
+test(decision_notified_in_relief_is_not_met) :-
+    result_of(initial_submission_decision_notified_in_relief, Result),
+    Result == not_met.
+test(decision_notified_in_relief_is_not_met_pair, fail) :-
+    result_of(initial_submission_decision_notified_in_relief, met).
+
+% S8.
+test(holidays_unknown_by_first_weekday_noon_is_met) :-
+    result_of(initial_submission_holidays_unknown_by_first_weekday_noon, Result),
+    Result == met.
+test(holidays_unknown_after_first_weekday_noon_names_them) :-
+    result_of(initial_submission_holidays_unknown_after_first_weekday_noon, Result),
+    Result == indeterminate([bank_holidays]).
+test(holidays_unknown_after_noon_is_not_met_pair, fail) :-
+    result_of(initial_submission_holidays_unknown_after_first_weekday_noon, met).
+
+% S6.
+test(exclusion_unknown_in_relief_names_it) :-
+    result_of(initial_submission_exclusion_unknown_in_relief, Result),
+    Result == indeterminate([entity_excluded_from_weekend_relief]).
+test(exclusion_unknown_after_noon_is_not_met) :-
+    result_of(initial_submission_exclusion_unknown_after_noon, Result),
+    Result == not_met.
+test(exclusion_unknown_after_noon_is_not_indeterminate, fail) :-
+    result_of(initial_submission_exclusion_unknown_after_noon, indeterminate(_)).
+
+% S7.
+test(decision_unknown_in_relief_names_it) :-
+    result_of(initial_submission_decision_unknown_in_relief, Result),
+    Result == indeterminate([competent_authority_decision_notified]).
+test(decision_unknown_after_noon_is_not_met) :-
+    result_of(initial_submission_decision_unknown_after_noon, Result),
+    Result == not_met.
+test(decision_unknown_after_noon_is_not_indeterminate, fail) :-
+    result_of(initial_submission_decision_unknown_after_noon, indeterminate(_)).
+
+% Step 0: a minute of 60 against 59.
+test(minute_sixty_is_an_input_problem) :-
+    result_of(initial_submission_minute_out_of_range, Result),
+    Result == input_problems([wrong_type(initial_notification_minute)]).
+test(minute_fifty_nine_is_answered) :-
+    result_of(initial_submission_last_minute_of_the_hour, Result),
+    Result == met.
+test(minute_fifty_nine_is_no_input_problem, fail) :-
+    result_of(initial_submission_last_minute_of_the_hour, input_problems(_)).
+
+% ---- intermediate report ------------------------------------------------
+test(intermediate_weekday_end) :-
+    result_of(intermediate_weekday_end, Result),
+    Result == ends(period_end(date(2025, 3, 6), 10, 0)).
+test(intermediate_friday_midnight_end_stays) :-
+    result_of(intermediate_friday_midnight_end, Result),
+    Result == ends(period_end(date(2025, 3, 7), 24, 0)).
+test(intermediate_saturday_end_moves) :-
+    result_of(intermediate_saturday_end_with_relief, Result),
+    Result == ends(period_end(date(2025, 3, 10), 12, 0)).
+test(intermediate_saturday_end_with_relief_does_not_stay, fail) :-
+    result_of(intermediate_saturday_end_with_relief, ends(period_end(date(2025, 3, 8), 0, 1))).
+test(intermediate_excluded_entity_keeps_the_end) :-
+    result_of(intermediate_saturday_end_excluded_entity, Result),
+    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
+test(intermediate_decision_notified_keeps_the_end) :-
+    result_of(intermediate_saturday_end_decision_notified, Result),
+    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
+test(intermediate_absent_exclusion_is_named) :-
+    result_of(intermediate_saturday_end_exclusion_unknown, Result),
+    Result == indeterminate([entity_excluded_from_weekend_relief]).
+test(intermediate_absent_holidays_are_named) :-
+    result_of(intermediate_saturday_end_holidays_unknown, Result),
+    Result == indeterminate([bank_holidays]).
+test(intermediate_new_year_holiday_moves_to_friday_noon) :-
+    result_of(intermediate_new_year_holiday, Result),
+    Result == ends(period_end(date(2026, 1, 2), 12, 0)).
+test(intermediate_new_year_without_holiday_stays) :-
+    result_of(intermediate_new_year_without_holiday, Result),
+    Result == ends(period_end(date(2026, 1, 1), 23, 0)).
+test(intermediate_new_year_without_holiday_does_not_move, fail) :-
+    result_of(intermediate_new_year_without_holiday, ends(period_end(date(2026, 1, 2), 12, 0))).
+test(intermediate_minute_sixty_is_an_input_problem) :-
+    result_of(intermediate_minute_out_of_range, Result),
+    Result == input_problems([wrong_type(initial_notification_minute)]).
+test(intermediate_minute_fifty_nine_is_answered) :-
+    result_of(intermediate_last_minute_of_the_hour, Result),
+    Result == ends(period_end(date(2025, 3, 6), 10, 59)).
+test(intermediate_submission_on_the_end_is_met) :-
+    result_of(intermediate_submission_on_the_end, Result),
+    Result == met.
+test(intermediate_submission_a_minute_late_is_not_met) :-
+    result_of(intermediate_submission_one_minute_late, Result),
+    Result == not_met.
+test(intermediate_submission_a_minute_late_is_not_met_pair, fail) :-
+    result_of(intermediate_submission_one_minute_late, met).
+test(intermediate_by_holiday_noon_is_met) :-
+    result_of(intermediate_submission_by_holiday_relief_noon, Result),
+    Result == met.
+test(intermediate_after_holiday_noon_is_not_met) :-
+    result_of(intermediate_submission_after_holiday_relief_noon, Result),
+    Result == not_met.
+test(intermediate_in_relief_is_met) :-
+    result_of(intermediate_submission_in_relief, Result),
+    Result == met.
+test(intermediate_excluded_in_relief_is_not_met) :-
+    result_of(intermediate_submission_excluded_entity_in_relief, Result),
+    Result == not_met.
+test(intermediate_excluded_in_relief_is_not_met_pair, fail) :-
+    result_of(intermediate_submission_excluded_entity_in_relief, met).
+
+% ---- final report -----------------------------------------------------------
+% F1 against F3.
+test(final_working_day_end) :-
+    result_of(final_same_day_number, Result),
+    Result == ends(period_end(date(2025, 4, 15), 24, 0)).
+test(final_bank_holiday_end_moves) :-
+    result_of(final_bank_holiday_end, Result),
+    Result == ends(period_end(date(2025, 4, 16), 12, 0)).
+test(final_bank_holiday_end_does_not_stay, fail) :-
+    result_of(final_bank_holiday_end, ends(period_end(date(2025, 4, 15), 24, 0))).
+
+% The month-end clamp of Regulation 1182/71 Art 3(2)(c).
+test(final_end_of_february) :-
+    result_of(final_end_of_february, Result),
+    Result == ends(period_end(date(2025, 2, 28), 24, 0)).
+test(final_end_of_leap_february) :-
+    result_of(final_end_of_leap_february, Result),
+    Result == ends(period_end(date(2028, 2, 29), 24, 0)).
+test(final_end_of_leap_february_is_not_the_twenty_eighth, fail) :-
+    result_of(final_end_of_leap_february, ends(period_end(date(2028, 2, 28), 24, 0))).
+
+% F3 on a Sunday, the fact keys never read.
+test(final_sunday_end_moves_to_monday_noon) :-
+    result_of(final_sunday_end, Result),
+    Result == ends(period_end(date(2025, 6, 2), 12, 0)).
+test(final_sunday_end_ignores_the_exclusion) :-
+    result_of(final_sunday_end_fact_keys_not_read, Result),
+    Result == ends(period_end(date(2025, 6, 2), 12, 0)).
+test(final_sunday_end_excluded_entity_keeps_its_relief, fail) :-
+    result_of(final_sunday_end_fact_keys_not_read, ends(period_end(date(2025, 6, 1), 24, 0))).
+
+% F2.
+test(final_absent_holidays_are_named) :-
+    result_of(final_holidays_unknown, Result),
+    Result == indeterminate([bank_holidays]).
+test(final_given_holidays_are_not_indeterminate, fail) :-
+    result_of(final_same_day_number, indeterminate(_)).
+
+% Step 0.
+test(final_real_date_is_answered) :-
+    result_of(final_real_date, Result),
+    Result == ends(period_end(date(2025, 3, 28), 24, 0)).
+test(final_date_that_does_not_exist_is_an_input_problem) :-
+    result_of(final_date_that_does_not_exist, Result),
+    Result == input_problems([wrong_type(latest_intermediate_report_date)]).
+test(final_date_that_does_not_exist_is_not_an_end, fail) :-
+    result_of(final_date_that_does_not_exist, ends(_)).
+test(final_duplicate_holidays_is_an_input_problem) :-
+    result_of(final_duplicate_holidays, Result),
+    Result == input_problems([duplicate_key(bank_holidays)]).
+test(final_unknown_key_is_an_input_problem) :-
+    result_of(final_unknown_key, Result),
+    Result == input_problems([unknown_key(colour)]).
+test(final_not_an_attribute_list_is_an_input_problem) :-
+    result_of(final_not_an_attribute_list, Result),
+    Result == input_problems([wrong_type(profile)]).
+
+% G1 against G2.
+test(final_last_minute_of_the_end_day_is_met) :-
+    result_of(final_submission_last_minute_of_the_end_day, Result),
+    Result == met.
+test(final_midnight_after_the_end_is_met) :-
+    result_of(final_submission_at_midnight_after_the_end, Result),
+    Result == met.
+test(final_one_minute_after_midnight_is_not_met) :-
+    result_of(final_submission_one_minute_after_midnight, Result),
+    Result == not_met.
+test(final_one_minute_after_midnight_is_not_met_pair, fail) :-
+    result_of(final_submission_one_minute_after_midnight, met).
+
+% G3.
+test(final_by_monday_noon_is_met) :-
+    result_of(final_submission_by_monday_noon, Result),
+    Result == met.
+test(final_after_monday_noon_is_not_met) :-
+    result_of(final_submission_after_monday_noon, Result),
+    Result == not_met.
+test(final_after_monday_noon_is_not_met_pair, fail) :-
+    result_of(final_submission_after_monday_noon, met).
+
+% G4.
+test(final_holidays_unknown_by_monday_noon_is_met) :-
+    result_of(final_submission_holidays_unknown_by_monday_noon, Result),
+    Result == met.
+test(final_holidays_unknown_after_monday_noon_names_them) :-
+    result_of(final_submission_holidays_unknown_after_monday_noon, Result),
+    Result == indeterminate([bank_holidays]).
+test(final_holidays_unknown_after_monday_noon_is_not_met_pair, fail) :-
+    result_of(final_submission_holidays_unknown_after_monday_noon, met).
+
+:- end_module(test_negative_controls).

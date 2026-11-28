@@ -1,100 +1,68 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_continuity_policy_components (deontic family).
+%
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
+% risk management), Article 24(1) to (4), and Regulation (EU) 2022/2554
+% (DORA), Article 14(1) to (3) and Article 16(1), first subparagraph
+% (pinned original OJ texts, eu/dora_rts_continuity_policy_components/sources/).
+%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
+% PREDICATES that two or more files CALL. There is one determination
+% slice (dora_rts_continuity_policy_components.clausal), so no domain
+% ordering of missing keys and the referral rows all live in the slice.
+% Exception: the scaffold writes the order's input check
+% dora_rts_continuity_policy_components_input_problems/2 here, exported,
+% for the slice and the queries to import:
+%   :- use_module(eu/dora_rts_continuity_policy_components/kernel, [dora_rts_continuity_policy_components_input_problems/2]).
+% deontic family: STATUS is a modal vocabulary (duties required, complete,
+% incomplete, outstanding).
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS), Article 24(1)
-% to (4), and Regulation (EU) 2022/2554 (DORA), Article 14(1) to (3), with the
-% gate of DORA Article 16(1), first subparagraph (pinned original OJ texts
-% 32024R1774 and 32022R2554; pin folder eu/dora_rts_continuity_policy_components/sources/).
-% The kernel decides no statutory condition: it holds the typed input
-% contract of the order (THE INPUT CHECK) and the contract key order, which
-% both the input check here and the determination slice read.
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms so every file spells them alike.
 %
-% Shared predicates (exported):
-%   dora_rts_continuity_policy_components_input_problems(Profile, Problems)
-%       THE INPUT CHECK of the order (scaffold-written, kept as written).
-%   dora_rts_continuity_policy_components_key_order(Keys)
-%       the twenty-nine profile keys in root_exports / input_contract order:
-%       the gate, the type, then the twenty-seven duty keys in duty order
-%       (reading (21)). The slice reads it for 'the first key'
-%       and for the order of PAIRS in inputs_relied_on/1.
-%   dora_rts_continuity_policy_components_key_type(Key, Type)
-%       Type is fact, entity_type or judgement (the typed input_contract).
-%
-% Result terms (atoms and data terms need no declaration; recorded here so
-% every file spells them alike):
+% RESULT TERMS OF THE CALLED CONTRACT (each query: PROFILE in, RESULT and
+% CITATIONS out, exactly one solution; CITATIONS a set-like list of
+% cite(Key) terms, [] for every status compound):
+%   rts_continuity_policy_components_duties_required(Profile, Result, Citations)
+%     Result: required(Duties)           Duties a non-empty list of duty atoms
+%                                        in DUTY ORDER (scored in order);
+%             simplified_framework_entity (gate true; cites
+%                                        eu_reg_2022_2554_art_16_1);
+%             or a status compound.
+%   rts_continuity_policy_components_duties_complete(Profile, Result, Citations)
+%     Result: complete | incomplete      (the FIXED seven paragraph keys:
+%                                        eu_reg_2024_1774_art_24_1 .. _24_4,
+%                                        eu_reg_2022_2554_art_14_1 .. _14_3);
+%             simplified_framework_entity;
+%             or a status compound.
+%   rts_continuity_policy_components_duties_outstanding(Profile, Result, Citations)
+%     Result: none_outstanding           (the FIXED seven paragraph keys);
+%             outstanding(Duties)        Duties non-empty, in DUTY ORDER;
+%                                        cites each listed duty's own keys;
+%             simplified_framework_entity;
+%             or a status compound.
+% STATUS COMPOUNDS (never written as bare atoms):
+%   indeterminate([Key])                 exactly one bare key atom;
+%   needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                      [inputs_relied_on(Pairs)])
+%                                        Key the unsure judgement key,
+%                                        CitationKey its referral citation,
+%                                        Pairs every Key-Value present in the
+%                                        profile, in root_exports order; an
+%                                        unscored provenance(Clause, Citations)
+%                                        may follow inputs_relied_on/1;
+%   input_problems(Problems)             Problems from the check below:
+%                                        duplicate_key(Key), wrong_type(Key),
+%                                        unknown_key(Key), or [wrong_type(profile)].
+% FACADE RESULT TERM (one per determination slice):
 %   dora_rts_continuity_policy_components_verdict(Status, Citations)
-%       the facade verdict: Status is the RESULT of
-%       rts_continuity_policy_components_duties_complete/3, Citations its
-%       list of cite(Key) terms.
-%   Final RESULT forms of the three queries:
-%     required(Duties)        Duties a non-empty list of duty atoms in duty order;
-%     complete | incomplete   (rts_continuity_policy_components_duties_complete/3);
-%     none_outstanding | outstanding(Duties)
-%                             (rts_continuity_policy_components_duties_outstanding/3);
-%     simplified_framework_entity   (every query, gate true; cites
-%                             cite(eu_reg_2022_2554_art_16_1)).
-%   Status compounds (never final, CITATIONS []):
-%     indeterminate([Key])    exactly one bare key atom; the bare atom
-%                             indeterminate is never written;
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)])
-%                             Pairs the Key-Value pairs present in the profile,
-%                             in key order; an unscored provenance(Clause,
-%                             Citations) item may follow;
-%     input_problems(Problems)
-%                             Problems a list of duplicate_key(Key),
-%                             wrong_type(Key) and unknown_key(Key) terms.
-%   Judgement values: the atoms true, false and unsure.
+%     Status the RESULT of the complete query, Citations its CITATIONS.
 % =====================================================================
 
-:- module(kernel, [
-    dora_rts_continuity_policy_components_input_problems/2,
-    dora_rts_continuity_policy_components_key_order/1,
-    dora_rts_continuity_policy_components_key_type/2
-]).
+:- module(kernel, [dora_rts_continuity_policy_components_input_problems/2]).
 
 :- use_module(library(reif), [memberd_t/3]).
-
-% ---- the contract key order (shared with the determination slice) ----
-% The twenty-nine keys, in root_exports and input_contract order (reading (21)).
-dora_rts_continuity_policy_components_key_order([
-    financial_entity_is_article_16_1_entity,
-    dora_entity_type,
-    continuity_policy_describes_objectives,
-    continuity_policy_describes_scope_including_limitations_and_exclusions,
-    continuity_policy_describes_timeframe,
-    continuity_policy_describes_activation_and_deactivation_criteria,
-    continuity_policy_provides_for_governance_and_organisation,
-    continuity_policy_provides_for_alignment_on_failure_scenarios,
-    continuity_policy_provides_for_alignment_on_recovery_objectives,
-    continuity_policy_provides_for_severe_disruption_plans_and_risk_based_prioritisation,
-    continuity_policy_provides_for_development_testing_and_review_of_response_and_recovery_plans,
-    continuity_policy_provides_for_review_of_effectiveness,
-    continuity_policy_aligned_to_communication_policy,
-    continuity_policy_aligned_to_communication_and_crisis_communication_actions,
-    central_counterparty_maximum_recovery_time_not_longer_than_two_hours,
-    central_counterparty_policy_takes_into_account_external_links_and_interdependencies,
-    central_counterparty_continuity_arrangements_based_on_disaster_scenarios,
-    central_counterparty_identical_secondary_processing_site,
-    central_counterparty_secondary_business_site,
-    central_counterparty_need_for_additional_processing_sites_considered,
-    central_counterparty_end_of_day_procedures_and_payments_completed,
-    central_securities_depository_policy_takes_into_account_links_and_interdependencies,
-    central_securities_depository_recovery_time_objective_not_longer_than_two_hours,
-    trading_venue_trading_resumable_within_or_close_to_two_hours,
-    trading_venue_data_loss_close_to_zero,
-    crisis_communication_plans_in_place,
-    communication_policies_for_internal_staff_and_external_stakeholders,
-    staff_communication_policies_differentiate_between_staff,
-    person_tasked_with_communication_strategy_and_public_and_media_function
-]).
-
-% The type of each contract key, shared by name.
-dora_rts_continuity_policy_components_key_type(Key, Type) :-
-    key_type(Key, Type).
 
 % ---- input checks: the problems a profile has, if any -----------
 % dora_rts_continuity_policy_components_input_problems(Profile, Problems): Problems = [] means the profile can be
@@ -289,25 +257,5 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(key_order_has_twenty_nine_keys) :-
-    dora_rts_continuity_policy_components_key_order(Keys),
-    length(Keys, 29).
-test(key_order_starts_with_the_gate_then_the_type) :-
-    dora_rts_continuity_policy_components_key_order([financial_entity_is_article_16_1_entity, dora_entity_type|_]).
-test(every_ordered_key_has_a_type) :-
-    dora_rts_continuity_policy_components_key_order(Keys),
-    findall(Key, (member(Key, Keys), dora_rts_continuity_policy_components_key_type(Key, _)), Typed),
-    Typed == Keys.
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_continuity_policy_components_input_problems([], []).
-test(an_unsure_gate_is_wrong_type) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(an_unsure_gate_is_not_well_formed, fail) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).
-test(a_true_gate_is_well_formed) :-
-    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, true)], []).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    dora_rts_continuity_policy_components_input_problems(_, [wrong_type(profile)]).
 
 :- end_module(kernel).

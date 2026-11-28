@@ -1,68 +1,58 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_review_report_format (deontic family).
-%
-% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS on ICT risk
-% management tools, methods, processes and policies), Article 27(1) and (2)
-% (the format and content of the report on the review of the ICT risk
-% management framework referred to in Article 6(5) of Regulation (EU)
-% 2022/2554), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1),
-% first subparagraph, with the request of DORA Article 6(5), third sentence.
-% Pinned texts: 32024R1774 and 32022R2554 (original OJ texts), pin folder
-% eu/dora_rts_review_report_format/sources/.
-%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE
-% determination slice (dora_rts_review_report_format.clausal), so no
-% statutory predicate is shared: the only export is the order's input
-% check, which the scaffold writes here for the slice, the queries and
-% the facade to import:
-%   :- use_module(eu/dora_rts_review_report_format/kernel, [dora_rts_review_report_format_input_problems/2]).
-% The input check is profile plumbing: it decides no statutory condition,
-% so it carries no implements/1 marker.
+% PREDICATES that two or more files CALL.
 %
-% Atoms and data terms need NO declaration and NO import. The comment
-% block below only RECORDS the result terms so every file spells them
-% alike.
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
+% risk management tools, methods, processes and policies), Article 27
+% (format and content of the report on the review of the ICT risk
+% management framework), read with Regulation (EU) 2022/2554 (DORA)
+% Article 16(1), first subparagraph (the gate) and Article 6(5), third
+% sentence (the request). Pinned texts 32024R1774 and 32022R2554.
 %
-% RESULT TERMS (every public query yields exactly ONE solution):
+% The only shared predicate is the order's input check,
+% dora_rts_review_report_format_input_problems/2, written by the scaffold from the
+% order's typed input contract and exported here for every file that calls it
+% (the determination slice and the queries). It cites no provision: it checks
+% the shape of the profile against the input contract only.
+%
+% deontic family: STATUS is the order's own modal / completeness vocabulary.
+%
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS (each public query yields exactly ONE solution):
 %   ict_risk_framework_review_report_duties_required(Profile, Result, Citations)
-%     Result: required(Duties)            Duties a non-empty list of duty
-%                                          atoms in DUTY ORDER (Art 27);
-%             simplified_framework_entity  the gate is true (DORA Art 16(1));
-%             framework_review_report_not_requested  the request is false;
-%             or a status compound (below).
+%     Result: required(Duties)            Duties a non-empty list of duty atoms
+%                                         in DUTY ORDER;
+%             simplified_framework_entity            (gate true);
+%             framework_review_report_not_requested  (request false);
+%             or a status compound.
 %   ict_risk_framework_review_report_duties_complete(Profile, Result, Citations)
-%     Result: complete | incomplete | simplified_framework_entity |
-%             framework_review_report_not_requested | a status compound.
+%     Result: complete | incomplete | simplified_framework_entity
+%             | framework_review_report_not_requested | a status compound.
 %   ict_risk_framework_review_report_duties_outstanding(Profile, Result, Citations)
-%     Result: none_outstanding | outstanding(Duties) (Duties non-empty, in
-%             DUTY ORDER) | simplified_framework_entity |
-%             framework_review_report_not_requested | a status compound.
-%   Citations: a set-like list of cite(Key) terms, each Key once, from the
-%     citation vocabulary; [] for every status compound and for
-%     framework_review_report_not_requested.
-%     complete, incomplete, none_outstanding cite exactly
-%     [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)];
-%     simplified_framework_entity cites [cite(eu_reg_2022_2554_art_16_1)].
-%   Status compounds (never written as bare atoms):
-%     indeterminate([Key])     exactly one missing bare key atom;
+%     Result: none_outstanding | outstanding(Duties) | simplified_framework_entity
+%             | framework_review_report_not_requested | a status compound.
+%   Status compounds (Citations always []):
+%     indeterminate([Key])                       exactly one bare key atom;
 %     needs_legal_review(open_textured(Key, cite(CitationKey)),
 %                        [inputs_relied_on(Pairs)])
-%                              Pairs: every Key-Value present in the
-%                              profile, in contract (root_exports) order;
-%                              an unscored provenance(Clause, Citations)
-%                              may follow inside the context list;
-%     input_problems(Problems) Problems from the input check below:
-%                              duplicate_key(Key), wrong_type(Key),
-%                              unknown_key(Key).
-%   Facade verdict of the slice:
-%     dora_rts_review_report_format_verdict(Result, Citations)
-%       Result and Citations exactly those of the complete query.
+%                                                Pairs Key-Value in key order;
+%     input_problems(Problems)                   duplicate_key(Key), wrong_type(Key),
+%                                                unknown_key(Key) terms.
+%   Citations: a set-like list of cite(Key) terms. complete, incomplete and
+%   none_outstanding cite [cite(eu_reg_2024_1774_art_27_1),
+%   cite(eu_reg_2024_1774_art_27_2)]; simplified_framework_entity cites
+%   [cite(eu_reg_2022_2554_art_16_1)]; framework_review_report_not_requested
+%   cites [].
+%   Facade verdict of the one determination slice:
+%     dora_rts_review_report_format_verdict(Status, Citations)
+%     Status the Result of ict_risk_framework_review_report_duties_complete/3.
 %
-% Spell every result and verdict atom exactly as REQUIRED PUBLIC
-% PREDICATES and the order pin it: an atom spelled differently is a
-% DIFFERENT atom, and nothing will warn you.
+% NOTHING SINGLE-CALLER LIVES HERE. A predicate only ONE file calls is
+% defined in THAT file.
 % =====================================================================
 
 :- module(kernel, [dora_rts_review_report_format_input_problems/2]).

@@ -1,5 +1,5 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_incident_policy_and_detection_kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
+:- module(m__eu_dora_rts_incident_policy_and_detection_kernel, [dora_rts_incident_policy_and_detection_input_problems/2, dora_rts_incident_policy_and_detection_inputs_relied_on/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
@@ -145,3 +145,38 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+dora_rts_incident_policy_and_detection_inputs_relied_on(Profile, Pairs) :-
+    findall(Key, key_type(Key, _), Keys),
+    findall(Key - Value, (member(Key, Keys), member(attribute(ElementKey, Value), Profile), ElementKey == Key), Pairs).
+
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(criticality_of_affected_services_considered, unsure)], Problems),
+    Problems == [].
+test(the_empty_profile_has_no_problem) :-
+    dora_rts_incident_policy_and_detection_input_problems([], Problems),
+    Problems == [].
+test(an_atom_is_not_an_attribute_list) :-
+    dora_rts_incident_policy_and_detection_input_problems(profile, Problems),
+    Problems == [wrong_type(profile)].
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    dora_rts_incident_policy_and_detection_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(the_gate_does_not_take_unsure) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity)].
+test(problems_come_in_contract_order_then_unknown_keys) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(criticality_of_affected_services_considered, true), attribute(other_key, 1), attribute(financial_entity_is_article_16_1_entity, unsure), attribute(criticality_of_affected_services_considered, maybe), attribute(other_key, 2)], Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity), duplicate_key(criticality_of_affected_services_considered), unknown_key(other_key)].
+test(two_distinct_unbound_keys_are_two_unknown_keys) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(First, true), attribute(Second, true)], Problems),
+    Problems == [unknown_key(First), unknown_key(Second)].
+test(the_input_check_has_one_answer) :-
+    findall(Problems, dora_rts_incident_policy_and_detection_input_problems([attribute(financial_entity_is_article_16_1_entity, true)], Problems), Answers),
+    Answers == [[]].
+test(pairs_follow_contract_order) :-
+    dora_rts_incident_policy_and_detection_inputs_relied_on([attribute(criticality_of_affected_services_considered, unsure), attribute(financial_entity_is_article_16_1_entity, false)], Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity - false, criticality_of_affected_services_considered - unsure].
+test(an_absent_key_gives_no_pair) :-
+    dora_rts_incident_policy_and_detection_inputs_relied_on([attribute(financial_entity_is_article_16_1_entity, false)], Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity - false].

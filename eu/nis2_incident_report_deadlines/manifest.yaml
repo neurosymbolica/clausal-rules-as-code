@@ -1,0 +1,274 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/nis2_incident_report_deadlines
+shape_family: temporal
+kit_version: '0.1.0'
+# The .clausal file set of the domain, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+modules:
+  - 'kernel'
+  - 'citations'
+  - 'parameters'
+  - 'nis2_incident_report_deadlines'
+  - 'queries'
+  - 'fixtures'
+# public_interface: name/arity PREDICATES only, grouped per submodule. It is kept
+# in sync with the :- module(...) export lists that the package facade re-exports.
+public_interface:
+  # -- kernel.clausal (re-exported by queries.clausal) --
+  - 'nis2_incident_report_deadlines_input_problems/2'
+  # -- citations.clausal --
+  - 'citation/2'
+  # -- nis2_incident_report_deadlines.clausal --
+  - 'decide_nis2_incident_report_deadlines/2'
+  - 'nis2_incident_report_deadlines_status/2'
+  - 'nis2_incident_report_deadlines_checklist/2'
+  - 'nis2_incident_report_deadlines_decision_resolvable/1'
+  - 'nis2_incident_report_deadlines_status_values/1'
+  - 'report_period_end/6'
+  - 'report_deadline_met/8'
+  # -- queries.clausal --
+  - 'nis2_incident_report_deadlines_profile_keys/1'
+  - 'nis2_incident_report_deadlines_what_if/4'
+  - 'met/0'
+  - 'not_met/0'
+  - 'ends/1'
+  - 'period_end/2'
+  - 'indeterminate/1'
+  - 'input_problems/1'
+  - 'unknown_key/1'
+  - 'wrong_type/1'
+  - 'duplicate_key/1'
+  # -- fixtures.clausal --
+  - 'nis2_incident_report_deadlines_subject/1'
+  - 'nis2_incident_report_deadlines_profile_for/2'
+  - 'nis2_incident_report_deadlines_assess/2'
+
+# Bare atoms the test cases read as package-root attributes. Atoms are never in a
+# :- module export list; the package facade carries them from this list (met and
+# not_met are also served as met/0 and not_met/0 by queries.clausal).
+root_atoms:
+  - trust_service_provider_incident_affects_trust_services
+  - public_holidays
+  - met
+  - not_met
+  - early_warning
+  - incident_notification
+  - final_report
+  - progress_report
+  - final_report_after_handling
+
+root_exports:
+  - trust_service_provider_incident_affects_trust_services
+  - public_holidays
+  - met
+  - not_met
+  - early_warning
+  - incident_notification
+  - final_report
+  - progress_report
+  - final_report_after_handling
+
+# Independence classification: no external scorer yet.
+independence: no_external_scorer
+
+# Shared backbone packages this domain imports: none (only the kit's formalize_lib).
+uses: []
+
+scope: >-
+  For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2),
+  this order gives the date and hour at which the period for each reporting step
+  ends, and whether a report submitted at a given date and hour was within that
+  end. The steps are the early warning (24 hours from becoming aware, Art 23(4)(a)),
+  the incident notification (72 hours, or 24 hours for a trust service provider
+  whose trust services are affected, Art 23(4)(b) and the last sentence of Art
+  23(4)), the final report (one month after the incident notification, Art
+  23(4)(d)), and, for an ongoing incident, the progress report and the final report
+  one month after the handling of the incident (Art 23(4)(e)). The months are
+  counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3, with a move off
+  a Saturday, Sunday or public holiday listed by the caller, as the drafter's
+  reading. Out of scope, for the lawyer or a sibling domain: whether the entity is
+  essential or important, whether the incident is significant, whether a report
+  was made without undue delay, what a report must contain, the intermediate report
+  on request, time zones, and what national transposing law adds. This is not
+  legal advice and has not been reviewed by a lawyer.
+
+sources:
+  - 'Directive (EU) 2022/2555 of the European Parliament and of the Council (NIS 2 Directive), OJ L 333, 27.12.2022, Art 23(4) lead-in, points (a), (b), (d), (e) and last sentence'
+  - 'Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971 determining the rules applicable to periods, dates and time limits, OJ L 124, 8.6.1971, Art 1, Art 2(1) and (2), Art 3(1) to (5)'
+
+query_interface:
+  2: 'nis2_incident_report_deadlines_status/2'
+  15: 'report_period_end/6'
+  16: 'nis2_incident_report_deadlines_what_if/4'
+
+deferred_set:
+- what: headings
+  units:
+  - 31971R1182#art_002
+  - 31971R1182#art_003
+  - 32022L2555#art_023
+  reason: 'The headings ''Article 2'' and ''Article 3'' of Regulation (EEC, Euratom)
+    No 1182/71 and the heading ''Article 23 Reporting obligations'' of Directive (EU)
+    2022/2555 carry no rule: document structure. Deferred so every unit of the pin
+    is accounted for.'
+  consequence: 'None for a caller: the headings carry no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: application_of_the_periods_regulation
+  units:
+  - 31971R1182#art_001
+  reason: 'Art 1 of Regulation (EEC, Euratom) No 1182/71 says the Regulation applies,
+    save as otherwise provided, to acts of the Council or Commission. No limb reads
+    it: the order applies Arts 2 and 3 to every one-month limit it computes, as its
+    own reading (reading (7)), and does not test whether Art 1 reaches the Directive
+    or the national transposing law (Q1).'
+  consequence: The one-month ENDs are those of the Regulation; if the Regulation does
+    not govern the limit, the caller must count the month under the rule that does.
+  declaration: answered_with_caveat
+  debt: true
+  open: a lawyer's question (Q1); no text in the pinned units settles it.
+- what: hour_rules_of_the_periods_regulation
+  units:
+  - 31971R1182#parag_003.001
+  - 31971R1182#point_003.002_a
+  partial: true
+  reason: Art 3(2)(a) (a period in hours starts at the beginning of the first hour
+    and ends with the expiry of its last hour), read with Art 3(1) first subparagraph
+    (the hour of the event is not counted), would end each hour limit one hour later
+    than this order's plain addition. The order does not apply them to the hour limits
+    of Art 23(4) (reading (5), Q2). Art 3(1) is cited for its second subparagraph
+    only; its first subparagraph is deferred here (partial).
+  consequence: An hour END is the anchor hour plus N hours; under the Regulation's
+    hour rules it would be one hour later. The caller who applies them adds one hour.
+  declaration: answered_with_caveat
+  debt: true
+  open: a lawyer's question (Q2); formalisable as a switch once decided.
+- what: periods_in_days_and_parts_of_months
+  units:
+  - 31971R1182#point_003.002_b
+  - 31971R1182#point_003.002_d
+  reason: 'Art 3(2)(b) (periods expressed in days) and Art 3(2)(d) (a part of a month
+    counts as thirty days) govern periods that Art 23(4) does not set: its limits
+    are 24 or 72 hours and whole months (reading (8)).'
+  consequence: 'None for these limits: no Art 23(4) period is in days or in parts
+    of months.'
+  declaration: not_an_exception
+  debt: true
+  open: formalisable; needed only by a period this order does not compute.
+- what: duty_to_notify_and_significance
+  units:
+  - 32022L2555#parag_023.001
+  - 32022L2555#parag_023.003
+  - 32022L2555#point_023.003_a
+  - 32022L2555#point_023.003_b
+  reason: Art 23(1) sets the duty of essential and important entities to notify significant
+    incidents without undue delay (and, where appropriate, to notify the recipients
+    of their services); Art 23(3) with points (a) and (b) says when an incident is
+    significant (severe operational disruption or financial loss for the entity; considerable
+    damage to other persons). This order takes a significant incident of an essential
+    or important entity as given and computes the periods only (reading (2)).
+  consequence: The answers say nothing about whether a report is due at all; the caller
+    first establishes that the incident is significant and that the entity is essential
+    or important.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; outside the scope of a deadline-clock order.
+- what: recipient_and_threat_communication
+  units:
+  - 32022L2555#parag_023.002
+  reason: Art 23(2) (communicate to recipients of services potentially affected by
+    a significant cyber threat the measures they can take, and where appropriate the
+    threat itself) has no period; no limb reads it.
+  consequence: The answers do not say whether or when recipients of services must
+    be informed.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; outside the scope of a deadline-clock order.
+- what: intermediate_report_on_request
+  units:
+  - 32022L2555#point_023.004_c
+  reason: 'Point (c) (an intermediate report on relevant status updates upon the request
+    of a CSIRT or the competent authority) sets no period in the text: the request
+    sets it. It is not a STEP (reading (3)).'
+  consequence: No END is computed for an intermediate report; the caller reads the
+    period from the request.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable only with the period of the request as an input.
+- what: content_of_the_final_report
+  units:
+  - 32022L2555#point_023.004_d_i
+  - 32022L2555#point_023.004_d_ii
+  - 32022L2555#point_023.004_d_iii
+  - 32022L2555#point_023.004_d_iv
+  reason: Points (d)(i) to (iv) list what the final report must contain (description,
+    severity and impact; type of threat or root cause; mitigation measures; cross-border
+    impact). This order computes periods only; it does not check content.
+  consequence: The answers do not say whether a report contains what Art 23(4) requires.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; outside the scope of a deadline-clock order.
+- what: authority_side_of_reporting
+  units:
+  - 32022L2555#parag_023.005
+  - 32022L2555#parag_023.006
+  - 32022L2555#parag_023.007
+  - 32022L2555#parag_023.008
+  - 32022L2555#parag_023.009
+  - 32022L2555#parag_023.010
+  reason: Art 23(5) to (10) bind the CSIRT, the competent authority, the single point
+    of contact and ENISA (a response within 24 hours, information to other Member
+    States and ENISA, informing the public, forwarding notifications, summary reports,
+    information to the authorities under Directive (EU) 2022/2557); none changes what
+    the entity must report or when.
+  consequence: 'None for an entity caller: these paragraphs bind the authorities.'
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: implementing_acts
+  units:
+  - 32022L2555#parag_023.011
+  reason: Art 23(11) empowers the Commission to adopt implementing acts on the type
+    of information, the format and the procedure of notifications, and on the cases
+    in which an incident is significant. Such acts are not pinned here; the order
+    reads the periods of Art 23(4) only.
+  consequence: The answers apply no implementing act on the type of information, the
+    format or the procedure of notifications, or on the cases in which an incident
+    is significant; the caller checks any applicable implementing act for those matters.
+    The periods are read from Art 23(4) alone.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable once an implementing act is pinned.
+
+excluded_set:
+- what: entity_class
+  instrument: Directive (EU) 2022/2555 Arts 2 and 3 and Annexes I and II
+  cites:
+  - 32022L2555#art_002
+  - 32022L2555#art_003
+  reason: Whether the entity is an essential or important entity is not decided here;
+    the order takes it as given (reading (2)).
+  consequence: The caller establishes the entity class first.
+- what: definition_of_incident
+  instrument: Directive (EU) 2022/2555 Art 6
+  cites:
+  - 32022L2555#art_006
+  reason: Not pinned in this domain; the order takes it as given that an incident
+    occurred.
+  consequence: The caller first checks that the event is an incident.
+- what: sector_specific_acts
+  instrument: Directive (EU) 2022/2555 Art 4
+  cites:
+  - 32022L2555#art_004
+  reason: Art 4 lets sector-specific Union acts displace the reporting duties; which
+    act applies is not modelled (reading (2)).
+  consequence: An entity subject to such an act checks that act first; the answers
+    apply only where Art 23 applies.
+- what: national_transposing_law
+  instrument: the national measures transposing Directive (EU) 2022/2555 (Art 41)
+  cites:
+  - 32022L2555#art_041
+  reason: 'The national transposing measures are not pinned and not read: they may
+    set their own counting rule or a move for a period ending on a Saturday, Sunday
+    or public holiday (readings (7) and (9), Q12).'
+  consequence: The caller checks the national law of the Member State concerned; the
+    order does not say that it adds nothing.

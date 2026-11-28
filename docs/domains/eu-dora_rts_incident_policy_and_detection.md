@@ -1,4 +1,4 @@
-# The duties of ONE financial entity under Articles 22 (the ICT-related incident management policy) and 23(1) to (6) (detection of anomalous activities and the criteria ...
+# For ONE financial entity presupposed to be within the scope of DORA: which of the seventeen duties of Commission Delegated Regulation (EU) 2024/1774 Article 22 (the ...
 
 `eu/dora_rts_incident_policy_and_detection`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 184/184 | none (no provision-tracking ledger) | pass | pass | pass |
+| 149/149 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-The duties of ONE financial entity under Articles 22 (the ICT-related incident management policy) and 23(1) to (6) (detection of anomalous activities and the criteria for ICT-related incident detection and response) of Commission Delegated Regulation (EU) 2024/1774 (the RTS), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists). Three questions: which of the seventeen duties apply (rts_incident_policy_and_detection_duties_required), whether all are performed (rts_incident_policy_and_detection_duties_complete) and which are outstanding (rts_incident_policy_and_detection_duties_outstanding). Each duty is a caller judgement true, false or unsure; an unsure judgement is handed to a lawyer (needs_legal_review, open_textured), never replaced by a crisp test. Out of scope: whether the entity is a financial entity within the scope of DORA (presupposed), who the entities of DORA Art 16(1) are and their simplified ICT risk management framework (DORA Art 16(1) second subparagraph, (2), (3); RTS Art 28), proportionality (DORA Art 4, RTS Art 1: read as removing no duty), the provisions Articles 22 and 23 name (DORA ...
+For ONE financial entity presupposed to be within the scope of DORA: which of the seventeen duties of Commission Delegated Regulation (EU) 2024/1774 Article 22 (the ICT-related incident policy, its points (a) to (e) and its second subparagraph) and Article 23(1) to (6) (detection of anomalous activities and the criteria for ICT-related incident detection and response) apply to it, whether it has performed all of them, and which are outstanding, each duty judged by the caller (true, false or unsure; unsure is referred to a lawyer). The one relief formalised is Regulation (EU) 2022/2554 Article 16(1), first subparagraph: an entity listed there is answered simplified_framework_entity. Out of scope: whether the entity is a financial entity within DORA, the simplified ICT risk management framework (DORA Art 16(1) second subparagraph, (2), (3); RTS Art 28), proportionality (DORA Art 4, RTS Art 1, quoted only), DORA Articles 10, 15 and 17, RTS Article 12, Delegated Regulation (EU) 2024/1772, the other RTS articles and any date of application.
 
 ## Pinned sources
 

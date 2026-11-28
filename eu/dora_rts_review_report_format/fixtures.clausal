@@ -1,23 +1,33 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for eu/dora_rts_review_report_format.
-% A TOP-LAYER consumer: it imports only the predicates it calls.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicate it calls. Profile keys and subject ids are atoms.
 %
 % A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). Most subjects are the FULL REPORT baseline (gate
-% false, request true, every trigger false, every judgement true) with a
-% few overrides; the override value absent drops the key. Every route of
-% the completeness query has a positive case and a one-unit near-miss
-% control (Art 27 has no numeric threshold, so the near miss flips one key):
-%   complete_report_non_microenterprise <-> approval_date_missing
-%   article_16_1_entity                  <-> complete_report_non_microenterprise
-%   report_not_requested                 <-> complete_report_non_microenterprise
-%   article_16_1_status_not_stated / request_not_stated / gate_and_request_only
-%   entity_identification_unsure         <-> unsure_judgement_with_absent_key
-%   microenterprise_all_triggers         <-> non_microenterprise_internal_audit_not_stated
-%   each trigger true with its key false <-> the trigger false, same key false
-%   duplicate_and_unknown_keys / fact_key_given_unsure / not_an_attribute_list
-%                                        <-> complete_report_non_microenterprise
+% typed input contract). The BASELINE is a non-microenterprise whose review
+% was requested and whose five conditional duties all apply, with every one
+% of the twenty-nine items judged present. Each subject below is the baseline
+% with a few keys changed, or a short profile written out, and every route
+% has a positive case and a one-key near-miss control:
+%
+%   complete_report_all_triggers                   complete
+%   incomplete_report_conclusions_missing          incomplete       (one duty key false)
+%   simplified_framework_entity_report             simplified_framework_entity (gate true)
+%   report_not_requested                           framework_review_report_not_requested
+%   gate_unanswered                                indeterminate([gate])
+%   request_unanswered                             indeterminate([request])
+%   microenterprise_without_internal_audit         complete         (condition (l)(i) fails)
+%   non_microenterprise_without_internal_audit     incomplete       (its near miss)
+%   no_uncorrected_weaknesses_without_explanation  complete         (condition (h)(vi) fails)
+%   uncorrected_weaknesses_without_explanation     incomplete       (its near miss)
+%   context_judgement_unsure                       needs_legal_review(open_textured(...), ...)
+%   gate_given_unsure                              input_problems([wrong_type(gate)])
+%   trigger_decides_alone                          indeterminate([weaknesses trigger])
+%   trigger_behind_present_key                     indeterminate([format key]) (its near miss)
+%
+% No order key is numeric, so there is no threshold pair: each near miss
+% flips exactly one crisp fact or one judgement.
 % =====================================================================
 
 :- module(fixtures, [
@@ -26,127 +36,110 @@
     dora_rts_review_report_format_assess/2
 ]).
 
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(eu/dora_rts_review_report_format/dora_rts_review_report_format, [decide_dora_rts_review_report_format/2]).
-:- use_module(eu/dora_rts_review_report_format/queries, [dora_rts_review_report_format_profile_keys/1]).
 
 % ---- Subject registry ------------------------------------------------
-dora_rts_review_report_format_subject(complete_report_non_microenterprise).
-dora_rts_review_report_format_subject(approval_date_missing).
-dora_rts_review_report_format_subject(approval_date_and_external_sources_missing).
-dora_rts_review_report_format_subject(article_16_1_entity).
+dora_rts_review_report_format_subject(complete_report_all_triggers).
+dora_rts_review_report_format_subject(incomplete_report_conclusions_missing).
+dora_rts_review_report_format_subject(simplified_framework_entity_report).
 dora_rts_review_report_format_subject(report_not_requested).
-dora_rts_review_report_format_subject(article_16_1_status_not_stated).
-dora_rts_review_report_format_subject(request_not_stated).
-dora_rts_review_report_format_subject(gate_and_request_only).
-dora_rts_review_report_format_subject(format_false_rest_absent).
-dora_rts_review_report_format_subject(entity_identification_unsure).
-dora_rts_review_report_format_subject(unsure_judgement_with_absent_key).
-dora_rts_review_report_format_subject(microenterprise_all_triggers).
-dora_rts_review_report_format_subject(non_microenterprise_internal_audit_not_stated).
-dora_rts_review_report_format_subject(supervisory_references_missing).
-dora_rts_review_report_format_subject(supervisory_not_initiated_references_missing).
-dora_rts_review_report_format_subject(incident_list_missing).
-dora_rts_review_report_format_subject(incident_not_initiated_list_missing).
-dora_rts_review_report_format_subject(residual_risk_explanation_missing).
-dora_rts_review_report_format_subject(no_uncorrected_weakness_explanation_missing).
-dora_rts_review_report_format_subject(corrective_improvements_missing).
-dora_rts_review_report_format_subject(effective_measures_improvements_missing).
-dora_rts_review_report_format_subject(duplicate_and_unknown_keys).
-dora_rts_review_report_format_subject(fact_key_given_unsure).
-dora_rts_review_report_format_subject(not_an_attribute_list).
-
-% ---- Overrides of the full report baseline ---------------------------
-fixture_overrides(complete_report_non_microenterprise, []).
-fixture_overrides(approval_date_missing, [review_report_states_approval_date-false]).
-fixture_overrides(approval_date_and_external_sources_missing, [review_report_states_approval_date-false, review_report_uses_external_sources-false]).
-fixture_overrides(article_16_1_entity, [financial_entity_is_article_16_1_entity-true, authority_requested_framework_review_report-absent]).
-fixture_overrides(report_not_requested, [authority_requested_framework_review_report-false]).
-fixture_overrides(article_16_1_status_not_stated, [financial_entity_is_article_16_1_entity-absent]).
-fixture_overrides(request_not_stated, [authority_requested_framework_review_report-absent]).
-fixture_overrides(entity_identification_unsure, [review_report_identifies_entity_and_group_structure-unsure]).
-fixture_overrides(unsure_judgement_with_absent_key, [review_report_identifies_entity_and_group_structure-unsure, review_report_uses_external_sources-absent]).
-fixture_overrides(microenterprise_all_triggers, [financial_entity_is_microenterprise-true, review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions-true, review_initiated_following_ict_related_incidents-true, identified_weaknesses_not_subject_to_corrective_measures-true, past_corrective_measures_proved_ineffective_or_created_unexpected_challenges-true, review_report_uses_internal_audit_results-absent]).
-fixture_overrides(non_microenterprise_internal_audit_not_stated, [review_report_uses_internal_audit_results-absent]).
-fixture_overrides(supervisory_references_missing, [review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions-true, review_report_references_initiating_instructions_or_conclusions-false]).
-fixture_overrides(supervisory_not_initiated_references_missing, [review_report_references_initiating_instructions_or_conclusions-false]).
-fixture_overrides(incident_list_missing, [review_initiated_following_ict_related_incidents-true, review_report_lists_incidents_with_root_cause_analysis-false]).
-fixture_overrides(incident_not_initiated_list_missing, [review_report_lists_incidents_with_root_cause_analysis-false]).
-fixture_overrides(residual_risk_explanation_missing, [identified_weaknesses_not_subject_to_corrective_measures-true, review_report_explains_residual_risk_acceptance-false]).
-fixture_overrides(no_uncorrected_weakness_explanation_missing, [review_report_explains_residual_risk_acceptance-false]).
-fixture_overrides(corrective_improvements_missing, [past_corrective_measures_proved_ineffective_or_created_unexpected_challenges-true, review_report_describes_corrective_measure_improvements-false]).
-fixture_overrides(effective_measures_improvements_missing, [review_report_describes_corrective_measure_improvements-false]).
-fixture_overrides(fact_key_given_unsure, [financial_entity_is_microenterprise-unsure]).
+dora_rts_review_report_format_subject(gate_unanswered).
+dora_rts_review_report_format_subject(request_unanswered).
+dora_rts_review_report_format_subject(microenterprise_without_internal_audit).
+dora_rts_review_report_format_subject(non_microenterprise_without_internal_audit).
+dora_rts_review_report_format_subject(no_uncorrected_weaknesses_without_explanation).
+dora_rts_review_report_format_subject(uncorrected_weaknesses_without_explanation).
+dora_rts_review_report_format_subject(context_judgement_unsure).
+dora_rts_review_report_format_subject(gate_given_unsure).
+dora_rts_review_report_format_subject(trigger_decides_alone).
+dora_rts_review_report_format_subject(trigger_behind_present_key).
 
 % ---- Profiles --------------------------------------------------------
-dora_rts_review_report_format_profile_for(Subject, Profile) :-
-    fixture_overrides(Subject, Overrides),
-    build_profile(Overrides, Profile).
-dora_rts_review_report_format_profile_for(gate_and_request_only, [
-    attribute(financial_entity_is_article_16_1_entity, false),
-    attribute(authority_requested_framework_review_report, true)
-]).
-dora_rts_review_report_format_profile_for(format_false_rest_absent, [
+dora_rts_review_report_format_profile_for(complete_report_all_triggers, Profile) :-
+    baseline_profile([], Profile).
+dora_rts_review_report_format_profile_for(incomplete_report_conclusions_missing, Profile) :-
+    baseline_profile([review_report_states_conclusions-false], Profile).
+dora_rts_review_report_format_profile_for(simplified_framework_entity_report, Profile) :-
+    baseline_profile([financial_entity_is_article_16_1_entity-true], Profile).
+dora_rts_review_report_format_profile_for(report_not_requested, Profile) :-
+    baseline_profile([authority_requested_framework_review_report-false], Profile).
+dora_rts_review_report_format_profile_for(gate_unanswered, []).
+dora_rts_review_report_format_profile_for(request_unanswered, [attribute(financial_entity_is_article_16_1_entity, false)]).
+dora_rts_review_report_format_profile_for(microenterprise_without_internal_audit, Profile) :-
+    baseline_profile([financial_entity_is_microenterprise-true, review_report_uses_internal_audit_results-false], Profile).
+dora_rts_review_report_format_profile_for(non_microenterprise_without_internal_audit, Profile) :-
+    baseline_profile([review_report_uses_internal_audit_results-false], Profile).
+dora_rts_review_report_format_profile_for(no_uncorrected_weaknesses_without_explanation, Profile) :-
+    baseline_profile([identified_weaknesses_not_subject_to_corrective_measures-false, review_report_explains_residual_risk_acceptance-false], Profile).
+dora_rts_review_report_format_profile_for(uncorrected_weaknesses_without_explanation, Profile) :-
+    baseline_profile([review_report_explains_residual_risk_acceptance-false], Profile).
+dora_rts_review_report_format_profile_for(context_judgement_unsure, Profile) :-
+    baseline_profile([review_report_describes_context-unsure], Profile).
+dora_rts_review_report_format_profile_for(gate_given_unsure, Profile) :-
+    baseline_profile([financial_entity_is_article_16_1_entity-unsure], Profile).
+dora_rts_review_report_format_profile_for(trigger_decides_alone, [
     attribute(financial_entity_is_article_16_1_entity, false),
     attribute(authority_requested_framework_review_report, true),
-    attribute(review_report_in_searchable_electronic_format, false)
+    attribute(review_report_explains_residual_risk_acceptance, false)
 ]).
-dora_rts_review_report_format_profile_for(duplicate_and_unknown_keys, [
-    attribute(financial_entity_is_microenterprise, unsure),
-    attribute(foo, 1),
-    attribute(financial_entity_is_microenterprise, true)
-]).
-dora_rts_review_report_format_profile_for(not_an_attribute_list, foo).
-
-% ---- Baseline construction (profile plumbing, no statutory content) ---
-build_profile(Overrides, Profile) :-
-    dora_rts_review_report_format_profile_keys(ContractKeys),
-    build_attributes(ContractKeys, Overrides, Profile).
-
-build_attributes([], _, []).
-build_attributes([Key|LaterKeys], Overrides, Attributes) :-
-    fixture_value(Key, Overrides, Value),
-    build_attributes(LaterKeys, Overrides, LaterAttributes),
-    add_attribute(Value, Key, LaterAttributes, Attributes).
-
-add_attribute(absent, _, Later, Later).
-add_attribute(Value, Key, Later, [attribute(Key, Value)|Later]) :-
-    dif(Value, absent).
-
-fixture_value(Key, Overrides, Value) :-
-    findall(Override, member(Key-Override, Overrides), Found),
-    override_or_baseline(Found, Key, Value).
-
-override_or_baseline([Value|_], _, Value).
-override_or_baseline([], Key, Value) :-
-    baseline_value(Key, Value).
-
-fact_keys([
-    financial_entity_is_article_16_1_entity,
-    authority_requested_framework_review_report,
-    financial_entity_is_microenterprise,
-    review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions,
-    review_initiated_following_ict_related_incidents,
-    identified_weaknesses_not_subject_to_corrective_measures,
-    past_corrective_measures_proved_ineffective_or_created_unexpected_challenges
+dora_rts_review_report_format_profile_for(trigger_behind_present_key, [
+    attribute(financial_entity_is_article_16_1_entity, false),
+    attribute(authority_requested_framework_review_report, true),
+    attribute(review_report_explains_residual_risk_acceptance, true)
 ]).
 
-fact_baseline(financial_entity_is_article_16_1_entity, false).
-fact_baseline(authority_requested_framework_review_report, true).
-fact_baseline(financial_entity_is_microenterprise, false).
-fact_baseline(review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions, false).
-fact_baseline(review_initiated_following_ict_related_incidents, false).
-fact_baseline(identified_weaknesses_not_subject_to_corrective_measures, false).
-fact_baseline(past_corrective_measures_proved_ineffective_or_created_unexpected_challenges, false).
+% ---- Baseline and overrides (plumbing, no marker) ---------------------
+baseline_values([
+    financial_entity_is_article_16_1_entity-false,
+    authority_requested_framework_review_report-true,
+    financial_entity_is_microenterprise-false,
+    review_initiated_following_supervisory_instructions_or_testing_or_audit_conclusions-true,
+    review_initiated_following_ict_related_incidents-true,
+    identified_weaknesses_not_subject_to_corrective_measures-true,
+    past_corrective_measures_proved_ineffective_or_created_unexpected_challenges-true,
+    review_report_in_searchable_electronic_format-true,
+    review_report_identifies_entity_and_group_structure-true,
+    review_report_describes_context-true,
+    review_report_summarises_changes_since_previous_report-true,
+    review_report_gives_executive_summary-true,
+    review_report_states_approval_date-true,
+    review_report_describes_reason_for_review-true,
+    review_report_references_initiating_instructions_or_conclusions-true,
+    review_report_lists_incidents_with_root_cause_analysis-true,
+    review_report_states_review_period_dates-true,
+    review_report_indicates_responsible_function-true,
+    review_report_describes_major_changes_and_improvements-true,
+    review_report_analyses_impact_of_changes-true,
+    review_report_summarises_findings_and_severity-true,
+    review_report_summarises_remediation_measures-true,
+    review_report_gives_measure_dates_and_progress-true,
+    review_report_gives_measure_tools_and_functions-true,
+    review_report_describes_resource_impact-true,
+    review_report_informs_on_authority_information_process-true,
+    review_report_explains_residual_risk_acceptance-true,
+    review_report_informs_on_planned_developments-true,
+    review_report_states_conclusions-true,
+    review_report_lists_past_reviews-true,
+    review_report_states_corrective_measure_implementation-true,
+    review_report_describes_corrective_measure_improvements-true,
+    review_report_uses_internal_audit_results-true,
+    review_report_uses_compliance_assessments-true,
+    review_report_uses_resilience_testing_results-true,
+    review_report_uses_external_sources-true
+]).
 
-baseline_value(Key, Value) :-
-    fact_keys(FactKeys),
-    memberd_t(Key, FactKeys, IsFact),
-    baseline_for(IsFact, Key, Value).
+baseline_profile(Overrides, Profile) :-
+    baseline_values(Pairs),
+    maplist(baseline_attribute(Overrides), Pairs, Profile).
 
-baseline_for(true, Key, Value) :-
-    fact_baseline(Key, Value).
-baseline_for(false, _, true).
+baseline_attribute(Overrides, ProfileKey-Default, attribute(ProfileKey, KeyValue)) :-
+    override_value(Overrides, ProfileKey, Default, KeyValue).
+
+override_value([], _, Default, Default).
+override_value([ProfileKey-KeyValue|_], ProfileKey, _, KeyValue).
+override_value([OtherKey-_|Remaining], ProfileKey, Default, KeyValue) :-
+    dif(OtherKey, ProfileKey),
+    override_value(Remaining, ProfileKey, Default, KeyValue).
 
 % ---- Convenience wrapper ---------------------------------------------
 dora_rts_review_report_format_assess(Subject, Result) :-

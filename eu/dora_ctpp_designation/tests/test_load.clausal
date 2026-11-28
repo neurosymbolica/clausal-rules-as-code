@@ -1,85 +1,159 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_load.clausal -- LOAD: the shared floor of eu/dora_ctpp_designation
-% (kernel and citations) loads, its result terms build and destructure,
-% the pinned verdict atoms are distinct, and the real citation records
-% resolve. Self-contained: it does not reference the determination slice.
+% (kernel and citations) loads, the result terms the order pins build and
+% destructure, the result atoms are distinct, the input check gives one
+% answer per profile, and the real citation records resolve.
+% The determination slice does not exist yet: this file does not reference it.
 % Run: cd <corpus root> && python -m clausal.testing \
 %      eu/dora_ctpp_designation/tests/test_load.clausal
 % =====================================================================
 :- module(test_load, []).
-:- use_module(eu/dora_ctpp_designation/kernel, [dora_ctpp_designation_input_problems/2, dora_ctpp_designation_shared_type/3, dora_ctpp_designation_financial_entity_type/2, dora_ctpp_designation_category_synonym/3]).
-:- use_module(eu/dora_ctpp_designation/citations, [citation/2, implements/1]).
+:- use_module(eu/dora_ctpp_designation/kernel, [dora_ctpp_designation_input_problems/2]).
+:- use_module(eu/dora_ctpp_designation/citations, [citation/2, citation_vocabulary/1, implements/1]).
 
-% ---- the result terms build and destructure ----
-test(the_designation_result_term_destructures) :-
-    Result = designation_not_applicable(financial_entity),
-    Result = designation_not_applicable(Ground),
-    Ground == financial_entity.
+vocabulary_key_recorded(Key) :-
+    citation(Key, _).
 
-test(the_indicators_result_term_destructures) :-
-    Result = step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([payment_institution]), sub_criterion_4_2([insurance_undertaking])]),
-    Result = step_1_indicators([sub_criteria_1_1_and_1_2(ImpactCategories), FirstItem, SecondItem, sub_criterion_4_1(AlternativeCategories), sub_criterion_4_2(MigrationCategories)]),
-    ImpactCategories == [credit_institution],
-    FirstItem == sub_criterion_2_1,
-    SecondItem == sub_criterion_2_2,
-    AlternativeCategories == [payment_institution],
-    MigrationCategories == [insurance_undertaking].
-
-test(the_lead_overseer_result_terms_destructure) :-
-    Single = lead_overseer(eba),
-    Single = lead_overseer(Authority),
-    Authority == eba,
-    Tied = lead_overseer_tied([eiopa, esma]),
-    Tied = lead_overseer_tied(Authorities),
-    Authorities == [eiopa, esma].
-
-test(the_duties_result_term_destructures) :-
-    Result = required([designate_coordination_point, notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes]),
-    Result = required(Duties),
-    length(Duties, DutyCount),
-    DutyCount =:= 3.
-
-test(the_status_compounds_destructure) :-
-    Missing = indeterminate([dora_entity_type]),
-    Missing = indeterminate([MissingKey]),
-    MissingKey == dora_entity_type,
-    Problems = input_problems([duplicate_key(g_sii_served_count), wrong_type(dora_entity_type), unknown_key(surplus)]),
-    Problems = input_problems(ProblemList),
-    length(ProblemList, ProblemCount),
-    ProblemCount =:= 3.
-
-test(the_facade_verdict_term_carries_status_and_citations) :-
-    Verdict = dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, [cite(eu_reg_2022_2554_art_31_1_a)]),
+% ---- the result terms build and destructure ------------------------
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, [cite(eu_reg_2024_1502_art_1_1)]),
     Verdict = dora_ctpp_designation_verdict(Status, Citations),
     Status == step_1_sub_criteria_fulfilled,
-    Citations == [cite(eu_reg_2022_2554_art_31_1_a)].
+    Citations == [cite(eu_reg_2024_1502_art_1_1)].
 
-% ---- the pinned verdict atoms are distinct ----
+test(the_exclusion_result_carries_its_ground) :-
+    Result = designation_not_applicable(single_member_state_provider),
+    Result = designation_not_applicable(Ground),
+    Ground == single_member_state_provider.
+
+test(the_indicator_result_carries_its_items) :-
+    Result = step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_4_2([payment_institution])]),
+    Result = step_1_indicators(Met),
+    Met = [sub_criteria_1_1_and_1_2(Categories)|_],
+    Categories == [credit_institution].
+
+test(the_lead_overseer_results_carry_their_authorities) :-
+    lead_overseer(eba) = lead_overseer(Authority),
+    Authority == eba,
+    lead_overseer_tied([eiopa, esma]) = lead_overseer_tied(Authorities),
+    Authorities == [eiopa, esma].
+
+test(the_duties_result_carries_its_duties) :-
+    required([designate_coordination_point, notify_financial_entities_of_designation]) = required(Duties),
+    Duties == [designate_coordination_point, notify_financial_entities_of_designation].
+
+test(the_status_compounds_carry_their_lists) :-
+    indeterminate([dora_entity_type]) = indeterminate(MissingKeys),
+    MissingKeys == [dora_entity_type],
+    input_problems([wrong_type(profile)]) = input_problems(Problems),
+    Problems == [wrong_type(profile)].
+
+% ---- the result atoms are distinct --------------------------------
 test(the_criteria_status_atoms_are_distinct) :-
-    dif(not_an_ict_third_party_service_provider, step_1_sub_criteria_not_fulfilled),
-    dif(not_an_ict_third_party_service_provider, step_1_sub_criteria_fulfilled),
-    dif(step_1_sub_criteria_not_fulfilled, step_1_sub_criteria_fulfilled).
+    dif(step_1_sub_criteria_fulfilled, step_1_sub_criteria_not_fulfilled),
+    dif(step_1_sub_criteria_fulfilled, not_an_ict_third_party_service_provider),
+    dif(step_1_sub_criteria_not_fulfilled, not_an_ict_third_party_service_provider).
 
 test(the_grounds_are_distinct) :-
     dif(financial_entity, article_127_2_tfeu_oversight_framework),
-    dif(financial_entity, ict_intra_group_service_provider),
-    dif(financial_entity, single_member_state_provider),
     dif(article_127_2_tfeu_oversight_framework, ict_intra_group_service_provider),
-    dif(article_127_2_tfeu_oversight_framework, single_member_state_provider),
-    dif(ict_intra_group_service_provider, single_member_state_provider).
+    dif(ict_intra_group_service_provider, single_member_state_provider),
+    dif(financial_entity, single_member_state_provider).
 
-test(the_authority_and_duty_atoms_are_distinct) :-
+test(the_authority_atoms_are_distinct) :-
     dif(eba, eiopa),
-    dif(eba, esma),
     dif(eiopa, esma),
-    dif(designate_coordination_point, notify_financial_entities_of_designation),
-    dif(designate_coordination_point, notify_lead_overseer_of_subsidiary_management_changes),
-    dif(notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes),
-    dif(not_designated_as_critical, sub_criterion_2_1),
-    dif(sub_criterion_2_1, sub_criterion_2_2).
+    dif(eba, esma).
 
-% ---- the real citation records resolve ----
+test(the_duty_atoms_are_distinct) :-
+    dif(designate_coordination_point, notify_financial_entities_of_designation),
+    dif(notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes),
+    dif(designate_coordination_point, notify_lead_overseer_of_subsidiary_management_changes).
+
+test(a_designated_atom_is_not_the_undesignated_atom) :-
+    dif(not_designated_as_critical, required([notify_financial_entities_of_designation])).
+
+% ---- the input check: exactly one answer per profile ----------------
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems, dora_ctpp_designation_input_problems([], Problems), Answers),
+    Answers == [[]].
+
+test(a_well_formed_profile_has_no_problem) :-
+    findall(Problems,
+            dora_ctpp_designation_input_problems([attribute(dora_entity_type, ict_third_party_service_provider),
+                                                  attribute(g_sii_served_count, 1),
+                                                  attribute(o_sii_scores_of_o_siis_served, [3001]),
+                                                  attribute(systemic_impact_figures, [category_share_figures(credit_institution, 3, 20, 4000, 30000)]),
+                                                  attribute(substitutability_figures, [category_substitutability_figures(credit_institution, 1, 2, 20)])],
+                                                 Problems),
+            Answers),
+    Answers == [[]].
+
+test(a_main_atom_beside_its_synonym_is_not_a_problem) :-
+    dora_ctpp_designation_input_problems([attribute(substitutability_figures,
+                                                    [category_substitutability_figures(payment_institution, 1, 0, 20),
+                                                     category_substitutability_figures(exempted_payment_institution, 0, 1, 5)])],
+                                         Problems),
+    Problems == [].
+
+test(a_term_that_is_not_a_list_is_no_profile) :-
+    findall(Problems, dora_ctpp_designation_input_problems(not_a_profile, Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+
+test(an_unbound_profile_is_no_profile) :-
+    dora_ctpp_designation_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+
+test(a_key_outside_the_contract_is_unknown) :-
+    dora_ctpp_designation_input_problems([attribute(provider_turnover, 5)], Problems),
+    Problems == [unknown_key(provider_turnover)].
+
+test(an_unbound_key_is_reported_as_given) :-
+    dora_ctpp_designation_input_problems([attribute(Key, true)], Problems),
+    Problems = [unknown_key(Reported)],
+    Reported == Key.
+
+test(a_float_count_is_outside_its_type) :-
+    dora_ctpp_designation_input_problems([attribute(g_sii_served_count, 1.0)], Problems),
+    Problems == [wrong_type(g_sii_served_count)].
+
+test(an_integer_count_is_inside_its_type, fail) :-
+    dora_ctpp_designation_input_problems([attribute(g_sii_served_count, 1)], [wrong_type(g_sii_served_count)]).
+
+test(the_exempted_credit_institution_is_no_entity_type) :-
+    dora_ctpp_designation_input_problems([attribute(dora_entity_type, institution_exempted_pursuant_to_directive_2013_36)], Problems),
+    Problems == [wrong_type(dora_entity_type)].
+
+test(unsure_is_no_crisp_value) :-
+    dora_ctpp_designation_input_problems([attribute(provider_designated_as_critical, unsure)], Problems),
+    Problems == [wrong_type(provider_designated_as_critical)].
+
+test(a_repeated_key_is_a_duplicate_only) :-
+    dora_ctpp_designation_input_problems([attribute(dora_entity_type, ict_third_party_service_provider),
+                                          attribute(dora_entity_type, not_a_type)],
+                                         Problems),
+    Problems == [duplicate_key(dora_entity_type)].
+
+test(a_numerator_above_its_total_is_outside_the_record_type) :-
+    dora_ctpp_designation_input_problems([attribute(systemic_impact_figures, [category_share_figures(credit_institution, 21, 20, 4000, 30000)])], Problems),
+    Problems == [wrong_type(systemic_impact_figures)].
+
+test(a_category_given_twice_is_outside_the_list_type) :-
+    dora_ctpp_designation_input_problems([attribute(substitutability_figures,
+                                                    [category_substitutability_figures(credit_institution, 1, 2, 20),
+                                                     category_substitutability_figures(credit_institution, 1, 2, 20)])],
+                                         Problems),
+    Problems == [wrong_type(substitutability_figures)].
+
+test(problems_follow_contract_order_then_unknown_keys) :-
+    dora_ctpp_designation_input_problems([attribute(extra_key, 1),
+                                          attribute(provider_is_part_of_a_group, maybe),
+                                          attribute(dora_entity_type, bank)],
+                                         Problems),
+    Problems == [wrong_type(dora_entity_type), wrong_type(provider_is_part_of_a_group), unknown_key(extra_key)].
+
+% ---- the real citation records resolve ----------------------------
 test(the_designation_citation_is_recorded) :-
     citation(eu_reg_2022_2554_art_31_1_a, Record),
     Record = [label-_, ref-_, verbatim-_].
@@ -87,41 +161,15 @@ test(the_designation_citation_is_recorded) :-
 test(the_lead_overseer_citation_is_recorded) :-
     citation(eu_reg_2022_2554_art_31_1_b, _).
 
-test(every_returned_citation_key_is_recorded) :-
-    maplist(implements, [eu_reg_2022_2554_art_31_1_a, eu_reg_2022_2554_art_31_1_b, eu_reg_2022_2554_art_31_2, eu_reg_2022_2554_art_31_3, eu_reg_2022_2554_art_31_4, eu_reg_2022_2554_art_31_5, eu_reg_2022_2554_art_31_8, eu_reg_2022_2554_art_31_8_i, eu_reg_2022_2554_art_31_8_ii, eu_reg_2022_2554_art_31_8_iii, eu_reg_2022_2554_art_31_8_iv, eu_reg_2022_2554_art_31_13, eu_reg_2024_1502_art_1_1, eu_reg_2024_1502_art_1_2, eu_reg_2024_1502_art_2_1, eu_reg_2024_1502_art_2_2, eu_reg_2024_1502_art_2_3, eu_reg_2024_1502_art_2_4, eu_reg_2024_1502_art_3_1, eu_reg_2024_1502_art_3_2, eu_reg_2024_1502_art_3_3, eu_reg_2024_1502_art_5_1, eu_reg_2024_1502_art_5_2, eu_reg_2024_1502_art_5_3, eu_reg_2024_1502_art_5_4]).
+test(every_vocabulary_key_is_recorded) :-
+    citation_vocabulary(Vocabulary),
+    member(eu_reg_2024_1502_art_5_4, Vocabulary),
+    maplist(vocabulary_key_recorded, Vocabulary).
 
-test(an_unrecorded_citation_key_does_not_resolve, fail) :-
+test(a_recorded_key_marks_a_clause) :-
+    implements(eu_reg_2022_2554_art_31_8_iv).
+
+test(an_unrecorded_key_marks_nothing, fail) :-
     implements(eu_todo_primary_source).
-
-% ---- the type-set tables load with their sizes ----
-test(the_shared_type_set_has_twenty_seven_atoms) :-
-    findall(Atom, dora_ctpp_designation_shared_type(Atom, _, _), Atoms),
-    length(Atoms, AtomCount),
-    AtomCount =:= 27.
-
-test(the_financial_entity_atoms_are_twenty_six) :-
-    findall(Atom, dora_ctpp_designation_financial_entity_type(Atom, _), Atoms),
-    length(Atoms, AtomCount),
-    AtomCount =:= 26.
-
-test(the_ict_provider_is_no_financial_entity, fail) :-
-    dora_ctpp_designation_financial_entity_type(ict_third_party_service_provider, _).
-
-test(the_ict_provider_is_in_the_shared_type_set) :-
-    dora_ctpp_designation_shared_type(ict_third_party_service_provider, Position, _),
-    Position =:= 26.
-
-test(the_two_synonyms_name_their_main_atoms) :-
-    findall(Synonym-Main, dora_ctpp_designation_category_synonym(Synonym, Main, _), Pairs),
-    Pairs == [exempted_payment_institution-payment_institution, exempted_electronic_money_institution-electronic_money_institution].
-
-% ---- the input check loads and answers once ----
-test(an_empty_profile_has_no_problem) :-
-    findall(Problems, dora_ctpp_designation_input_problems([], Problems), Answers),
-    Answers == [[]].
-
-test(a_non_list_profile_is_wrong_type) :-
-    dora_ctpp_designation_input_problems(surplus, Problems),
-    Problems == [wrong_type(profile)].
 
 :- end_module(test_load).

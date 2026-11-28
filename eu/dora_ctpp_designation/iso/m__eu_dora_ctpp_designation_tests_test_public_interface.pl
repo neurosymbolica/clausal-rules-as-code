@@ -5,279 +5,261 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__eu_dora_ctpp_designation_dora_ctpp_designation, [decide_dora_ctpp_designation/2, dora_ctpp_designation_status/2, dora_ctpp_designation_checklist/2, dora_ctpp_designation_decision_resolvable/1, dora_ctpp_designation_status_values/1, ctpp_designation_criteria_status/3, ctpp_step_1_indicators/3, ctpp_lead_overseer/3, ctpp_designated_provider_duties/3]).
+:- use_module(m__eu_dora_ctpp_designation_dora_ctpp_designation, [decide_dora_ctpp_designation/2, dora_ctpp_designation_status/2, dora_ctpp_designation_checklist/2, dora_ctpp_designation_decision_resolvable/1, dora_ctpp_designation_status_values/1]).
 :- use_module(m__eu_dora_ctpp_designation_fixtures, [dora_ctpp_designation_subject/1, dora_ctpp_designation_profile_for/2, dora_ctpp_designation_assess/2]).
-:- use_module(m__eu_dora_ctpp_designation_kernel, [dora_ctpp_designation_input_problems/2]).
+:- use_module(m__eu_dora_ctpp_designation_dora_ctpp_designation, [ctpp_designation_criteria_status/3, ctpp_step_1_indicators/3, ctpp_lead_overseer/3, ctpp_designated_provider_duties/3]).
 :- use_module(m__eu_dora_ctpp_designation_queries, [dora_ctpp_designation_what_if/4]).
 
-expected_criteria_status(fixture_step_1_fulfilled_exact_ten_percent, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_impact_just_below_ten_percent, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_financial_entity_provider, designation_not_applicable(financial_entity)).
-expected_criteria_status(fixture_not_a_provider, not_an_ict_third_party_service_provider).
-expected_criteria_status(fixture_tfeu_oversight_excluded, designation_not_applicable(article_127_2_tfeu_oversight_framework)).
-expected_criteria_status(fixture_intra_group_excluded, designation_not_applicable(ict_intra_group_service_provider)).
-expected_criteria_status(fixture_single_member_state_excluded, designation_not_applicable(single_member_state_provider)).
-expected_criteria_status(fixture_point_iv_one_fact_only, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_step_1_fails_impact_split_categories, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_o_sii_score_exactly_3000, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_o_sii_score_3001, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_two_o_siis, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_three_o_siis, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_two_other_systemic_entities, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_three_other_systemic_entities, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_substitutability_just_below, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_migration_share_exactly_ten_percent, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_pooled_payment_institutions, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_pooled_payment_institutions_below, step_1_sub_criteria_not_fulfilled).
-expected_criteria_status(fixture_synonym_alone, step_1_sub_criteria_fulfilled).
-expected_criteria_status(fixture_missing_type, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_missing_point_iv, indeterminate([provider_provides_ict_services_solely_in_one_member_state])).
-expected_criteria_status(fixture_missing_substitutability, indeterminate([substitutability_figures])).
-expected_criteria_status(fixture_lead_overseer_eiopa, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_lead_overseer_tied_eba_eiopa, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_duties_group_third_country, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_duties_notification_only, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_not_designated, indeterminate([dora_entity_type])).
-expected_criteria_status(fixture_input_problems_float_and_duplicate, input_problems([wrong_type(g_sii_served_count), duplicate_key(provider_is_part_of_a_group)])).
-expected_criteria_status(fixture_directive_2013_36_type, input_problems([wrong_type(dora_entity_type)])).
-expected_criteria_status(fixture_unbound_key, input_problems([unknown_key(_)])).
+expected_status(fulfilling_provider, step_1_sub_criteria_fulfilled).
+expected_status(financial_entity_provider, designation_not_applicable(financial_entity)).
+expected_status(exempted_payment_institution_provider, designation_not_applicable(financial_entity)).
+expected_status(not_an_ict_provider, not_an_ict_third_party_service_provider).
+expected_status(oversight_framework_provider, designation_not_applicable(article_127_2_tfeu_oversight_framework)).
+expected_status(intra_group_provider, designation_not_applicable(ict_intra_group_service_provider)).
+expected_status(single_member_state_provider, designation_not_applicable(single_member_state_provider)).
+expected_status(solely_one_member_state_entities_active_elsewhere, step_1_sub_criteria_fulfilled).
+expected_status(entity_share_one_below_threshold, step_1_sub_criteria_not_fulfilled).
+expected_status(asset_share_one_below_threshold, step_1_sub_criteria_not_fulfilled).
+expected_status(shares_met_in_different_categories, step_1_sub_criteria_not_fulfilled).
+expected_status(other_systemically_important_score_above_floor, step_1_sub_criteria_fulfilled).
+expected_status(other_systemically_important_score_at_floor, step_1_sub_criteria_not_fulfilled).
+expected_status(three_other_systemically_important_institutions, step_1_sub_criteria_fulfilled).
+expected_status(two_other_systemically_important_institutions, step_1_sub_criteria_not_fulfilled).
+expected_status(three_other_systemic_entities_served, step_1_sub_criteria_fulfilled).
+expected_status(two_other_systemic_entities_served, step_1_sub_criteria_not_fulfilled).
+expected_status(difficult_migration_share_at_threshold, step_1_sub_criteria_fulfilled).
+expected_status(difficult_migration_share_one_below_threshold, step_1_sub_criteria_not_fulfilled).
+expected_status(without_alternative_share_one_below_threshold, step_1_sub_criteria_not_fulfilled).
+expected_status(pooled_payment_institutions, step_1_sub_criteria_fulfilled).
+expected_status(payment_institution_record_alone, step_1_sub_criteria_not_fulfilled).
+expected_status(exempted_payment_institution_record_only, step_1_sub_criteria_fulfilled).
+expected_status(entity_type_missing, indeterminate([dora_entity_type])).
+expected_status(oversight_framework_fact_missing, indeterminate([provider_subject_to_article_127_2_tfeu_oversight_framework])).
+expected_status(intra_group_fact_missing, indeterminate([provider_is_ict_intra_group_service_provider])).
+expected_status(point_iv_fact_missing, indeterminate([provider_provides_ict_services_solely_in_one_member_state])).
+expected_status(float_count_given, input_problems([wrong_type(g_sii_served_count)])).
+expected_status(directive_2013_36_exempted_type_given, input_problems([wrong_type(dora_entity_type)])).
+expected_status(duplicate_key_given, input_problems([duplicate_key(g_sii_served_count)])).
+expected_status(unknown_key_given, input_problems([unknown_key(annual_turnover)])).
+expected_status(lead_overseer_two_way_tie, step_1_sub_criteria_fulfilled).
+expected_status(lead_overseer_one_below_tie, step_1_sub_criteria_fulfilled).
+expected_status(lead_overseer_one_above_tie, step_1_sub_criteria_fulfilled).
+expected_status(lead_overseer_three_way_tie, step_1_sub_criteria_fulfilled).
+expected_status(not_designated_provider, step_1_sub_criteria_fulfilled).
+expected_status(designated_provider_outside_group_in_union, step_1_sub_criteria_fulfilled).
 
-near_miss_pair(fixture_step_1_fulfilled_exact_ten_percent, fixture_impact_just_below_ten_percent).
-near_miss_pair(fixture_o_sii_score_3001, fixture_o_sii_score_exactly_3000).
-near_miss_pair(fixture_three_o_siis, fixture_two_o_siis).
-near_miss_pair(fixture_three_other_systemic_entities, fixture_two_other_systemic_entities).
-near_miss_pair(fixture_migration_share_exactly_ten_percent, fixture_substitutability_just_below).
-near_miss_pair(fixture_pooled_payment_institutions, fixture_pooled_payment_institutions_below).
-near_miss_pair(fixture_point_iv_one_fact_only, fixture_single_member_state_excluded).
-near_miss_pair(fixture_step_1_fulfilled_exact_ten_percent, fixture_financial_entity_provider).
-near_miss_pair(fixture_step_1_fulfilled_exact_ten_percent, fixture_missing_substitutability).
+near_miss_pair(fulfilling_provider, financial_entity_provider).
+near_miss_pair(fulfilling_provider, not_an_ict_provider).
+near_miss_pair(fulfilling_provider, oversight_framework_provider).
+near_miss_pair(fulfilling_provider, intra_group_provider).
+near_miss_pair(solely_one_member_state_entities_active_elsewhere, single_member_state_provider).
+near_miss_pair(fulfilling_provider, entity_share_one_below_threshold).
+near_miss_pair(fulfilling_provider, asset_share_one_below_threshold).
+near_miss_pair(fulfilling_provider, shares_met_in_different_categories).
+near_miss_pair(other_systemically_important_score_above_floor, other_systemically_important_score_at_floor).
+near_miss_pair(three_other_systemically_important_institutions, two_other_systemically_important_institutions).
+near_miss_pair(three_other_systemic_entities_served, two_other_systemic_entities_served).
+near_miss_pair(difficult_migration_share_at_threshold, difficult_migration_share_one_below_threshold).
+near_miss_pair(fulfilling_provider, without_alternative_share_one_below_threshold).
+near_miss_pair(pooled_payment_institutions, payment_institution_record_alone).
+
+expected_indicators(fulfilling_provider, step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(financial_entity_provider, step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(pooled_payment_institutions, step_1_indicators([sub_criteria_1_1_and_1_2([payment_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(payment_institution_record_alone, step_1_indicators([sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(exempted_payment_institution_record_only, step_1_indicators([sub_criteria_1_1_and_1_2([exempted_payment_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(difficult_migration_share_at_threshold, step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_2([credit_institution])])).
+expected_indicators(two_other_systemically_important_institutions, step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_2, sub_criterion_4_1([credit_institution])])).
+expected_indicators(float_count_given, input_problems([wrong_type(g_sii_served_count)])).
+
+expected_lead_overseer(fulfilling_provider, lead_overseer(eba), [cite(eu_reg_2022_2554_art_31_1_b)]).
+expected_lead_overseer(lead_overseer_two_way_tie, lead_overseer_tied([eba, eiopa]), [cite(eu_reg_2022_2554_art_31_1_b)]).
+expected_lead_overseer(lead_overseer_one_below_tie, lead_overseer(eba), [cite(eu_reg_2022_2554_art_31_1_b)]).
+expected_lead_overseer(lead_overseer_one_above_tie, lead_overseer(eiopa), [cite(eu_reg_2022_2554_art_31_1_b)]).
+expected_lead_overseer(lead_overseer_three_way_tie, lead_overseer_tied([eba, eiopa, esma]), [cite(eu_reg_2022_2554_art_31_1_b)]).
+expected_lead_overseer(entity_type_missing, indeterminate([total_assets_of_users_within_eba_responsibility]), []).
+
+expected_duties(fulfilling_provider, required([designate_coordination_point, notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes]), [cite(eu_reg_2022_2554_art_31_4), cite(eu_reg_2022_2554_art_31_5), cite(eu_reg_2022_2554_art_31_13)]).
+expected_duties(not_designated_provider, not_designated_as_critical, [cite(eu_reg_2022_2554_art_31_1_a)]).
+expected_duties(designated_provider_outside_group_in_union, required([notify_financial_entities_of_designation]), [cite(eu_reg_2022_2554_art_31_5)]).
+expected_duties(entity_type_missing, indeterminate([provider_designated_as_critical]), []).
 
 step_1_citations([cite(eu_reg_2022_2554_art_31_1_a), cite(eu_reg_2022_2554_art_31_2), cite(eu_reg_2022_2554_art_31_3), cite(eu_reg_2024_1502_art_1_1), cite(eu_reg_2024_1502_art_1_2), cite(eu_reg_2024_1502_art_2_1), cite(eu_reg_2024_1502_art_2_4), cite(eu_reg_2024_1502_art_3_1), cite(eu_reg_2024_1502_art_3_2), cite(eu_reg_2024_1502_art_3_3), cite(eu_reg_2024_1502_art_5_1), cite(eu_reg_2024_1502_art_5_4)]).
 
-criteria_status(Subject, Status) :-
-    findall(FoundStatus, dora_ctpp_designation_assess(Subject, dora_ctpp_designation_verdict(FoundStatus, _)), Statuses),
-    Statuses = [Status].
+same_citations(Actual, Expected) :-
+    clausal_msort(Actual, SortedActual),
+    clausal_msort(Expected, SortedExpected),
+    SortedActual == SortedExpected.
 
-subject_matches_expected(Subject - Expected) :-
-    criteria_status(Subject, Status),
-    subsumes_term(Expected, Status),
-    subsumes_term(Status, Expected).
+subject_gets_expected_status(Subject) :-
+    expected_status(Subject, Expected),
+    findall(Result, dora_ctpp_designation_assess(Subject, dora_ctpp_designation_verdict(Result, _)), Results),
+    Results == [Expected].
 
-subject_has_expected_row(Subject) :-
-    expected_criteria_status(Subject, _).
+subject_has_cited_checklist(Subject) :-
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    dora_ctpp_designation_checklist(Profile, [FirstItem|OtherItems]),
+    maplist(cited_item, [FirstItem|OtherItems]).
 
-pair_differs(Positive - Control) :-
-    criteria_status(Positive, PositiveStatus),
-    criteria_status(Control, ControlStatus),
-    PositiveStatus \== ControlStatus.
+cited_item(item(_, _, cite(_))).
 
-same_citations(Citations, ExpectedCitations) :-
-    clausal_msort(Citations, SortedCitations),
-    clausal_msort(ExpectedCitations, SortedCitations).
+subject_citations_fit(Subject) :-
+    dora_ctpp_designation_assess(Subject, dora_ctpp_designation_verdict(Result, Citations)),
+    citations_fit(Result, Citations).
 
-citation_term(cite(CitationKey)) :-
-    atom(CitationKey).
+citations_fit(indeterminate(_), []).
+citations_fit(input_problems(_), []).
+citations_fit(Result, [_|_]) :-
+    final_result(Result).
 
-subject_profile(Subject, Profile) :-
-    dora_ctpp_designation_profile_for(Subject, Profile).
+final_result(designation_not_applicable(_)).
+final_result(not_an_ict_third_party_service_provider).
+final_result(step_1_sub_criteria_fulfilled).
+final_result(step_1_sub_criteria_not_fulfilled).
 
-checklist_is_non_empty(Subject) :-
-    subject_profile(Subject, Profile),
-    dora_ctpp_designation_checklist(Profile, [_FirstItem|_OtherItems]).
-
-every_query_answers_once(Subject) :-
-    subject_profile(Subject, Profile),
-    findall(Result - Citations, ctpp_designation_criteria_status(Profile, Result, Citations), CriteriaAnswers),
-    length(CriteriaAnswers, 1),
-    findall(Result - Citations, ctpp_step_1_indicators(Profile, Result, Citations), IndicatorAnswers),
-    length(IndicatorAnswers, 1),
-    findall(Result - Citations, ctpp_lead_overseer(Profile, Result, Citations), OverseerAnswers),
-    length(OverseerAnswers, 1),
-    findall(Result - Citations, ctpp_designated_provider_duties(Profile, Result, Citations), DutyAnswers),
-    length(DutyAnswers, 1),
-    findall(Problems, dora_ctpp_designation_input_problems(Profile, Problems), ProblemAnswers),
-    length(ProblemAnswers, 1).
-
-final_status_named(Status) :-
-    dora_ctpp_designation_status_values(StatusValues),
-    functor(Status, StatusName, _),
-    member(StatusName, StatusValues).
-
-indicators_of(Subject, Result) :-
-    subject_profile(Subject, Profile),
-    ctpp_step_1_indicators(Profile, Result, _).
-
-test(every_subject_has_an_expected_status) :-
-    findall(Subject, dora_ctpp_designation_subject(Subject), Subjects),
-    length(Subjects, 31),
-    maplist(subject_has_expected_row, Subjects).
-test(every_subject_resolves_to_its_expected_status) :-
-    findall(Subject - Expected, expected_criteria_status(Subject, Expected), Rows),
-    maplist(subject_matches_expected, Rows).
-test(every_near_miss_control_gets_a_different_verdict) :-
-    findall(Positive - Control, near_miss_pair(Positive, Control), Pairs),
-    maplist(pair_differs, Pairs).
-test(every_subject_has_a_non_empty_checklist) :-
-    findall(Subject, dora_ctpp_designation_subject(Subject), Subjects),
-    maplist(checklist_is_non_empty, Subjects).
-test(every_query_answers_each_subject_exactly_once) :-
-    findall(Subject, dora_ctpp_designation_subject(Subject), Subjects),
-    maplist(every_query_answers_once, Subjects).
-test(exact_ten_percent_fulfils_step_1_with_its_twelve_citations) :-
-    dora_ctpp_designation_assess(fixture_step_1_fulfilled_exact_ten_percent, dora_ctpp_designation_verdict(Status, Citations)),
-    Status == step_1_sub_criteria_fulfilled,
-    step_1_citations(ExpectedCitations),
-    same_citations(Citations, ExpectedCitations),
-    final_status_named(Status).
-test(just_below_ten_percent_is_not_fulfilled_with_the_same_citations) :-
-    dora_ctpp_designation_assess(fixture_impact_just_below_ten_percent, dora_ctpp_designation_verdict(Status, Citations)),
-    Status == step_1_sub_criteria_not_fulfilled,
-    step_1_citations(ExpectedCitations),
-    same_citations(Citations, ExpectedCitations).
-test(a_financial_entity_is_excluded_by_point_i) :-
-    subject_profile(fixture_financial_entity_provider, Profile),
-    ctpp_designation_criteria_status(Profile, Result, Citations),
-    Result == designation_not_applicable(financial_entity),
-    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_i)]),
-    final_status_named(Result).
-test(an_undertaking_of_none_of_the_types_is_no_provider) :-
-    subject_profile(fixture_not_a_provider, Profile),
-    ctpp_designation_criteria_status(Profile, Result, Citations),
-    Result == not_an_ict_third_party_service_provider,
-    Citations == [cite(eu_reg_2022_2554_art_31_1_a)].
-test(an_article_127_2_framework_excludes) :-
-    subject_profile(fixture_tfeu_oversight_excluded, Profile),
-    ctpp_designation_criteria_status(Profile, Result, Citations),
-    Result == designation_not_applicable(article_127_2_tfeu_oversight_framework),
-    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_ii)]).
-test(an_intra_group_provider_is_excluded) :-
-    subject_profile(fixture_intra_group_excluded, Profile),
-    ctpp_designation_criteria_status(Profile, Result, Citations),
-    Result == designation_not_applicable(ict_intra_group_service_provider),
-    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iii)]).
-test(a_single_member_state_provider_is_excluded) :-
-    subject_profile(fixture_single_member_state_excluded, Profile),
-    ctpp_designation_criteria_status(Profile, Result, Citations),
-    Result == designation_not_applicable(single_member_state_provider),
-    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iv)]).
-test(one_fact_of_point_iv_leaves_step_1_fulfilled) :-
-    dora_ctpp_designation_status(fixture_point_iv_profile_unused, _) ; true.
-test(an_o_sii_score_of_3001_counts) :-
-    criteria_status(fixture_o_sii_score_3001, Status),
-    Status == step_1_sub_criteria_fulfilled.
-test(missing_keys_are_named_one_at_a_time) :-
-    subject_profile(fixture_missing_point_iv, PointProfile),
-    ctpp_designation_criteria_status(PointProfile, PointResult, PointCitations),
-    PointResult == indeterminate([provider_provides_ict_services_solely_in_one_member_state]),
-    PointCitations == [],
-    subject_profile(fixture_missing_substitutability, FigureProfile),
-    ctpp_designation_criteria_status(FigureProfile, FigureResult, []),
-    FigureResult == indeterminate([substitutability_figures]).
-test(an_unbound_key_is_reported_as_that_variable) :-
-    criteria_status(fixture_unbound_key, Status),
-    Status = input_problems([unknown_key(ReportedKey)]),
-    var(ReportedKey).
-test(input_problems_come_in_contract_order_with_no_citations) :-
-    subject_profile(fixture_input_problems_float_and_duplicate, Profile),
-    dora_ctpp_designation_input_problems(Profile, Problems),
-    Problems == [wrong_type(g_sii_served_count), duplicate_key(provider_is_part_of_a_group)],
-    ctpp_designated_provider_duties(Profile, Result, Citations),
-    Result == input_problems(Problems),
-    Citations == [].
-test(a_well_formed_fixture_has_no_input_problem) :-
-    subject_profile(fixture_step_1_fulfilled_exact_ten_percent, Profile),
-    dora_ctpp_designation_input_problems(Profile, Problems),
-    Problems == [].
-test(the_status_and_resolvable_facade_agree) :-
-    subject_profile(fixture_pooled_payment_institutions, Profile),
-    dora_ctpp_designation_decision_resolvable(Profile),
+subject_status_in_vocabulary(Subject) :-
+    dora_ctpp_designation_profile_for(Subject, Profile),
     dora_ctpp_designation_status(Profile, Status),
-    decide_dora_ctpp_designation(Profile, dora_ctpp_designation_verdict(Status, _)),
-    Status == step_1_sub_criteria_fulfilled.
-test(the_checklist_items_carry_citations) :-
-    subject_profile(fixture_step_1_fulfilled_exact_ten_percent, Profile),
-    dora_ctpp_designation_checklist(Profile, Items),
-    length(Items, 7),
-    findall(Citation, member(item(_, _, Citation), Items), Citations),
-    length(Citations, 7),
-    maplist(citation_term, Citations).
-test(indicators_of_the_boundary_provider) :-
-    indicators_of(fixture_step_1_fulfilled_exact_ten_percent, Result),
-    Result == step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])]).
-test(pooled_categories_are_named_by_the_main_atom) :-
-    indicators_of(fixture_pooled_payment_institutions, Result),
-    Result == step_1_indicators([sub_criteria_1_1_and_1_2([payment_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])]).
-test(pooling_below_ten_percent_drops_the_category) :-
-    indicators_of(fixture_pooled_payment_institutions_below, Result),
-    Result == step_1_indicators([sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])]).
-test(a_synonym_alone_is_named_by_the_synonym) :-
-    indicators_of(fixture_synonym_alone, Result),
-    Result == step_1_indicators([sub_criteria_1_1_and_1_2([exempted_payment_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_1([credit_institution])]).
-test(the_migration_share_alone_gives_sub_criterion_4_2) :-
-    indicators_of(fixture_migration_share_exactly_ten_percent, Result),
-    Result == step_1_indicators([sub_criteria_1_1_and_1_2([credit_institution]), sub_criterion_2_1, sub_criterion_2_2, sub_criterion_4_2([credit_institution])]).
-test(indicators_carry_fourteen_citations) :-
-    subject_profile(fixture_financial_entity_provider, Profile),
-    ctpp_step_1_indicators(Profile, step_1_indicators(_), Citations),
-    length(Citations, 14).
-test(an_empty_profile_asks_for_the_impact_figures) :-
-    subject_profile(fixture_missing_type, Profile),
-    ctpp_step_1_indicators(Profile, Result, Citations),
-    Result == indeterminate([systemic_impact_figures]),
-    Citations == [].
-test(the_largest_sum_appoints_eiopa) :-
-    subject_profile(fixture_lead_overseer_eiopa, Profile),
-    ctpp_lead_overseer(Profile, Result, Citations),
-    Result == lead_overseer(eiopa),
-    Citations == [cite(eu_reg_2022_2554_art_31_1_b)].
-test(equal_largest_sums_are_tied) :-
-    subject_profile(fixture_lead_overseer_tied_eba_eiopa, Profile),
-    ctpp_lead_overseer(Profile, Result, Citations),
-    Result == lead_overseer_tied([eba, eiopa]),
-    Citations == [cite(eu_reg_2022_2554_art_31_1_b)].
-test(a_profile_without_sums_asks_for_the_eba_sum) :-
-    subject_profile(fixture_missing_type, Profile),
-    ctpp_lead_overseer(Profile, Result, []),
-    Result == indeterminate([total_assets_of_users_within_eba_responsibility]).
-test(a_designated_group_provider_in_a_third_country_has_three_duties) :-
-    subject_profile(fixture_duties_group_third_country, Profile),
-    ctpp_designated_provider_duties(Profile, Result, Citations),
-    Result == required([designate_coordination_point, notify_financial_entities_of_designation, notify_lead_overseer_of_subsidiary_management_changes]),
-    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_4), cite(eu_reg_2022_2554_art_31_5), cite(eu_reg_2022_2554_art_31_13)]).
-test(a_designated_provider_always_notifies_its_financial_entities) :-
-    subject_profile(fixture_duties_notification_only, Profile),
-    ctpp_designated_provider_duties(Profile, Result, Citations),
-    Result == required([notify_financial_entities_of_designation]),
-    Citations == [cite(eu_reg_2022_2554_art_31_5)].
-test(a_provider_not_designated_has_no_duties) :-
-    subject_profile(fixture_not_designated, Profile),
-    ctpp_designated_provider_duties(Profile, Result, Citations),
-    Result == not_designated_as_critical,
-    Citations == [cite(eu_reg_2022_2554_art_31_1_a)].
-test(raising_the_o_sii_score_by_one_flips_the_verdict) :-
-    subject_profile(fixture_o_sii_score_exactly_3000, Profile),
-    dora_ctpp_designation_what_if(Profile, o_sii_scores_of_o_siis_served, [3001], Status),
-    Status == step_1_sub_criteria_fulfilled.
-test(lowering_the_other_systemic_count_by_one_flips_the_verdict) :-
-    subject_profile(fixture_three_other_systemic_entities, Profile),
-    dora_ctpp_designation_what_if(Profile, systemic_other_entities_served_count, 2, Status),
-    Status == step_1_sub_criteria_not_fulfilled.
+    dora_ctpp_designation_status_values(StatusValues),
+    member(Status, StatusValues).
 
-test(just_below_ten_percent_is_not_fulfilled, fail) :-
-    dora_ctpp_designation_assess(fixture_impact_just_below_ten_percent, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
-test(one_fact_of_point_iv_does_not_exclude, fail) :-
-    dora_ctpp_designation_assess(fixture_point_iv_one_fact_only, dora_ctpp_designation_verdict(designation_not_applicable(_), _)).
-test(an_o_sii_score_of_exactly_3000_does_not_count, fail) :-
-    dora_ctpp_designation_assess(fixture_o_sii_score_exactly_3000, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
-test(a_tie_names_no_single_overseer, fail) :-
-    subject_profile(fixture_lead_overseer_tied_eba_eiopa, Profile),
+subject_resolvable(Subject) :-
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    dora_ctpp_designation_decision_resolvable(Profile).
+
+near_miss_differs(Positive - Control) :-
+    dora_ctpp_designation_assess(Positive, dora_ctpp_designation_verdict(PositiveResult, _)),
+    dora_ctpp_designation_assess(Control, dora_ctpp_designation_verdict(ControlResult, _)),
+    expected_status(Positive, PositiveResult),
+    expected_status(Control, ControlResult),
+    dif(PositiveResult, ControlResult).
+
+subject_answers_once_per_query(Subject) :-
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    findall(StatusResult - StatusCitations, ctpp_designation_criteria_status(Profile, StatusResult, StatusCitations), StatusAnswers),
+    length(StatusAnswers, 1),
+    findall(IndicatorResult - IndicatorCitations, ctpp_step_1_indicators(Profile, IndicatorResult, IndicatorCitations), IndicatorAnswers),
+    length(IndicatorAnswers, 1),
+    findall(OverseerResult - OverseerCitations, ctpp_lead_overseer(Profile, OverseerResult, OverseerCitations), OverseerAnswers),
+    length(OverseerAnswers, 1),
+    findall(DutiesResult - DutiesCitations, ctpp_designated_provider_duties(Profile, DutiesResult, DutiesCitations), DutiesAnswers),
+    length(DutiesAnswers, 1).
+
+indicators_match(Subject) :-
+    expected_indicators(Subject, Expected),
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    findall(Result, ctpp_step_1_indicators(Profile, Result, _), Results),
+    Results == [Expected].
+
+lead_overseer_matches(Subject) :-
+    expected_lead_overseer(Subject, Expected, ExpectedCitations),
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    ctpp_lead_overseer(Profile, Result, Citations),
+    Result == Expected,
+    same_citations(Citations, ExpectedCitations).
+
+duties_match(Subject) :-
+    expected_duties(Subject, Expected, ExpectedCitations),
+    dora_ctpp_designation_profile_for(Subject, Profile),
+    ctpp_designated_provider_duties(Profile, Result, Citations),
+    Result == Expected,
+    same_citations(Citations, ExpectedCitations).
+
+all_subjects(Subjects) :-
+    findall(Subject, dora_ctpp_designation_subject(Subject), Subjects).
+
+test(every_subject_resolves_to_its_expected_status) :-
+    all_subjects(Subjects),
+    Subjects = [_|_],
+    maplist(subject_gets_expected_status, Subjects).
+test(every_subject_has_a_non_empty_cited_checklist) :-
+    all_subjects(Subjects),
+    maplist(subject_has_cited_checklist, Subjects).
+test(every_final_answer_is_cited_and_every_status_compound_is_not) :-
+    all_subjects(Subjects),
+    maplist(subject_citations_fit, Subjects).
+test(every_status_is_in_the_verdict_vocabulary) :-
+    all_subjects(Subjects),
+    maplist(subject_status_in_vocabulary, Subjects).
+test(every_subject_is_resolvable) :-
+    all_subjects(Subjects),
+    maplist(subject_resolvable, Subjects).
+test(every_query_answers_exactly_once_for_every_subject) :-
+    all_subjects(Subjects),
+    maplist(subject_answers_once_per_query, Subjects).
+test(every_near_miss_control_gets_the_opposite_verdict) :-
+    findall(Positive - Control, near_miss_pair(Positive, Control), Pairs),
+    Pairs = [_|_],
+    maplist(near_miss_differs, Pairs).
+test(every_expected_indicator_answer_holds) :-
+    findall(Subject, expected_indicators(Subject, _), Subjects),
+    maplist(indicators_match, Subjects).
+test(every_expected_lead_overseer_answer_holds) :-
+    findall(Subject, expected_lead_overseer(Subject, _, _), Subjects),
+    maplist(lead_overseer_matches, Subjects).
+test(every_expected_duties_answer_holds) :-
+    findall(Subject, expected_duties(Subject, _, _), Subjects),
+    maplist(duties_match, Subjects).
+test(the_fulfilling_provider_cites_the_step_1_list) :-
+    dora_ctpp_designation_assess(fulfilling_provider, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, Citations)),
+    step_1_citations(Expected),
+    same_citations(Citations, Expected).
+test(an_unfulfilled_provider_cites_the_same_step_1_list) :-
+    dora_ctpp_designation_assess(entity_share_one_below_threshold, dora_ctpp_designation_verdict(step_1_sub_criteria_not_fulfilled, Citations)),
+    step_1_citations(Expected),
+    same_citations(Citations, Expected).
+test(a_financial_entity_is_excluded_under_point_i) :-
+    dora_ctpp_designation_assess(financial_entity_provider, dora_ctpp_designation_verdict(designation_not_applicable(financial_entity), Citations)),
+    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_i)]).
+test(a_single_member_state_provider_is_excluded_under_point_iv) :-
+    dora_ctpp_designation_assess(single_member_state_provider, dora_ctpp_designation_verdict(designation_not_applicable(single_member_state_provider), Citations)),
+    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_8), cite(eu_reg_2022_2554_art_31_8_iv)]).
+test(an_undertaking_of_no_listed_type_is_not_a_provider) :-
+    dora_ctpp_designation_assess(not_an_ict_provider, dora_ctpp_designation_verdict(not_an_ict_third_party_service_provider, Citations)),
+    same_citations(Citations, [cite(eu_reg_2022_2554_art_31_1_a)]).
+test(a_score_of_3001_fulfils) :-
+    dora_ctpp_designation_assess(other_systemically_important_score_above_floor, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
+test(pooled_payment_institutions_are_named_by_the_main_atom) :-
+    dora_ctpp_designation_profile_for(pooled_payment_institutions, Profile),
+    ctpp_step_1_indicators(Profile, step_1_indicators([sub_criteria_1_1_and_1_2([payment_institution])|_]), _).
+test(a_synonym_record_alone_is_named_by_the_synonym) :-
+    dora_ctpp_designation_profile_for(exempted_payment_institution_record_only, Profile),
+    ctpp_step_1_indicators(Profile, step_1_indicators([sub_criteria_1_1_and_1_2([exempted_payment_institution])|_]), _).
+test(the_directive_2013_36_atom_is_a_wrong_type) :-
+    dora_ctpp_designation_assess(directive_2013_36_exempted_type_given, dora_ctpp_designation_verdict(input_problems([wrong_type(dora_entity_type)]), [])).
+test(the_first_fact_of_point_iv_is_asked) :-
+    dora_ctpp_designation_assess(point_iv_fact_missing, dora_ctpp_designation_verdict(indeterminate([provider_provides_ict_services_solely_in_one_member_state]), [])).
+test(what_if_the_provider_were_a_credit_institution) :-
+    dora_ctpp_designation_profile_for(fulfilling_provider, Profile),
+    dora_ctpp_designation_what_if(Profile, dora_entity_type, credit_institution, Status),
+    Status == designation_not_applicable.
+test(what_if_the_entities_served_were_active_elsewhere) :-
+    dora_ctpp_designation_profile_for(single_member_state_provider, Profile),
+    dora_ctpp_designation_what_if(Profile, financial_entities_served_are_active_only_in_that_member_state, false, Status),
+    Status == step_1_sub_criteria_fulfilled.
+test(what_if_with_a_float_value_is_refused) :-
+    dora_ctpp_designation_profile_for(fulfilling_provider, Profile),
+    dora_ctpp_designation_what_if(Profile, g_sii_served_count, 2.0, Status),
+    Status == input_problems.
+
+test(the_fulfilling_provider_is_not_found_unfulfilled, fail) :-
+    dora_ctpp_designation_assess(fulfilling_provider, dora_ctpp_designation_verdict(step_1_sub_criteria_not_fulfilled, _)).
+test(an_entity_share_one_below_ten_percent_is_not_fulfilled, fail) :-
+    dora_ctpp_designation_assess(entity_share_one_below_threshold, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
+test(a_financial_entity_is_not_fulfilled, fail) :-
+    dora_ctpp_designation_assess(financial_entity_provider, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
+test(point_iv_needs_both_facts, fail) :-
+    dora_ctpp_designation_assess(solely_one_member_state_entities_active_elsewhere, dora_ctpp_designation_verdict(designation_not_applicable(_), _)).
+test(a_score_of_exactly_3000_does_not_fulfil, fail) :-
+    dora_ctpp_designation_assess(other_systemically_important_score_at_floor, dora_ctpp_designation_verdict(step_1_sub_criteria_fulfilled, _)).
+test(the_directive_2013_36_atom_is_never_a_financial_entity, fail) :-
+    dora_ctpp_designation_assess(directive_2013_36_exempted_type_given, dora_ctpp_designation_verdict(designation_not_applicable(financial_entity), _)).
+test(a_two_way_tie_names_no_single_overseer, fail) :-
+    dora_ctpp_designation_profile_for(lead_overseer_two_way_tie, Profile),
     ctpp_lead_overseer(Profile, lead_overseer(_), _).
-test(a_provider_not_designated_is_not_required, fail) :-
-    subject_profile(fixture_not_designated, Profile),
-    ctpp_designated_provider_duties(Profile, required(_), _).
 
-cp_test_names([every_subject_has_an_expected_status, every_subject_resolves_to_its_expected_status, every_near_miss_control_gets_a_different_verdict, every_subject_has_a_non_empty_checklist, every_query_answers_each_subject_exactly_once, exact_ten_percent_fulfils_step_1_with_its_twelve_citations, just_below_ten_percent_is_not_fulfilled_with_the_same_citations, a_financial_entity_is_excluded_by_point_i, an_undertaking_of_none_of_the_types_is_no_provider, an_article_127_2_framework_excludes, an_intra_group_provider_is_excluded, a_single_member_state_provider_is_excluded, one_fact_of_point_iv_leaves_step_1_fulfilled, an_o_sii_score_of_3001_counts, missing_keys_are_named_one_at_a_time, an_unbound_key_is_reported_as_that_variable, input_problems_come_in_contract_order_with_no_citations, a_well_formed_fixture_has_no_input_problem, the_status_and_resolvable_facade_agree, the_checklist_items_carry_citations, indicators_of_the_boundary_provider, pooled_categories_are_named_by_the_main_atom, pooling_below_ten_percent_drops_the_category, a_synonym_alone_is_named_by_the_synonym, the_migration_share_alone_gives_sub_criterion_4_2, indicators_carry_fourteen_citations, an_empty_profile_asks_for_the_impact_figures, the_largest_sum_appoints_eiopa, equal_largest_sums_are_tied, a_profile_without_sums_asks_for_the_eba_sum, a_designated_group_provider_in_a_third_country_has_three_duties, a_designated_provider_always_notifies_its_financial_entities, a_provider_not_designated_has_no_duties, raising_the_o_sii_score_by_one_flips_the_verdict, lowering_the_other_systemic_count_by_one_flips_the_verdict]).
-cp_test_fail_names([just_below_ten_percent_is_not_fulfilled, one_fact_of_point_iv_does_not_exclude, an_o_sii_score_of_exactly_3000_does_not_count, a_tie_names_no_single_overseer, a_provider_not_designated_is_not_required]).
+cp_test_names([every_subject_resolves_to_its_expected_status, every_subject_has_a_non_empty_cited_checklist, every_final_answer_is_cited_and_every_status_compound_is_not, every_status_is_in_the_verdict_vocabulary, every_subject_is_resolvable, every_query_answers_exactly_once_for_every_subject, every_near_miss_control_gets_the_opposite_verdict, every_expected_indicator_answer_holds, every_expected_lead_overseer_answer_holds, every_expected_duties_answer_holds, the_fulfilling_provider_cites_the_step_1_list, an_unfulfilled_provider_cites_the_same_step_1_list, a_financial_entity_is_excluded_under_point_i, a_single_member_state_provider_is_excluded_under_point_iv, an_undertaking_of_no_listed_type_is_not_a_provider, a_score_of_3001_fulfils, pooled_payment_institutions_are_named_by_the_main_atom, a_synonym_record_alone_is_named_by_the_synonym, the_directive_2013_36_atom_is_a_wrong_type, the_first_fact_of_point_iv_is_asked, what_if_the_provider_were_a_credit_institution, what_if_the_entities_served_were_active_elsewhere, what_if_with_a_float_value_is_refused]).
+cp_test_fail_names([the_fulfilling_provider_is_not_found_unfulfilled, an_entity_share_one_below_ten_percent_is_not_fulfilled, a_financial_entity_is_not_fulfilled, point_iv_needs_both_facts, a_score_of_exactly_3000_does_not_fulfil, the_directive_2013_36_atom_is_never_a_financial_entity, a_two_way_tie_names_no_single_overseer]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

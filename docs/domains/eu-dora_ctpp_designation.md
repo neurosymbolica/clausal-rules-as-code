@@ -1,4 +1,4 @@
-# Article 31 of Regulation (EU) 2022/2554 (DORA), read with its Articles 2 and 3 for the categories of financial entities and the definitions the readings name, and ...
+# The criteria for the designation of ONE undertaking that provides ICT services (THE PROVIDER) as a critical ICT third-party service provider for financial entities under ...
 
 `eu/dora_ctpp_designation`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 222/222 | none (no provision-tracking ledger) | pass | pass | pass |
+| 210/210 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Article 31 of Regulation (EU) 2022/2554 (DORA), read with its Articles 2 and 3 for the categories of financial entities and the definitions the readings name, and Articles 1 to 3 and 5 of Commission Delegated Regulation (EU) 2024/1502 (THE CRITERIA REGULATION). For ONE undertaking providing ICT services (THE PROVIDER) it decides: whether Article 31(8) excludes THE PROVIDER from designation as a critical ICT third-party service provider and otherwise whether it fulfils every 'step 1' sub-criterion, so that the ESAs go on to the 'step 2' assessment (ctpp_designation_criteria_status/3); which 'step 1' sub-criteria the stated figures fulfil, and in which categories of financial entities (ctpp_step_1_indicators/3); which ESA Article 31(1), point (b), appoints as Lead Overseer, or that the largest sums are tied (ctpp_lead_overseer/3); and which duties Article 31(4), the last sentence of Article 31(5) and Article 31(13) place on a designated provider (ctpp_designated_provider_duties/3). Out of scope (see deferred_set and excluded_set): the 'step 2' assessment, the designation itself, the notifications, reasoned statement and periods of the authorities' procedure, the list of critical ...
+The criteria for the designation of ONE undertaking that provides ICT services (THE PROVIDER) as a critical ICT third-party service provider for financial entities under Article 31 of Regulation (EU) 2022/2554 (DORA), read with Articles 2(1), 2(2), 2(4) and 3, points (19), (20) and (32), and Articles 1, 2, 3 and 5 of Commission Delegated Regulation (EU) 2024/1502. Decided here: whether Article 31(8), points (i) to (iv), excludes THE PROVIDER from designation, and otherwise whether it fulfils every 'step 1' sub-criterion (sub-criteria 1.1 and 1.2, 2.1 and 2.2, 4.1 and 4.2), so that the ESAs go on to the 'step 2' assessment (ctpp_designation_criteria_status/3); which 'step 1' sub-criteria the stated figures fulfil and in which categories of financial entities (ctpp_step_1_indicators/3); which ESA Article 31(1), point (b), appoints as Lead Overseer, a tie of equal largest sums answered as lead_overseer_tied (ctpp_lead_overseer/3); and which duties Article 31(4), (5) last sentence and (13) place on a provider designated as critical (ctpp_designated_provider_duties/3). Out of scope (deferred set): the 'step 2' assessment, the designation itself, the notifications and periods of the ...
 
 ## Pinned sources
 
@@ -80,9 +80,15 @@ Article 31 of Regulation (EU) 2022/2554 (DORA), read with its Articles 2 and 3 f
 
     **Consequence for a user:** The answers take THE PROVIDER's type and the intra-group fact as given (open question (Q15)).
 
-??? info "article_31_lead_words_and_criteria_points_without_own_key"
+??? info "article_31_1_lead_words"
 
-    **Why:** The lead words of Art 31(1) (the ESAs act through the Joint Committee upon recommendation from the Oversight Forum) and points (a) to (d) of Art 31(2), with their sub-points, have no citation key of their own in the order's citation vocabulary. Their content is applied through the keys eu_reg_2022_2554_art_31_1_a, eu_reg_2022_2554_art_31_1_b and eu_reg_2022_2554_art_31_2 and through Articles 2, 3 and 5 of THE CRITERIA REGULATION, which specify the criteria as 'step 1' sub-criteria (readings (1), (6) to (12)); criterion (c) has no 'step 1' sub-criterion of its own (Article 1(1), closing words). The institutional procedure of the lead words is the ESAs' act.
+    **Why:** The lead words of Art 31(1) ('The ESAs, through the Joint Committee and upon recommendation from the Oversight Forum established pursuant to Article 32(1), shall:') name the authorities that act and their procedure. Points (a) and (b) are formalised under their own citation keys (eu_reg_2022_2554_art_31_1_a, eu_reg_2022_2554_art_31_1_b; readings (1), (2), (14)); the Joint Committee, the Oversight Forum and its recommendation are the authorities' procedure.
 
-    **Consequence for a user:** The answers apply the criteria only through the 'step 1' sub-criteria of THE CRITERIA REGULATION; no answer cites these units separately.
+    **Consequence for a user:** No answer says whether the Oversight Forum has recommended a designation or the Joint Committee has acted.
+
+??? info "article_31_2_criteria_points"
+
+    **Why:** Points (a) to (d) of Art 31(2) and their sub-points state the criteria in general words, which Art 31(6) empowers the Commission to specify further and THE CRITERIA REGULATION specifies. The order applies them only through the 'step 1' sub-criteria of Articles 2(1), 3(1) and 5(1) of THE CRITERIA REGULATION (readings (1), (6) to (12)), cited with the paragraph key eu_reg_2022_2554_art_31_2; point (c) has no 'step 1' sub-criterion of its own (Article 1(1), closing words), and the further parameters of points (b)(ii) and (d)(i) and (ii) (interdependence, lack of real alternatives, migration difficulties) are weighed in the 'step 2' assessment of the ESAs, which is not formalised here.
+
+    **Consequence for a user:** The criteria of Art 31(2) are answered only as far as the 'step 1' sub-criteria reach; no answer assesses them in their general words.
 

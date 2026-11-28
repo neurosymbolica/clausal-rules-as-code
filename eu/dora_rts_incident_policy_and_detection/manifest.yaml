@@ -15,34 +15,31 @@ modules:
   - "dora_rts_incident_policy_and_detection"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
-# in sync with the :- module(...) export lists re-exported via the package
-# facade __init__.clausal. The result atoms, duty atoms, profile key atoms and
-# the judgement value unsure are read as package-root attributes, so queries.clausal
-# defines each as a name/0 fact and exports it.
+# public_interface: name/arity PREDICATES, grouped per submodule -- kept in sync
+# with the :- module(...) export lists re-exported via the package facade
+# __init__.clausal. The root-export vocabulary (result atoms, profile key atoms,
+# duty atoms, unsure) is declared as 0-arity facts in queries.clausal.
 public_interface:
   # -- kernel.clausal --
   # -- citations.clausal --
   - "citation/2"
   # -- dora_rts_incident_policy_and_detection.clausal --
+  - "rts_incident_policy_and_detection_duties_required/3"
+  - "rts_incident_policy_and_detection_duties_complete/3"
+  - "rts_incident_policy_and_detection_duties_outstanding/3"
   - "decide_dora_rts_incident_policy_and_detection/2"
   - "dora_rts_incident_policy_and_detection_status/2"
   - "dora_rts_incident_policy_and_detection_checklist/2"
   - "dora_rts_incident_policy_and_detection_decision_resolvable/1"
   - "dora_rts_incident_policy_and_detection_status_values/1"
-  - "rts_incident_policy_and_detection_duties_required/3"
-  - "rts_incident_policy_and_detection_duties_complete/3"
-  - "rts_incident_policy_and_detection_duties_outstanding/3"
   # -- queries.clausal --
   - "dora_rts_incident_policy_and_detection_profile_keys/1"
   - "dora_rts_incident_policy_and_detection_input_problems/2"
   - "dora_rts_incident_policy_and_detection_what_if/4"
-  - "dora_rts_incident_policy_and_detection_compliance_check/3"
   - "complete/0"
   - "incomplete/0"
   - "none_outstanding/0"
   - "simplified_framework_entity/0"
-  - "unsure/0"
   - "required/1"
   - "outstanding/1"
   - "indeterminate/1"
@@ -54,6 +51,7 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
+  - "unsure/0"
   - "financial_entity_is_article_16_1_entity/0"
   - "ict_related_incident_policy_developed_documented_and_implemented/0"
   - "ict_related_incident_management_process_documented/0"
@@ -98,39 +96,33 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. It imports only the kit (formalize_lib) and library(reif).
+# Shared backbone packages this domain imports: none (only kit modules).
 uses: []
 
 scope: >-
-  The duties of ONE financial entity under Articles 22 (the ICT-related incident
-  management policy) and 23(1) to (6) (detection of anomalous activities and the
-  criteria for ICT-related incident detection and response) of Commission Delegated
-  Regulation (EU) 2024/1774 (the RTS), gated by Regulation (EU) 2022/2554 (DORA)
-  Article 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities
-  it lists). Three questions: which of the seventeen duties apply
-  (rts_incident_policy_and_detection_duties_required), whether all are performed
-  (rts_incident_policy_and_detection_duties_complete) and which are outstanding
-  (rts_incident_policy_and_detection_duties_outstanding). Each duty is a caller
-  judgement true, false or unsure; an unsure judgement is handed to a lawyer
-  (needs_legal_review, open_textured), never replaced by a crisp test. Out of scope:
-  whether the entity is a financial entity within the scope of DORA (presupposed),
-  who the entities of DORA Art 16(1) are and their simplified ICT risk management
-  framework (DORA Art 16(1) second subparagraph, (2), (3); RTS Art 28), proportionality
-  (DORA Art 4, RTS Art 1: read as removing no duty), the provisions Articles 22 and
-  23 name (DORA Arts 10 and 17, RTS Art 12, Delegated Regulation 2024/1772 Art 15),
-  the other articles of the RTS, and dates of application. Every reading is the
-  drafter's, not a lawyer's.
+  For ONE financial entity presupposed to be within the scope of DORA: which of the
+  seventeen duties of Commission Delegated Regulation (EU) 2024/1774 Article 22 (the
+  ICT-related incident policy, its points (a) to (e) and its second subparagraph) and
+  Article 23(1) to (6) (detection of anomalous activities and the criteria for
+  ICT-related incident detection and response) apply to it, whether it has performed
+  all of them, and which are outstanding, each duty judged by the caller (true,
+  false or unsure; unsure is referred to a lawyer). The one relief formalised is
+  Regulation (EU) 2022/2554 Article 16(1), first subparagraph: an entity listed there
+  is answered simplified_framework_entity. Out of scope: whether the entity is a
+  financial entity within DORA, the simplified ICT risk management framework (DORA
+  Art 16(1) second subparagraph, (2), (3); RTS Art 28), proportionality (DORA Art 4,
+  RTS Art 1, quoted only), DORA Articles 10, 15 and 17, RTS Article 12, Delegated
+  Regulation (EU) 2024/1772, the other RTS articles and any date of application.
 
 sources:
-  - "Commission Delegated Regulation (EU) 2024/1774 of 13 March 2024 (regulatory technical standards specifying ICT risk management tools, methods, processes and policies), OJ L, 2024/1774, 25.6.2024 (CELEX 32024R1774, original OJ text): Article 22 (lead words, points (a) to (e), second subparagraph) and Article 23(1) to (6); Articles 1 and 28(1) and (2) quoted, not formalised"
-  - "Regulation (EU) 2022/2554 of 14 December 2022 on digital operational resilience for the financial sector (DORA), OJ L 333, 27.12.2022, p. 1 (CELEX 32022R2554, original OJ text): Article 16(1), first subparagraph (formalised as the gate); Articles 4(1) and 15 quoted, not formalised"
+  - "Commission Delegated Regulation (EU) 2024/1774 (regulatory technical standards on ICT risk management tools, methods, processes and policies), OJ L, 2024/1774, 25.6.2024 (CELEX 32024R1774), Article 22 and Article 23(1) to (6); Article 1 and Article 28(1) and (2) quoted, not formalised"
+  - "Regulation (EU) 2022/2554 on digital operational resilience for the financial sector (DORA), OJ L 333, 27.12.2022, p. 1 (CELEX 32022R2554), Article 16(1), first subparagraph; Article 4(1) and Article 15 quoted, not formalised"
 
 query_interface:
-  2: "dora_rts_incident_policy_and_detection_status/2"           # eligibility/status verdict: complete | incomplete | simplified_framework_entity, or a status compound
-  7: "dora_rts_incident_policy_and_detection_checklist/2"        # justification: one item per duty, each with its own cite(...)
-  13: "dora_rts_incident_policy_and_detection_compliance_check/3" # compliance check: perform(Duty) / omit(Duty) obligatory, forbidden or permitted
-  16: "dora_rts_incident_policy_and_detection_what_if/4"         # what_if: re-evaluate under an overridden key
+  2: "rts_incident_policy_and_detection_duties_complete/3"         # eligibility: complete | incomplete | simplified_framework_entity
+  7: "dora_rts_incident_policy_and_detection_checklist/2"          # justification: one cited item per duty and the gate
+  13: "rts_incident_policy_and_detection_duties_outstanding/3"     # compliance_check: the duties not performed in the current state
+  16: "dora_rts_incident_policy_and_detection_what_if/4"           # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings

@@ -1,10 +1,11 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2]).
+:- module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2, dora_rts_physical_hr_identity_and_access_contract_keys/1, dora_rts_physical_hr_identity_and_access_inputs_relied_on/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
 
 dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -164,3 +165,38 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+dora_rts_physical_hr_identity_and_access_contract_keys(Keys) :-
+    findall(Key, key_type(Key, _), Keys).
+
+dora_rts_physical_hr_identity_and_access_inputs_relied_on(Profile, Pairs) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys(Keys),
+    present_pairs(Keys, Profile, Pairs).
+
+present_pairs([], _, []).
+present_pairs([Key|Keys], Profile, [Key - Value|Pairs]) :-
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value),
+    present_pairs(Keys, Profile, Pairs).
+present_pairs([Key|Keys], Profile, Pairs) :-
+    profile_lacks(Profile, Key),
+    present_pairs(Keys, Profile, Pairs).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([], []).
+test(an_unknown_key_is_named) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(colour, red)], [unknown_key(colour)]).
+test(an_unsure_gate_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(an_unsure_judgement_is_no_problem) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(access_control_policy_contains_segregation_of_duties, unsure)], []).
+test(a_non_list_profile_is_wrong_type) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(profile, [wrong_type(profile)]).
+test(the_contract_has_thirty_seven_keys) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys(Keys),
+    length(Keys, 37).
+test(the_gate_is_the_first_contract_key) :-
+    dora_rts_physical_hr_identity_and_access_contract_keys([financial_entity_is_article_16_1_entity|_]).
+test(pairs_follow_contract_order) :-
+    dora_rts_physical_hr_identity_and_access_inputs_relied_on([attribute(access_control_policy_contains_segregation_of_duties, unsure), attribute(financial_entity_is_article_16_1_entity, false)], Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity - false, access_control_policy_contains_segregation_of_duties - unsure].
