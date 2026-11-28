@@ -1,0 +1,214 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY layer for eu/nis2_mutual_assistance_and_supervision_cooperation.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and the kernel's input check it re-exports.
+%
+% Source: Directive (EU) 2022/2555 (NIS 2 Directive), Art 31(3) and Art 37,
+% pinned original OJ text 32022L2555. The drafter's reading, not a lawyer's.
+%
+% Query types served here:
+%   #2 eligibility   nis2_mutual_assistance_and_supervision_cooperation_eligibility/3:
+%                    'must the request for assistance be met?' gives eligible |
+%                    ineligible | indeterminate, with the cited checklist of the
+%                    request rules (Art 37(1), 37(1)(c)).
+%   #7 justification every checklist item carries cite(Key), met items included;
+%                    an unsure judgement stays an unknown item, never decided here
+%                    (the contract query hands it to a lawyer).
+%   #16 what-if      nis2_mutual_assistance_and_supervision_cooperation_what_if/4:
+%                    replace one key of the attribute list, re-evaluate.
+% Also: the profile key schema and the input check (re-exported).
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the kit's dict-based
+% override_key/4 does not apply: the what-if replaces the key's attributes
+% with plain list plumbing (no statutory content).
+%
+% RESULT CONSTRUCTORS and RESULT / ROOT ATOMS: the order requires these names
+% at the package root. They are defined here as recogniser facts so each is a
+% public predicate with a defining clause; they are never called as queries.
+% unknown_key/1 and wrong_type/1 are pure data constructors: they carry no
+% clause, only a constructors declaration.
+% =====================================================================
+
+:- module(queries, [
+    nis2_mutual_assistance_and_supervision_cooperation_profile_keys/1,
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems/2,
+    nis2_mutual_assistance_and_supervision_cooperation_what_if/4,
+    nis2_mutual_assistance_and_supervision_cooperation_eligibility/3,
+    required/1,
+    refusal_permitted/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1,
+    no_cooperation_duty/0,
+    no_cross_border_situation/0,
+    no_assistance_duty/0,
+    assistance_required/0,
+    joint_supervisory_action_permitted/0,
+    joint_supervisory_action_not_permitted/0,
+    cooperate_with_data_protection_supervisory_authorities/0,
+    cooperate_with_and_assist_competent_authorities_concerned/0,
+    inform_and_consult_competent_authorities_concerned_via_single_point_of_contact/0,
+    other_competent_authorities_concerned/0,
+    commission/0,
+    enisa/0,
+    unsure/0,
+    authority_addressing_incident_resulting_in_personal_data_breach/0,
+    entity_provides_services_in_more_than_one_member_state/0,
+    entity_network_and_information_systems_located_in_other_member_state/0,
+    authority_applying_supervisory_or_enforcement_measures/0,
+    assistance_request_substantiated/0,
+    requested_authority_lacks_competence/0,
+    requested_assistance_not_proportionate_to_supervisory_tasks/0,
+    request_contrary_to_essential_security_interests/0,
+    member_state_concerned_requested_commission_and_enisa_consultation/0,
+    joint_supervisory_action_commonly_agreed/0,
+    joint_supervisory_action_appropriate/0
+]).
+
+:- use_module(eu/nis2_mutual_assistance_and_supervision_cooperation/kernel, [nis2_mutual_assistance_and_supervision_cooperation_input_problems/2]).
+:- use_module(eu/nis2_mutual_assistance_and_supervision_cooperation/nis2_mutual_assistance_and_supervision_cooperation, [
+    mutual_assistance_request_outcome/3,
+    nis2_mutual_assistance_and_supervision_cooperation_status/2,
+    nis2_mutual_assistance_and_supervision_cooperation_checklist/2
+]).
+:- constructors([unknown_key(key), wrong_type(key)]).
+
+% ---- schema of top-level profile keys (input_contract order) -------------
+nis2_mutual_assistance_and_supervision_cooperation_profile_keys([authority_addressing_incident_resulting_in_personal_data_breach, entity_provides_services_in_more_than_one_member_state, entity_network_and_information_systems_located_in_other_member_state, authority_applying_supervisory_or_enforcement_measures, assistance_request_substantiated, requested_authority_lacks_competence, requested_assistance_not_proportionate_to_supervisory_tasks, request_contrary_to_essential_security_interests, member_state_concerned_requested_commission_and_enisa_consultation, joint_supervisory_action_commonly_agreed, joint_supervisory_action_appropriate]).
+
+% ---- #16 what-if ------------------------------------------------------
+% The profile is an ATTRIBUTE LIST: the hypothesis drops every attribute of
+% the overridden key and puts the new attribute(Key, Value) first, so the
+% hypothesis gives the key exactly one value (list plumbing, no statutory
+% content). Then the slice status (the functor of the duties RESULT) is read.
+nis2_mutual_assistance_and_supervision_cooperation_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis),
+    nis2_mutual_assistance_and_supervision_cooperation_status(Hypothesis, NewStatus).
+
+profile_with_value(Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|OtherAttributes]) :-
+    is_list(Profile),
+    exclude(attribute_for_key(OverriddenKey), Profile, OtherAttributes).
+
+attribute_for_key(OverriddenKey, attribute(ElementKey, _)) :-
+    ElementKey == OverriddenKey.
+
+% ---- #2 eligibility + #7 justification ---------------------------------
+% 'Must the request for assistance be met?' read from the contract query
+% mutual_assistance_request_outcome/3, which settles precedence and referral:
+%   eligible      assistance_required;
+%   ineligible    no_cross_border_situation, no_assistance_duty, refusal_permitted(_);
+%   indeterminate indeterminate(_) or needs_legal_review(_, _).
+% A profile with input problems has no checklist and gets no verdict.
+nis2_mutual_assistance_and_supervision_cooperation_eligibility(Profile, eligible, Checklist) :-
+    mutual_assistance_request_outcome(Profile, assistance_required, _),
+    eligibility_checklist(Profile, Checklist).
+nis2_mutual_assistance_and_supervision_cooperation_eligibility(Profile, ineligible, Checklist) :-
+    mutual_assistance_request_outcome(Profile, Outcome, _),
+    request_need_not_be_met(Outcome),
+    eligibility_checklist(Profile, Checklist).
+nis2_mutual_assistance_and_supervision_cooperation_eligibility(Profile, indeterminate, Checklist) :-
+    mutual_assistance_request_outcome(Profile, Outcome, _),
+    request_still_open(Outcome),
+    eligibility_checklist(Profile, Checklist).
+
+request_need_not_be_met(no_cross_border_situation).
+request_need_not_be_met(no_assistance_duty).
+request_need_not_be_met(refusal_permitted(_)).
+
+request_still_open(indeterminate(_)).
+request_still_open(needs_legal_review(_, _)).
+
+% The cited checklist of the request rules, taken from the slice checklist.
+eligibility_checklist(Profile, Checklist) :-
+    nis2_mutual_assistance_and_supervision_cooperation_checklist(Profile, AllItems),
+    include(request_requirement_item, AllItems, Checklist).
+
+request_requirement_item(item(RequirementId, _, _)) :-
+    request_requirement(RequirementId).
+
+request_requirement(cross_border_condition).
+request_requirement(substantiated_request).
+request_requirement(refusal_ground).
+
+% ---- result constructors (recognisers; never called as queries) --------
+required(Duties) :-
+    is_list(Duties).
+refusal_permitted(Consultees) :-
+    is_list(Consultees).
+indeterminate(MissingKeys) :-
+    is_list(MissingKeys).
+needs_legal_review(Reason, Context) :-
+    compound(Reason),
+    is_list(Context).
+open_textured(KeyName, Citation) :-
+    atom(KeyName),
+    functor(Citation, cite, 1).
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+provenance(Clause, Citations) :-
+    nonvar(Clause),
+    is_list(Citations).
+input_problems(Problems) :-
+    is_list(Problems).
+duplicate_key(KeyName) :-
+    atom(KeyName).
+
+% ---- result atoms --------------------------------------------------------
+no_cooperation_duty.
+no_cross_border_situation.
+no_assistance_duty.
+assistance_required.
+joint_supervisory_action_permitted.
+joint_supervisory_action_not_permitted.
+
+% ---- duty atoms (DUTY ORDER) -------------------------------------------
+cooperate_with_data_protection_supervisory_authorities.
+cooperate_with_and_assist_competent_authorities_concerned.
+inform_and_consult_competent_authorities_concerned_via_single_point_of_contact.
+
+% ---- consultee atoms (CONSULTEE ORDER) ---------------------------------
+other_competent_authorities_concerned.
+commission.
+enisa.
+
+% ---- judgement value besides true and false ----------------------------
+unsure.
+
+% ---- the eleven profile key atoms (root_exports order) -----------------
+authority_addressing_incident_resulting_in_personal_data_breach.
+entity_provides_services_in_more_than_one_member_state.
+entity_network_and_information_systems_located_in_other_member_state.
+authority_applying_supervisory_or_enforcement_measures.
+assistance_request_substantiated.
+requested_authority_lacks_competence.
+requested_assistance_not_proportionate_to_supervisory_tasks.
+request_contrary_to_essential_security_interests.
+member_state_concerned_requested_commission_and_enisa_consultation.
+joint_supervisory_action_commonly_agreed.
+joint_supervisory_action_appropriate.
+
+% ---- tests ---------------------------------------------------------------
+test(what_if_breach_turns_on_a_duty) :-
+    nis2_mutual_assistance_and_supervision_cooperation_what_if([attribute(authority_addressing_incident_resulting_in_personal_data_breach, false), attribute(entity_provides_services_in_more_than_one_member_state, false), attribute(entity_network_and_information_systems_located_in_other_member_state, false)], authority_addressing_incident_resulting_in_personal_data_breach, true, required).
+test(what_if_keeps_no_duty_when_unchanged) :-
+    nis2_mutual_assistance_and_supervision_cooperation_what_if([attribute(authority_addressing_incident_resulting_in_personal_data_breach, false), attribute(entity_provides_services_in_more_than_one_member_state, false), attribute(entity_network_and_information_systems_located_in_other_member_state, false)], authority_addressing_incident_resulting_in_personal_data_breach, false, no_cooperation_duty).
+test(every_ground_false_is_eligible) :-
+    findall(Verdict, nis2_mutual_assistance_and_supervision_cooperation_eligibility([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(assistance_request_substantiated, true), attribute(requested_authority_lacks_competence, false), attribute(requested_assistance_not_proportionate_to_supervisory_tasks, false), attribute(request_contrary_to_essential_security_interests, false)], Verdict, _), Verdicts),
+    Verdicts == [eligible].
+test(a_true_ground_is_ineligible) :-
+    nis2_mutual_assistance_and_supervision_cooperation_eligibility([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(assistance_request_substantiated, true), attribute(requested_authority_lacks_competence, true), attribute(member_state_concerned_requested_commission_and_enisa_consultation, false)], ineligible, [_|_]).
+test(a_true_ground_is_not_eligible, fail) :-
+    nis2_mutual_assistance_and_supervision_cooperation_eligibility([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(assistance_request_substantiated, true), attribute(requested_authority_lacks_competence, true), attribute(member_state_concerned_requested_commission_and_enisa_consultation, false)], eligible, _).
+test(eligibility_checklist_has_three_cited_items) :-
+    nis2_mutual_assistance_and_supervision_cooperation_eligibility([attribute(entity_provides_services_in_more_than_one_member_state, true)], indeterminate, Checklist),
+    length(Checklist, 3),
+    member(item(cross_border_condition, met, cite(eu_dir_2022_2555_art_37_1)), Checklist).
+
+:- end_module(queries).

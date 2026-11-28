@@ -1,0 +1,509 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/ai_act/market_surveillance_procedures
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "market_surveillance_procedures"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via the package facade.
+public_interface:
+  # -- kernel.clausal -- (its input check is re-exported by queries.clausal)
+  # -- citations.clausal --
+  - "citation/2"
+  - "implements/1"
+  # -- market_surveillance_procedures.clausal --
+  - "decide_market_surveillance_procedures/2"
+  - "market_surveillance_procedures_status/2"
+  - "market_surveillance_procedures_checklist/2"
+  - "market_surveillance_procedures_decision_resolvable/1"
+  - "market_surveillance_procedures_status_values/1"
+  - "risk_procedure_status/5"
+  - "classification_procedure_status/5"
+  - "classification_fine_status/5"
+  - "compliant_risk_procedure_status/5"
+  - "formal_non_compliance_status/5"
+  - "provisional_measure_status/6"
+  - "safeguard_time_limit/5"
+  # -- queries.clausal --
+  - "market_surveillance_procedures_profile_keys/1"
+  - "market_surveillance_procedures_input_problems/2"
+  - "market_surveillance_procedures_what_if/4"
+  - "market_surveillance_procedures_obligation/4"
+  - "market_surveillance_procedures_rule/2"
+  - "not_applicable_on_date/0"
+  - "no_duty_under_article_79/0"
+  - "evaluation_required/0"
+  - "relevant_operator_must_take_corrective_action/0"
+  - "provisional_measures_required/0"
+  - "no_duty_under_article_80/0"
+  - "classification_evaluation_required/0"
+  - "provider_must_bring_the_system_into_compliance/0"
+  - "article_79_5_to_9_apply/0"
+  - "not_subject_to_fines_under_article_80/0"
+  - "subject_to_fines_under_article_80_4_and_article_80_7/0"
+  - "subject_to_fines_under_article_80_7/0"
+  - "subject_to_fines_under_article_80_4/0"
+  - "no_duty_under_article_82/0"
+  - "relevant_operator_must_remove_the_risk/0"
+  - "no_formal_non_compliance/0"
+  - "provider_must_end_the_non_compliance/0"
+  - "restrictive_measures_required/0"
+  - "union_safeguard_procedure/0"
+  - "measure_deemed_justified/0"
+  - "objection_period_running/0"
+  - "thirty_days_from_receipt_of_the_notification/0"
+  - "three_months_from_receipt_of_the_notification/0"
+  - "sixty_days_from_the_notification/0"
+  - "six_months_from_the_notification/0"
+  - "date/3"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "cross_reference_unresolved/2"
+  - "resolution/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "outside_fact/2"
+  - "attested/2"
+  - "attestation/4"
+  - "url/2"
+  - "document/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- fixtures.clausal --
+  - "market_surveillance_procedures_subject/1"
+  - "market_surveillance_procedures_profile_for/2"
+  - "market_surveillance_procedures_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Shared backbone packages this domain imports: none (only kit modules).
+uses: []
+
+scope: "For ONE AI system and ONE market surveillance authority of a Member State,
+  at one stage of the procedures of Chapter IX, Section 3 of Regulation (EU) 2024/1689
+  (consolidated text of 27 July 2026): what the authority must do under the national
+  procedure for AI systems presenting a risk (Art 79(1), (2) first and fifth sentences,
+  (4), (5) first sentence); under the procedure for a system the provider classified
+  as not high-risk under Art 6(3) (Art 80(1), (2), (4), (5), (6)) and whether the
+  provider is then subject to fines (Art 80(4) second sentence, (7)); when a compliant
+  high-risk system nevertheless presents a risk (Art 82(1), (2)); whether a formal
+  non-compliance of Art 83(1)(a)-(g) is found and what follows (Art 83(2)); whether
+  a notified provisional measure is deemed justified or starts the Union safeguard
+  procedure (Art 79(8) first and third sentences, Art 81(1) trigger only); and which
+  objection or Commission-decision period runs (Art 79(8), Art 81(1)); each judged
+  at its own date under Art 113. Out of scope: whether a system is an AI system, is
+  high-risk or falls under the Regulation (Arts 2, 6), compliance with any requirement,
+  the amount of fines (Art 99, order penalties), the Commission's decision under Art
+  81, the information duties, and systems already on the market (Art 111, order provider-side-duties).
+  The authority's considerations, findings and objections are attested outside facts;
+  adequacy and timeliness of action are the caller's judgements. Drafter's readings,
+  not a lawyer's."
+
+sources:
+  - "Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June
+    2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence
+    Act), OJ L, 2024/1689, 12.7.2024; consolidated text 02024R1689-20260727 as amended
+    by Regulation (EU) 2026/1744: Art 3 points (1), (3), (5), (8), (9), (10), (11),
+    (16), (17), (24), (26); Art 79(1), (2), (4), (5), (8); Art 80(1), (2), (4), (5),
+    (6), (7); Art 81(1); Art 82(1), (2); Art 83(1) points (a) to (g), (2); Art 113
+    second paragraph and third paragraph point (c)(i), (ii)"
+
+query_interface:
+  1: "market_surveillance_procedures_rule/2"          # factual lookup: what a provision says
+  3: "market_surveillance_procedures_status/2"        # status determination over the seven queries
+  7: "market_surveillance_procedures_checklist/2"     # justification: checklist items carry cite(...)
+  14: "market_surveillance_procedures_obligation/4"   # obligation surfacing: who must do what
+  15: "safeguard_time_limit/5"                        # deadline: which objection / decision period runs
+  16: "market_surveillance_procedures_what_if/4"      # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_headings_and_lead_words
+  units:
+  - 02024R1689-20260727#art_003
+  - 02024R1689-20260727#art_079
+  - 02024R1689-20260727#art_080
+  - 02024R1689-20260727#art_081
+  - 02024R1689-20260727#art_082
+  - 02024R1689-20260727#art_083
+  - 02024R1689-20260727#art_111
+  not_formalized_because: structural
+  declaration: not_an_exception
+  reason: 'The titles of Articles 3, 79, 80, 81, 82, 83 and 111 and the lead words
+    of Article 3 (''For the purposes of this Regulation, the following definitions
+    apply'') carry no rule of their own: document structure. Deferred so every unit
+    of the pinned extract is accounted for.'
+  consequence: 'None for a caller: they carry no rule.'
+- what: definitions_not_read_by_this_order
+  units:
+  - 02024R1689-20260727#point_003_2
+  - 02024R1689-20260727#point_003_4
+  - 02024R1689-20260727#point_003_6
+  - 02024R1689-20260727#point_003_7
+  - 02024R1689-20260727#point_003_12
+  - 02024R1689-20260727#point_003_13
+  - 02024R1689-20260727#point_003_14
+  - 02024R1689-20260727#point_003_14a
+  - 02024R1689-20260727#point_003_14b
+  - 02024R1689-20260727#point_003_15
+  - 02024R1689-20260727#point_003_18
+  - 02024R1689-20260727#point_003_19
+  - 02024R1689-20260727#point_003_20
+  - 02024R1689-20260727#point_003_21
+  - 02024R1689-20260727#point_003_22
+  - 02024R1689-20260727#point_003_23
+  - 02024R1689-20260727#point_003_25
+  - 02024R1689-20260727#point_003_27
+  - 02024R1689-20260727#point_003_28
+  - 02024R1689-20260727#point_003_29
+  - 02024R1689-20260727#point_003_30
+  - 02024R1689-20260727#point_003_31
+  - 02024R1689-20260727#point_003_32
+  - 02024R1689-20260727#point_003_33
+  - 02024R1689-20260727#point_003_34
+  - 02024R1689-20260727#point_003_35
+  - 02024R1689-20260727#point_003_36
+  - 02024R1689-20260727#point_003_37
+  - 02024R1689-20260727#point_003_38
+  - 02024R1689-20260727#point_003_39
+  - 02024R1689-20260727#point_003_40
+  - 02024R1689-20260727#point_003_41
+  - 02024R1689-20260727#point_003_42
+  - 02024R1689-20260727#point_003_43
+  - 02024R1689-20260727#point_003_44
+  - 02024R1689-20260727#point_003_45
+  - 02024R1689-20260727#point_003_45_a
+  - 02024R1689-20260727#point_003_45_b
+  - 02024R1689-20260727#point_003_46
+  - 02024R1689-20260727#point_003_47
+  - 02024R1689-20260727#point_003_48
+  - 02024R1689-20260727#point_003_49
+  - 02024R1689-20260727#point_003_49_a
+  - 02024R1689-20260727#point_003_49_b
+  - 02024R1689-20260727#point_003_49_c
+  - 02024R1689-20260727#point_003_49_d
+  - 02024R1689-20260727#point_003_50
+  - 02024R1689-20260727#point_003_51
+  - 02024R1689-20260727#point_003_52
+  - 02024R1689-20260727#point_003_53
+  - 02024R1689-20260727#point_003_54
+  - 02024R1689-20260727#point_003_55
+  - 02024R1689-20260727#point_003_56
+  - 02024R1689-20260727#point_003_57
+  - 02024R1689-20260727#point_003_58
+  - 02024R1689-20260727#point_003_59
+  - 02024R1689-20260727#point_003_60
+  - 02024R1689-20260727#point_003_61
+  - 02024R1689-20260727#point_003_61_a
+  - 02024R1689-20260727#point_003_61_a_i
+  - 02024R1689-20260727#point_003_61_a_ii
+  - 02024R1689-20260727#point_003_61_a_iii
+  - 02024R1689-20260727#point_003_61_b
+  - 02024R1689-20260727#point_003_62
+  - 02024R1689-20260727#point_003_63
+  - 02024R1689-20260727#point_003_64
+  - 02024R1689-20260727#point_003_65
+  - 02024R1689-20260727#point_003_66
+  - 02024R1689-20260727#point_003_67
+  - 02024R1689-20260727#point_003_68
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 3 is pinned whole; its points other than (1), (3), (5), (8), (9), (10),
+    (11), (16), (17), (24) and (26) define terms no query of this order reads. 70
+    units.
+  consequence: None for these answers.
+- what: definitions_read_into_the_keys
+  units:
+  - 02024R1689-20260727#point_003_1
+  - 02024R1689-20260727#point_003_3
+  - 02024R1689-20260727#point_003_5
+  - 02024R1689-20260727#point_003_8
+  - 02024R1689-20260727#point_003_9
+  - 02024R1689-20260727#point_003_10
+  - 02024R1689-20260727#point_003_11
+  - 02024R1689-20260727#point_003_16
+  - 02024R1689-20260727#point_003_17
+  - 02024R1689-20260727#point_003_24
+  - 02024R1689-20260727#point_003_26
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 3, points (1) AI system, (3) provider, (5) authorised representative,
+    (8) operator, (9) placing on the market, (10) making available on the market,
+    (11) putting into service, (16) recall, (17) withdrawal, (24) CE marking and (26)
+    market surveillance authority are read into the meaning of the keys and atoms
+    that name them (INTERFACE - THE PROFILE AND THE ATOMS); no limb reads them as
+    a rule of their own.
+  consequence: The caller applies the definitions when it gives the keys and arguments.
+- what: other_sentences_of_article_79_2
+  units:
+  - 02024R1689-20260727#parag_079.002
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 79(2) is cited for its first sentence (the evaluation) and its fifth
+    sentence (the requirement of corrective action, read with the period of reading
+    (8)). Its second sentence (particular attention to vulnerable groups), third sentence
+    (informing and cooperating with the national public authorities of Art 77(1)),
+    fourth sentence (the operators' duty to cooperate), sixth sentence (informing
+    the notified body) and seventh sentence (Art 18 of Regulation (EU) 2019/1020 applies
+    to the measures) are not formalised (Q23).
+  consequence: The answers do not say whether the authority gave particular attention,
+    informed or cooperated with others, or whether an operator cooperated; nor what
+    Art 18 of Regulation (EU) 2019/1020 requires.
+- what: notification_of_provisional_measures
+  units:
+  - 02024R1689-20260727#parag_079.005
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 79(5) is cited for its first sentence (the provisional measures). Its
+    second sentence (the authority notifies the Commission and the other Member States
+    of those measures without undue delay) is not formalised (Q23).
+  consequence: The answers do not say whether the measures were notified.
+- what: procedural_rights_after_the_objection_period
+  units:
+  - 02024R1689-20260727#parag_079.008
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 79(8) is cited for its first sentence (deemed justified) and its third
+    sentence (the 30-day period). Its second sentence (without prejudice to the procedural
+    rights of the owner under Art 18 of Regulation (EU) 2019/1020) is not formalised
+    (Q18).
+  consequence: A measure_deemed_justified answer does not say what procedural rights
+    the owner keeps.
+- what: information_duties_of_the_authorities
+  units:
+  - 02024R1689-20260727#parag_079.003
+  - 02024R1689-20260727#parag_079.006
+  - 02024R1689-20260727#point_079.006_a
+  - 02024R1689-20260727#point_079.006_b
+  - 02024R1689-20260727#point_079.006_c
+  - 02024R1689-20260727#point_079.006_d
+  - 02024R1689-20260727#parag_079.007
+  - 02024R1689-20260727#parag_080.003
+  - 02024R1689-20260727#parag_082.003
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 79(3) and Art 80(3) (informing the Commission and the other Member States
+    where the non-compliance or the use is not restricted to the national territory),
+    Art 79(6) with points (a) to (d) (what the notification of Art 79(5) contains
+    and which grounds it indicates), Art 79(7) (the other authorities inform the Commission
+    and the Member States of their measures, information and objections) and Art 82(3)
+    (the Member States inform the Commission and the other Member States of a finding
+    under Art 82(1)) bind the authorities and the Member States towards one another
+    and set no condition of an answer of this order (Q23). The ground of point (a)
+    reaches the order through the key non_compliance_with_the_article_5_prohibition,
+    whose meaning is taken from Art 79(8) itself (reading (18)).
+  consequence: The answers do not say whether, or with what content, an authority
+    informed the Commission or the other Member States.
+- what: restrictive_measures_of_all_authorities
+  units:
+  - 02024R1689-20260727#parag_079.009
+  - 02024R1689-20260727#parag_081.002
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 79(9) (the market surveillance authorities ensure that appropriate restrictive
+    measures are taken without undue delay) and Art 81(2) (the measures all Member
+    States take after the Commission considers a national measure justified, and the
+    withdrawal of a measure it considers unjustified) bind the authorities and the
+    Member States after the national procedure and set no condition of an answer of
+    this order.
+  consequence: The answers do not say which restrictive measures other Member States
+    must take.
+- what: checks_on_classification
+  units:
+  - 02024R1689-20260727#parag_080.008
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 80(8) lets the market surveillance authorities perform appropriate checks,
+    in accordance with Art 11 of Regulation (EU) 2019/1020 and taking account of the
+    information in the EU database of Art 71. It is a power of the authorities, with
+    no condition of an answer of this order.
+  consequence: None for these answers.
+- what: commission_steps_in_the_union_safeguard_procedure
+  units:
+  - 02024R1689-20260727#parag_081.001
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 81(1) is cited for what starts the Union safeguard procedure and for
+    the length of the period of the Commission's decision (reading (16), reading (17)).
+    The Commission's consultation, its evaluation, its decision whether the national
+    measure is justified and the notification and information of that decision are
+    not formalised.
+  consequence: A union_safeguard_procedure answer does not say what the Commission
+    will decide.
+- what: standards_shortcomings_procedure
+  units:
+  - 02024R1689-20260727#parag_081.003
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 81(3) has the Commission apply the procedure of Art 11 of Regulation
+    (EU) No 1025/2012 where a justified national measure is attributed to shortcomings
+    in harmonised standards or common specifications. It binds the Commission.
+  consequence: None for these answers.
+- what: commission_steps_for_compliant_systems
+  units:
+  - 02024R1689-20260727#parag_082.004
+  - 02024R1689-20260727#parag_082.005
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 82(4) and (5) (the Commission consults, evaluates the national measures,
+    decides whether they are justified, proposes other measures and communicates its
+    decision) bind the Commission.
+  consequence: A relevant_operator_must_remove_the_risk answer does not say what the
+    Commission will decide.
+- what: systems_already_placed_on_the_market
+  units:
+  - 02024R1689-20260727#parag_111.001
+  - 02024R1689-20260727#parag_111.002
+  not_formalized_because: in_sibling
+  decided_in: provider-side-duties
+  declaration: not_an_exception
+  reason: Art 111(1) and (2) say when the Regulation applies to AI systems that are
+    components of the large-scale IT systems of Annex X and to other high-risk AI
+    systems placed on the market or put into service before the date of application
+    of Chapter III; they are formalised in the order provider-side-duties for the
+    duties of providers. This order answers for a system to which the Regulation applies
+    (reading (3), Q4).
+  consequence: A caller first settles with the order provider-side-duties whether
+    the Regulation applies to a system already placed on the market.
+- what: general_purpose_ai_model_transition
+  units:
+  - 02024R1689-20260727#parag_111.003
+  not_formalized_because: in_sibling
+  decided_in: gpai-models
+  declaration: not_an_exception
+  reason: Art 111(3) (general-purpose AI models placed on the market before 2 August
+    2025) is formalised in the order gpai-models.
+  consequence: None for these answers.
+- what: article_50_2_transition
+  units:
+  - 02024R1689-20260727#parag_111.004
+  not_formalized_because: in_sibling
+  decided_in: transparency-art50
+  declaration: not_an_exception
+  reason: Art 111(4) (Art 50(2) for systems placed on the market before 2 August 2026)
+    is formalised in the order transparency-art50.
+  consequence: None for these answers.
+- what: entry_into_force_of_article_113
+  units:
+  - 02024R1689-20260727#art_113
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: The article unit of Art 113 is cited at the date steps; of its text only
+    the general date of the second paragraph and the lead words of the third paragraph
+    (which introduce point (c)) are read (reading (2)); the entry into force in the
+    first paragraph is not formalised.
+  consequence: None for these answers beyond the dates of reading (2).
+- what: other_dates_of_article_113
+  units:
+  - 02024R1689-20260727#point_113_a
+  - 02024R1689-20260727#point_113_b
+  - 02024R1689-20260727#point_113_d
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 113, third paragraph, points (a), (b) and (d) are date provisions for
+    Chapters I and II, Chapter III Section 4, Chapters V, VII and XII, Art 78 and
+    Arts 102 to 110, which this order does not read (reading (2)).
+  consequence: None for these answers.
+
+excluded_set:
+- what: scope_of_the_regulation
+  instrument: Regulation (EU) 2024/1689 Art 2 (not in this pin; the order scope-and-roles)
+  cites:
+  - 02024R1689-20260727#art_002
+  reason: Art 2 says to whom and to what the Regulation applies and what it excludes;
+    it is not pinned here.
+  consequence: The caller first checks that the Regulation applies to the case under
+    Art 2; the answers assume it does.
+- what: classification_of_high_risk_systems
+  instrument: Regulation (EU) 2024/1689 Art 6 with Annexes I and III (not in this
+    pin; the order high-risk-classification)
+  cites:
+  - 02024R1689-20260727#art_006
+  reason: Whether a system is high-risk under Art 6(1) or (2), whether the derogation
+    of Art 6(3) holds and the Commission guidelines are not formalised here; the classification
+    reaches the order through high_risk_classification and classified_by_the_provider_as_non_high_risk_under_article_6_3,
+    and the authority's view of it through the outside facts of Art 80.
+  consequence: The caller gives the classification keys from the classification rules.
+- what: regulation_2019_1020
+  instrument: Regulation (EU) 2019/1020 Arts 3, 11 and 18 (not pinned)
+  cites:
+  - 32019R1020#art_003
+  - 32019R1020#art_011
+  - 32019R1020#art_018
+  reason: 'Art 79(1) takes the notion of a product presenting a risk from Art 3, point
+    19, of Regulation (EU) 2019/1020; Art 79(2) and (8) refer to its Art 18 (procedural
+    rights) and Art 80(8) to its Art 11. That Regulation is not pinned: the risk reaches
+    the order inside the authority''s outside fact.'
+  consequence: The caller (or the authority's statement) applies Regulation (EU) 2019/1020.
+- what: national_public_authorities_of_article_77
+  instrument: Regulation (EU) 2024/1689 Art 77 (not in this pin)
+  cites:
+  - 02024R1689-20260727#art_077
+  reason: Art 79(2) and Art 82(1) refer to the national public authorities or bodies
+    of Art 77(1); who they are is not decided here.
+  consequence: The consultation and cooperation with them are inside the authority's
+    outside facts.
+- what: rules_behind_the_formal_findings
+  instrument: Regulation (EU) 2024/1689 Arts 22, 47, 48 and 71 (not in this pin; the
+    orders provider-side-duties and conformity-marking-registration)
+  cites:
+  - 02024R1689-20260727#art_022
+  - 02024R1689-20260727#art_047
+  - 02024R1689-20260727#art_048
+  - 02024R1689-20260727#art_071
+  reason: The findings of Art 83(1) refer to the authorised representative (Art 22),
+    the EU declaration of conformity (Art 47), the CE marking (Art 48) and the EU
+    database (Art 71); whether those rules are met is not decided here (reading (14)).
+  consequence: The caller gives the Art 83 keys as the authority found them.
+- what: prohibited_ai_practices
+  instrument: Regulation (EU) 2024/1689 Art 5 (not in this pin; the order prohibited-practices-2026)
+  cites:
+  - 02024R1689-20260727#art_005
+  reason: Art 79(8) and Art 81(1) shorten their periods in the event of non-compliance
+    with the prohibition of the AI practices referred to in Art 5; whether a practice
+    is prohibited is not decided here (reading (18)).
+  consequence: The caller gives non_compliance_with_the_article_5_prohibition from
+    the prohibition rules.
+- what: fines_under_article_99
+  instrument: Regulation (EU) 2024/1689 Art 99 (not in this pin; the order penalties)
+  cites:
+  - 02024R1689-20260727#art_099
+  reason: Art 80(4) and (7) make the provider subject to fines in accordance with
+    Art 99; the amounts and caps are the penalties order's (reading (12)).
+  consequence: For the amount of a fine the caller uses the order penalties.

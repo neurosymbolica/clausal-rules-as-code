@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity, which duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and organisation, the information security policy and ICT security measures, classification of functions and assets, ICT risk management, physical and environmental security, access control, ICT operations security, data, system and network security) apply to it (simplified_policies_and_controls_duties_required), whether it has performed all of them (simplified_policies_and_controls_duties_complete) and which are outstanding (simplified_policies_and_controls_duties_outstanding). The gate is Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph, stated by the caller as a crisp fact. Each duty is a tri-state caller judgement; an unsure judgement is referred to a lawyer as open_textured, never decided by a crisp test. Out of scope: whether the entity is a financial entity within the scope of DORA and which entities are those of Article 16(1) (DORA orders on scope and on proportionality); the duties of Article 16(1), points (a) to (h), and Article 16(2) of DORA itself; Articles 36 to ...
+The duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and organisation, the information security policy and measures, classification of functions and assets, ICT risk management, physical and environmental security, access control, ICT operations security, and data, system and network security), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph. For ONE financial entity it decides which duties apply (simplified_policies_and_controls_duties_required), whether the entity has performed all of them as the caller judges (simplified_policies_and_controls_duties_complete) and which are outstanding (simplified_policies_and_controls_duties_outstanding). Out of scope: whether the entity is a financial entity within the scope of DORA and whether it is one of the entities of Article 16(1) (the caller states the gate); Articles 1 to 27 and 36 to 42 of the RTS; DORA Article 16(1), second subparagraph, points (a) to (h), Article 16(2) and (3). Whether a duty is performed is an open-textured judgement handed to the caller; an unsure judgement is referred to a lawyer.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity, which duties of the simplified ICT risk management fra
 
 ## What was checked
 
-- 189 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 180 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

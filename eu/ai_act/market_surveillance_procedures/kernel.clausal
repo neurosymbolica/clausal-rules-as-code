@@ -1,0 +1,283 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/ai_act/market_surveillance_procedures (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
+% Exception: the scaffold writes the order's input check
+% market_surveillance_procedures_input_problems/2 here, exported, for the
+% slice and the queries layer to import (queries.clausal re-exports it).
+%
+% Source: Regulation (EU) 2024/1689 (Artificial Intelligence Act),
+% consolidated text 02024R1689-20260727 (as amended by Regulation (EU)
+% 2026/1744, valid from 27 July 2026): Art 79(1), (2), (4), (5), (8);
+% Art 80(1), (2), (4), (5), (6), (7); Art 81(1); Art 82(1), (2);
+% Art 83(1)(a)-(g), (2); Art 113. The input check below states no rule of
+% the Regulation: it is the order's typed input contract.
+% Drafter's readings, not a lawyer's.
+%
+% There is ONE determination slice (market_surveillance_procedures.clausal).
+% Every statutory helper (the ladders, the date tests, the status-rule
+% caller and so lives in that slice, not here.
+%
+% Atoms and data terms need NO declaration and NO import. This block only
+% RECORDS the result terms so every file spells them alike.
+%
+% Result term of the slice (the scaffold's verdict term):
+%   market_surveillance_procedures_verdict(Result, Basis, Citations)
+%   - Result: ONE term, either a final atom of the query asked
+%       risk_procedure_status/5: not_applicable_on_date | no_duty_under_article_79
+%         | evaluation_required | relevant_operator_must_take_corrective_action
+%         | provisional_measures_required
+%       classification_procedure_status/5: not_applicable_on_date
+%         | no_duty_under_article_80 | classification_evaluation_required
+%         | provider_must_bring_the_system_into_compliance | article_79_5_to_9_apply
+%       classification_fine_status/5: not_applicable_on_date
+%         | not_subject_to_fines_under_article_80
+%         | subject_to_fines_under_article_80_4_and_article_80_7
+%         | subject_to_fines_under_article_80_7 | subject_to_fines_under_article_80_4
+%       compliant_risk_procedure_status/5: not_applicable_on_date
+%         | no_duty_under_article_82 | relevant_operator_must_remove_the_risk
+%       formal_non_compliance_status/5: not_applicable_on_date
+%         | no_formal_non_compliance | provider_must_end_the_non_compliance
+%         | restrictive_measures_required
+%       provisional_measure_status/6: not_applicable_on_date
+%         | union_safeguard_procedure | measure_deemed_justified
+%         | objection_period_running
+%       safeguard_time_limit/5: not_applicable_on_date
+%         | thirty_days_from_receipt_of_the_notification
+%         | three_months_from_receipt_of_the_notification
+%         | sixty_days_from_the_notification | six_months_from_the_notification
+%     or a not-final status compound ITSELF (never a list, never bare):
+%       indeterminate([Key])
+%       needs_legal_review(open_textured(Key, cite(Citation)),
+%                          [inputs_relied_on(Pairs)])
+%       needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+%                          [resolution(cite(Target), not_attempted),
+%                           inputs_relied_on(Pairs)])
+%       input_problems(Problems)   Problems: unknown_key(K) | wrong_type(K)
+%                                  | duplicate_key(K)
+%   - Basis: flat list of outside_fact(Key, Attested), Attested copied as
+%     supplied, in root_exports order; [] for every not-final answer and
+%     always [] for safeguard_time_limit/5 (which has no BASIS argument).
+%   - Citations: flat set-like list of cite(Key) terms, Key from the
+%     citation vocabulary of citations.clausal; [] when not final.
+% Pairs are Key-Value terms (an absent outside fact referred on is
+% Key-absent); judgement values are true | false | unsure.
+% =====================================================================
+
+:- module(kernel, [market_surveillance_procedures_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% market_surveillance_procedures_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+market_surveillance_procedures_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [authority_has_sufficient_reason_to_consider_a_risk, authority_found_non_compliance, corrective_action_under_article_79_adequate_and_in_time, classified_by_the_provider_as_non_high_risk_under_article_6_3, authority_has_sufficient_reason_to_consider_the_system_high_risk, authority_found_the_system_high_risk, corrective_action_under_article_80_adequate_and_in_time, brought_into_compliance_within_the_article_80_period, authority_established_misclassification_to_circumvent, high_risk_classification, authority_found_that_the_compliant_system_presents_a_risk, ce_marking_state, eu_declaration_of_conformity_state, registration_in_the_eu_database_carried_out, authorised_representative_required, authorised_representative_appointed, technical_documentation_available, non_compliance_persists_after_the_period, objection_raised_within_the_period, non_compliance_with_the_article_5_prohibition],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(authority_has_sufficient_reason_to_consider_a_risk, outside_fact).
+key_type(authority_found_non_compliance, outside_fact).
+key_type(corrective_action_under_article_79_adequate_and_in_time, judgement).
+key_type(classified_by_the_provider_as_non_high_risk_under_article_6_3, boolean).
+key_type(authority_has_sufficient_reason_to_consider_the_system_high_risk, outside_fact).
+key_type(authority_found_the_system_high_risk, outside_fact).
+key_type(corrective_action_under_article_80_adequate_and_in_time, judgement).
+key_type(brought_into_compliance_within_the_article_80_period, judgement).
+key_type(authority_established_misclassification_to_circumvent, outside_fact).
+key_type(high_risk_classification, high_risk_classification).
+key_type(authority_found_that_the_compliant_system_presents_a_risk, outside_fact).
+key_type(ce_marking_state, ce_marking_state).
+key_type(eu_declaration_of_conformity_state, eu_declaration_of_conformity_state).
+key_type(registration_in_the_eu_database_carried_out, boolean).
+key_type(authorised_representative_required, boolean).
+key_type(authorised_representative_appointed, boolean).
+key_type(technical_documentation_available, boolean).
+key_type(non_compliance_persists_after_the_period, boolean).
+key_type(objection_raised_within_the_period, outside_fact).
+key_type(non_compliance_with_the_article_5_prohibition, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(outside_fact, Value, T) :-
+    in_type_t(attested(boolean), Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(high_risk_classification, Value, T) :-
+    in_type_t(enum([classified_under_annex_iii, classified_under_annex_i_only]), Value, T).
+
+in_type_t(ce_marking_state, Value, T) :-
+    in_type_t(enum([affixed_in_accordance_with_article_48, affixed_in_violation_of_article_48, not_affixed]), Value, T).
+
+in_type_t(eu_declaration_of_conformity_state, Value, T) :-
+    in_type_t(enum([drawn_up_correctly, drawn_up_incorrectly, not_drawn_up]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(attested(Type), Value, T) :-
+    attested_t(Value, Type, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% attested_t(Value, Type, T): T is true when Value is
+% attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
+% By, At, Reason and Evidence come from the host and are not checked.
+attested_t(attested(AttestedValue, Attestation), Type, T) :-
+    attestation_t(Attestation, IsAttestation),
+    attested_value_t(IsAttestation, Type, AttestedValue, T).
+attested_t(Value, _, false) :-
+    Value \= attested(_, _).
+
+attestation_t(attestation(_, _, _, _), true).
+attestation_t(Value, false) :-
+    Value \= attestation(_, _, _, _).
+
+attested_value_t(false, _, _, false).
+attested_value_t(true, Type, AttestedValue, T) :-
+    in_type_t(Type, AttestedValue, T).
+
+:- end_module(kernel).

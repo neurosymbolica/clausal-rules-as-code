@@ -4,236 +4,244 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2]).
+:- use_module(clausal_lists_extra, [last/2, clausal_msort/2]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_dora_rts_asset_management_and_cryptography, [decide_dora_rts_asset_management_and_cryptography/2, dora_rts_asset_management_and_cryptography_status/2, dora_rts_asset_management_and_cryptography_checklist/2, dora_rts_asset_management_and_cryptography_decision_resolvable/1, dora_rts_asset_management_and_cryptography_status_values/1]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_fixtures, [dora_rts_asset_management_and_cryptography_subject/1, dora_rts_asset_management_and_cryptography_profile_for/2, dora_rts_asset_management_and_cryptography_assess/2]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_dora_rts_asset_management_and_cryptography, [rts_asset_management_and_cryptography_duties_required/3, rts_asset_management_and_cryptography_duties_complete/3, rts_asset_management_and_cryptography_duties_outstanding/3]).
+:- use_module(m__eu_dora_rts_asset_management_and_cryptography_queries, [dora_rts_asset_management_and_cryptography_profile_keys/1, dora_rts_asset_management_and_cryptography_what_if/4]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_kernel, [dora_rts_asset_management_and_cryptography_input_problems/2]).
-:- use_module(m__eu_dora_rts_asset_management_and_cryptography_queries, [dora_rts_asset_management_and_cryptography_what_if/4]).
 
-expected_status(gate_true_entity, simplified_framework_entity).
-expected_status(gate_false_all_performed, complete).
-expected_status(gate_absent_entity, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_status(non_microenterprise_all_performed, complete).
+expected_status(non_microenterprise_legacy_records_missing, incomplete).
 expected_status(microenterprise_all_performed, complete).
-expected_status(one_duty_not_performed, incomplete).
-expected_status(microenterprise_legacy_records_not_performed, complete).
-expected_status(non_microenterprise_legacy_records_not_performed, incomplete).
-expected_status(trigger_absent_legacy_records_not_performed, indeterminate([financial_entity_is_microenterprise])).
-expected_status(trigger_absent_legacy_records_performed, complete).
-expected_status(always_duty_key_absent, indeterminate([ict_asset_management_policy_developed_documented_and_implemented])).
-expected_status(false_duty_before_absent_key, incomplete).
-expected_status(unsure_judgement_referred, needs_legal_review(open_textured(encryption_policy_has_rules_for_data_in_use_where_necessary, cite(eu_reg_2024_1774_art_6_2_b)), [inputs_relied_on(_)])).
-expected_status(absent_key_before_unsure_judgement, indeterminate([certificates_renewed_promptly_before_expiration])).
-expected_status(two_duties_not_performed, incomplete).
-expected_status(duplicate_and_unknown_keys, input_problems([duplicate_key(financial_entity_is_article_16_1_entity), unknown_key(foreign_contract_key)])).
-expected_status(gate_given_unsure, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
-expected_status(not_an_attribute_list, input_problems([wrong_type(profile)])).
+expected_status(microenterprise_legacy_records_missing, complete).
+expected_status(microenterprise_certificate_register_missing, incomplete).
+expected_status(article_16_1_entity, simplified_framework_entity).
+expected_status(not_article_16_1_entity_all_false, incomplete).
+expected_status(gate_unstated, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_status(unsure_certificate_renewal, needs_legal_review(open_textured(certificates_renewed_promptly_before_expiration, cite(eu_reg_2024_1774_art_7_5)), [inputs_relied_on(_Pairs)])).
+expected_status(trigger_unstated_legacy_performed, complete).
+expected_status(trigger_unstated_legacy_unsure, indeterminate([financial_entity_is_microenterprise])).
+expected_status(one_duty_false_others_unstated, incomplete).
+expected_status(one_duty_performed_others_unstated, indeterminate([asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle])).
+expected_status(several_duties_outstanding, incomplete).
+expected_status(microenterprise_stated_unsure, input_problems([wrong_type(financial_entity_is_microenterprise)])).
+expected_status(unknown_key_given, input_problems([unknown_key(financial_entity_type)])).
+expected_status(gate_stated_twice, input_problems([duplicate_key(financial_entity_is_article_16_1_entity)])).
 
-assessed_status(Subject, Status) :-
-    dora_rts_asset_management_and_cryptography_assess(Subject, dora_rts_asset_management_and_cryptography_verdict(Status, _)).
-
-status_matches(Subject - ExpectedStatus) :-
-    assessed_status(Subject, Status),
-    Status = ExpectedStatus.
-
-one_answer_each(Subject) :-
-    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile),
-    findall(Verdict, decide_dora_rts_asset_management_and_cryptography(Profile, Verdict), Verdicts),
-    length(Verdicts, 1),
-    findall(Result - Citations, rts_asset_management_and_cryptography_duties_required(Profile, Result, Citations), RequiredAnswers),
-    length(RequiredAnswers, 1),
-    findall(Result - Citations, rts_asset_management_and_cryptography_duties_complete(Profile, Result, Citations), CompleteAnswers),
-    length(CompleteAnswers, 1),
-    findall(Result - Citations, rts_asset_management_and_cryptography_duties_outstanding(Profile, Result, Citations), OutstandingAnswers),
-    length(OutstandingAnswers, 1),
-    findall(Problems, dora_rts_asset_management_and_cryptography_input_problems(Profile, Problems), ProblemAnswers),
-    length(ProblemAnswers, 1).
-
-status_in_vocabulary(Subject) :-
-    assessed_status(Subject, Status),
-    functor(Status, StatusName, _),
-    dora_rts_asset_management_and_cryptography_status_values(StatusValues),
-    member(StatusName, StatusValues).
-
-checklist_matches(Subject) :-
-    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile),
-    dora_rts_asset_management_and_cryptography_decision_resolvable(Profile),
-    dora_rts_asset_management_and_cryptography_input_problems(Profile, Problems),
-    checklist_for_problems(Problems, Profile).
-
-checklist_for_problems([], Profile) :-
-    dora_rts_asset_management_and_cryptography_checklist(Profile, [_|_]).
-checklist_for_problems([_|_], Profile) :-
-    dora_rts_asset_management_and_cryptography_checklist(Profile, []).
+near_miss(non_microenterprise_all_performed, non_microenterprise_legacy_records_missing).
+near_miss(microenterprise_legacy_records_missing, non_microenterprise_legacy_records_missing).
+near_miss(microenterprise_legacy_records_missing, microenterprise_certificate_register_missing).
+near_miss(article_16_1_entity, not_article_16_1_entity_all_false).
+near_miss(non_microenterprise_all_performed, gate_unstated).
+near_miss(non_microenterprise_all_performed, unsure_certificate_renewal).
+near_miss(trigger_unstated_legacy_performed, trigger_unstated_legacy_unsure).
+near_miss(one_duty_false_others_unstated, one_duty_performed_others_unstated).
+near_miss(non_microenterprise_all_performed, several_duties_outstanding).
+near_miss(microenterprise_all_performed, microenterprise_stated_unsure).
+near_miss(non_microenterprise_all_performed, unknown_key_given).
+near_miss(non_microenterprise_all_performed, gate_stated_twice).
 
 all_subjects(Subjects) :-
     findall(Subject, dora_rts_asset_management_and_cryptography_subject(Subject), Subjects).
 
-context_item_name(inputs_relied_on(_), inputs_relied_on).
-context_item_name(provenance(_, _), provenance).
+single_status(Subject, Status) :-
+    findall(Found, dora_rts_asset_management_and_cryptography_assess(Subject, dora_rts_asset_management_and_cryptography_verdict(Found, _)), Statuses),
+    length(Statuses, 1),
+    Statuses = [Status].
+
+resolves_as_expected(Subject) :-
+    expected_status(Subject, Expected),
+    single_status(Subject, Status),
+    subsumes_term(Expected, Status).
+
+control_differs(Positive - Control) :-
+    single_status(Positive, PositiveStatus),
+    single_status(Control, ControlStatus),
+    dif(PositiveStatus, ControlStatus).
+
+status_name_is_known(Subject) :-
+    single_status(Subject, Status),
+    functor(Status, Name, _),
+    dora_rts_asset_management_and_cryptography_status_values(StatusValues),
+    member(Name, StatusValues).
+
+checklist_non_empty(Subject) :-
+    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile),
+    dora_rts_asset_management_and_cryptography_checklist(Profile, [_FirstItem|_OtherItems]).
+
+resolvable(Subject) :-
+    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile),
+    dora_rts_asset_management_and_cryptography_decision_resolvable(Profile).
+
+profile_of(Subject, Profile) :-
+    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile).
+
+fixed_citation_set([cite(eu_reg_2024_1774_art_4_1), cite(eu_reg_2024_1774_art_4_2), cite(eu_reg_2024_1774_art_5_1), cite(eu_reg_2024_1774_art_5_2), cite(eu_reg_2024_1774_art_6_1), cite(eu_reg_2024_1774_art_6_2), cite(eu_reg_2024_1774_art_6_3), cite(eu_reg_2024_1774_art_6_4), cite(eu_reg_2024_1774_art_6_5), cite(eu_reg_2024_1774_art_7_1), cite(eu_reg_2024_1774_art_7_2), cite(eu_reg_2024_1774_art_7_3), cite(eu_reg_2024_1774_art_7_4), cite(eu_reg_2024_1774_art_7_5)]).
+
+same_citation_set(Citations, Expected) :-
+    clausal_msort(Citations, SortedCitations),
+    clausal_msort(Expected, SortedExpected),
+    SortedCitations == SortedExpected.
+
+scored_context([inputs_relied_on(Pairs)], [inputs_relied_on(Pairs)]).
+scored_context([inputs_relied_on(Pairs), provenance(_Clause, _Citations)], [inputs_relied_on(Pairs)]).
 
 test(every_subject_has_an_expected_status) :-
     all_subjects(Subjects),
-    sort(Subjects, SortedSubjects),
-    findall(Subject, expected_status(Subject, _), ExpectedSubjects),
-    sort(ExpectedSubjects, SortedExpected),
-    SortedSubjects == SortedExpected.
-test(each_subject_resolves_to_its_expected_status) :-
-    findall(Subject - ExpectedStatus, expected_status(Subject, ExpectedStatus), ExpectedRows),
-    maplist(status_matches, ExpectedRows).
-test(every_subject_gets_exactly_one_answer_from_each_query) :-
+    length(Subjects, 17),
+    maplist(expected_status_known, Subjects).
+test(every_subject_resolves_to_its_expected_status_once) :-
     all_subjects(Subjects),
-    maplist(one_answer_each, Subjects).
-test(every_status_is_in_the_vocabulary) :-
+    maplist(resolves_as_expected, Subjects).
+test(every_near_miss_control_gets_another_status) :-
+    findall(Positive - Control, near_miss(Positive, Control), Pairs),
+    Pairs = [_|_],
+    maplist(control_differs, Pairs).
+test(every_status_is_in_the_status_vocabulary) :-
     all_subjects(Subjects),
-    maplist(status_in_vocabulary, Subjects).
-test(every_well_formed_subject_has_a_non_empty_checklist) :-
+    maplist(status_name_is_known, Subjects).
+test(every_checklist_is_non_empty) :-
     all_subjects(Subjects),
-    maplist(checklist_matches, Subjects).
-test(gate_true_is_a_simplified_framework_entity) :-
-    dora_rts_asset_management_and_cryptography_assess(gate_true_entity, dora_rts_asset_management_and_cryptography_verdict(simplified_framework_entity, Citations)),
-    Citations == [cite(eu_reg_2022_2554_art_16_1)].
-test(gate_false_all_performed_is_complete_with_the_fixed_citations) :-
-    dora_rts_asset_management_and_cryptography_assess(gate_false_all_performed, dora_rts_asset_management_and_cryptography_verdict(complete, Citations)),
-    sort(Citations, SortedCitations),
-    length(SortedCitations, 14),
-    member(cite(eu_reg_2024_1774_art_4_2), SortedCitations).
-test(gate_absent_is_asked_first) :-
-    assessed_status(gate_absent_entity, indeterminate([financial_entity_is_article_16_1_entity])).
-test(gate_checklist_has_the_gate_item) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_true_entity, Profile),
-    dora_rts_asset_management_and_cryptography_checklist(Profile, [item(_, _, cite(eu_reg_2022_2554_art_16_1))]).
-test(one_duty_not_performed_is_incomplete) :-
-    assessed_status(one_duty_not_performed, incomplete).
-test(a_false_duty_decides_before_an_absent_key) :-
-    assessed_status(false_duty_before_absent_key, incomplete).
-test(microenterprise_is_excused_the_legacy_records) :-
-    assessed_status(microenterprise_legacy_records_not_performed, complete).
-test(non_microenterprise_owes_the_legacy_records) :-
-    assessed_status(non_microenterprise_legacy_records_not_performed, incomplete).
-test(microenterprise_has_twenty_three_required_duties) :-
-    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), Citations),
-    length(Duties, 23),
-    sort(Citations, SortedCitations),
-    length(SortedCitations, 14),
-    member(cite(eu_reg_2024_1774_art_4_2), SortedCitations).
-test(non_microenterprise_has_twenty_four_required_duties) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), _),
-    length(Duties, 24),
-    Duties = [ict_asset_management_policy, ict_asset_lifecycle_monitoring_and_management, ict_asset_records, legacy_ict_system_risk_assessment_records|_],
-    last(Duties, prompt_certificate_renewal).
-test(required_asks_the_absent_trigger) :-
-    dora_rts_asset_management_and_cryptography_profile_for(trigger_absent_legacy_records_performed, Profile),
-    rts_asset_management_and_cryptography_duties_required(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-test(absent_trigger_decides_alone_when_legacy_records_false) :-
-    assessed_status(trigger_absent_legacy_records_not_performed, indeterminate([financial_entity_is_microenterprise])).
-test(absent_trigger_does_not_matter_when_legacy_records_performed) :-
-    assessed_status(trigger_absent_legacy_records_performed, complete).
-test(outstanding_asks_the_trigger_when_legacy_records_false) :-
-    dora_rts_asset_management_and_cryptography_profile_for(trigger_absent_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-test(an_absent_duty_key_is_named) :-
-    assessed_status(always_duty_key_absent, indeterminate([ict_asset_management_policy_developed_documented_and_implemented])).
-test(an_absent_key_is_named_before_an_unsure_judgement) :-
-    assessed_status(absent_key_before_unsure_judgement, indeterminate([certificates_renewed_promptly_before_expiration])).
-test(an_unsure_judgement_is_referred_with_every_present_pair) :-
-    dora_rts_asset_management_and_cryptography_assess(unsure_judgement_referred, dora_rts_asset_management_and_cryptography_verdict(needs_legal_review(open_textured(encryption_policy_has_rules_for_data_in_use_where_necessary, cite(eu_reg_2024_1774_art_6_2_b)), [inputs_relied_on(Pairs)]), Citations)),
-    Citations == [],
+    maplist(checklist_non_empty, Subjects).
+test(every_subject_is_resolvable) :-
+    all_subjects(Subjects),
+    maplist(resolvable, Subjects).
+test(all_performed_non_microenterprise_is_complete_with_the_fixed_citations) :-
+    dora_rts_asset_management_and_cryptography_assess(non_microenterprise_all_performed, dora_rts_asset_management_and_cryptography_verdict(complete, Citations)),
+    fixed_citation_set(Expected),
+    same_citation_set(Citations, Expected).
+test(legacy_records_missing_non_microenterprise_is_incomplete) :-
+    dora_rts_asset_management_and_cryptography_assess(non_microenterprise_legacy_records_missing, dora_rts_asset_management_and_cryptography_verdict(incomplete, Citations)),
+    fixed_citation_set(Expected),
+    same_citation_set(Citations, Expected).
+test(legacy_records_missing_microenterprise_is_complete) :-
+    profile_of(microenterprise_legacy_records_missing, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, complete).
+test(article_16_1_entity_is_simplified_framework_entity) :-
+    dora_rts_asset_management_and_cryptography_assess(article_16_1_entity, dora_rts_asset_management_and_cryptography_verdict(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)])).
+test(gate_unstated_asks_the_gate) :-
+    dora_rts_asset_management_and_cryptography_assess(gate_unstated, dora_rts_asset_management_and_cryptography_verdict(indeterminate([financial_entity_is_article_16_1_entity]), [])).
+test(unsure_renewal_goes_to_a_lawyer_with_every_pair) :-
+    dora_rts_asset_management_and_cryptography_assess(unsure_certificate_renewal, dora_rts_asset_management_and_cryptography_verdict(needs_legal_review(open_textured(certificates_renewed_promptly_before_expiration, cite(eu_reg_2024_1774_art_7_5)), [inputs_relied_on(Pairs)]), [])),
     length(Pairs, 26),
     Pairs = [financial_entity_is_article_16_1_entity - false, financial_entity_is_microenterprise - false|_],
-    member(encryption_policy_has_rules_for_data_in_use_where_necessary - unsure, Pairs).
-test(outstanding_refers_the_unsure_judgement) :-
-    dora_rts_asset_management_and_cryptography_profile_for(unsure_judgement_referred, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, needs_legal_review(open_textured(encryption_policy_has_rules_for_data_in_use_where_necessary, cite(eu_reg_2024_1774_art_6_2_b)), _), []).
-test(provenance_is_a_context_item_constructor_of_arity_two) :-
-    Item = provenance(complete_review, [cite(eu_reg_2024_1774_art_6_2_b)]),
-    functor(Item, provenance, 2),
-    context_item_name(Item, provenance).
-test(the_referral_context_names_only_inputs_relied_on) :-
-    dora_rts_asset_management_and_cryptography_profile_for(unsure_judgement_referred, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(_, Context), []),
-    maplist(context_item_name, Context, ItemNames),
-    ItemNames == [inputs_relied_on].
-test(two_duties_not_performed_are_outstanding_by_their_points) :-
-    dora_rts_asset_management_and_cryptography_profile_for(two_duties_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding(Duties), Citations),
-    Duties == [ict_asset_records, certificate_register],
-    sort(Citations, SortedCitations),
-    SortedCitations == [cite(eu_reg_2024_1774_art_4_2_b), cite(eu_reg_2024_1774_art_7_4)].
-test(all_performed_has_none_outstanding) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, none_outstanding, Citations),
-    sort(Citations, SortedCitations),
-    length(SortedCitations, 14).
-test(microenterprise_legacy_records_are_not_outstanding) :-
-    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, none_outstanding, _).
-test(non_microenterprise_legacy_records_are_outstanding) :-
-    dora_rts_asset_management_and_cryptography_profile_for(non_microenterprise_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding([legacy_ict_system_risk_assessment_records]), [cite(eu_reg_2024_1774_art_4_2_c)]).
-test(duplicate_then_unknown_keys_in_order) :-
-    dora_rts_asset_management_and_cryptography_profile_for(duplicate_and_unknown_keys, Profile),
-    dora_rts_asset_management_and_cryptography_input_problems(Profile, [duplicate_key(financial_entity_is_article_16_1_entity), unknown_key(foreign_contract_key)]),
-    rts_asset_management_and_cryptography_duties_required(Profile, input_problems(_), []),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, input_problems(_), []).
-test(unsure_is_wrong_type_for_the_gate) :-
-    assessed_status(gate_given_unsure, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
-test(a_non_list_profile_is_wrong_type) :-
-    assessed_status(not_an_attribute_list, input_problems([wrong_type(profile)])).
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    dora_rts_asset_management_and_cryptography_input_problems(Profile, []).
-test(what_if_the_gate_were_false) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_true_entity, Profile),
-    dora_rts_asset_management_and_cryptography_what_if(Profile, financial_entity_is_article_16_1_entity, false, complete).
-test(what_if_one_duty_were_not_performed) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    dora_rts_asset_management_and_cryptography_what_if(Profile, key_replacement_methods_developed_and_implemented, false, incomplete).
-test(status_projection_matches_the_verdict) :-
-    dora_rts_asset_management_and_cryptography_profile_for(one_duty_not_performed, Profile),
+    last(Pairs, certificates_renewed_promptly_before_expiration - unsure).
+test(provenance_item_is_optional_and_unscored) :-
+    profile_of(unsure_certificate_renewal, Profile),
+    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(open_textured(certificates_renewed_promptly_before_expiration, cite(eu_reg_2024_1774_art_7_5)), Context), []),
+    scored_context(Context, Scored),
+    Scored == Context,
+    WithProvenance = [inputs_relied_on(Pairs), provenance(complete_after_unsure, [cite(eu_reg_2024_1774_art_7_5)])],
+    Context = [inputs_relied_on(Pairs)],
+    scored_context(WithProvenance, ScoredWithProvenance),
+    ScoredWithProvenance == Context.
+test(trigger_unstated_with_legacy_performed_is_complete) :-
+    profile_of(trigger_unstated_legacy_performed, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, complete).
+test(trigger_unstated_with_legacy_unsure_asks_the_trigger) :-
+    profile_of(trigger_unstated_legacy_unsure, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, indeterminate([financial_entity_is_microenterprise])),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, indeterminate([financial_entity_is_microenterprise]), []).
+test(one_false_duty_decides_incomplete_before_absent_keys) :-
+    profile_of(one_duty_false_others_unstated, Profile),
     dora_rts_asset_management_and_cryptography_status(Profile, incomplete).
+test(one_performed_duty_asks_the_next_always_duty_key) :-
+    profile_of(one_duty_performed_others_unstated, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, indeterminate([asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle])).
+test(input_problems_come_first) :-
+    dora_rts_asset_management_and_cryptography_assess(microenterprise_stated_unsure, dora_rts_asset_management_and_cryptography_verdict(input_problems([wrong_type(financial_entity_is_microenterprise)]), [])),
+    dora_rts_asset_management_and_cryptography_assess(unknown_key_given, dora_rts_asset_management_and_cryptography_verdict(input_problems([unknown_key(financial_entity_type)]), [])),
+    dora_rts_asset_management_and_cryptography_assess(gate_stated_twice, dora_rts_asset_management_and_cryptography_verdict(input_problems([duplicate_key(financial_entity_is_article_16_1_entity)]), [])).
+test(input_check_is_clean_on_a_well_formed_fixture) :-
+    profile_of(non_microenterprise_all_performed, Profile),
+    dora_rts_asset_management_and_cryptography_input_problems(Profile, []).
+test(input_check_names_the_problem) :-
+    profile_of(microenterprise_stated_unsure, Profile),
+    dora_rts_asset_management_and_cryptography_input_problems(Profile, [wrong_type(financial_entity_is_microenterprise)]).
+test(input_check_refuses_a_non_list) :-
+    dora_rts_asset_management_and_cryptography_input_problems(not_a_list, [wrong_type(profile)]).
+test(required_lists_twenty_four_duties_for_a_non_microenterprise) :-
+    profile_of(non_microenterprise_all_performed, Profile),
+    rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), Citations),
+    length(Duties, 24),
+    Duties = [ict_asset_management_policy, ict_asset_lifecycle_monitoring_and_management, ict_asset_records, legacy_ict_system_risk_assessment_records|_],
+    last(Duties, prompt_certificate_renewal),
+    fixed_citation_set(Expected),
+    same_citation_set(Citations, Expected).
+test(required_lists_twenty_three_duties_for_a_microenterprise) :-
+    profile_of(microenterprise_all_performed, Profile),
+    rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), Citations),
+    length(Duties, 23),
+    Duties = [ict_asset_management_policy, ict_asset_lifecycle_monitoring_and_management, ict_asset_records, ict_asset_management_procedure|_],
+    member(cite(eu_reg_2024_1774_art_4_2), Citations).
+test(outstanding_lists_the_failing_duties_in_duty_order) :-
+    profile_of(several_duties_outstanding, Profile),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding(Duties), Citations),
+    Duties == [cryptographic_technique_selection_criteria, mitigation_where_leading_practices_not_followed, certificate_register],
+    same_citation_set(Citations, [cite(eu_reg_2024_1774_art_6_3), cite(eu_reg_2024_1774_art_7_4)]).
+test(outstanding_names_the_legacy_duty) :-
+    profile_of(non_microenterprise_legacy_records_missing, Profile),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding([legacy_ict_system_risk_assessment_records]), [cite(eu_reg_2024_1774_art_4_2_c)]).
+test(none_outstanding_when_all_performed) :-
+    profile_of(non_microenterprise_all_performed, Profile),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, none_outstanding, Citations),
+    length(Citations, 14).
+test(complete_query_agrees_with_the_facade) :-
+    profile_of(several_duties_outstanding, Profile),
+    rts_asset_management_and_cryptography_duties_complete(Profile, incomplete, _),
+    decide_dora_rts_asset_management_and_cryptography(Profile, dora_rts_asset_management_and_cryptography_verdict(incomplete, _)).
+test(checklist_cites_every_duty_item) :-
+    profile_of(non_microenterprise_all_performed, Profile),
+    dora_rts_asset_management_and_cryptography_checklist(Profile, Items),
+    length(Items, 25),
+    Items = [item(article_16_1_entity, met, cite(eu_reg_2022_2554_art_16_1))|_],
+    member(item(certificate_register, met, cite(eu_reg_2024_1774_art_7_4)), Items),
+    maplist(item_is_cited, Items).
+test(checklist_marks_the_missing_register_unmet) :-
+    profile_of(microenterprise_certificate_register_missing, Profile),
+    dora_rts_asset_management_and_cryptography_checklist(Profile, Items),
+    member(item(certificate_register, unmet(certificate_register_created_maintained_and_kept_up_to_date), cite(eu_reg_2024_1774_art_7_4)), Items),
+    member(item(legacy_ict_system_risk_assessment_records, inapplicable, cite(eu_reg_2024_1774_art_4_2_c)), Items).
+test(what_if_performing_the_legacy_duty_makes_it_complete) :-
+    profile_of(non_microenterprise_legacy_records_missing, Profile),
+    dora_rts_asset_management_and_cryptography_what_if(Profile, asset_policy_prescribes_records_for_legacy_system_risk_assessment, true, complete).
+test(what_if_becoming_a_microenterprise_makes_it_complete) :-
+    profile_of(non_microenterprise_legacy_records_missing, Profile),
+    dora_rts_asset_management_and_cryptography_what_if(Profile, financial_entity_is_microenterprise, true, complete).
+test(what_if_keeping_the_legacy_duty_unperformed_stays_incomplete) :-
+    profile_of(non_microenterprise_legacy_records_missing, Profile),
+    dora_rts_asset_management_and_cryptography_what_if(Profile, asset_policy_prescribes_records_for_legacy_system_risk_assessment, false, incomplete).
+test(profile_keys_are_the_twenty_six_contract_keys) :-
+    dora_rts_asset_management_and_cryptography_profile_keys(Keys),
+    length(Keys, 26),
+    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise|_].
 
-test(gate_true_is_not_complete, fail) :-
-    assessed_status(gate_true_entity, complete).
-test(gate_false_all_performed_is_not_simplified, fail) :-
-    assessed_status(gate_false_all_performed, simplified_framework_entity).
-test(one_duty_not_performed_is_not_complete, fail) :-
-    assessed_status(one_duty_not_performed, complete).
-test(all_performed_is_not_incomplete, fail) :-
-    assessed_status(gate_false_all_performed, incomplete).
-test(microenterprise_legacy_records_not_performed_is_not_incomplete, fail) :-
-    assessed_status(microenterprise_legacy_records_not_performed, incomplete).
-test(non_microenterprise_legacy_records_not_performed_is_not_complete, fail) :-
-    assessed_status(non_microenterprise_legacy_records_not_performed, complete).
-test(microenterprise_required_lacks_the_legacy_records, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_all_performed, Profile),
+expected_status_known(Subject) :-
+    expected_status(Subject, _).
+
+test(all_performed_non_microenterprise_is_not_incomplete, fail) :-
+    dora_rts_asset_management_and_cryptography_assess(non_microenterprise_all_performed, dora_rts_asset_management_and_cryptography_verdict(incomplete, _)).
+test(legacy_records_missing_microenterprise_is_not_incomplete, fail) :-
+    profile_of(microenterprise_legacy_records_missing, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, incomplete).
+test(article_16_1_entity_is_not_incomplete, fail) :-
+    dora_rts_asset_management_and_cryptography_assess(article_16_1_entity, dora_rts_asset_management_and_cryptography_verdict(incomplete, _)).
+test(gate_unstated_is_not_complete, fail) :-
+    dora_rts_asset_management_and_cryptography_assess(gate_unstated, dora_rts_asset_management_and_cryptography_verdict(complete, _)).
+test(provenance_item_is_not_part_of_the_scored_pairs, fail) :-
+    profile_of(unsure_certificate_renewal, Profile),
+    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(_, [inputs_relied_on(Pairs)]), []),
+    member(provenance(_, _), Pairs).
+test(required_for_a_microenterprise_omits_the_legacy_duty, fail) :-
+    profile_of(microenterprise_all_performed, Profile),
     rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), _),
     member(legacy_ict_system_risk_assessment_records, Duties).
-test(absent_trigger_with_legacy_records_false_is_not_complete, fail) :-
-    assessed_status(trigger_absent_legacy_records_not_performed, complete).
-test(absent_trigger_with_legacy_records_performed_is_not_indeterminate, fail) :-
-    assessed_status(trigger_absent_legacy_records_performed, indeterminate(_)).
-test(an_absent_duty_key_is_not_complete, fail) :-
-    assessed_status(always_duty_key_absent, complete).
-test(an_unsure_judgement_is_not_complete, fail) :-
-    assessed_status(unsure_judgement_referred, complete).
-test(the_referral_context_carries_no_provenance_item, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(unsure_judgement_referred, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(_, [inputs_relied_on(_), provenance(_, _)]), _).
-test(the_outstanding_referral_carries_no_provenance_item, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(unsure_judgement_referred, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, needs_legal_review(_, [inputs_relied_on(_), provenance(_, _)]), _).
-test(all_performed_has_nothing_outstanding, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding(_), _).
-test(what_if_one_duty_were_not_performed_is_not_complete, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    dora_rts_asset_management_and_cryptography_what_if(Profile, key_replacement_methods_developed_and_implemented, false, complete).
 
-cp_test_names([every_subject_has_an_expected_status, each_subject_resolves_to_its_expected_status, every_subject_gets_exactly_one_answer_from_each_query, every_status_is_in_the_vocabulary, every_well_formed_subject_has_a_non_empty_checklist, gate_true_is_a_simplified_framework_entity, gate_false_all_performed_is_complete_with_the_fixed_citations, gate_absent_is_asked_first, gate_checklist_has_the_gate_item, one_duty_not_performed_is_incomplete, a_false_duty_decides_before_an_absent_key, microenterprise_is_excused_the_legacy_records, non_microenterprise_owes_the_legacy_records, microenterprise_has_twenty_three_required_duties, non_microenterprise_has_twenty_four_required_duties, required_asks_the_absent_trigger, absent_trigger_decides_alone_when_legacy_records_false, absent_trigger_does_not_matter_when_legacy_records_performed, outstanding_asks_the_trigger_when_legacy_records_false, an_absent_duty_key_is_named, an_absent_key_is_named_before_an_unsure_judgement, an_unsure_judgement_is_referred_with_every_present_pair, outstanding_refers_the_unsure_judgement, provenance_is_a_context_item_constructor_of_arity_two, the_referral_context_names_only_inputs_relied_on, two_duties_not_performed_are_outstanding_by_their_points, all_performed_has_none_outstanding, microenterprise_legacy_records_are_not_outstanding, non_microenterprise_legacy_records_are_outstanding, duplicate_then_unknown_keys_in_order, unsure_is_wrong_type_for_the_gate, a_non_list_profile_is_wrong_type, a_well_formed_profile_has_no_problem, what_if_the_gate_were_false, what_if_one_duty_were_not_performed, status_projection_matches_the_verdict]).
-cp_test_fail_names([gate_true_is_not_complete, gate_false_all_performed_is_not_simplified, one_duty_not_performed_is_not_complete, all_performed_is_not_incomplete, microenterprise_legacy_records_not_performed_is_not_incomplete, non_microenterprise_legacy_records_not_performed_is_not_complete, microenterprise_required_lacks_the_legacy_records, absent_trigger_with_legacy_records_false_is_not_complete, absent_trigger_with_legacy_records_performed_is_not_indeterminate, an_absent_duty_key_is_not_complete, an_unsure_judgement_is_not_complete, the_referral_context_carries_no_provenance_item, the_outstanding_referral_carries_no_provenance_item, all_performed_has_nothing_outstanding, what_if_one_duty_were_not_performed_is_not_complete]).
+item_is_cited(item(_, _, cite(_))).
+
+cp_test_names([every_subject_has_an_expected_status, every_subject_resolves_to_its_expected_status_once, every_near_miss_control_gets_another_status, every_status_is_in_the_status_vocabulary, every_checklist_is_non_empty, every_subject_is_resolvable, all_performed_non_microenterprise_is_complete_with_the_fixed_citations, legacy_records_missing_non_microenterprise_is_incomplete, legacy_records_missing_microenterprise_is_complete, article_16_1_entity_is_simplified_framework_entity, gate_unstated_asks_the_gate, unsure_renewal_goes_to_a_lawyer_with_every_pair, provenance_item_is_optional_and_unscored, trigger_unstated_with_legacy_performed_is_complete, trigger_unstated_with_legacy_unsure_asks_the_trigger, one_false_duty_decides_incomplete_before_absent_keys, one_performed_duty_asks_the_next_always_duty_key, input_problems_come_first, input_check_is_clean_on_a_well_formed_fixture, input_check_names_the_problem, input_check_refuses_a_non_list, required_lists_twenty_four_duties_for_a_non_microenterprise, required_lists_twenty_three_duties_for_a_microenterprise, outstanding_lists_the_failing_duties_in_duty_order, outstanding_names_the_legacy_duty, none_outstanding_when_all_performed, complete_query_agrees_with_the_facade, checklist_cites_every_duty_item, checklist_marks_the_missing_register_unmet, what_if_performing_the_legacy_duty_makes_it_complete, what_if_becoming_a_microenterprise_makes_it_complete, what_if_keeping_the_legacy_duty_unperformed_stays_incomplete, profile_keys_are_the_twenty_six_contract_keys]).
+cp_test_fail_names([all_performed_non_microenterprise_is_not_incomplete, legacy_records_missing_microenterprise_is_not_incomplete, article_16_1_entity_is_not_incomplete, gate_unstated_is_not_complete, provenance_item_is_not_part_of_the_scored_pairs, required_for_a_microenterprise_omits_the_legacy_duty]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

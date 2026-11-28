@@ -1,0 +1,108 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for ae/uae_pdpl_breach_notification.
+% A TOP-LAYER consumer: it imports the determination slice PUBLIC
+% predicates it calls, and nothing else.
+%
+% uae_pdpl_breach_notification_what_if/4      (#16 what-if): override one key, re-evaluate
+% uae_pdpl_breach_notification_profile_keys/1: top-level profile key schema
+% uae_pdpl_breach_notification_input_problems/2: the problems a profile has ([] = none),
+%                                               re-exported as the kernel wrote it
+%
+% The two called-contract queries (pdpl_breach_notifications_due/3 and
+% pdpl_breach_notice_content/3), the eligibility verdict (#2,
+% decide_uae_pdpl_breach_notification/2) and its cited checklist (#7,
+% uae_pdpl_breach_notification_checklist/2) live in the determination slice
+% and are reached through the package facade. Unsure judgements are handed to
+% the user as
+% needs_legal_review(open_textured(KEY, cite(CITATION)), [inputs_relied_on(PAIRS)]):
+% no crisp test is invented for them.
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the what-if replaces the
+% attribute of the overridden key by term identity (plumbing only; it decides
+% nothing statutory and carries no marker). A term that is not an attribute
+% list is answered as it stands (its status is input_problems).
+% There is no threshold and no date in this order, so there is no flip-point
+% or deadline query (the periods are a NAMED GAP, reading (9)).
+%
+% RESULT VOCABULARY: the bare result atoms of THE CALLED CONTRACT are served
+% here as predicates (the order's export requirement). The result
+% constructors are data: they are exported and declared with constructors/1,
+% and have no clauses.
+% =====================================================================
+
+:- module(queries, [
+    uae_pdpl_breach_notification_profile_keys/1,
+    uae_pdpl_breach_notification_input_problems/2,
+    uae_pdpl_breach_notification_what_if/4,
+    none_required/0,
+    processor_notifies_controller/0,
+    controller_notifies_bureau/0,
+    controller_notifies_data_subject/0,
+    complete/0,
+    item_a_nature_of_breach/0,
+    item_b_data_protection_officer_details/0,
+    item_c_effects_of_breach/0,
+    item_d_corrective_measures/0,
+    item_e_documents_of_violation_and_corrective_actions/0,
+    item_f_other_bureau_requirements/0,
+    notices_due/1,
+    missing_item/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1
+]).
+
+:- use_module(ae/uae_pdpl_breach_notification/kernel, [uae_pdpl_breach_notification_input_problems/2]).
+:- use_module(ae/uae_pdpl_breach_notification/uae_pdpl_breach_notification, [uae_pdpl_breach_notification_status/2]).
+
+% ---- result constructors (exported data terms, no clauses) --------------
+:- constructors([notices_due(list), missing_item(item), indeterminate(missing_keys), needs_legal_review(reason, context), open_textured(input, citation), inputs_relied_on(pairs), provenance(clause, citations), input_problems(problems), unknown_key(key), wrong_type(key), duplicate_key(key)]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+uae_pdpl_breach_notification_profile_keys([actor_aware_of_breach, breach_or_violation_of_personal_data, actor_role, breach_would_prejudice_privacy_confidentiality_and_security_of_data, breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, notice_describes_nature_form_causes_approximate_number_and_records, data_protection_officer_appointed, notice_gives_data_protection_officer_details, notice_gives_potential_and_expected_effects, notice_gives_corrective_measures_taken_or_suggested, notice_attaches_documents_of_violation_and_corrective_actions, notice_meets_other_bureau_requirements]).
+
+% #16 what-if: re-evaluate with one key hypothetically overridden.
+uae_pdpl_breach_notification_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    uae_pdpl_breach_notification_input_problems(Profile, Problems),
+    what_if_on(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+% Not an attribute list: there is nothing to override; answer the term as it stands.
+what_if_on([wrong_type(profile)], Profile, _, _, NewStatus) :-
+    uae_pdpl_breach_notification_status(Profile, NewStatus).
+what_if_on(Problems, Profile, OverriddenKey, NewValue, NewStatus) :-
+    dif(Problems, [wrong_type(profile)]),
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    uae_pdpl_breach_notification_status(Hypothesis, NewStatus).
+
+% override_attribute(Elements, OverriddenKey, NewValue, Hypothesis): every
+% attribute of OverriddenKey (by ==) is dropped and one attribute with NewValue
+% is added at the end. Called only on a proper attribute list.
+override_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+override_attribute([attribute(ElementKey, _)|Elements], OverriddenKey, NewValue, Hypothesis) :-
+    ElementKey == OverriddenKey,
+    override_attribute(Elements, OverriddenKey, NewValue, Hypothesis).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== OverriddenKey,
+    override_attribute(Elements, OverriddenKey, NewValue, Hypothesis).
+
+% ---- result vocabulary: bare final atoms (THE CALLED CONTRACT) ----------
+none_required.
+processor_notifies_controller.
+controller_notifies_bureau.
+controller_notifies_data_subject.
+complete.
+item_a_nature_of_breach.
+item_b_data_protection_officer_details.
+item_c_effects_of_breach.
+item_d_corrective_measures.
+item_e_documents_of_violation_and_corrective_actions.
+item_f_other_bureau_requirements.
+
+:- end_module(queries).

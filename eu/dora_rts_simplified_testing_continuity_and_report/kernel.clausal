@@ -1,49 +1,59 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_simplified_testing_continuity_and_report (deontic family).
-% DAG root of the determination-slices layout:
-%   kernel -> citations -> parameters -> dora_rts_simplified_testing_continuity_and_report
-%   -> queries -> fixtures -> package facade.
-%
-% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III,
-% Articles 36 to 41 (CELEX 32024R1774), gated by Regulation (EU) 2022/2554 (DORA),
-% Article 16(1), first subparagraph (CELEX 32022R2554); original OJ texts as
-% published, pinned in sources/. The input check below implements the order's
-% typed input contract (INTERFACE - THE INPUT CHECK), not a statutory rule.
-%
-% It holds ONLY the predicates that two or more files call. This package has one
-% determination slice, so the only shared predicate is the order's input check,
-% dora_rts_simplified_testing_continuity_and_report_input_problems/2, written here
-% by the scaffold from the typed input contract and imported by the slice, the
-% queries and the facade:
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE determination
+% slice (dora_rts_simplified_testing_continuity_and_report.clausal), so no
+% domain predicate is shared and none is defined here.
+% Exception: the scaffold writes the order's input check
+% dora_rts_simplified_testing_continuity_and_report_input_problems/2 here,
+% exported, for every slice (and queries.clausal) to import:
 %   :- use_module(eu/dora_rts_simplified_testing_continuity_and_report/kernel, [dora_rts_simplified_testing_continuity_and_report_input_problems/2]).
-% The duty table, the conditions, the citations of each duty and the rules that
-% name the first missing key are single-caller: they live in the slice.
+% deontic family: each of the thirty-eight duties is an obligation placed on
+% the financial entities referred to in Article 16(1) of DORA.
 %
-% deontic family: each of the thirty-eight duties is an obligation of the entity,
-% owed by default once the gate holds; a crisp trigger that is false defeats it.
+% Source:
+%   Regulation (EU) 2022/2554 (DORA) Art 16(1), first subparagraph (the gate),
+%   and Art 16(2), third sentence (the meaning of the request trigger only);
+%   Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III,
+%   Articles 36 to 41 (ICT security testing; ICT systems acquisition,
+%   development and maintenance; ICT project and change management; the ICT
+%   business continuity plans; their testing; the format and content of the
+%   report on the review). Original OJ texts as published, pinned in sources/.
 %
-% Result terms (atoms and data terms need no declaration; this block only RECORDS
-% their spelling so every file writes them alike):
-%   simplified_testing_continuity_and_report_duties_required(PROFILE, RESULT, CITATIONS)
-%     RESULT required(DUTIES)         -- DUTIES the duties that apply, in duty order
-%            not_article_16_1_entity  -- the gate is false
-%   simplified_testing_continuity_and_report_duties_complete(PROFILE, RESULT, CITATIONS)
-%     RESULT complete | incomplete | not_article_16_1_entity
-%   simplified_testing_continuity_and_report_duties_outstanding(PROFILE, RESULT, CITATIONS)
-%     RESULT none_outstanding | outstanding(DUTIES) | not_article_16_1_entity
-%   Status compounds of every query (CITATIONS [] for each; never written bare):
-%     indeterminate([KEY])            -- exactly one absent key
-%     needs_legal_review(open_textured(KEY, cite(CITATION_KEY)),
-%                        [inputs_relied_on(PAIRS)])  -- PAIRS Key-Value, contract order
-%     input_problems(PROBLEMS)        -- duplicate_key(KEY), wrong_type(KEY), unknown_key(KEY)
-%   CITATIONS: a list of cite(KEY) terms, KEY a canonical lexicon key.
-%   The scaffold facade verdict term, built by the slice:
-%     dora_rts_simplified_testing_continuity_and_report_verdict(status, citations)
-%     status the RESULT of the complete query, citations its CITATIONS.
+% Atoms and data terms need NO declaration and NO import. Nothing
+% vocabulary-shaped lives here; the comment block below only RECORDS the
+% result terms so every file spells them alike.
 %
-% Spell every result and verdict atom exactly as the order pins it: an atom
-% spelled differently is a DIFFERENT atom, and nothing will warn you.
+% RESULT TERMS (built by the slice; spelled exactly as the order pins them):
+%   Each contract query answers (Profile, Result, Citations):
+%   simplified_testing_continuity_and_report_duties_required/3
+%     Result: required(Duties)       -- Duties a non-empty list of duty atoms
+%                                       in DUTY ORDER (RTS Arts 36 to 41)
+%           | not_article_16_1_entity
+%           | a status compound (below)
+%   simplified_testing_continuity_and_report_duties_complete/3
+%     Result: complete | incomplete | not_article_16_1_entity | a status
+%   simplified_testing_continuity_and_report_duties_outstanding/3
+%     Result: none_outstanding
+%           | outstanding(Duties)    -- Duties non-empty, in DUTY ORDER
+%           | not_article_16_1_entity | a status
+%   Status compounds (never final; Citations always []):
+%     indeterminate([Key])           -- exactly one bare key atom
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                                    -- Key the unsure judgement key;
+%                                       Pairs Key-Value terms in
+%                                       root_exports order; an unscored
+%                                       provenance(Clause, Citations) item
+%                                       may follow
+%     input_problems(Problems)       -- Problems a list of duplicate_key(Key),
+%                                       wrong_type(Key), unknown_key(Key)
+%   Citations: a set-like list of cite(Key) terms (order not scored).
+%   Facade verdict term of the slice:
+%     dora_rts_simplified_testing_continuity_and_report_verdict(Status, Citations)
+%       Status and Citations exactly the Result and Citations of
+%       simplified_testing_continuity_and_report_duties_complete/3.
 % =====================================================================
 
 :- module(kernel, [dora_rts_simplified_testing_continuity_and_report_input_problems/2]).
@@ -253,20 +263,5 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([], []).
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(ict_security_testing_plan_established_and_implemented, unsure)], []).
-test(an_unsure_gate_is_wrong_type) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(a_duplicate_gate_is_named_once) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, unsure)], [duplicate_key(financial_entity_is_article_16_1_entity)]).
-test(the_microenterprise_key_is_unknown) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_microenterprise, true)], [unknown_key(financial_entity_is_microenterprise)]).
-test(a_non_list_is_not_a_profile) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems(profile, [wrong_type(profile)]).
-test(a_well_formed_profile_is_not_refused, fail) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true)], [_|_]).
 
 :- end_module(kernel).

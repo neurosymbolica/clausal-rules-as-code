@@ -4,23 +4,26 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
+:- use_module(clausal_lists_extra, [clausal_is_list/1]).
+:- use_module(clausal_hof, [exclude/3]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_kernel, [dora_rts_asset_management_and_cryptography_input_problems/2]).
 :- use_module(m__eu_dora_rts_asset_management_and_cryptography_dora_rts_asset_management_and_cryptography, [dora_rts_asset_management_and_cryptography_status/2]).
 
 dora_rts_asset_management_and_cryptography_profile_keys([financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, ict_asset_management_policy_developed_documented_and_implemented, asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle, asset_policy_prescribes_records_of_ict_assets, asset_policy_prescribes_records_for_legacy_system_risk_assessment, ict_asset_management_procedure_developed_documented_and_implemented, asset_procedure_specifies_criticality_assessment_criteria, encryption_policy_developed_documented_and_implemented, encryption_policy_designed_on_data_classification_and_ict_risk_assessment, encryption_policy_has_rules_for_data_at_rest_and_in_transit, encryption_policy_has_rules_for_data_in_use_where_necessary, encryption_policy_has_rules_for_network_connections_and_external_traffic, encryption_policy_has_rules_for_cryptographic_key_management, data_in_use_protected_where_its_encryption_is_not_possible, encryption_policy_has_criteria_for_selecting_cryptographic_techniques, mitigation_and_monitoring_where_leading_practices_or_standards_not_followed, encryption_policy_has_provisions_for_updating_cryptographic_technology, mitigation_and_monitoring_where_cryptographic_technology_not_updated, encryption_policy_requires_recording_of_mitigation_measures_with_reasons, key_management_policy_has_requirements_for_whole_key_lifecycle, key_protection_controls_identified_and_implemented, key_protection_controls_designed_on_data_classification_and_ict_risk_assessment, key_replacement_methods_developed_and_implemented, certificate_register_created_maintained_and_kept_up_to_date, certificates_renewed_promptly_before_expiration]).
 
 dora_rts_asset_management_and_cryptography_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attributes_without(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_rts_asset_management_and_cryptography_status(Hypothesis, NewStatus).
 
-attributes_without([], _, []).
-attributes_without([attribute(ElementKey, _)|RemainingElements], OverriddenKey, KeptAttributes) :-
-    ElementKey == OverriddenKey,
-    attributes_without(RemainingElements, OverriddenKey, KeptAttributes).
-attributes_without([attribute(ElementKey, ElementValue)|RemainingElements], OverriddenKey, [attribute(ElementKey, ElementValue)|KeptAttributes]) :-
-    ElementKey \== OverriddenKey,
-    attributes_without(RemainingElements, OverriddenKey, KeptAttributes).
+attribute_override(Profile, Key, Value, NewProfile) :-
+    clausal_is_list(Profile),
+    exclude(attribute_with_key(Key), Profile, OtherItems),
+    append(OtherItems, [attribute(Key, Value)], NewProfile).
+
+attribute_with_key(Key, Element) :-
+    nonvar(Element),
+    Element = attribute(OtherKey, _),
+    OtherKey == Key.
 
 complete.
 

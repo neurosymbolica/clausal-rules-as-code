@@ -1,0 +1,294 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: uk/uk_nis_regulations_incident_reporting
+shape_family: temporal
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "uk_nis_regulations_incident_reporting"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal and listed there)
+  # -- citations.clausal --
+  - "citation/2"
+  - "implements/1"
+  # -- uk_nis_regulations_incident_reporting.clausal --
+  - "decide_uk_nis_regulations_incident_reporting/2"
+  - "uk_nis_regulations_incident_reporting_status/2"
+  - "uk_nis_regulations_incident_reporting_checklist/2"
+  - "uk_nis_regulations_incident_reporting_decision_resolvable/1"
+  - "uk_nis_regulations_incident_reporting_status_values/1"
+  - "incident_significance/3"
+  - "incident_reporting_steps/2"
+  - "reporting_step_timeliness/4"
+  - "significant/0"
+  - "not_significant/0"
+  - "on_time/0"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  - "step_due/4"
+  - "hours_after_awareness/1"
+  - "late/1"
+  # -- queries.clausal --
+  - "uk_nis_regulations_incident_reporting_profile_keys/1"
+  - "uk_nis_regulations_incident_reporting_input_problems/2"
+  - "uk_nis_regulations_incident_reporting_what_if/4"
+  - "entity_class/0"
+  - "significant_impact_on_continuity_of_essential_service/0"
+  - "substantial_impact_on_provision_of_digital_service/0"
+  - "digital_service_provider_has_information_to_assess_impact/0"
+  - "operator_notification_without_undue_delay/0"
+  - "provider_notification_without_undue_delay/0"
+  - "incident_notification/0"
+  - "operator_of_essential_services/0"
+  - "relevant_digital_service_provider/0"
+  - "unsure/0"
+  # -- fixtures.clausal --
+  - "uk_nis_regulations_incident_reporting_subject/1"
+  - "uk_nis_regulations_incident_reporting_profile_for/2"
+  - "uk_nis_regulations_incident_reporting_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. It imports only kit modules (formalize_lib,
+# kit/query_combinators) and library(datetime), no shared backbone package.
+uses: []
+
+scope: >-
+  The duty to notify incidents under The Network and Information Systems
+  Regulations 2018 (S.I. 2018/506), as revised and valid from 30 September 2026:
+  for an operator of essential services, reg 11(1), (2), (3) lead-in and (3)(b)(i);
+  for a relevant digital service provider, reg 12(3), (4), (6)(a) and (7), read with
+  the definitions in reg 1(2) and reg 1(3)(d) and (e). Decided here: whether an
+  incident meets the class's impact test (incident_significance/3), which
+  notification is due, to whom and within what limit (incident_reporting_steps/2),
+  and whether a notification made a given whole number of hours after awareness
+  (a part of an hour rounded up) was on time (reporting_step_timeliness/4).
+  Not decided: the entity class, the impact judgements, the reg 12(4) information
+  condition and undue delay are the caller's facts and judgements; the content and
+  form of a notification, reg 12(9), the RDSP security duties and the authority-side
+  paragraphs are deferred; designation under reg 8, the competent authority under
+  reg 3(1) and Article 3 of Regulation (EU) 2018/151 are excluded. An unsure
+  judgement that decides goes to a lawyer as needs_legal_review. Not lawyer-reviewed.
+  Not legal advice.
+
+sources:
+  - "The Network and Information Systems Regulations 2018 (S.I. 2018/506), legislation.gov.uk 'Latest available (Revised)' text, expression uksi-2018-506-revised-2026-09-30 (valid from 2026-09-30), fetched 2026-11-25: reg 1(2) (definitions of 'incident' and 'OES'), reg 1(3)(d), reg 1(3)(e)"
+  - "S.I. 2018/506 reg 11(1), (2), (3) lead-in, (3)(b)(i) and (12): notification by an operator of essential services to the designated competent authority"
+  - "S.I. 2018/506 reg 12(1)(a) to (c) (list of digital services only), (3), (4), (6)(a) and (7): notification by a relevant digital service provider to the Information Commission"
+
+query_interface:
+  2: "incident_significance/3"                              # eligibility: impact test verdict with cited reasons
+  15: "reporting_step_timeliness/4"                         # deadline: 72-hour limit and without undue delay
+  16: "uk_nis_regulations_incident_reporting_what_if/4"     # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: regulation_headings
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-1
+  - uksi-2018-506-revised-2026-09-30#regulation-11
+  - uksi-2018-506-revised-2026-09-30#regulation-12
+  reason: 'The headings of regulations 1, 11 and 12 carry no obligation: document
+    structure. Deferred so every unit of the pinned extract is accounted for.'
+  consequence: 'None for a caller: a heading carries no obligation.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: omitted_paragraphs
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-12-10
+  - uksi-2018-506-revised-2026-09-30#regulation-12-17
+  reason: 'Reg 12(10) and (17) are omitted in the revised text (the pin shows only
+    dots): no words to formalise.'
+  consequence: 'None for a caller: the paragraphs have no text.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: other_parts_of_regulation_1
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-1-1
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3-a
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3-b
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3-c
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3-f
+  - uksi-2018-506-revised-2026-09-30#regulation-1-3-g
+  - uksi-2018-506-revised-2026-09-30#regulation-1-4
+  - uksi-2018-506-revised-2026-09-30#regulation-1-5
+  - uksi-2018-506-revised-2026-09-30#regulation-1-5-a
+  - uksi-2018-506-revised-2026-09-30#regulation-1-5-b
+  - uksi-2018-506-revised-2026-09-30#regulation-1-6
+  - uksi-2018-506-revised-2026-09-30#regulation-1-6-a
+  - uksi-2018-506-revised-2026-09-30#regulation-1-6-b
+  - uksi-2018-506-revised-2026-09-30#regulation-1-6-c
+  reason: Reg 1(1) (citation and commencement), the lead-in of reg 1(3) and its points
+    (a) to (c), (f) and (g) (how references are read; the relevant authorities in
+    a Member State; the NIS enforcement authorities; the meaning of security of network
+    and information systems), reg 1(4) (expressions used in Directive 2016/1148 have
+    the meaning given there), reg 1(5) (actions to safeguard essential State functions)
+    and reg 1(6) (territorial application) are not read by any limb.
+  consequence: The answers do not apply these rules of interpretation and application;
+    in particular they do not check that the incident falls within the territorial
+    application of reg 1(6), or that an action is one reg 1(5) allows; the caller
+    checks them.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: content_and_form
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-i
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-ii
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-iii
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-iv
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-v
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-a-vi
+  - uksi-2018-506-revised-2026-09-30#regulation-11-3-b-ii
+  - uksi-2018-506-revised-2026-09-30#regulation-11-4
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-a
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-c
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-d
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-e
+  - uksi-2018-506-revised-2026-09-30#regulation-12-5-f
+  - uksi-2018-506-revised-2026-09-30#regulation-12-6-b
+  reason: 'What a notification must provide (reg 11(3)(a), reg 12(5), reg 12(6)(b)),
+    the form and manner the competent authority determines (reg 11(3)(b)(ii)) and
+    the limit of reg 11(4) to information within the OES''s knowledge are not checked:
+    this order lists the notification, its recipient and its hour limit, and judges
+    timeliness only.'
+  consequence: The answers do not say whether a notification contains what regs 11(3)(a),
+    12(5) and 12(6)(b) require, or is in the required form; the caller checks the
+    content itself.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: authority_side_of_reporting
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-11-5
+  - uksi-2018-506-revised-2026-09-30#regulation-11-5-a
+  - uksi-2018-506-revised-2026-09-30#regulation-11-5-b
+  - uksi-2018-506-revised-2026-09-30#regulation-11-6
+  - uksi-2018-506-revised-2026-09-30#regulation-11-7
+  - uksi-2018-506-revised-2026-09-30#regulation-11-7-a
+  - uksi-2018-506-revised-2026-09-30#regulation-11-7-b
+  - uksi-2018-506-revised-2026-09-30#regulation-11-8
+  - uksi-2018-506-revised-2026-09-30#regulation-11-9
+  - uksi-2018-506-revised-2026-09-30#regulation-11-10
+  - uksi-2018-506-revised-2026-09-30#regulation-11-11
+  - uksi-2018-506-revised-2026-09-30#regulation-11-11-a
+  - uksi-2018-506-revised-2026-09-30#regulation-11-11-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-8
+  - uksi-2018-506-revised-2026-09-30#regulation-12-11
+  - uksi-2018-506-revised-2026-09-30#regulation-12-11-a
+  - uksi-2018-506-revised-2026-09-30#regulation-12-11-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-12
+  - uksi-2018-506-revised-2026-09-30#regulation-12-12-a
+  - uksi-2018-506-revised-2026-09-30#regulation-12-12-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-13
+  - uksi-2018-506-revised-2026-09-30#regulation-12-14
+  - uksi-2018-506-revised-2026-09-30#regulation-12-14-a
+  - uksi-2018-506-revised-2026-09-30#regulation-12-14-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-14-c
+  - uksi-2018-506-revised-2026-09-30#regulation-12-15
+  - uksi-2018-506-revised-2026-09-30#regulation-12-16
+  reason: Reg 11(5) to (11) and reg 12(8) and (11) to (16) bind the competent authority,
+    the CSIRT and the Information Commission (assessing and sharing a notification,
+    informing the public after consulting the entity, a direction to the RDSP to inform
+    the public, annual reports to the SPOC, confidential information); none changes
+    what the entity must notify or when.
+  consequence: 'None for an entity caller: these paragraphs bind the authorities.
+    A direction under reg 12(12) to inform the public is not shown in any answer.'
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: digital_service_provider_security_duties
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-12-1
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-a
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-b
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c-i
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c-ii
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c-iii
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c-iv
+  - uksi-2018-506-revised-2026-09-30#regulation-12-2-c-v
+  partial: true
+  reason: Reg 12(1) and (2) set the RDSP's duty to identify and take appropriate and
+    proportionate measures to manage risks to its network and information systems;
+    that duty is not about reporting and is not formalised. The lead-in of reg 12(1)
+    is quoted because its points (a) to (c) name the digital services that reg 12(3)
+    refers to; only that list is read (reading (4)).
+  consequence: The answers do not say whether a RDSP has taken the measures reg 12(1)
+    and (2) require.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: operator_reliant_on_digital_service_provider
+  units:
+  - uksi-2018-506-revised-2026-09-30#regulation-12-9
+  reason: Reg 12(9) (an OES reliant on a RDSP to provide an essential service notifies
+    its designated competent authority, in writing and without undue delay, of any
+    significant impact on the continuity of the service it provides caused by an incident
+    affecting the RDSP) is a third notification with no hour limit; it is not formalised
+    here (reading (17), Q6).
+  consequence: An OES that relies on a RDSP checks reg 12(9) itself; no answer shows
+    that notification.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: entity_class_establishment
+  instrument: S.I. 2018/506 reg 8 (designation of operators of essential services)
+    and Commission Recommendation 2003/361/EC (micro and small enterprises, reg 1(3)(e)(ii))
+  cites:
+  - uksi-2018-506#regulation-8
+  - 32003H0361#anx_I
+  reason: Whether a person is an OES (designated or deemed designated under reg 8)
+    or a RDSP (the conditions of reg 1(3)(e), including the size test by reference
+    to Recommendation 2003/361/EC) is not decided by this order; neither text is pinned
+    here.
+  consequence: The caller establishes the class first and states it as entity_class.
+- what: competent_authority_designation
+  instrument: S.I. 2018/506 reg 3(1) and Schedule 1
+  cites:
+  - uksi-2018-506#regulation-3
+  reason: Which competent authority is designated for the subsector of an OES is decided
+    under reg 3(1), not pinned here; the answer names the recipient only as designated_competent_authority.
+  consequence: The caller finds the designated competent authority for its subsector.
+- what: eu_regulation_2018_151_parameters
+  instrument: Commission Implementing Regulation (EU) 2018/151 Art 3 (as it has effect
+    in the United Kingdom)
+  cites:
+  - 32018R0151#art_3
+  reason: Reg 12(7)(a) refers to the parameters 'as specified in Article 3 of EU Regulation
+    2018/151'; that Article is not pinned, and its specification is not applied. The
+    impact judgement is the caller's.
+  consequence: The caller applies Article 3 of Regulation 2018/151 and any guidance
+    of the Information Commission when forming the substantial-impact judgement.

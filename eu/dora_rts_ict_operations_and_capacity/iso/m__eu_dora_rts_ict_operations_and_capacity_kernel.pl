@@ -154,3 +154,21 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_ict_operations_and_capacity_input_problems([], []).
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(capacity_procedures_apply_resource_optimisation, unsure)], []).
+test(unsure_on_a_fact_key_is_wrong_type) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(a_repeated_key_is_duplicate_only) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(capacity_procedures_apply_resource_optimisation, true), attribute(capacity_procedures_apply_resource_optimisation, 7)], [duplicate_key(capacity_procedures_apply_resource_optimisation)]).
+test(an_unknown_key_follows_contract_problems) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(other_key, 1), attribute(capacity_procedures_apply_resource_optimisation, 1)], [wrong_type(capacity_procedures_apply_resource_optimisation), unknown_key(other_key)]).
+test(a_non_list_is_not_a_profile) :-
+    dora_rts_ict_operations_and_capacity_input_problems(profile, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_rts_ict_operations_and_capacity_input_problems(_, [wrong_type(profile)]).
+
+test(unsure_on_a_fact_key_is_not_accepted, fail) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).

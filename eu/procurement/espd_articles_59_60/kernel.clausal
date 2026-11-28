@@ -1,0 +1,259 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/procurement/espd_articles_59_60 (deontic family).
+% Source: Directive 2014/24/EU of the European Parliament and of the
+% Council on public procurement, as consolidated on 2026-01-01
+% (02014L0024-20260101): Article 59(1), (2), (4) and (5) (the European
+% Single Procurement Document and supporting documents), Article 60(1)
+% to (4) (means of proof) and Annex XII Parts I and II (means of proof of
+% the selection criteria).
+%
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (espd_articles_59_60.clausal), so nothing
+% domain-logical is shared. The one export is the order's typed input
+% check espd_articles_59_60_input_problems/2, which the slice, the
+% queries and the fixtures all call through the facade.
+%
+% Atoms and data terms need NO declaration and NO import: the slice
+% writes contained or row(Item, Result, Basis, Citations) directly. So
+% nothing vocabulary-shaped lives here; the comment block below only
+% RECORDS the result terms so every file spells them alike.
+%
+% NOTHING SINGLE-CALLER LIVES HERE. A predicate only ONE file calls is
+% defined in THAT file. Move a predicate here the moment a SECOND file
+% calls it, and only then; export it as `name/arity` and import it where
+% it is called:
+%   :- use_module(eu/procurement/espd_articles_59_60/kernel, [shared_predicate/2]).
+%
+% RESULT TERMS (spelled exactly as the order pins them):
+%
+% Facade verdict term of the slice:
+%   espd_articles_59_60_verdict(Status, Citations)
+%     Status    -- the VERDICT of espd_verdict/4: espd_complete or
+%                  espd_incomplete (the status table
+%                  espd_articles_59_60_status_values/1), or a status
+%                  compound indeterminate([Key]) or input_problems(Problems);
+%     Citations -- the CITATIONS of espd_verdict/4, a set-like list of
+%                  cite(Key) terms ([] for a non-final Status).
+%
+% Contracted query answers (Art 59 and 60, Annex XII):
+%   espd_item_status(Profile, Item, Result, Basis, Citations)
+%     Result contained | not_contained | not_applicable, or a status compound;
+%     Basis  [BasisAtom] for a final Result, [] otherwise;
+%     Citations the item citations for a final Result, [] otherwise.
+%   espd_verdict(Profile, Verdict, Deciding, Citations)
+%     Verdict espd_complete | espd_incomplete, or a status compound;
+%     Deciding an item atom or no_item.
+%   espd_checklist(Profile, Rows)
+%     Rows input_problems(Problems) alone, or twelve
+%     row(Item, Result, Basis, Citations) terms in item order.
+%   supporting_documents_position(Profile, Stage, Result, Basis, Citations)
+%     Result shall_be_required | may_be_requested | shall_not_be_required.
+%   means_of_proof_status(Profile, Purpose, Means, Result, Basis, Citations)
+%     Result shall_be_accepted_as_sufficient | acceptable_proof |
+%     listed_means | not_a_means_under_article_60 | no_rule_in_article_60.
+%   requested_means_permission(Purpose, Means, Result, Basis, Citations)
+%     Result may_require | shall_not_require | no_rule_in_article_60, or
+%     input_problems(Problems).
+%
+% Status compounds (never written bare, never wrapped):
+%   indeterminate([Key])            -- one missing key, the first needed;
+%   needs_legal_review(open_textured(Key, cite(eu_dir_2014_24_art_60_3)),
+%                      [inputs_relied_on(Pairs)])
+%                                   -- an unsure Art 60(3) judgement,
+%                                      Pairs Key-Value in root_exports order;
+%   input_problems(Problems)        -- Problems a list of duplicate_key(Key),
+%                                      wrong_type(Key) and unknown_key(Key).
+% =====================================================================
+
+:- module(kernel, [espd_articles_59_60_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% espd_articles_59_60_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+espd_articles_59_60_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [espd_is_updated_self_declaration, espd_declares_no_article_57_situation, espd_declares_selection_criteria_met, article_65_rules_set, espd_declares_article_65_rules_met, relies_on_capacities_of_other_entities, espd_contains_relied_on_entity_information, espd_provides_information_required_by_authority, espd_identifies_issuing_authority_or_third_party, espd_contains_availability_statement, documents_obtainable_from_free_national_database, espd_contains_database_access_information, espd_reused_from_previous_procedure, reused_espd_information_confirmed_correct, espd_uses_standard_form, espd_in_electronic_form, awarding_authority_already_possesses_documents, operator_is_the_successful_tenderer, call_off_under_framework_article_33_3_or_33_4_a, issued_in_country_of_origin_or_establishment, register_extract_issued, country_documents_cover_case, oath_provided_for_in_country, declaration_made_before_competent_body, valid_reason_unable_to_provide_references, authority_considers_document_appropriate],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(espd_is_updated_self_declaration, boolean).
+key_type(espd_declares_no_article_57_situation, boolean).
+key_type(espd_declares_selection_criteria_met, boolean).
+key_type(article_65_rules_set, boolean).
+key_type(espd_declares_article_65_rules_met, boolean).
+key_type(relies_on_capacities_of_other_entities, boolean).
+key_type(espd_contains_relied_on_entity_information, boolean).
+key_type(espd_provides_information_required_by_authority, boolean).
+key_type(espd_identifies_issuing_authority_or_third_party, boolean).
+key_type(espd_contains_availability_statement, boolean).
+key_type(documents_obtainable_from_free_national_database, boolean).
+key_type(espd_contains_database_access_information, boolean).
+key_type(espd_reused_from_previous_procedure, boolean).
+key_type(reused_espd_information_confirmed_correct, boolean).
+key_type(espd_uses_standard_form, boolean).
+key_type(espd_in_electronic_form, boolean).
+key_type(awarding_authority_already_possesses_documents, boolean).
+key_type(operator_is_the_successful_tenderer, boolean).
+key_type(call_off_under_framework_article_33_3_or_33_4_a, boolean).
+key_type(issued_in_country_of_origin_or_establishment, boolean).
+key_type(register_extract_issued, boolean).
+key_type(country_documents_cover_case, boolean).
+key_type(oath_provided_for_in_country, boolean).
+key_type(declaration_made_before_competent_body, boolean).
+key_type(valid_reason_unable_to_provide_references, judgement).
+key_type(authority_considers_document_appropriate, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

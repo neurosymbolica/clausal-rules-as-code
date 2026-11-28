@@ -2,157 +2,123 @@
 % =====================================================================
 % test_negative_controls.clausal -- NEGATIVE CONTROLS.
 % For each route: a POSITIVE case paired with a near-miss NEGATIVE control
-% (one key changed -> different verdict), proving the route is
-% LOAD-BEARING. A negative states "no solution" as
-% `test(Name, fail) :- Goal.`; each is paired with a positive over the
-% same case, so a misspelt atom shows up as a failing positive.
+% (one key changed -> different verdict), proving the route is LOAD-BEARING.
+% Every `fail` test is paired with a positive test over the same profile that
+% reads the verdict it DOES get, so a misspelt atom shows up as a failure.
 % Run: python -m clausal.testing eu/dora_rts_asset_management_and_cryptography/tests/test_negative_controls.clausal
 % =====================================================================
 :- module(test_negative_controls, []).
+:- use_module(library(reif), [memberd_t/3]).
 :- use_module(eu/dora_rts_asset_management_and_cryptography/dora_rts_asset_management_and_cryptography, [
+    dora_rts_asset_management_and_cryptography_status/2,
     dora_rts_asset_management_and_cryptography_status_values/1,
     rts_asset_management_and_cryptography_duties_required/3,
-    rts_asset_management_and_cryptography_duties_complete/3,
     rts_asset_management_and_cryptography_duties_outstanding/3
 ]).
 :- use_module(eu/dora_rts_asset_management_and_cryptography/fixtures, [dora_rts_asset_management_and_cryptography_profile_for/2]).
-:- use_module(eu/dora_rts_asset_management_and_cryptography/kernel, [dora_rts_asset_management_and_cryptography_input_problems/2]).
 
-test(the_status_table_names_the_final_atoms) :-
+status_of(Subject, Status) :-
+    dora_rts_asset_management_and_cryptography_profile_for(Subject, Profile),
+    dora_rts_asset_management_and_cryptography_status(Profile, Status).
+
+test(the_status_table_has_a_near_miss_atom) :-
     dora_rts_asset_management_and_cryptography_status_values(StatusValues),
-    member(complete, StatusValues),
-    member(incomplete, StatusValues),
-    member(simplified_framework_entity, StatusValues).
+    StatusValues = [_, _|_].
 
-% ---- route: the gate (DORA Art 16(1)) -----------------------------------------
-test(gate_true_is_a_simplified_framework_entity) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_true_entity, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+test(the_near_miss_atoms_are_status_atoms) :-
+    dora_rts_asset_management_and_cryptography_status_values(StatusValues),
+    memberd_t(complete, StatusValues, true),
+    memberd_t(incomplete, StatusValues, true),
+    memberd_t(simplified_framework_entity, StatusValues, true).
 
-test(gate_false_is_not_a_simplified_framework_entity, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, simplified_framework_entity, _).
+% ---- route: gate (DORA Art 16(1)) -------------------------------------------
+test(gate_true_is_simplified_framework_entity) :-
+    status_of(article_16_1_entity, simplified_framework_entity).
+test(gate_false_reads_the_duties) :-
+    status_of(not_article_16_1_entity_all_false, incomplete).
+test(gate_false_is_not_simplified_framework_entity, fail) :-
+    status_of(not_article_16_1_entity_all_false, simplified_framework_entity).
 
-% ---- route: the gate absent ----------------------------------------------------
-test(gate_absent_names_the_gate) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_absent_entity, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
+% ---- route: gate unstated ---------------------------------------------------
+test(gate_unstated_is_asked) :-
+    status_of(gate_unstated, indeterminate([financial_entity_is_article_16_1_entity])).
+test(gate_stated_is_answered) :-
+    status_of(non_microenterprise_all_performed, complete).
+test(gate_stated_is_not_asked, fail) :-
+    status_of(non_microenterprise_all_performed, indeterminate([financial_entity_is_article_16_1_entity])).
 
-test(gate_given_does_not_name_the_gate, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), _).
+% ---- route: incomplete (S1) -------------------------------------------------
+test(a_failing_duty_is_incomplete) :-
+    status_of(non_microenterprise_legacy_records_missing, incomplete).
+test(the_same_profile_with_the_duty_performed_is_complete) :-
+    status_of(non_microenterprise_all_performed, complete).
+test(a_failing_duty_is_not_complete, fail) :-
+    status_of(non_microenterprise_legacy_records_missing, complete).
 
-% ---- route: complete / incomplete ----------------------------------------------
-test(all_performed_is_complete) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, complete, _).
+% ---- route: microenterprise exception (Art 4(2)(c)) -------------------------
+test(microenterprise_legacy_records_missing_is_complete) :-
+    status_of(microenterprise_legacy_records_missing, complete).
+test(microenterprise_legacy_records_missing_is_not_incomplete, fail) :-
+    status_of(microenterprise_legacy_records_missing, incomplete).
+test(microenterprise_other_duty_missing_is_incomplete) :-
+    status_of(microenterprise_certificate_register_missing, incomplete).
 
-test(one_duty_not_performed_is_incomplete) :-
-    dora_rts_asset_management_and_cryptography_profile_for(one_duty_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, incomplete, _).
+% ---- route: failing duty decides before absent keys -------------------------
+test(one_false_duty_decides_with_others_unstated) :-
+    status_of(one_duty_false_others_unstated, incomplete).
+test(one_true_duty_with_others_unstated_asks_the_next) :-
+    status_of(one_duty_performed_others_unstated, indeterminate([asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle])).
+test(one_true_duty_with_others_unstated_is_not_incomplete, fail) :-
+    status_of(one_duty_performed_others_unstated, incomplete).
 
-test(one_duty_not_performed_is_not_complete, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(one_duty_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, complete, _).
+% ---- route: trigger asked --------------------------------------------
+test(trigger_unstated_with_legacy_unsure_asks_the_trigger) :-
+    status_of(trigger_unstated_legacy_unsure, indeterminate([financial_entity_is_microenterprise])).
+test(trigger_unstated_with_legacy_performed_is_complete) :-
+    status_of(trigger_unstated_legacy_performed, complete).
+test(trigger_unstated_with_legacy_performed_does_not_ask, fail) :-
+    status_of(trigger_unstated_legacy_performed, indeterminate([financial_entity_is_microenterprise])).
 
-% ---- route: the microenterprise exception (Art 4(2)(c)) -------------------------
-test(microenterprise_without_legacy_records_is_complete) :-
-    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, complete, _).
+% ---- route: legal review (S3) -----------------------------------------------
+test(an_unsure_duty_is_referred) :-
+    status_of(unsure_certificate_renewal, needs_legal_review(open_textured(certificates_renewed_promptly_before_expiration, cite(eu_reg_2024_1774_art_7_5)), _Context)).
+test(an_unsure_duty_is_not_complete, fail) :-
+    status_of(unsure_certificate_renewal, complete).
+test(a_performed_duty_is_not_referred, fail) :-
+    status_of(non_microenterprise_all_performed, needs_legal_review(_Reason, _Context)).
 
-test(non_microenterprise_without_legacy_records_is_incomplete) :-
-    dora_rts_asset_management_and_cryptography_profile_for(non_microenterprise_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, incomplete, _).
+% ---- route: input problems (S0) ---------------------------------------------
+test(unsure_microenterprise_is_an_input_problem) :-
+    status_of(microenterprise_stated_unsure, input_problems([wrong_type(financial_entity_is_microenterprise)])).
+test(stated_microenterprise_is_no_input_problem) :-
+    status_of(microenterprise_all_performed, complete).
+test(stated_microenterprise_has_no_input_problem, fail) :-
+    status_of(microenterprise_all_performed, input_problems(_Problems)).
+test(an_unknown_key_is_an_input_problem) :-
+    status_of(unknown_key_given, input_problems([unknown_key(financial_entity_type)])).
+test(a_repeated_gate_is_an_input_problem) :-
+    status_of(gate_stated_twice, input_problems([duplicate_key(financial_entity_is_article_16_1_entity)])).
 
-test(non_microenterprise_without_legacy_records_is_not_complete, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(non_microenterprise_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, complete, _).
-
-test(non_microenterprise_requires_legacy_records) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
+% ---- route: required, the condition on Art 4(2)(c) --------------------------
+test(a_non_microenterprise_requires_the_legacy_records) :-
+    dora_rts_asset_management_and_cryptography_profile_for(non_microenterprise_all_performed, Profile),
     rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), _),
-    member(legacy_ict_system_risk_assessment_records, Duties).
-
-test(microenterprise_does_not_require_legacy_records, fail) :-
+    memberd_t(legacy_ict_system_risk_assessment_records, Duties, true).
+test(a_microenterprise_does_not_require_the_legacy_records) :-
     dora_rts_asset_management_and_cryptography_profile_for(microenterprise_all_performed, Profile),
     rts_asset_management_and_cryptography_duties_required(Profile, required(Duties), _),
-    member(legacy_ict_system_risk_assessment_records, Duties).
+    memberd_t(legacy_ict_system_risk_assessment_records, Duties, false),
+    memberd_t(ict_asset_records, Duties, true).
 
-% ---- route: the absent trigger ----------------------------------------------
-test(absent_trigger_with_legacy_false_names_the_trigger) :-
-    dora_rts_asset_management_and_cryptography_profile_for(trigger_absent_legacy_records_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-
-test(absent_trigger_with_legacy_true_is_complete) :-
-    dora_rts_asset_management_and_cryptography_profile_for(trigger_absent_legacy_records_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, complete, _).
-
-test(absent_trigger_with_legacy_true_does_not_name_the_trigger, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(trigger_absent_legacy_records_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate(_), _).
-
-% ---- route: an absent duty key ------------------------------------------------
-test(an_absent_duty_key_is_named) :-
-    dora_rts_asset_management_and_cryptography_profile_for(always_duty_key_absent, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate([ict_asset_management_policy_developed_documented_and_implemented]), []).
-
-test(a_present_duty_key_is_not_named, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate(_), _).
-
-test(a_false_duty_decides_before_an_absent_key) :-
-    dora_rts_asset_management_and_cryptography_profile_for(false_duty_before_absent_key, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, incomplete, _).
-
-test(a_false_duty_does_not_leave_the_absent_key_named_in_complete, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(false_duty_before_absent_key, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate(_), _).
-
-% ---- route: the referral -------------------------------------------------------
-test(an_unsure_judgement_is_referred) :-
-    dora_rts_asset_management_and_cryptography_profile_for(unsure_judgement_referred, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(open_textured(encryption_policy_has_rules_for_data_in_use_where_necessary, cite(eu_reg_2024_1774_art_6_2_b)), _), []).
-
-test(an_absent_key_comes_before_the_unsure_judgement) :-
-    dora_rts_asset_management_and_cryptography_profile_for(absent_key_before_unsure_judgement, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, indeterminate([certificates_renewed_promptly_before_expiration]), []).
-
-test(an_absent_key_stops_the_referral, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(absent_key_before_unsure_judgement, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, needs_legal_review(_, _), _).
-
-% ---- route: outstanding ------------------------------------------------------------------
-test(two_duties_are_outstanding) :-
-    dora_rts_asset_management_and_cryptography_profile_for(two_duties_not_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding([ict_asset_records, certificate_register]), _).
-
-test(all_performed_has_none_outstanding) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
+% ---- route: outstanding list ------------------------------------------------
+test(non_microenterprise_legacy_missing_is_outstanding) :-
+    dora_rts_asset_management_and_cryptography_profile_for(non_microenterprise_legacy_records_missing, Profile),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding([legacy_ict_system_risk_assessment_records]), _).
+test(microenterprise_legacy_missing_is_none_outstanding) :-
+    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_legacy_records_missing, Profile),
     rts_asset_management_and_cryptography_duties_outstanding(Profile, none_outstanding, _).
-
-test(all_performed_has_no_outstanding_list, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding(_), _).
-
-% ---- route: input problems ------------------------------------------------------------------
-test(duplicate_and_unknown_keys_are_input_problems) :-
-    dora_rts_asset_management_and_cryptography_profile_for(duplicate_and_unknown_keys, Profile),
-    dora_rts_asset_management_and_cryptography_input_problems(Profile, [duplicate_key(financial_entity_is_article_16_1_entity), unknown_key(foreign_contract_key)]).
-
-test(a_well_formed_profile_has_no_input_problem) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    dora_rts_asset_management_and_cryptography_input_problems(Profile, []).
-
-test(a_well_formed_profile_is_not_refused, fail) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_false_all_performed, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, input_problems(_), _).
-
-test(the_gate_given_unsure_is_wrong_type) :-
-    dora_rts_asset_management_and_cryptography_profile_for(gate_given_unsure, Profile),
-    rts_asset_management_and_cryptography_duties_complete(Profile, input_problems([wrong_type(financial_entity_is_article_16_1_entity)]), []).
-
-test(not_an_attribute_list_is_wrong_type_profile) :-
-    dora_rts_asset_management_and_cryptography_profile_for(not_an_attribute_list, Profile),
-    rts_asset_management_and_cryptography_duties_required(Profile, input_problems([wrong_type(profile)]), []).
+test(microenterprise_legacy_missing_is_not_outstanding, fail) :-
+    dora_rts_asset_management_and_cryptography_profile_for(microenterprise_legacy_records_missing, Profile),
+    rts_asset_management_and_cryptography_duties_outstanding(Profile, outstanding(_Duties), _).
 
 :- end_module(test_negative_controls).

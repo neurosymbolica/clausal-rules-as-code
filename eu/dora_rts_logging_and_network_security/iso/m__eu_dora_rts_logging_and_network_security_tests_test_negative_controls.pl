@@ -4,124 +4,96 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_dora_rts_logging_and_network_security_dora_rts_logging_and_network_security, [dora_rts_logging_and_network_security_status_values/1, rts_logging_and_network_security_duties_required/3, rts_logging_and_network_security_duties_outstanding/3]).
-:- use_module(m__eu_dora_rts_logging_and_network_security_fixtures, [dora_rts_logging_and_network_security_profile_for/2, dora_rts_logging_and_network_security_assess/2]).
+:- use_module(m__eu_dora_rts_logging_and_network_security_dora_rts_logging_and_network_security, [rts_logging_and_network_security_duties_complete/3, rts_logging_and_network_security_duties_outstanding/3, dora_rts_logging_and_network_security_status/2, dora_rts_logging_and_network_security_status_values/1]).
+:- use_module(m__eu_dora_rts_logging_and_network_security_fixtures, [dora_rts_logging_and_network_security_profile_for/2]).
 
-verdict_of(Subject, Status) :-
-    dora_rts_logging_and_network_security_assess(Subject, dora_rts_logging_and_network_security_verdict(Status, _)).
+completeness_of(Subject, Result) :-
+    dora_rts_logging_and_network_security_profile_for(Subject, Profile),
+    rts_logging_and_network_security_duties_complete(Profile, Result, _Citations).
 
-test(the_status_table_holds_every_near_miss_atom) :-
+outstanding_of(Subject, Result) :-
+    dora_rts_logging_and_network_security_profile_for(Subject, Profile),
+    rts_logging_and_network_security_duties_outstanding(Profile, Result, _Citations).
+
+test(the_status_table_has_the_near_miss_atoms) :-
     dora_rts_logging_and_network_security_status_values(StatusValues),
-    member(complete, StatusValues),
-    member(incomplete, StatusValues),
-    member(simplified_framework_entity, StatusValues),
-    member(indeterminate, StatusValues),
-    member(needs_legal_review, StatusValues),
-    member(input_problems, StatusValues).
-test(all_performed_is_complete) :-
-    verdict_of(all_performed_larger_entity_with_critical_systems, complete).
-test(one_always_duty_false_is_incomplete) :-
-    verdict_of(encryption_not_performed_larger_entity, incomplete).
-test(a_microenterprise_with_every_duty_performed_is_complete) :-
-    verdict_of(all_performed_microenterprise_without_critical_systems, complete).
-test(a_microenterprise_without_the_periodic_review_is_incomplete) :-
-    verdict_of(periodic_review_not_performed_microenterprise, incomplete).
-test(a_microenterprise_without_a_yearly_review_is_complete) :-
-    verdict_of(yearly_review_not_performed_microenterprise, complete).
-test(a_larger_entity_without_a_yearly_review_is_incomplete) :-
-    verdict_of(yearly_review_not_performed_larger_entity, incomplete).
-test(no_verification_without_critical_systems_is_complete) :-
-    verdict_of(verification_not_performed_without_critical_systems, complete).
-test(no_verification_with_critical_systems_is_incomplete) :-
-    verdict_of(verification_not_performed_with_critical_systems, incomplete).
-test(an_article_16_1_entity_is_a_simplified_framework_entity) :-
-    verdict_of(article_16_1_entity, simplified_framework_entity).
-test(the_gate_not_stated_is_asked_first) :-
-    verdict_of(gate_not_stated, indeterminate([financial_entity_is_article_16_1_entity])).
-test(both_reviews_false_is_incomplete_without_the_size_class) :-
-    verdict_of(both_reviews_not_performed_size_not_stated, incomplete).
-test(only_the_yearly_review_false_asks_the_size_class) :-
-    verdict_of(yearly_review_not_performed_size_not_stated, indeterminate([financial_entity_is_microenterprise])).
-test(an_absent_always_duty_is_named_before_the_size_class) :-
-    verdict_of(logging_duty_and_size_not_stated, indeterminate([logging_procedures_protocols_and_tools_developed_documented_and_implemented])).
-test(the_size_class_is_named_once_the_duty_is_given) :-
-    verdict_of(size_not_stated_logging_duty_performed, indeterminate([financial_entity_is_microenterprise])).
-test(the_critical_question_is_skipped_when_the_verification_is_performed) :-
-    verdict_of(verification_performed_critical_not_stated, complete).
-test(the_critical_question_is_asked_when_the_verification_is_not_performed) :-
-    verdict_of(verification_not_performed_critical_not_stated, indeterminate([financial_entity_has_ict_systems_supporting_critical_or_important_functions])).
-test(an_unsure_judgement_needs_legal_review) :-
-    verdict_of(encryption_unsure, needs_legal_review(open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)), [inputs_relied_on(_)])).
-test(an_unknown_key_is_an_input_problem) :-
-    verdict_of(unknown_key_present, input_problems([unknown_key(colour)])).
-test(a_fact_given_unsure_is_wrong_type) :-
-    verdict_of(fact_given_unsure, input_problems([wrong_type(financial_entity_is_microenterprise)])).
-test(a_duplicate_gate_is_a_duplicate_key) :-
-    verdict_of(duplicate_gate_key, input_problems([duplicate_key(financial_entity_is_article_16_1_entity)])).
-test(the_gate_alone_is_well_formed_and_asks_the_first_duty) :-
-    verdict_of(gate_only_stated, indeterminate([logging_procedures_protocols_and_tools_developed_documented_and_implemented])).
-test(several_failed_duties_are_outstanding) :-
-    dora_rts_logging_and_network_security_profile_for(several_duties_not_performed, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, outstanding([log_retention_period, encryption_of_network_connections, six_monthly_firewall_rule_verification]), _).
-test(every_duty_performed_is_none_outstanding) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, none_outstanding, _).
-test(a_false_duty_does_not_end_the_outstanding_query) :-
-    dora_rts_logging_and_network_security_profile_for(both_reviews_not_performed_size_not_stated, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, indeterminate([financial_entity_is_microenterprise]), []).
-test(critical_systems_require_the_six_monthly_verification) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
-    rts_logging_and_network_security_duties_required(Profile, required(Duties), _),
-    member(six_monthly_firewall_rule_verification, Duties).
+    StatusValues == [complete, incomplete, simplified_framework_entity].
+test(the_baseline_profile_yields_exactly_one_status) :-
+    dora_rts_logging_and_network_security_profile_for(all_performed_large, Profile),
+    findall(Status, dora_rts_logging_and_network_security_status(Profile, Status), Statuses),
+    Statuses == [complete].
+test(all_performed_large_is_complete) :-
+    completeness_of(all_performed_large, complete).
+test(one_duty_unperformed_large_is_incomplete) :-
+    completeness_of(one_duty_unperformed_large, incomplete).
+test(all_performed_microenterprise_is_complete) :-
+    completeness_of(all_performed_microenterprise, complete).
+test(microenterprise_periodic_review_unperformed_is_incomplete) :-
+    completeness_of(microenterprise_periodic_review_unperformed, incomplete).
+test(article_16_1_entity_is_simplified_framework_entity) :-
+    completeness_of(article_16_1_entity_with_duties_unperformed, simplified_framework_entity).
+test(non_article_16_1_entity_is_incomplete) :-
+    completeness_of(non_article_16_1_entity_with_duties_unperformed, incomplete).
+test(gate_absent_asks_for_the_gate) :-
+    completeness_of(gate_absent, indeterminate([financial_entity_is_article_16_1_entity])).
+test(both_reviews_unperformed_is_incomplete) :-
+    completeness_of(both_reviews_unperformed_size_unknown, incomplete).
+test(one_review_unperformed_asks_for_the_size) :-
+    completeness_of(one_review_unperformed_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+test(an_absent_always_duty_is_named_before_the_size) :-
+    completeness_of(always_duty_absent_size_unknown, indeterminate([logging_procedures_protocols_and_tools_developed_documented_and_implemented])).
+test(the_size_is_named_when_it_decides_alone) :-
+    completeness_of(always_duty_absent_size_decides, indeterminate([financial_entity_is_microenterprise])).
+test(unsure_encryption_is_referred) :-
+    completeness_of(unsure_encryption, needs_legal_review(open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)), _)).
+test(a_false_duty_decides_before_the_referral) :-
+    completeness_of(unsure_encryption_with_logging_unperformed, incomplete).
+test(critical_systems_verification_unperformed_is_incomplete) :-
+    completeness_of(critical_systems_verification_unperformed, incomplete).
+test(no_critical_systems_verification_unperformed_is_complete) :-
+    completeness_of(no_critical_systems_verification_unperformed, complete).
+test(malformed_encryption_value_is_an_input_problem) :-
+    completeness_of(malformed_encryption_value, input_problems([wrong_type(network_connections_encrypted)])).
+test(all_performed_large_has_none_outstanding) :-
+    outstanding_of(all_performed_large, none_outstanding).
+test(one_duty_unperformed_large_has_one_outstanding) :-
+    outstanding_of(one_duty_unperformed_large, outstanding([encryption_of_network_connections])).
+test(a_false_key_does_not_end_the_outstanding_query) :-
+    outstanding_of(both_reviews_unperformed_size_unknown, indeterminate([financial_entity_is_microenterprise])).
 
-test(one_always_duty_false_is_not_complete, fail) :-
-    verdict_of(encryption_not_performed_larger_entity, complete).
-test(a_microenterprise_without_the_periodic_review_is_not_complete, fail) :-
-    verdict_of(periodic_review_not_performed_microenterprise, complete).
-test(a_microenterprise_without_a_yearly_review_is_not_incomplete, fail) :-
-    verdict_of(yearly_review_not_performed_microenterprise, incomplete).
-test(a_larger_entity_without_a_yearly_review_is_not_complete, fail) :-
-    verdict_of(yearly_review_not_performed_larger_entity, complete).
-test(no_verification_with_critical_systems_is_not_complete, fail) :-
-    verdict_of(verification_not_performed_with_critical_systems, complete).
-test(an_article_16_1_entity_is_not_complete, fail) :-
-    verdict_of(article_16_1_entity, complete).
-test(the_gate_false_is_not_a_simplified_framework_entity, fail) :-
-    verdict_of(all_performed_larger_entity_with_critical_systems, simplified_framework_entity).
-test(the_gate_not_stated_is_not_complete, fail) :-
-    verdict_of(gate_not_stated, complete).
-test(only_the_yearly_review_false_is_not_incomplete, fail) :-
-    verdict_of(yearly_review_not_performed_size_not_stated, incomplete).
-test(an_absent_always_duty_is_not_behind_the_size_class, fail) :-
-    verdict_of(logging_duty_and_size_not_stated, indeterminate([financial_entity_is_microenterprise])).
-test(the_unperformed_verification_is_not_complete_without_the_critical_question, fail) :-
-    verdict_of(verification_not_performed_critical_not_stated, complete).
-test(an_unsure_judgement_is_not_complete, fail) :-
-    verdict_of(encryption_unsure, complete).
-test(an_unknown_key_is_not_complete, fail) :-
-    verdict_of(unknown_key_present, complete).
-test(a_duplicate_gate_is_not_a_simplified_framework_entity, fail) :-
-    verdict_of(duplicate_gate_key, simplified_framework_entity).
-test(several_failed_duties_are_not_none_outstanding, fail) :-
-    dora_rts_logging_and_network_security_profile_for(several_duties_not_performed, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, none_outstanding, _).
-test(every_duty_performed_has_no_outstanding_list, fail) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, outstanding(_), _).
-test(no_critical_systems_do_not_require_the_six_monthly_verification, fail) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_microenterprise_without_critical_systems, Profile),
-    rts_logging_and_network_security_duties_required(Profile, required(Duties), _),
-    member(six_monthly_firewall_rule_verification, Duties).
-test(a_microenterprise_does_not_require_the_yearly_review, fail) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_microenterprise_without_critical_systems, Profile),
-    rts_logging_and_network_security_duties_required(Profile, required(Duties), _),
-    member(yearly_network_architecture_review, Duties).
-test(an_article_16_1_entity_has_no_required_list, fail) :-
-    dora_rts_logging_and_network_security_profile_for(article_16_1_entity, Profile),
-    rts_logging_and_network_security_duties_required(Profile, required(_), _).
+test(all_performed_large_is_not_incomplete, fail) :-
+    completeness_of(all_performed_large, incomplete).
+test(one_duty_unperformed_large_is_not_complete, fail) :-
+    completeness_of(one_duty_unperformed_large, complete).
+test(microenterprise_periodic_review_unperformed_is_not_complete, fail) :-
+    completeness_of(microenterprise_periodic_review_unperformed, complete).
+test(article_16_1_entity_is_not_incomplete, fail) :-
+    completeness_of(article_16_1_entity_with_duties_unperformed, incomplete).
+test(non_article_16_1_entity_is_not_simplified_framework_entity, fail) :-
+    completeness_of(non_article_16_1_entity_with_duties_unperformed, simplified_framework_entity).
+test(gate_absent_is_not_complete, fail) :-
+    completeness_of(gate_absent, complete).
+test(one_review_unperformed_is_not_incomplete, fail) :-
+    completeness_of(one_review_unperformed_size_unknown, incomplete).
+test(the_size_is_not_named_while_behind, fail) :-
+    completeness_of(always_duty_absent_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+test(the_always_duty_is_not_named_when_the_size_decides, fail) :-
+    completeness_of(always_duty_absent_size_decides, indeterminate([logging_procedures_protocols_and_tools_developed_documented_and_implemented])).
+test(a_false_duty_leaves_no_referral, fail) :-
+    completeness_of(unsure_encryption_with_logging_unperformed, needs_legal_review(_, _)).
+test(no_critical_systems_verification_unperformed_is_not_incomplete, fail) :-
+    completeness_of(no_critical_systems_verification_unperformed, incomplete).
+test(malformed_encryption_value_is_not_referred, fail) :-
+    completeness_of(malformed_encryption_value, needs_legal_review(_, _)).
+test(unsure_encryption_is_not_an_input_problem, fail) :-
+    completeness_of(unsure_encryption, input_problems(_)).
+test(one_duty_unperformed_large_has_some_outstanding, fail) :-
+    outstanding_of(one_duty_unperformed_large, none_outstanding).
+test(both_reviews_unperformed_gives_no_list_yet, fail) :-
+    outstanding_of(both_reviews_unperformed_size_unknown, outstanding(_)).
 
-cp_test_names([the_status_table_holds_every_near_miss_atom, all_performed_is_complete, one_always_duty_false_is_incomplete, a_microenterprise_with_every_duty_performed_is_complete, a_microenterprise_without_the_periodic_review_is_incomplete, a_microenterprise_without_a_yearly_review_is_complete, a_larger_entity_without_a_yearly_review_is_incomplete, no_verification_without_critical_systems_is_complete, no_verification_with_critical_systems_is_incomplete, an_article_16_1_entity_is_a_simplified_framework_entity, the_gate_not_stated_is_asked_first, both_reviews_false_is_incomplete_without_the_size_class, only_the_yearly_review_false_asks_the_size_class, an_absent_always_duty_is_named_before_the_size_class, the_size_class_is_named_once_the_duty_is_given, the_critical_question_is_skipped_when_the_verification_is_performed, the_critical_question_is_asked_when_the_verification_is_not_performed, an_unsure_judgement_needs_legal_review, an_unknown_key_is_an_input_problem, a_fact_given_unsure_is_wrong_type, a_duplicate_gate_is_a_duplicate_key, the_gate_alone_is_well_formed_and_asks_the_first_duty, several_failed_duties_are_outstanding, every_duty_performed_is_none_outstanding, a_false_duty_does_not_end_the_outstanding_query, critical_systems_require_the_six_monthly_verification]).
-cp_test_fail_names([one_always_duty_false_is_not_complete, a_microenterprise_without_the_periodic_review_is_not_complete, a_microenterprise_without_a_yearly_review_is_not_incomplete, a_larger_entity_without_a_yearly_review_is_not_complete, no_verification_with_critical_systems_is_not_complete, an_article_16_1_entity_is_not_complete, the_gate_false_is_not_a_simplified_framework_entity, the_gate_not_stated_is_not_complete, only_the_yearly_review_false_is_not_incomplete, an_absent_always_duty_is_not_behind_the_size_class, the_unperformed_verification_is_not_complete_without_the_critical_question, an_unsure_judgement_is_not_complete, an_unknown_key_is_not_complete, a_duplicate_gate_is_not_a_simplified_framework_entity, several_failed_duties_are_not_none_outstanding, every_duty_performed_has_no_outstanding_list, no_critical_systems_do_not_require_the_six_monthly_verification, a_microenterprise_does_not_require_the_yearly_review, an_article_16_1_entity_has_no_required_list]).
+cp_test_names([the_status_table_has_the_near_miss_atoms, the_baseline_profile_yields_exactly_one_status, all_performed_large_is_complete, one_duty_unperformed_large_is_incomplete, all_performed_microenterprise_is_complete, microenterprise_periodic_review_unperformed_is_incomplete, article_16_1_entity_is_simplified_framework_entity, non_article_16_1_entity_is_incomplete, gate_absent_asks_for_the_gate, both_reviews_unperformed_is_incomplete, one_review_unperformed_asks_for_the_size, an_absent_always_duty_is_named_before_the_size, the_size_is_named_when_it_decides_alone, unsure_encryption_is_referred, a_false_duty_decides_before_the_referral, critical_systems_verification_unperformed_is_incomplete, no_critical_systems_verification_unperformed_is_complete, malformed_encryption_value_is_an_input_problem, all_performed_large_has_none_outstanding, one_duty_unperformed_large_has_one_outstanding, a_false_key_does_not_end_the_outstanding_query]).
+cp_test_fail_names([all_performed_large_is_not_incomplete, one_duty_unperformed_large_is_not_complete, microenterprise_periodic_review_unperformed_is_not_complete, article_16_1_entity_is_not_incomplete, non_article_16_1_entity_is_not_simplified_framework_entity, gate_absent_is_not_complete, one_review_unperformed_is_not_incomplete, the_size_is_not_named_while_behind, the_always_duty_is_not_named_when_the_size_decides, a_false_duty_leaves_no_referral, no_critical_systems_verification_unperformed_is_not_incomplete, malformed_encryption_value_is_not_referred, unsure_encryption_is_not_an_input_problem, one_duty_unperformed_large_has_some_outstanding, both_reviews_unperformed_gives_no_list_yet]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

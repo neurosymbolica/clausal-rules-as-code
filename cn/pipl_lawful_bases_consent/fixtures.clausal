@@ -1,0 +1,337 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for cn/pipl_lawful_bases_consent.
+% A TOP-LAYER consumer: it imports only the slice's PUBLIC predicate it
+% calls. Profile keys and subject ids are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
+% typed input contract). Each profile is written out whole, so no key ever
+% occurs twice (a repeated key is duplicate_key).
+%
+% Every facade route has a positive case and a one-key near-miss control:
+%   adult_routine_notice_given (satisfied)  vs adult_notice_given_late (breached)
+%   child_with_guardian_and_dedicated_rules (satisfied)
+%                                            vs child_without_dedicated_rules (breached)
+%   refusal_necessary_for_service (satisfied)
+%                                            vs refusal_not_necessary_for_service (breached)
+%   sensitive_information_confirmed (satisfied)
+%                                            vs sensitive_information_judgement_unsure (open)
+%   emergency_delays_notice (satisfied)      vs no_emergency_notice_unstated (open)
+%   pinned_text_not_in_force (pinned_text_not_applicable)
+%                                            vs adult_routine_notice_given
+%   pinned_text_in_force_unstated (open)     vs adult_routine_notice_given
+%   crisp_key_given_unsure (input_rejected)  vs adult_routine_notice_given
+% Controls for the ITEM queries (the facade does not read their keys, Q16):
+%   consent_not_obtained                     vs adult_routine_notice_given (lawful_basis)
+%   child_without_guardian_consent           vs child_with_guardian_and_dedicated_rules
+%                                               (guardian_consent)
+% =====================================================================
+
+:- module(fixtures, [
+    pipl_lawful_bases_consent_subject/1,
+    pipl_lawful_bases_consent_profile_for/2,
+    pipl_lawful_bases_consent_assess/2
+]).
+
+:- use_module(cn/pipl_lawful_bases_consent/pipl_lawful_bases_consent, [decide_pipl_lawful_bases_consent/2]).
+
+% ---- Subject registry ------------------------------------------------
+pipl_lawful_bases_consent_subject(adult_routine_notice_given).
+pipl_lawful_bases_consent_subject(adult_notice_given_late).
+pipl_lawful_bases_consent_subject(consent_not_obtained).
+pipl_lawful_bases_consent_subject(child_with_guardian_and_dedicated_rules).
+pipl_lawful_bases_consent_subject(child_without_dedicated_rules).
+pipl_lawful_bases_consent_subject(child_without_guardian_consent).
+pipl_lawful_bases_consent_subject(refusal_necessary_for_service).
+pipl_lawful_bases_consent_subject(refusal_not_necessary_for_service).
+pipl_lawful_bases_consent_subject(sensitive_information_judgement_unsure).
+pipl_lawful_bases_consent_subject(sensitive_information_confirmed).
+pipl_lawful_bases_consent_subject(emergency_delays_notice).
+pipl_lawful_bases_consent_subject(no_emergency_notice_unstated).
+pipl_lawful_bases_consent_subject(pinned_text_not_in_force).
+pipl_lawful_bases_consent_subject(pinned_text_in_force_unstated).
+pipl_lawful_bases_consent_subject(crisp_key_given_unsure).
+
+% ---- Profiles --------------------------------------------------------
+% An adult, consent relied on and valid, full notice before processing,
+% information not sensitive, no refusal of service.
+pipl_lawful_bases_consent_profile_for(adult_routine_notice_given, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, true),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% Near miss: the notice was not given before the processing (Art 17(1)).
+pipl_lawful_bases_consent_profile_for(adult_notice_given_late, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, true),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, false),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% Near miss for lawful_basis item (1): consent was not obtained.
+pipl_lawful_bases_consent_profile_for(consent_not_obtained, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, false),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% A child under fourteen: sensitive by definition (Art 28(1)); every
+% condition, consent, added notice and dedicated rule in place.
+pipl_lawful_bases_consent_profile_for(child_with_guardian_and_dedicated_rules, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, true),
+    attribute(necessary_for_contract_or_human_resources, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, true),
+    attribute(specific_purpose_for_sensitive_information, true),
+    attribute(sufficient_necessity_for_sensitive_information, true),
+    attribute(strict_protection_measures_taken, true),
+    attribute(separate_consent_obtained, true),
+    attribute(written_consent_prescribed_by_law, false),
+    attribute(necessity_and_impact_notified, true),
+    attribute(guardian_consent_obtained, true),
+    attribute(dedicated_processing_rules_adopted, true)
+]).
+% Near miss: no dedicated processing rules for minors (Art 31(2)).
+pipl_lawful_bases_consent_profile_for(child_without_dedicated_rules, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, true),
+    attribute(necessary_for_contract_or_human_resources, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, true),
+    attribute(specific_purpose_for_sensitive_information, true),
+    attribute(sufficient_necessity_for_sensitive_information, true),
+    attribute(strict_protection_measures_taken, true),
+    attribute(separate_consent_obtained, true),
+    attribute(written_consent_prescribed_by_law, false),
+    attribute(necessity_and_impact_notified, true),
+    attribute(guardian_consent_obtained, true),
+    attribute(dedicated_processing_rules_adopted, false)
+]).
+% Near miss for guardian_consent: no parent or guardian consented (Art 31(1)).
+pipl_lawful_bases_consent_profile_for(child_without_guardian_consent, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, true),
+    attribute(necessary_for_contract_or_human_resources, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, true),
+    attribute(specific_purpose_for_sensitive_information, true),
+    attribute(sufficient_necessity_for_sensitive_information, true),
+    attribute(strict_protection_measures_taken, true),
+    attribute(separate_consent_obtained, true),
+    attribute(written_consent_prescribed_by_law, false),
+    attribute(necessity_and_impact_notified, true),
+    attribute(guardian_consent_obtained, false),
+    attribute(dedicated_processing_rules_adopted, true)
+]).
+% A refusal over consent, the processing being necessary for the service (Art 16).
+pipl_lawful_bases_consent_profile_for(refusal_necessary_for_service, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, true),
+    attribute(processing_necessary_for_service, true),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% Near miss: the processing is not necessary for the service.
+pipl_lawful_bases_consent_profile_for(refusal_not_necessary_for_service, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, true),
+    attribute(processing_necessary_for_service, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% An adult whose information may be sensitive: the caller is unsure, so the
+% matter goes to a lawyer (open-textured, Art 28(1)).
+pipl_lawful_bases_consent_profile_for(sensitive_information_judgement_unsure, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, unsure),
+    attribute(specific_purpose_for_sensitive_information, true),
+    attribute(sufficient_necessity_for_sensitive_information, true),
+    attribute(strict_protection_measures_taken, true),
+    attribute(necessity_and_impact_notified, true)
+]).
+% Positive pair: the information is judged sensitive, all conditions met.
+pipl_lawful_bases_consent_profile_for(sensitive_information_confirmed, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, true),
+    attribute(specific_purpose_for_sensitive_information, true),
+    attribute(sufficient_necessity_for_sensitive_information, true),
+    attribute(strict_protection_measures_taken, true),
+    attribute(necessity_and_impact_notified, true)
+]).
+% An emergency prevents timely notice: notice is due afterwards (Art 18(2)).
+pipl_lawful_bases_consent_profile_for(emergency_delays_notice, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, true),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% Near miss: no emergency, and the Article 17 notice keys are not stated.
+pipl_lawful_bases_consent_profile_for(no_emergency_notice_unstated, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% The pinned 2021 text is not the text in force on the day (Art 74, Q1).
+pipl_lawful_bases_consent_profile_for(pinned_text_not_in_force, [
+    attribute(pinned_text_in_force_at_processing, false),
+    attribute(consent_obtained, true),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% The gate key is not stated: every row names it missing.
+pipl_lawful_bases_consent_profile_for(pinned_text_in_force_unstated, [
+    attribute(consent_obtained, true),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+% A crisp key given the judgement value unsure: an input problem.
+pipl_lawful_bases_consent_profile_for(crisp_key_given_unsure, [
+    attribute(pinned_text_in_force_at_processing, true),
+    attribute(consent_obtained, unsure),
+    attribute(consent_fully_informed, true),
+    attribute(consent_voluntary, true),
+    attribute(consent_explicit, true),
+    attribute(purposes_methods_or_categories_changed, false),
+    attribute(convenient_withdrawal_method_provided, true),
+    attribute(service_refused_over_consent, false),
+    attribute(confidentiality_or_no_notice_prescribed_by_law, false),
+    attribute(emergency_prevents_timely_notice, false),
+    attribute(notice_given_before_processing, true),
+    attribute(notice_covers_listed_matters, true),
+    attribute(notice_prominent_clear_and_truthful, true),
+    attribute(notified_matters_changed, false),
+    attribute(notice_given_by_processing_rules, false),
+    attribute(individual_under_fourteen, false),
+    attribute(sensitive_personal_information, false)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+pipl_lawful_bases_consent_assess(Subject, Result) :-
+    pipl_lawful_bases_consent_profile_for(Subject, Profile),
+    decide_pipl_lawful_bases_consent(Profile, Result).
+
+:- end_module(fixtures).

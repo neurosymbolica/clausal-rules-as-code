@@ -4,7 +4,7 @@
 
 ## Scope
 
-The oversight framework of Articles 32 to 35 of Regulation (EU) 2022/2554 (DORA) for ONE ICT third-party service provider designated as critical (THE PROVIDER): the duties those Articles place on THE PROVIDER (Art 35(1), point (d), closing words; Art 35(5)); the powers the Lead Overseer has in respect of it (Art 35(1), points (a) to (d) and (d)(iv)); whether its two windows to answer the Lead Overseer are open (Art 33(4), fourth sentence; Art 35(3), second sentence); when the ground for a periodic penalty payment is met (Art 35(6)); the outer period and the daily ceiling of such a payment (Art 35(7); Art 35(8), first sentence); and when competent authorities need the Lead Overseer's agreement for a measure concerning THE PROVIDER (Art 33(5)). The designation itself (Art 31) is the caller's statement in the key of the order eu/dora-ctpp-designation. Out of scope (see the deferred and excluded sets): the Oversight Forum, the Lead Overseer's assessment, plan adoption and procedure, the JON, the areas of recommendation of point (d)(i) to (iii), the amount within the ceiling and its criteria, enforcement, disclosure and the right to be heard, NIS2, Articles 36 to 44 and the financial ...
+What the oversight framework of Articles 32 to 35 of Regulation (EU) 2022/2554 (DORA) means for ONE ICT third-party service provider designated as critical (THE PROVIDER): which duties those Articles place on it (Art 35(1), point (d), closing words; Art 35(5)); which powers the Lead Overseer has in respect of it (Art 35(1), points (a) to (d) and (d)(iv)); whether its window to answer the draft oversight plan (Art 33(4), 15 calendar days) or to provide information before recommendations (Art 35(3), 30 calendar days) is open on a given day; whether the ground for a periodic penalty payment is met (Art 35(6)); the six-month outer limit and the daily ceiling of such a payment (Art 35(7), Art 35(8) first sentence); and whether competent authorities need the Lead Overseer's agreement for a measure concerning THE PROVIDER (Art 33(5)). Designation under Article 31 is the caller's statement (order eu/dora-ctpp-designation). Out of scope, named in the deferred and excluded sets: the Oversight Forum and the JON, the Lead Overseer's assessment and its procedure (Art 35(2), (4), (9) to (11)), the amount within the ceiling, NIS2, Articles 36 to 44 and the financial entities' own duties ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The oversight framework of Articles 32 to 35 of Regulation (EU) 2022/2554 (DORA)
 
 ## What was checked
 
-- 215 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 195 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

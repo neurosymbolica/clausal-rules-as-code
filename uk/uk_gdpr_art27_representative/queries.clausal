@@ -1,0 +1,84 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for uk/uk_gdpr_art27_representative.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Declared query types and where each is served (manifest query_interface):
+%   #3  status_determination -- uk_gdpr_territorial_scope/3 (slice, Art 3):
+%       applies_by_establishment | applies_by_targeting
+%       | applies_by_public_international_law | territorial_scope_not_met
+%   #14 obligation_surfacing -- representative_designation_duty/3 (slice,
+%       Art 27(1) and (2)): required | exempt_art27_2_b | exempt_art27_2_a
+%       | not_applicable; the facade verdict decide_uk_gdpr_art27_representative/2
+%       carries the same answer
+%   #2  eligibility with a cited checklist --
+%       representative_designation_check/3 (slice, Art 27(1) and (4)):
+%       no_representative_designated | all_requirements_met
+%       | requirements_not_met(ITEMS); the facade checklist
+%       uk_gdpr_art27_representative_checklist/2 gives the cited rows of the duty
+%   #16 what-if -- uk_gdpr_art27_representative_what_if/4 below: override one
+%       key of the ATTRIBUTE LIST, then re-evaluate the duty status. The
+%       hypothesis goes through the input check first, because the facade
+%       status calls the duty query, which checks it.
+%       query_combinators' override_key/4 works on dicts only and raises
+%       type_error(dict, ...) on this order's attribute-list profile, so the
+%       override is the local attribute-list replacement below.
+%
+% Every query may also answer indeterminate([KEY]),
+% needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), CONTEXT) or
+% input_problems(PROBLEMS). Every open-textured judgement stays with the
+% caller (true | false | unsure); this layer adds no rule and invents no
+% crisp test.
+%
+% uk_gdpr_art27_representative_profile_keys/1: top-level profile key schema
+% uk_gdpr_art27_representative_input_problems/2: the problems a profile has ([] = none),
+%   re-exported as the kernel wrote it
+% =====================================================================
+
+:- module(queries, [
+    uk_gdpr_art27_representative_profile_keys/1,
+    uk_gdpr_art27_representative_input_problems/2,
+    uk_gdpr_art27_representative_what_if/4
+]).
+
+:- use_module(uk/uk_gdpr_art27_representative/kernel, [uk_gdpr_art27_representative_input_problems/2]).
+:- use_module(uk/uk_gdpr_art27_representative/uk_gdpr_art27_representative, [uk_gdpr_art27_representative_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+uk_gdpr_art27_representative_profile_keys([established_in_united_kingdom, processing_in_context_of_establishment_activities, relevant_processing_of_personal_data, data_subjects_in_united_kingdom, offering_goods_or_services_to_data_subjects_in_united_kingdom, monitoring_behaviour_of_data_subjects_in_united_kingdom, party_role, domestic_law_applies_by_public_international_law, public_authority_or_body, occasional_processing, special_or_criminal_data_on_large_scale, unlikely_to_result_in_risk, representative_designated, representative_designated_in_writing, representative_in_united_kingdom, representative_mandated_to_be_addressed_by_commission_and_data_subjects, mandate_covers_all_issues_related_to_processing]).
+
+% #16 what-if: re-evaluate the duty status with one key hypothetically overridden
+% (a) THE LOGIC WAS WRONG: override_key/4 needs a dict; the profile is an attribute list.
+uk_gdpr_art27_representative_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    uk_gdpr_art27_representative_status(Hypothesis, NewStatus).
+
+% override_attribute(Profile, Key, Value, Hypothesis): every attribute(Key, _)
+% item is dropped and attribute(Key, Value) is added last (plumbing).
+override_attribute([], Key, Value, [attribute(Key, Value)]).
+override_attribute([attribute(OtherKey, _)|Attributes], Key, Value, Hypothesis) :-
+    OtherKey == Key,
+    override_attribute(Attributes, Key, Value, Hypothesis).
+override_attribute([attribute(OtherKey, OtherValue)|Attributes], Key, Value, [attribute(OtherKey, OtherValue)|Hypothesis]) :-
+    OtherKey \== Key,
+    override_attribute(Attributes, Key, Value, Hypothesis).
+
+test(the_schema_holds_the_seventeen_contract_keys) :-
+    uk_gdpr_art27_representative_profile_keys(Keys),
+    length(Keys, 17).
+test(the_schema_starts_with_establishment) :-
+    uk_gdpr_art27_representative_profile_keys([established_in_united_kingdom|_]).
+test(the_schema_does_not_start_with_party_role, fail) :-
+    uk_gdpr_art27_representative_profile_keys([party_role|_]).
+test(the_re_exported_input_check_accepts_an_empty_profile) :-
+    uk_gdpr_art27_representative_input_problems([], []).
+test(the_override_replaces_the_key_once) :-
+    override_attribute([attribute(party_role, controller), attribute(public_authority_or_body, false)], public_authority_or_body, true, Hypothesis),
+    Hypothesis == [attribute(party_role, controller), attribute(public_authority_or_body, true)].
+test(what_if_a_public_body_is_exempt) :-
+    uk_gdpr_art27_representative_what_if([attribute(established_in_united_kingdom, false), attribute(relevant_processing_of_personal_data, true), attribute(data_subjects_in_united_kingdom, true), attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, true), attribute(public_authority_or_body, false), attribute(occasional_processing, false)], public_authority_or_body, true, exempt_art27_2_b).
+test(what_if_a_public_body_is_not_required, fail) :-
+    uk_gdpr_art27_representative_what_if([attribute(established_in_united_kingdom, false), attribute(relevant_processing_of_personal_data, true), attribute(data_subjects_in_united_kingdom, true), attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, true), attribute(public_authority_or_body, false), attribute(occasional_processing, false)], public_authority_or_body, true, required).
+
+:- end_module(queries).

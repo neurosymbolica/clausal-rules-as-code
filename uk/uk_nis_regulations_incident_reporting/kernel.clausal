@@ -1,0 +1,275 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for uk/uk_nis_regulations_incident_reporting (temporal family).
+%
+% Source: The Network and Information Systems Regulations 2018 (S.I. 2018/506),
+% legislation.gov.uk 'Latest available (Revised)' text, expression
+% uksi-2018-506-revised-2026-09-30 (valid from 2026-09-30), regulations 1, 11
+% and 12: reg 11(1), (2), (3)(b)(i) (operator of an essential service) and
+% reg 12(3), (4), (6)(a), (7) (relevant digital service provider).
+% Not lawyer-reviewed. Not legal advice.
+%
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (uk_nis_regulations_incident_reporting.clausal), so
+% no slice helper is shared. The one exception is the order's input check
+% uk_nis_regulations_incident_reporting_input_problems/2, written here from
+% the typed input contract and exported for the slice and the queries
+% facade to import:
+%   :- use_module(uk/uk_nis_regulations_incident_reporting/kernel,
+%                 [uk_nis_regulations_incident_reporting_input_problems/2]).
+% The input check is profile plumbing, not a statutory condition, so it
+% carries no implements/1 marker.
+%
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
+%
+% RESULT TERMS built by the slice (spelled exactly as the order pins them):
+%
+%   uk_nis_regulations_incident_reporting_verdict(Status, Citations)
+%     the facade verdict of incident_significance/3: Status as below,
+%     Citations a set-like list of cite(Key) terms ([] when not final).
+%
+%   incident_significance(Profile, Status, Citations)
+%     Status: significant | not_significant | one status compound.
+%     Citations: [cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_2)]
+%       for an operator of essential services, or
+%       [cite(uk_si_2018_506_reg_12_3), cite(uk_si_2018_506_reg_12_7)]
+%       for a relevant digital service provider; [] for a non-final Status.
+%
+%   incident_reporting_steps(Profile, Steps)
+%     Steps: [] | [step_due(Step, Recipient, Limit, Cite)] | one status
+%     compound alone (never inside a list).
+%       step_due(Step, Recipient, Limit, Cite):
+%         Step      the atom incident_notification;
+%         Recipient designated_competent_authority (reg 11(1), 1(3)(d)) or
+%                   information_commission (reg 12(3));
+%         Limit     hours_after_awareness(72) (the integer 72);
+%         Cite      cite(uk_si_2018_506_reg_11_3_b_i) or
+%                   cite(uk_si_2018_506_reg_12_6_a).
+%
+%   reporting_step_timeliness(Profile, Step, HoursElapsed, Result)
+%     Result: on_time | late(hour_limit) | late(without_undue_delay) | one
+%     status compound.
+%
+%   Status compounds (the bare atom indeterminate is NEVER written):
+%     indeterminate([Key])           exactly one absent key that matters;
+%     needs_legal_review(open_textured(Key, cite(Citation)),
+%                        [inputs_relied_on([Key-unsure])])
+%                                    optionally followed by one unscored
+%                                    provenance(Clause, Citations) element;
+%     input_problems(Problems)       Problems from the input check below,
+%                                    items duplicate_key(Key),
+%                                    wrong_type(Key) and unknown_key(Key).
+%
+%   Profile: [attribute(Key, Value), ...], read with profile_get/3.
+%   Judgement values: true | false | unsure. Crisp values: true | false.
+%   entity_class values: operator_of_essential_services |
+%                        relevant_digital_service_provider.
+% =====================================================================
+
+:- module(kernel, [uk_nis_regulations_incident_reporting_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% uk_nis_regulations_incident_reporting_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] (unbound,
+%   partial, not a list, or holding any element that is not attribute(_, _)) gives
+%   [wrong_type(profile)];
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type (an unbound value included); then unknown_key(Key) for each key
+%   outside the contract, in the order of its first occurrence in Profile. A key outside
+%   the contract may be any term, an unbound variable included (THE INPUT CHECK: it is
+%   reported as unknown_key(Key) with that same variable); keys are compared by identity
+%   (==), so two distinct variables are two keys and one variable used twice is one key.
+%   Each key is named once. An absent key is not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+uk_nis_regulations_incident_reporting_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [entity_class, significant_impact_on_continuity_of_essential_service, substantial_impact_on_provision_of_digital_service, digital_service_provider_has_information_to_assess_impact, operator_notification_without_undue_delay, provider_notification_without_undue_delay],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(entity_class, enum([operator_of_essential_services, relevant_digital_service_provider])).
+key_type(significant_impact_on_continuity_of_essential_service, judgement).
+key_type(substantial_impact_on_provision_of_digital_service, judgement).
+key_type(digital_service_provider_has_information_to_assess_impact, boolean).
+key_type(operator_notification_without_undue_delay, judgement).
+key_type(provider_notification_without_undue_delay, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a proper list of attribute(Key, Value)
+% items (Key and Value may be any term, unbound included); false for anything else, an
+% unbound Term or a partial list included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named.
+% Membership is by identity (==), so an unbound key never unifies with a known one.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    identical_member_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% identical_member_t(Term, List, T): T is true when an element of List is identical (==)
+% to Term; it binds nothing.
+identical_member_t(_, [], false).
+identical_member_t(Term, [Element|_], true) :-
+    Term == Element.
+identical_member_t(Term, [Element|Elements], T) :-
+    Term \== Element,
+    identical_member_t(Term, Elements, T).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+test(a_well_formed_profile_has_no_problem) :-
+    findall(Problems, uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, unsure)], Problems), Answers),
+    Answers == [[]].
+test(an_empty_profile_has_no_problem) :-
+    uk_nis_regulations_incident_reporting_input_problems([], []).
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    uk_nis_regulations_incident_reporting_input_problems(_, [wrong_type(profile)]).
+test(a_partial_list_is_not_an_attribute_list) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services)|_], [wrong_type(profile)]).
+test(a_stray_element_is_not_an_attribute_list) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services), stray], [wrong_type(profile)]).
+test(a_repeated_key_is_a_duplicate_and_not_a_wrong_type) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, banana), attribute(entity_class, banana)], [duplicate_key(entity_class)]).
+test(a_crisp_key_given_unsure_is_a_wrong_type) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(digital_service_provider_has_information_to_assess_impact, unsure)], [wrong_type(digital_service_provider_has_information_to_assess_impact)]).
+test(an_unbound_value_is_a_wrong_type) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(operator_notification_without_undue_delay, _)], [wrong_type(operator_notification_without_undue_delay)]).
+test(an_unbound_key_is_an_unknown_key) :-
+    findall(Key-Problems, uk_nis_regulations_incident_reporting_input_problems([attribute(Key, true)], Problems), Answers),
+    Answers = [AnswerKey-[unknown_key(ProblemKey)]],
+    AnswerKey == ProblemKey,
+    var(AnswerKey).
+test(two_distinct_unbound_keys_are_two_unknown_keys) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(First, true), attribute(Second, true), attribute(First, false)], Problems),
+    Problems = [unknown_key(FirstNamed), unknown_key(SecondNamed)],
+    FirstNamed == First,
+    SecondNamed == Second.
+test(problems_follow_contract_order_then_unknown_keys) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(colour, red), attribute(provider_notification_without_undue_delay, maybe), attribute(entity_class, operator_of_essential_services), attribute(entity_class, operator_of_essential_services), attribute(colour, blue)], [duplicate_key(entity_class), wrong_type(provider_notification_without_undue_delay), unknown_key(colour)]).
+test(a_well_formed_profile_is_not_wrong_type, fail) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, relevant_digital_service_provider)], [wrong_type(profile)]).
+
+:- end_module(kernel).

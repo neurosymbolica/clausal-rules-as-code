@@ -1,0 +1,264 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR and SURFACE layer for
+% je/je_data_protection_law_2018_art_20_breach_notification.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, the kernel's input check (re-exported as the
+% scaffold wrote it) and the citation records, nothing else.
+%
+% Source: Data Protection (Jersey) Law 2018 Art 20(1) to (8) and Art 22(1)(g),
+% official consolidated version 'Showing the law from 2 October 2026 to
+% Current' (jerseylaw.je, fetched 2026-11-27). Drafter's readings.
+%
+% The declared query types are served by the slice's contract queries:
+%   #2 eligibility          breach_notification_verdict/4 (with the checklist facade)
+%   #14 obligation_surfacing notification_obligation/2
+%   #15 deadline            breach_notification_verdict/4 on HOURS_ELAPSED against
+%                            the 72 hours of Art 20(1), with the Art 20(2)
+%                            consequence (reasons for the delay) after them
+% This file adds:
+%   je_data_protection_law_2018_art_20_breach_notification_what_if/4 (#16 what-if):
+%     re-decide the verdict of request(Profile, HoursElapsed) with one key overridden
+%   je_data_protection_law_2018_art_20_breach_notification_profile_keys/1: the key schema
+%   je_data_protection_law_2018_art_20_breach_notification_input_problems/2: re-exported
+%   the RESULT CONSTRUCTORS of the order (exported, never called as queries): each
+%     holds for a well-formed term of its kind, so a caller can check an answer term.
+%     unknown_key/1 is pure data (its KEY is returned as given): it has no clauses.
+% The PROFILE is an attribute list, not a dict, so the what-if overrides the
+% attribute(Key, Value) item itself (override_attribute/4); the kit's
+% override_key/4 works on dicts only.
+% The ROOT ATOMS (the twenty-six profile key atoms, the seven enumeration atoms
+% and the judgement value unsure) are not exported here: an export list holds
+% only name/arity entries. They are listed under root_atoms in manifest.yaml,
+% from which the package facade makes them reachable on the package root.
+% =====================================================================
+
+:- module(queries, [
+    je_data_protection_law_2018_art_20_breach_notification_profile_keys/1,
+    je_data_protection_law_2018_art_20_breach_notification_input_problems/2,
+    je_data_protection_law_2018_art_20_breach_notification_what_if/4,
+    no_notification_required/1,
+    notify_supervisory_authority/1,
+    notify_controller/1,
+    document_breach/1,
+    communicate_to_data_subject/1,
+    no_communication_required/1,
+    public_communication_or_similar_measure/1,
+    notification_requirement_not_met/1,
+    requirements_not_met/1,
+    information_to_follow_in_phases/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1,
+    contradictory_inputs/1
+]).
+
+:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2]).
+:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/citations, [citation/2]).
+:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/breach_notification_verdict, [breach_notification_verdict_status/2]).
+
+:- constructors([unknown_key(key)]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+je_data_protection_law_2018_art_20_breach_notification_profile_keys([
+    breach_unlikely_to_result_in_risk,
+    breach_likely_to_result_in_high_risk,
+    delay_justified_by_reasons,
+    party_role,
+    notification_made_without_undue_delay,
+    notification_accompanied_by_reasons_for_delay,
+    notification_made_in_writing,
+    supervisory_authority_decision_on_communication,
+    proportionate_protection_measures_applied_to_affected_data,
+    subsequent_measures_ensure_high_risk_no_longer_likely,
+    communication_would_involve_disproportionate_effort,
+    notification_describes_nature_of_breach,
+    notification_gives_categories_and_approximate_numbers,
+    categories_and_approximate_numbers_possible,
+    notification_gives_contact_point,
+    notification_describes_likely_consequences,
+    notification_describes_measures_taken_or_proposed,
+    notification_describes_mitigation_measures,
+    mitigation_measures_appropriate,
+    information_not_possible_to_provide_at_the_same_time,
+    communication_made_without_undue_delay,
+    communication_describes_nature_in_clear_and_plain_language,
+    communication_gives_contact_point,
+    communication_describes_likely_consequences,
+    communication_describes_measures_taken_or_proposed,
+    communication_describes_mitigation_measures
+]).
+
+% #16 what-if: re-decide the verdict with one profile key hypothetically overridden.
+% The request carries the HOURS_ELAPSED argument unchanged.
+je_data_protection_law_2018_art_20_breach_notification_what_if(request(Profile, HoursElapsed), OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    breach_notification_verdict_status(request(Hypothesis, HoursElapsed), NewStatus).
+
+% override_attribute(Profile, Key, Value, NewProfile): the first item giving Key
+% takes Value, later items giving Key are dropped; an absent Key is appended.
+% Keys are compared by identity. Plumbing over the attribute list.
+override_attribute([], Key, Value, [attribute(Key, Value)]).
+override_attribute([attribute(ElementKey, _)|Elements], Key, Value, [attribute(Key, Value)|Others]) :-
+    ElementKey == Key,
+    drop_attribute(Elements, Key, Others).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Others]) :-
+    ElementKey \== Key,
+    override_attribute(Elements, Key, Value, Others).
+
+drop_attribute([], _, []).
+drop_attribute([attribute(ElementKey, _)|Elements], Key, Others) :-
+    ElementKey == Key,
+    drop_attribute(Elements, Key, Others).
+drop_attribute([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Others]) :-
+    ElementKey \== Key,
+    drop_attribute(Elements, Key, Others).
+
+% ---- result constructors (plumbing: they recognise answer terms) ----
+cited(cite(CitationKey)) :-
+    citation(CitationKey, _).
+
+profile_key(Key) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_keys(Keys),
+    member(Key, Keys).
+
+notification_item_atoms([
+    nature_of_breach,
+    categories_and_approximate_numbers,
+    contact_point,
+    likely_consequences,
+    measures_taken_or_proposed,
+    mitigation_measures
+]).
+
+all_item_atoms([
+    nature_of_breach,
+    categories_and_approximate_numbers,
+    contact_point,
+    likely_consequences,
+    measures_taken_or_proposed,
+    mitigation_measures,
+    without_undue_delay,
+    nature_of_breach_in_clear_and_plain_language
+]).
+
+items_within([], _).
+items_within([Item|Items], Allowed) :-
+    member(Item, Allowed),
+    items_within(Items, Allowed).
+
+no_notification_required(Citation) :-
+    cited(Citation).
+notify_supervisory_authority(Citation) :-
+    cited(Citation).
+notify_controller(Citation) :-
+    cited(Citation).
+document_breach(Citation) :-
+    cited(Citation).
+communicate_to_data_subject(Citation) :-
+    cited(Citation).
+no_communication_required(Citation) :-
+    cited(Citation).
+public_communication_or_similar_measure(Citation) :-
+    cited(Citation).
+
+notification_requirement_not_met(Requirement) :-
+    member(Requirement, [in_writing, without_undue_delay, reasons_for_delay]).
+
+requirements_not_met([Item|Items]) :-
+    all_item_atoms(Allowed),
+    items_within([Item|Items], Allowed).
+
+information_to_follow_in_phases([Item|Items]) :-
+    notification_item_atoms(Allowed),
+    items_within([Item|Items], Allowed).
+
+indeterminate([Key]) :-
+    profile_key(Key).
+
+needs_legal_review(open_textured(Key, Citation), Context) :-
+    open_textured(Key, Citation),
+    is_list(Context).
+
+open_textured(Key, Citation) :-
+    profile_key(Key),
+    cited(Citation).
+
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+
+provenance(Clause, Citations) :-
+    atom(Clause),
+    is_list(Citations).
+
+input_problems([_Problem|Problems]) :-
+    is_list(Problems).
+
+wrong_type(profile).
+wrong_type(hours_elapsed).
+wrong_type(Key) :-
+    profile_key(Key).
+
+duplicate_key(Key) :-
+    profile_key(Key).
+
+contradictory_inputs(Keys) :-
+    member(Keys, [
+        [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk],
+        [delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay]
+    ]).
+
+% ---- tests -------------------------------------------------------
+test(the_schema_has_twenty_six_keys) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_keys(Keys),
+    length(Keys, 26).
+
+test(the_input_check_is_reexported) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, unsure)], Problems),
+    Problems == [wrong_type(party_role)].
+
+test(the_override_replaces_a_present_key) :-
+    override_attribute([attribute(party_role, controller), attribute(notification_made_in_writing, false)], notification_made_in_writing, true, Profile),
+    Profile == [attribute(party_role, controller), attribute(notification_made_in_writing, true)].
+
+test(the_override_appends_an_absent_key) :-
+    override_attribute([attribute(party_role, controller)], notification_made_in_writing, true, Profile),
+    Profile == [attribute(party_role, controller), attribute(notification_made_in_writing, true)].
+
+test(the_baseline_before_the_what_if) :-
+    breach_notification_verdict_status(request([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, false), attribute(notification_made_without_undue_delay, true)], 10), Status),
+    Status == notification_requirement_not_met(in_writing).
+
+test(what_if_the_notification_was_in_writing) :-
+    je_data_protection_law_2018_art_20_breach_notification_what_if(request([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, false), attribute(notification_made_without_undue_delay, true)], 10), notification_made_in_writing, true, Status),
+    Status == eligible.
+
+test(what_if_the_breach_was_unlikely_to_result_in_risk) :-
+    je_data_protection_law_2018_art_20_breach_notification_what_if(request([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, false), attribute(notification_made_without_undue_delay, true)], 10), breach_unlikely_to_result_in_risk, true, Status),
+    Status == ineligible.
+
+test(constructors_accept_answer_terms) :-
+    document_breach(cite(je_dp_law_2018_art_20_p_5)),
+    notify_controller(cite(je_dp_law_2018_art_22_p_1_g)),
+    notification_requirement_not_met(in_writing),
+    requirements_not_met([nature_of_breach, mitigation_measures]),
+    information_to_follow_in_phases([contact_point]),
+    indeterminate([party_role]),
+    needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]),
+    wrong_type(hours_elapsed),
+    duplicate_key(party_role),
+    contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay]).
+
+test(a_bare_citation_key_is_no_duty_term, fail) :-
+    document_breach(je_dp_law_2018_art_20_p_5).
+
+test(a_communication_item_cannot_follow_in_phases, fail) :-
+    information_to_follow_in_phases([without_undue_delay]).
+
+:- end_module(queries).

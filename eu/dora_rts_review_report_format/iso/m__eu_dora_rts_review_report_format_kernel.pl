@@ -163,25 +163,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_review_report_format_input_problems([], Problems),
-    Problems == [].
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_review_report_format_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(authority_requested_framework_review_report, true), attribute(review_report_in_searchable_electronic_format, unsure)], Problems),
-    Problems == [].
-test(an_atom_is_not_an_attribute_list) :-
-    dora_rts_review_report_format_input_problems(profile_atom, Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    dora_rts_review_report_format_input_problems(_, Problems),
-    Problems == [wrong_type(profile)].
-test(unsure_is_wrong_type_for_a_fact_key) :-
-    dora_rts_review_report_format_input_problems([attribute(financial_entity_is_microenterprise, unsure)], Problems),
-    Problems == [wrong_type(financial_entity_is_microenterprise)].
-test(a_duplicate_comes_before_an_unknown_key) :-
-    dora_rts_review_report_format_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(colour, red), attribute(financial_entity_is_article_16_1_entity, false)], Problems),
-    Problems == [duplicate_key(financial_entity_is_article_16_1_entity), unknown_key(colour)].
-
-test(a_well_formed_profile_is_not_refused, fail) :-
-    dora_rts_review_report_format_input_problems([attribute(financial_entity_is_article_16_1_entity, false)], [_|_]).

@@ -1,0 +1,62 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- PROPERTY tests for the query layer: the profile
+% key schema, the what-if combinator, the input check re-exported by the
+% queries module, and the root-export vocabulary.
+% Run: python -m clausal.testing eu/procurement/espd_articles_59_60/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(eu/procurement/espd_articles_59_60/queries, [
+    espd_articles_59_60_profile_keys/1,
+    espd_articles_59_60_what_if/4,
+    unsure/0,
+    standard_form/0,
+    during_procedure/0,
+    before_award/0,
+    economic_and_financial_standing/0,
+    other_means/0,
+    espd_in_electronic_form/0
+]).
+:- use_module(eu/procurement/espd_articles_59_60/kernel, [espd_articles_59_60_input_problems/2]).
+:- use_module(eu/procurement/espd_articles_59_60/espd_articles_59_60, [espd_articles_59_60_status/2]).
+:- use_module(eu/procurement/espd_articles_59_60/fixtures, [espd_articles_59_60_profile_for/2]).
+
+test(profile_keys_are_the_contract_keys) :-
+    espd_articles_59_60_profile_keys(ProfileKeys),
+    ProfileKeys == [espd_is_updated_self_declaration, espd_declares_no_article_57_situation, espd_declares_selection_criteria_met, article_65_rules_set, espd_declares_article_65_rules_met, relies_on_capacities_of_other_entities, espd_contains_relied_on_entity_information, espd_provides_information_required_by_authority, espd_identifies_issuing_authority_or_third_party, espd_contains_availability_statement, documents_obtainable_from_free_national_database, espd_contains_database_access_information, espd_reused_from_previous_procedure, reused_espd_information_confirmed_correct, espd_uses_standard_form, espd_in_electronic_form, awarding_authority_already_possesses_documents, operator_is_the_successful_tenderer, call_off_under_framework_article_33_3_or_33_4_a, issued_in_country_of_origin_or_establishment, register_extract_issued, country_documents_cover_case, oath_provided_for_in_country, declaration_made_before_competent_body, valid_reason_unable_to_provide_references, authority_considers_document_appropriate].
+
+true_attribute(ProfileKey, attribute(ProfileKey, true)).
+
+test(every_schema_key_is_accepted_by_the_input_check) :-
+    espd_articles_59_60_profile_keys(ProfileKeys),
+    maplist(true_attribute, ProfileKeys, Profile),
+    espd_articles_59_60_input_problems(Profile, []).
+
+test(what_if_turns_a_complete_espd_incomplete) :-
+    espd_articles_59_60_profile_for(complete_espd_nothing_optional_applies, Profile),
+    findall(NewStatus, espd_articles_59_60_what_if(Profile, espd_in_electronic_form, false, NewStatus), Statuses),
+    Statuses == [espd_incomplete].
+
+test(what_if_leaves_the_original_profile_unchanged) :-
+    espd_articles_59_60_profile_for(complete_espd_nothing_optional_applies, Profile),
+    espd_articles_59_60_what_if(Profile, espd_in_electronic_form, false, espd_incomplete),
+    espd_articles_59_60_status(Profile, espd_complete).
+
+test(what_if_repairs_an_incomplete_espd) :-
+    espd_articles_59_60_profile_for(incomplete_missing_electronic_form, Profile),
+    espd_articles_59_60_what_if(Profile, espd_in_electronic_form, true, espd_complete).
+
+test(what_if_repaired_espd_is_not_incomplete, fail) :-
+    espd_articles_59_60_profile_for(incomplete_missing_electronic_form, Profile),
+    espd_articles_59_60_what_if(Profile, espd_in_electronic_form, true, espd_incomplete).
+
+test(root_export_atoms_are_served) :-
+    unsure,
+    standard_form,
+    during_procedure,
+    before_award,
+    economic_and_financial_standing,
+    other_means,
+    espd_in_electronic_form.
+
+:- end_module(test_queries).

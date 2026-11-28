@@ -1,0 +1,58 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dsa_arts_25_26_interface_and_ads_order___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_dsa_arts_25_26_interface_and_ads_order_kernel, [dsa_arts_25_26_interface_and_ads_order_input_problems/2]).
+:- use_module(m__eu_dsa_arts_25_26_interface_and_ads_order_citations, [citation/2, implements/1]).
+:- use_module(m__eu_dsa_arts_25_26_interface_and_ads_order_dsa_arts_25_26_interface_and_ads_order, [art_25_1_interface_design_not_prohibited/0, art_25_1_interface_design_prohibited/0, art_25_interface_design_status/4, art_26_1_advertisement_transparency_status/4, art_26_1_transparency_compliant/0, art_26_1_transparency_not_compliant/0, art_26_1_transparency_not_required/0, art_26_2_commercial_communications_status/4, art_26_2_declaration_duties_compliant/0, art_26_2_declaration_duties_not_compliant/0, art_26_2_declaration_duties_not_required/0, art_26_3_presentation_not_prohibited/0, art_26_3_presentation_prohibited/0, art_26_3_profiling_advertising_status/4, decide_dsa_arts_25_26_interface_and_ads_order/2, dsa_arts_25_26_interface_and_ads_order_checklist/2, dsa_arts_25_26_interface_and_ads_order_decision_resolvable/1, dsa_arts_25_26_interface_and_ads_order_status/2, dsa_arts_25_26_interface_and_ads_order_status_values/1, section_3_application_status/4, section_3_applies/0, section_3_not_applicable/0]).
+:- use_module(m__eu_dsa_arts_25_26_interface_and_ads_order_queries, [dsa_arts_25_26_interface_and_ads_order_profile_keys/1, dsa_arts_25_26_interface_and_ads_order_what_if/4]).
+:- use_module(m__eu_dsa_arts_25_26_interface_and_ads_order_fixtures, [dsa_arts_25_26_interface_and_ads_order_assess/2, dsa_arts_25_26_interface_and_ads_order_profile_for/2, dsa_arts_25_26_interface_and_ads_order_subject/1]).
+
+root_export(absent).
+root_export(advertisements_based_on_profiling_using_special_categories_of_personal_data).
+root_export(advertisements_presented_to_recipient_on_interface).
+root_export(art_25_1_interface_design_not_prohibited).
+root_export(art_25_1_interface_design_prohibited).
+root_export(art_26_1_transparency_compliant).
+root_export(art_26_1_transparency_not_compliant).
+root_export(art_26_1_transparency_not_required).
+root_export(art_26_2_declaration_duties_compliant).
+root_export(art_26_2_declaration_duties_not_compliant).
+root_export(art_26_2_declaration_duties_not_required).
+root_export(art_26_3_presentation_not_prohibited).
+root_export(art_26_3_presentation_prohibited).
+root_export(attestation).
+root_export(attested).
+root_export(commercial_communications_declaration_functionality_provided).
+root_export(cross_reference_unresolved).
+root_export(designated_as_very_large_online_platform).
+root_export(document).
+root_export(duplicate_key).
+root_export(indeterminate).
+root_export(input_problems).
+root_export(inputs_relied_on).
+root_export(interface_deceives_manipulates_or_impairs_free_and_informed_decisions).
+root_export(needs_legal_review).
+root_export(not_attempted).
+root_export(open_textured).
+root_export(other_recipients_can_identify_declared_commercial_communications).
+root_export(outside_fact).
+root_export(person_who_paid_differs_from_person_on_whose_behalf_advertisement_is_presented).
+root_export(practice_covered_by_directive_2005_29_or_regulation_2016_679).
+root_export(provenance).
+root_export(provider_qualifies_as_micro_or_small_enterprise).
+root_export(provider_within_12_months_after_losing_micro_or_small_status).
+root_export(recipient_declared_content_contains_commercial_communications).
+root_export(recipients_can_access_meaningful_information_on_main_parameters).
+root_export(recipients_can_identify_person_on_whose_behalf_advertisement_is_presented).
+root_export(recipients_can_identify_person_who_paid_for_advertisement).
+root_export(recipients_can_identify_that_information_is_advertisement).
+root_export(resolution).
+root_export(section_3_applies).
+root_export(section_3_not_applicable).
+root_export(unknown_key).
+root_export(unsure).
+root_export(url).
+root_export(wrong_type).

@@ -1,48 +1,49 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_rts_ict_operations_and_capacity.
-% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, and nothing else.
+% A TOP-LAYER consumer: it imports the determination slice PUBLIC
+% predicates it calls, and nothing else. It adds no statutory rule: every
+% answer below is a projection of the slice answers (Commission Delegated
+% Regulation (EU) 2024/1774 Articles 8 and 9, read with Regulation (EU)
+% 2022/2554 Article 16(1), first subparagraph).
 %
-% The declared query types are served as follows.
-%   #13 compliance_check: rts_ict_operations_and_capacity_duties_complete/3
-%       and the facade verdict decide_dora_rts_ict_operations_and_capacity/2
-%       (slice). Is the entity's current state compliant with RTS 2024/1774
-%       Articles 8 and 9, as the caller judges each duty?
-%   #2 eligibility: the facade verdict and its status projection
-%       dora_rts_ict_operations_and_capacity_status/2 (slice).
-%   #7 justification: dora_rts_ict_operations_and_capacity_checklist/2
-%       (slice). Every item carries its cite(Key).
-%   #16 what-if, here: dora_rts_ict_operations_and_capacity_what_if/4.
-%       Override one key, then re-evaluate the complete-query status.
+% dora_rts_ict_operations_and_capacity_profile_keys/1: the profile key schema, in root_exports order
+% dora_rts_ict_operations_and_capacity_input_problems/2: THE INPUT CHECK, re-exported from the kernel
+% dora_rts_ict_operations_and_capacity_what_if/4 (#16 what-if): override one key, re-evaluate
+% dora_rts_ict_operations_and_capacity_compliance_check/3 (#13 compliance check):
+%   is a proposed omission omit(Duty) of one duty allowed in the current state?
+%   forbidden(omit(Duty), Citations)  -- the duty applies (an obligation);
+%   permitted(omit(Duty), Citations)  -- the duty does not apply (its condition
+%                                        PRODUCTION fails);
+%   simplified_framework_entity       -- the gate is true: Articles 8 and 9 do not
+%                                        bind the entity (DORA Art 16(1));
+%   indeterminate([Key])              -- the gate or the trigger is absent;
+%   input_problems(Problems)          -- the profile is badly formed;
+%   unknown_action(omit(Duty))        -- Duty is not one of the twenty-five duties.
+% #2 eligibility and #7 justification are served by the slice verdict
+% (decide_dora_rts_ict_operations_and_capacity/2) and its cited checklist
+% (dora_rts_ict_operations_and_capacity_checklist/2), re-exported by the facade.
 %
-% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
-% the local attribute-list plumbing override_attribute/4 (it replaces the
-% key's first item, or adds the key when it is absent).
-%
-% dora_rts_ict_operations_and_capacity_profile_keys/1: the top-level
-%   profile key schema, in root_exports / input_contract order.
-% dora_rts_ict_operations_and_capacity_input_problems/2: the problems a
-%   profile has ([] = none), re-exported from the kernel as the scaffold
-%   wrote it.
-%
-% RESULT ATOMS AND CONSTRUCTORS (root_exports): the result atoms, the
-% judgement value unsure, the twenty-seven profile key atoms and the
-% twenty-five duty atoms are exported as zero-arity facts so that each is a
-% package-root attribute; the result constructors are exported as data,
-% with no clauses (their fields are named by the constructors directive
-% below). None decides anything statutory.
+% RESULT CONSTRUCTORS and ROOT ATOMS. The result constructors of the
+% order (required/1, outstanding/1, indeterminate/1, needs_legal_review/2,
+% open_textured/2, inputs_relied_on/1, provenance/2, input_problems/1,
+% unknown_key/1, wrong_type/1, duplicate_key/1) are data: they are exported
+% and named by the constructors declaration below, and have no clauses. The
+% final result atoms (complete, incomplete, none_outstanding,
+% simplified_framework_entity) are exported here. The twenty-seven profile
+% key atoms, the twenty-five duty atoms and the judgement value unsure are
+% bare atoms listed under root_atoms in manifest.yaml.
 % =====================================================================
 
 :- module(queries, [
     dora_rts_ict_operations_and_capacity_profile_keys/1,
     dora_rts_ict_operations_and_capacity_input_problems/2,
     dora_rts_ict_operations_and_capacity_what_if/4,
+    dora_rts_ict_operations_and_capacity_compliance_check/3,
     complete/0,
     incomplete/0,
     none_outstanding/0,
     simplified_framework_entity/0,
-    unsure/0,
     required/1,
     outstanding/1,
     indeterminate/1,
@@ -53,65 +54,17 @@
     input_problems/1,
     unknown_key/1,
     wrong_type/1,
-    duplicate_key/1,
-    financial_entity_is_article_16_1_entity/0,
-    development_or_testing_performed_in_production_environment/0,
-    ict_operations_policies_and_procedures_developed_documented_and_implemented/0,
-    ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets/0,
-    ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems/0,
-    ict_operations_policies_cover_management_of_information_assets_used_by_ict_assets/0,
-    ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems/0,
-    ict_operations_policies_cover_backup_and_restore_requirements/0,
-    ict_operations_policies_cover_scheduling_requirements_considering_interdependencies/0,
-    ict_operations_policies_cover_audit_trail_and_system_log_protocols/0,
-    ict_operations_policies_cover_internal_audit_and_testing_minimising_disruption/0,
-    ict_operations_policies_cover_separation_of_production_from_non_production_environments/0,
-    ict_operations_policies_cover_development_and_testing_in_separated_environments/0,
-    ict_operations_policies_cover_development_and_testing_in_production_environments/0,
-    ict_operations_policies_cover_error_handling_procedures_and_protocols/0,
-    ict_operations_policies_cover_support_and_escalation_contacts/0,
-    ict_operations_policies_cover_restart_rollback_and_recovery_procedures/0,
-    environment_separation_considers_all_components_of_the_environment/0,
-    production_testing_instances_identified_reasoned_time_limited_and_approved/0,
-    security_of_ict_systems_and_production_data_ensured_during_production_testing/0,
-    capacity_and_performance_management_procedures_developed_documented_and_implemented/0,
-    capacity_procedures_identify_capacity_requirements_of_ict_systems/0,
-    capacity_procedures_apply_resource_optimisation/0,
-    capacity_monitoring_maintains_and_improves_availability_of_data_and_ict_systems/0,
-    capacity_monitoring_maintains_and_improves_efficiency_of_ict_systems/0,
-    capacity_monitoring_maintains_and_improves_prevention_of_ict_capacity_shortages/0,
-    capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems/0,
-    ict_operations_policies_and_procedures/0,
-    ict_operations_policies_specify_management_of_ict_assets/0,
-    secure_installation_maintenance_configuration_and_deinstallation/0,
-    management_of_information_assets/0,
-    identification_and_control_of_legacy_ict_systems/0,
-    backup_and_restore_requirements/0,
-    scheduling_requirements/0,
-    audit_trail_and_system_log_protocols/0,
-    audit_and_testing_with_minimal_disruption/0,
-    separation_of_production_environments/0,
-    development_and_testing_in_separated_environments/0,
-    development_and_testing_in_production_environments/0,
-    error_handling_procedures_and_protocols/0,
-    support_and_escalation_contacts/0,
-    restart_rollback_and_recovery_procedures/0,
-    separation_considers_all_environment_components/0,
-    production_testing_instances_identified_and_approved/0,
-    security_during_production_testing/0,
-    capacity_and_performance_management_procedures/0,
-    identification_of_capacity_requirements/0,
-    application_of_resource_optimisation/0,
-    monitoring_of_availability/0,
-    monitoring_of_efficiency/0,
-    prevention_of_capacity_shortages/0,
-    measures_for_long_procurement_or_resource_intensive_systems/0
+    duplicate_key/1
 ]).
 
+:- use_module(library(reif), [memberd_t/3]).
 :- use_module(eu/dora_rts_ict_operations_and_capacity/kernel, [dora_rts_ict_operations_and_capacity_input_problems/2]).
-:- use_module(eu/dora_rts_ict_operations_and_capacity/dora_rts_ict_operations_and_capacity, [dora_rts_ict_operations_and_capacity_status/2]).
+:- use_module(eu/dora_rts_ict_operations_and_capacity/dora_rts_ict_operations_and_capacity, [
+    dora_rts_ict_operations_and_capacity_status/2,
+    rts_ict_operations_and_capacity_duties_required/3,
+    dora_rts_ict_operations_and_capacity_checklist/2
+]).
 
-% ---- result constructors (exported as data, no clauses) --------------
 :- constructors([
     required(duties),
     outstanding(duties),
@@ -126,84 +79,110 @@
     duplicate_key(key)
 ]).
 
-% The schema of top-level profile keys: the keys of the order's typed input
-% contract, in its order (the gate, the trigger, then the twenty-five duty keys).
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_rts_ict_operations_and_capacity_profile_keys([financial_entity_is_article_16_1_entity, development_or_testing_performed_in_production_environment, ict_operations_policies_and_procedures_developed_documented_and_implemented, ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets, ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems, ict_operations_policies_cover_management_of_information_assets_used_by_ict_assets, ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems, ict_operations_policies_cover_backup_and_restore_requirements, ict_operations_policies_cover_scheduling_requirements_considering_interdependencies, ict_operations_policies_cover_audit_trail_and_system_log_protocols, ict_operations_policies_cover_internal_audit_and_testing_minimising_disruption, ict_operations_policies_cover_separation_of_production_from_non_production_environments, ict_operations_policies_cover_development_and_testing_in_separated_environments, ict_operations_policies_cover_development_and_testing_in_production_environments, ict_operations_policies_cover_error_handling_procedures_and_protocols, ict_operations_policies_cover_support_and_escalation_contacts, ict_operations_policies_cover_restart_rollback_and_recovery_procedures, environment_separation_considers_all_components_of_the_environment, production_testing_instances_identified_reasoned_time_limited_and_approved, security_of_ict_systems_and_production_data_ensured_during_production_testing, capacity_and_performance_management_procedures_developed_documented_and_implemented, capacity_procedures_identify_capacity_requirements_of_ict_systems, capacity_procedures_apply_resource_optimisation, capacity_monitoring_maintains_and_improves_availability_of_data_and_ict_systems, capacity_monitoring_maintains_and_improves_efficiency_of_ict_systems, capacity_monitoring_maintains_and_improves_prevention_of_ict_capacity_shortages, capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems]).
 
-% #16 what-if: re-evaluate the complete-query status with one key
-% hypothetically overridden (replaced, or added when absent).
-dora_rts_ict_operations_and_capacity_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
-    dora_rts_ict_operations_and_capacity_status(Hypothesis, NewStatus).
-
-% ---- attribute-list plumbing (no statutory content) ------------------
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([attribute(Key, _)|Rest], Key, Value, [attribute(Key, Value)|Rest]).
-override_attribute([attribute(Other, OldValue)|Rest], Key, Value, [attribute(Other, OldValue)|Changed]) :-
-    dif(Other, Key),
-    override_attribute(Rest, Key, Value, Changed).
-
-% ---- result atoms and the judgement value (root_exports) -------------
+% ---- final result atoms (exported, never called as queries) --------------
 complete.
 incomplete.
 none_outstanding.
 simplified_framework_entity.
-unsure.
 
-% ---- profile key atoms (root_exports) --------------------------------
-financial_entity_is_article_16_1_entity.
-development_or_testing_performed_in_production_environment.
-ict_operations_policies_and_procedures_developed_documented_and_implemented.
-ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets.
-ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems.
-ict_operations_policies_cover_management_of_information_assets_used_by_ict_assets.
-ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems.
-ict_operations_policies_cover_backup_and_restore_requirements.
-ict_operations_policies_cover_scheduling_requirements_considering_interdependencies.
-ict_operations_policies_cover_audit_trail_and_system_log_protocols.
-ict_operations_policies_cover_internal_audit_and_testing_minimising_disruption.
-ict_operations_policies_cover_separation_of_production_from_non_production_environments.
-ict_operations_policies_cover_development_and_testing_in_separated_environments.
-ict_operations_policies_cover_development_and_testing_in_production_environments.
-ict_operations_policies_cover_error_handling_procedures_and_protocols.
-ict_operations_policies_cover_support_and_escalation_contacts.
-ict_operations_policies_cover_restart_rollback_and_recovery_procedures.
-environment_separation_considers_all_components_of_the_environment.
-production_testing_instances_identified_reasoned_time_limited_and_approved.
-security_of_ict_systems_and_production_data_ensured_during_production_testing.
-capacity_and_performance_management_procedures_developed_documented_and_implemented.
-capacity_procedures_identify_capacity_requirements_of_ict_systems.
-capacity_procedures_apply_resource_optimisation.
-capacity_monitoring_maintains_and_improves_availability_of_data_and_ict_systems.
-capacity_monitoring_maintains_and_improves_efficiency_of_ict_systems.
-capacity_monitoring_maintains_and_improves_prevention_of_ict_capacity_shortages.
-capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems.
+% ---- #16 what-if ----------------------------------------------------------
+% Re-evaluate with one key hypothetically set. A badly formed profile is not
+% edited: its status (input_problems) is returned as it stands. Otherwise
+% every attribute(OverriddenKey, _) is replaced by one attribute(OverriddenKey,
+% NewValue), added at the end when the key is absent.
+dora_rts_ict_operations_and_capacity_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    dora_rts_ict_operations_and_capacity_input_problems(Profile, Problems),
+    what_if_for(Problems, Profile, OverriddenKey, NewValue, NewStatus).
 
-% ---- duty atoms, in duty order (root_exports) ------------------------
-ict_operations_policies_and_procedures.
-ict_operations_policies_specify_management_of_ict_assets.
-secure_installation_maintenance_configuration_and_deinstallation.
-management_of_information_assets.
-identification_and_control_of_legacy_ict_systems.
-backup_and_restore_requirements.
-scheduling_requirements.
-audit_trail_and_system_log_protocols.
-audit_and_testing_with_minimal_disruption.
-separation_of_production_environments.
-development_and_testing_in_separated_environments.
-development_and_testing_in_production_environments.
-error_handling_procedures_and_protocols.
-support_and_escalation_contacts.
-restart_rollback_and_recovery_procedures.
-separation_considers_all_environment_components.
-production_testing_instances_identified_and_approved.
-security_during_production_testing.
-capacity_and_performance_management_procedures.
-identification_of_capacity_requirements.
-application_of_resource_optimisation.
-monitoring_of_availability.
-monitoring_of_efficiency.
-prevention_of_capacity_shortages.
-measures_for_long_procurement_or_resource_intensive_systems.
+what_if_for([_|_], Profile, _, _, NewStatus) :-
+    dora_rts_ict_operations_and_capacity_status(Profile, NewStatus).
+what_if_for([], Profile, OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    dora_rts_ict_operations_and_capacity_status(Hypothesis, NewStatus).
+
+override_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+override_attribute([attribute(ElementKey, _)|Remaining], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|Kept]) :-
+    ElementKey == OverriddenKey,
+    remove_attribute(Remaining, OverriddenKey, Kept).
+override_attribute([attribute(ElementKey, ElementValue)|Remaining], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Kept]) :-
+    ElementKey \== OverriddenKey,
+    override_attribute(Remaining, OverriddenKey, NewValue, Kept).
+
+remove_attribute([], _, []).
+remove_attribute([attribute(ElementKey, _)|Remaining], OverriddenKey, Kept) :-
+    ElementKey == OverriddenKey,
+    remove_attribute(Remaining, OverriddenKey, Kept).
+remove_attribute([attribute(ElementKey, ElementValue)|Remaining], OverriddenKey, [attribute(ElementKey, ElementValue)|Kept]) :-
+    ElementKey \== OverriddenKey,
+    remove_attribute(Remaining, OverriddenKey, Kept).
+
+% ---- #13 compliance check -------------------------------------------------
+% Each duty that applies is an obligation of the entity, so omitting it is
+% forbidden; a duty that does not apply may be omitted. The verdict carries
+% the duty's own citation (the slice checklist row of that duty).
+dora_rts_ict_operations_and_capacity_compliance_check(Profile, omit(DutyName), Verdict) :-
+    rts_ict_operations_and_capacity_duties_required(Profile, RequiredResult, _RequiredCitations),
+    omission_verdict_for(RequiredResult, Profile, DutyName, Verdict).
+
+omission_verdict_for(input_problems(Problems), _, _, input_problems(Problems)).
+omission_verdict_for(simplified_framework_entity, _, _, simplified_framework_entity).
+omission_verdict_for(indeterminate(MissingKeys), _, _, indeterminate(MissingKeys)).
+omission_verdict_for(required(Duties), Profile, DutyName, Verdict) :-
+    dora_rts_ict_operations_and_capacity_checklist(Profile, Items),
+    findall(ItemName, member(item(ItemName, _, _), Items), DutyNames),
+    memberd_t(DutyName, DutyNames, Known),
+    known_duty_verdict(Known, Duties, Items, DutyName, Verdict).
+
+known_duty_verdict(false, _, _, DutyName, unknown_action(omit(DutyName))).
+known_duty_verdict(true, Duties, Items, DutyName, Verdict) :-
+    member(item(DutyName, _, Citations), Items),
+    memberd_t(DutyName, Duties, Applies),
+    omission_verdict(Applies, DutyName, Citations, Verdict).
+
+omission_verdict(true, DutyName, Citations, forbidden(omit(DutyName), Citations)).
+omission_verdict(false, DutyName, Citations, permitted(omit(DutyName), Citations)).
+
+% ---- tests ------------------------------------------------------------------
+test(the_schema_has_twenty_seven_keys) :-
+    dora_rts_ict_operations_and_capacity_profile_keys(ProfileKeys),
+    length(ProfileKeys, 27).
+test(the_final_result_atoms_are_defined) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    simplified_framework_entity.
+test(the_result_constructors_build_and_destructure) :-
+    Reason = open_textured(capacity_procedures_apply_resource_optimisation, cite(eu_reg_2024_1774_art_9_1_b)),
+    Result = needs_legal_review(Reason, [inputs_relied_on([])]),
+    Result = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
+    Key == capacity_procedures_apply_resource_optimisation,
+    CitationKey == eu_reg_2024_1774_art_9_1_b,
+    Pairs == [].
+test(omitting_an_always_duty_is_forbidden) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, false)], omit(backup_and_restore_requirements), forbidden(omit(backup_and_restore_requirements), [cite(eu_reg_2024_1774_art_8_2_b_i)])).
+test(omitting_an_always_duty_is_not_permitted, fail) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, false)], omit(backup_and_restore_requirements), permitted(_, _)).
+test(omitting_production_security_without_production_is_permitted) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, false)], omit(security_during_production_testing), permitted(omit(security_during_production_testing), [cite(eu_reg_2024_1774_art_8_2)])).
+test(omitting_production_security_with_production_is_forbidden) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, true)], omit(security_during_production_testing), forbidden(omit(security_during_production_testing), [cite(eu_reg_2024_1774_art_8_2)])).
+test(compliance_check_gate_true) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], omit(backup_and_restore_requirements), simplified_framework_entity).
+test(compliance_check_gate_absent) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([], omit(backup_and_restore_requirements), indeterminate([financial_entity_is_article_16_1_entity])).
+test(compliance_check_unknown_duty) :-
+    dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, false)], omit(painting_the_office), unknown_action(omit(painting_the_office))).
+test(compliance_check_answers_once) :-
+    findall(Verdict, dora_rts_ict_operations_and_capacity_compliance_check([attribute(financial_entity_is_article_16_1_entity, false), attribute(development_or_testing_performed_in_production_environment, true)], omit(monitoring_of_efficiency), Verdict), Verdicts),
+    length(Verdicts, 1).
+test(what_if_the_gate_were_true) :-
+    dora_rts_ict_operations_and_capacity_what_if([attribute(financial_entity_is_article_16_1_entity, false)], financial_entity_is_article_16_1_entity, true, simplified_framework_entity).
+test(what_if_adds_an_absent_gate) :-
+    dora_rts_ict_operations_and_capacity_what_if([], financial_entity_is_article_16_1_entity, true, simplified_framework_entity).
+test(what_if_keeps_a_badly_formed_profile) :-
+    dora_rts_ict_operations_and_capacity_what_if([attribute(financial_entity_is_article_16_1_entity, unsure)], financial_entity_is_article_16_1_entity, true, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
 
 :- end_module(queries).

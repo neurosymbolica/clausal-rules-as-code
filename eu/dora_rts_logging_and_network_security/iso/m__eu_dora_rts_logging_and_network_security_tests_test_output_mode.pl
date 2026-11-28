@@ -4,99 +4,104 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(pairs), [pairs_keys/2]).
-:- use_module(clausal_lists_extra, [last/2, clausal_msort/2]).
-:- use_module(m__eu_dora_rts_logging_and_network_security_dora_rts_logging_and_network_security, [decide_dora_rts_logging_and_network_security/2, dora_rts_logging_and_network_security_status/2, dora_rts_logging_and_network_security_checklist/2, rts_logging_and_network_security_duties_required/3, rts_logging_and_network_security_duties_complete/3, rts_logging_and_network_security_duties_outstanding/3]).
-:- use_module(m__eu_dora_rts_logging_and_network_security_queries, [dora_rts_logging_and_network_security_profile_keys/1]).
+:- use_module(clausal_lists_extra, [last/2]).
+:- use_module(m__eu_dora_rts_logging_and_network_security_dora_rts_logging_and_network_security, [decide_dora_rts_logging_and_network_security/2, dora_rts_logging_and_network_security_status/2, rts_logging_and_network_security_duties_required/3, rts_logging_and_network_security_duties_complete/3, rts_logging_and_network_security_duties_outstanding/3]).
 :- use_module(m__eu_dora_rts_logging_and_network_security_fixtures, [dora_rts_logging_and_network_security_profile_for/2]).
 
+expected_completeness(all_performed_large, complete).
+expected_completeness(one_duty_unperformed_large, incomplete).
+expected_completeness(all_performed_microenterprise, complete).
+expected_completeness(microenterprise_periodic_review_unperformed, incomplete).
+expected_completeness(article_16_1_entity_with_duties_unperformed, simplified_framework_entity).
+expected_completeness(non_article_16_1_entity_with_duties_unperformed, incomplete).
+expected_completeness(gate_absent, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_completeness(both_reviews_unperformed_size_unknown, incomplete).
+expected_completeness(one_review_unperformed_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+expected_completeness(always_duty_absent_size_unknown, indeterminate([logging_procedures_protocols_and_tools_developed_documented_and_implemented])).
+expected_completeness(always_duty_absent_size_decides, indeterminate([financial_entity_is_microenterprise])).
+expected_completeness(unsure_encryption_with_logging_unperformed, incomplete).
+expected_completeness(critical_systems_verification_unperformed, incomplete).
+expected_completeness(no_critical_systems_verification_unperformed, complete).
+expected_completeness(malformed_encryption_value, input_problems([wrong_type(network_connections_encrypted)])).
+
+expected_outstanding(all_performed_large, none_outstanding).
+expected_outstanding(one_duty_unperformed_large, outstanding([encryption_of_network_connections])).
+expected_outstanding(all_performed_microenterprise, none_outstanding).
+expected_outstanding(microenterprise_periodic_review_unperformed, outstanding([periodic_network_architecture_review])).
+expected_outstanding(article_16_1_entity_with_duties_unperformed, simplified_framework_entity).
+expected_outstanding(non_article_16_1_entity_with_duties_unperformed, outstanding([logging_procedures_protocols_and_tools])).
+expected_outstanding(gate_absent, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_outstanding(both_reviews_unperformed_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+expected_outstanding(one_review_unperformed_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+expected_outstanding(always_duty_absent_size_unknown, indeterminate([financial_entity_is_microenterprise])).
+expected_outstanding(always_duty_absent_size_decides, indeterminate([financial_entity_is_microenterprise])).
+expected_outstanding(critical_systems_verification_unperformed, outstanding([six_monthly_firewall_rule_verification])).
+expected_outstanding(no_critical_systems_verification_unperformed, none_outstanding).
+expected_outstanding(malformed_encryption_value, input_problems([wrong_type(network_connections_encrypted)])).
+
+completeness_results(Subject, Results) :-
+    dora_rts_logging_and_network_security_profile_for(Subject, Profile),
+    findall(Result, rts_logging_and_network_security_duties_complete(Profile, Result, _), Results).
+
+outstanding_results(Subject, Results) :-
+    dora_rts_logging_and_network_security_profile_for(Subject, Profile),
+    findall(Result, rts_logging_and_network_security_duties_outstanding(Profile, Result, _), Results).
+
 test(the_baseline_profile_yields_exactly_one_status) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
+    dora_rts_logging_and_network_security_profile_for(all_performed_large, Profile),
     findall(Status, dora_rts_logging_and_network_security_status(Profile, Status), Statuses),
     Statuses == [complete].
 test(the_verdict_carries_a_citation) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
+    dora_rts_logging_and_network_security_profile_for(all_performed_large, Profile),
     decide_dora_rts_logging_and_network_security(Profile, dora_rts_logging_and_network_security_verdict(complete, [_FirstCitation|_OtherCitations])).
-test(complete_cites_the_thirty_five_keys_each_once) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
+test(every_subject_has_its_one_completeness_answer) :-
+    findall(Subject - Results, (expected_completeness(Subject, _), completeness_results(Subject, Results)), Got),
+    findall(Subject - [Expected], expected_completeness(Subject, Expected), Want),
+    Got == Want.
+test(every_subject_has_its_one_outstanding_answer) :-
+    findall(Subject - Results, (expected_outstanding(Subject, _), outstanding_results(Subject, Results)), Got),
+    findall(Subject - [Expected], expected_outstanding(Subject, Expected), Want),
+    Got == Want.
+test(the_referral_carries_every_present_pair) :-
+    dora_rts_logging_and_network_security_profile_for(unsure_encryption, Profile),
     findall(Result - Citations, rts_logging_and_network_security_duties_complete(Profile, Result, Citations), Answers),
-    Answers = [complete - Citations],
-    length(Citations, 35),
-    sort(Citations, Distinct),
-    length(Distinct, 35),
-    member(cite(eu_reg_2024_1774_art_13_a_iii), Citations),
-    member(cite(eu_reg_2024_1774_art_14_2), Citations).
-test(incomplete_cites_the_same_thirty_five_keys) :-
-    dora_rts_logging_and_network_security_profile_for(several_duties_not_performed, Profile),
-    rts_logging_and_network_security_duties_complete(Profile, incomplete, Citations),
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, CompleteProfile),
-    rts_logging_and_network_security_duties_complete(CompleteProfile, complete, CompleteCitations),
-    clausal_msort(Citations, SortedCitations),
-    clausal_msort(CompleteCitations, SortedCompleteCitations),
-    SortedCitations == SortedCompleteCitations.
-test(required_for_a_larger_entity_with_critical_systems) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
-    findall(Result, rts_logging_and_network_security_duties_required(Profile, Result, _), [required(Duties)]),
+    Answers = [needs_legal_review(Reason, [inputs_relied_on(Pairs)]) - []],
+    Reason == open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)),
+    length(Pairs, 38),
+    Pairs = [financial_entity_is_article_16_1_entity - false|_],
+    member(network_connections_encrypted - unsure, Pairs).
+test(the_outstanding_query_refers_an_unsure_duty_before_listing) :-
+    dora_rts_logging_and_network_security_profile_for(unsure_encryption_with_logging_unperformed, Profile),
+    findall(Result, rts_logging_and_network_security_duties_outstanding(Profile, Result, _), Results),
+    Results = [needs_legal_review(open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)), _)].
+test(outstanding_cites_only_the_outstanding_duties) :-
+    dora_rts_logging_and_network_security_profile_for(critical_systems_verification_unperformed, Profile),
+    findall(Citations, rts_logging_and_network_security_duties_outstanding(Profile, _, Citations), AllCitations),
+    AllCitations == [[cite(eu_reg_2024_1774_art_13)]].
+test(required_lists_the_duties_in_duty_order) :-
+    dora_rts_logging_and_network_security_profile_for(all_performed_large, Profile),
+    findall(Result, rts_logging_and_network_security_duties_required(Profile, Result, _), Results),
+    Results = [required(Duties)],
     length(Duties, 34),
-    Duties = [logging_procedures_protocols_and_tools|_],
-    last(Duties, information_in_transit_design_basis),
-    append(_, [firewall_rule_roles_responsibilities_and_steps, yearly_network_architecture_review, network_isolation_measures|_], Duties),
-    append(_, [regular_firewall_rule_review, six_monthly_firewall_rule_verification, information_in_transit_policies_procedures_protocols_and_tools|_], Duties).
-test(required_for_a_microenterprise_without_critical_systems) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_microenterprise_without_critical_systems, Profile),
+    Duties = [logging_procedures_protocols_and_tools, logged_events_retention_and_log_data_security|_],
+    last(Duties, information_in_transit_design_basis).
+test(required_without_critical_systems_has_thirty_three_duties) :-
+    dora_rts_logging_and_network_security_profile_for(no_critical_systems_verification_unperformed, Profile),
     rts_logging_and_network_security_duties_required(Profile, required(Duties), Citations),
     length(Duties, 33),
-    append(_, [firewall_rule_roles_responsibilities_and_steps, periodic_network_architecture_review, network_isolation_measures|_], Duties),
-    append(_, [regular_firewall_rule_review, information_in_transit_policies_procedures_protocols_and_tools|_], Duties),
     length(Citations, 35).
-test(required_closing_subparagraph_of_article_12_follows_point_f) :-
-    dora_rts_logging_and_network_security_profile_for(all_performed_larger_entity_with_critical_systems, Profile),
+test(required_for_a_microenterprise_has_the_periodic_review) :-
+    dora_rts_logging_and_network_security_profile_for(all_performed_microenterprise, Profile),
     rts_logging_and_network_security_duties_required(Profile, required(Duties), _),
-    append(_, [clock_synchronisation, log_retention_period, network_security_management_policies_procedures_protocols_and_tools|_], Duties).
-test(required_asks_the_size_class_then_the_critical_question) :-
-    rts_logging_and_network_security_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], FirstResult, FirstCitations),
-    FirstResult == indeterminate([financial_entity_is_microenterprise]),
-    FirstCitations == [],
-    rts_logging_and_network_security_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false)], SecondResult, SecondCitations),
-    SecondResult == indeterminate([financial_entity_has_ict_systems_supporting_critical_or_important_functions]),
-    SecondCitations == [].
-test(outstanding_lists_failing_duties_in_duty_order) :-
-    dora_rts_logging_and_network_security_profile_for(several_duties_not_performed, Profile),
-    findall(Result - Citations, rts_logging_and_network_security_duties_outstanding(Profile, Result, Citations), [Result - Citations]),
-    Result == outstanding([log_retention_period, encryption_of_network_connections, six_monthly_firewall_rule_verification]),
-    clausal_msort(Citations, SortedCitations),
-    SortedCitations == [cite(eu_reg_2024_1774_art_12_2), cite(eu_reg_2024_1774_art_13), cite(eu_reg_2024_1774_art_13_e)].
-test(outstanding_asks_the_first_absent_key_that_can_change_the_list) :-
-    dora_rts_logging_and_network_security_profile_for(gate_only_stated, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, Result, Citations),
-    Result == indeterminate([financial_entity_is_microenterprise]),
-    Citations == [].
-test(a_referral_relies_on_every_present_pair_in_key_order) :-
-    dora_rts_logging_and_network_security_profile_for(encryption_unsure, Profile),
-    rts_logging_and_network_security_duties_complete(Profile, needs_legal_review(Reason, [inputs_relied_on(Pairs)]), Citations),
-    Reason == open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)),
-    Citations == [],
-    pairs_keys(Pairs, PairKeys),
-    dora_rts_logging_and_network_security_profile_keys(ProfileKeys),
-    PairKeys == ProfileKeys,
-    member(network_connections_encrypted - unsure, Pairs).
-test(the_outstanding_query_refers_the_same_unsure_key) :-
-    dora_rts_logging_and_network_security_profile_for(encryption_unsure, Profile),
-    rts_logging_and_network_security_duties_outstanding(Profile, needs_legal_review(open_textured(network_connections_encrypted, cite(eu_reg_2024_1774_art_13_e)), [inputs_relied_on(_)]), []).
-test(the_checklist_has_one_cited_row_per_duty) :-
-    dora_rts_logging_and_network_security_profile_for(encryption_not_performed_larger_entity, Profile),
-    dora_rts_logging_and_network_security_checklist(Profile, Items),
-    length(Items, 35),
-    member(item(encryption_of_network_connections, unmet(not_performed), [cite(eu_reg_2024_1774_art_13_e)]), Items),
-    member(item(periodic_network_architecture_review, inapplicable, [cite(eu_reg_2024_1774_art_13_i)]), Items),
-    member(item(logging_procedures_protocols_and_tools, met, [cite(eu_reg_2024_1774_art_12_1)]), Items).
-test(the_checklist_of_an_article_16_1_entity_is_one_row) :-
-    dora_rts_logging_and_network_security_profile_for(article_16_1_entity, Profile),
-    dora_rts_logging_and_network_security_checklist(Profile, Items),
-    Items == [item(simplified_framework_entity, inapplicable, [cite(eu_reg_2022_2554_art_16_1)])].
+    member(periodic_network_architecture_review, Duties).
 
-cp_test_names([the_baseline_profile_yields_exactly_one_status, the_verdict_carries_a_citation, complete_cites_the_thirty_five_keys_each_once, incomplete_cites_the_same_thirty_five_keys, required_for_a_larger_entity_with_critical_systems, required_for_a_microenterprise_without_critical_systems, required_closing_subparagraph_of_article_12_follows_point_f, required_asks_the_size_class_then_the_critical_question, outstanding_lists_failing_duties_in_duty_order, outstanding_asks_the_first_absent_key_that_can_change_the_list, a_referral_relies_on_every_present_pair_in_key_order, the_outstanding_query_refers_the_same_unsure_key, the_checklist_has_one_cited_row_per_duty, the_checklist_of_an_article_16_1_entity_is_one_row]).
-cp_test_fail_names([]).
+test(required_for_a_microenterprise_has_no_yearly_review, fail) :-
+    dora_rts_logging_and_network_security_profile_for(all_performed_microenterprise, Profile),
+    rts_logging_and_network_security_duties_required(Profile, required(Duties), _),
+    member(yearly_network_architecture_review, Duties).
+
+cp_test_names([the_baseline_profile_yields_exactly_one_status, the_verdict_carries_a_citation, every_subject_has_its_one_completeness_answer, every_subject_has_its_one_outstanding_answer, the_referral_carries_every_present_pair, the_outstanding_query_refers_an_unsure_duty_before_listing, outstanding_cites_only_the_outstanding_duties, required_lists_the_duties_in_duty_order, required_without_critical_systems_has_thirty_three_duties, required_for_a_microenterprise_has_the_periodic_review]).
+cp_test_fail_names([required_for_a_microenterprise_has_no_yearly_review]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

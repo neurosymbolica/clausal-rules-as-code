@@ -148,3 +148,27 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_change_management_input_problems([], []).
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_change_management_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty), attribute(significant_changes_made_to_ict_systems, true), attribute(change_procedures_verify_whether_ict_security_requirements_met, unsure)], []).
+test(unsure_is_wrong_type_for_the_gate) :-
+    dora_rts_change_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(duplicates_before_unknown_keys) :-
+    dora_rts_change_management_input_problems([attribute(some_other_key, 7), attribute(dora_entity_type, central_counterparty), attribute(dora_entity_type, not_a_type)], [duplicate_key(dora_entity_type), unknown_key(some_other_key)]).
+test(a_number_is_wrong_type_for_a_judgement) :-
+    dora_rts_change_management_input_problems([attribute(change_roles_described_for_effective_quality_assurance, 1)], [wrong_type(change_roles_described_for_effective_quality_assurance)]).
+test(an_unbound_key_is_named_as_given) :-
+    dora_rts_change_management_input_problems([attribute(Key, true)], [unknown_key(Named)]),
+    Named == Key.
+test(an_atom_is_not_an_attribute_list) :-
+    dora_rts_change_management_input_problems(not_a_profile, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    dora_rts_change_management_input_problems(_, [wrong_type(profile)]).
+test(the_check_has_exactly_one_answer) :-
+    findall(Problems, dora_rts_change_management_input_problems([attribute(dora_entity_type, central_securities_depository)], Problems), Answers),
+    Answers == [[]].
+
+test(unsure_is_not_a_problem_for_the_gate, fail) :-
+    dora_rts_change_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).

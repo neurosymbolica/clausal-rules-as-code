@@ -1,35 +1,41 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_rts_asset_management_and_cryptography.
-% A TOP-LAYER consumer: it imports the determination slice PUBLIC
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% The declared query types are served by the public predicates of the
-% determination slice (dora_rts_asset_management_and_cryptography.clausal):
-%   #13 compliance_check: rts_asset_management_and_cryptography_duties_complete/3
-%       (are the duties of RTS Articles 4 to 7 all performed), wrapped by the
-%       facade verdict decide_dora_rts_asset_management_and_cryptography/2;
-%   #2  eligibility: the facade verdict and its status projection
-%       dora_rts_asset_management_and_cryptography_status/2, with the cited
-%       checklist dora_rts_asset_management_and_cryptography_checklist/2;
-%   #7  justification: every checklist item carries its cite(...) term.
-% This layer adds:
-%   dora_rts_asset_management_and_cryptography_what_if/4 (#16 what-if): override one key, re-evaluate
-%   dora_rts_asset_management_and_cryptography_profile_keys/1: top-level profile key schema
-%   dora_rts_asset_management_and_cryptography_input_problems/2: the problems a profile has ([] = none),
-%     re-exported from the kernel as the scaffold wrote it.
+% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS), Articles 4
+% to 7, gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first
+% subparagraph. This layer decides nothing statutory itself: every answer
+% comes from the slice's complete query (via its status projection).
 %
-% ROOT EXPORTS. The scorer reads the twenty-six profile key atoms, the
-% result atoms, the twenty-four duty atoms and the judgement value unsure
-% as package-root attributes. Each atom is served here as a predicate of
-% its own name (a fact), so the generated facade exposes it. The result
-% constructors are part of the called contract: they are data, exported
-% and declared with constructors/1, and have no clauses. None of them
-% decides anything statutory: no marker.
+% Query types the domain serves and where each lands:
+%   #13 compliance_check -- decide_dora_rts_asset_management_and_cryptography/2
+%        (slice): is the entity's current state compliant with Arts 4 to 7;
+%        dora_rts_asset_management_and_cryptography_what_if/4 (here): is it
+%        compliant if one duty is performed (or not) as proposed.
+%   #2  eligibility -- dora_rts_asset_management_and_cryptography_status/2
+%        (slice): complete / incomplete / status compound, with its cited
+%        checklist dora_rts_asset_management_and_cryptography_checklist/2.
+%   #7  justification -- dora_rts_asset_management_and_cryptography_checklist/2:
+%        the checklist items carry cite(Key) per duty.
 %
-% The profile is an ATTRIBUTE LIST, so the what-if override replaces every
-% attribute(Key, _) item of the overridden key by one new item (list
-% plumbing, no statutory content, no marker).
+% dora_rts_asset_management_and_cryptography_what_if/4      (#16 what-if): override one key -> re-evaluate
+% dora_rts_asset_management_and_cryptography_profile_keys/1: top-level profile key schema
+% dora_rts_asset_management_and_cryptography_input_problems/2: the problems a profile has ([] = none)
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override
+% replaces the attribute(Key, _) items of the list and appends the new one;
+% the slice reads keys by name, so their position does not matter.
+%
+% RESULT CONSTRUCTORS and ROOT EXPORTS. The order requires the result
+% constructors (required/1, outstanding/1, indeterminate/1, ...), the result
+% atoms (complete, incomplete, none_outstanding, simplified_framework_entity),
+% the twenty-six profile key atoms, the twenty-four duty atoms and the
+% judgement value unsure to be reachable at the package root. The atoms are
+% declared below as plain facts; the compound result constructors are data
+% and have no clauses (named by the constructors/1 declaration). Plumbing
+% only, no statutory content, never called as queries.
 % =====================================================================
 
 :- module(queries, [
@@ -40,7 +46,6 @@
     incomplete/0,
     none_outstanding/0,
     simplified_framework_entity/0,
-    unsure/0,
     required/1,
     outstanding/1,
     indeterminate/1,
@@ -52,6 +57,7 @@
     unknown_key/1,
     wrong_type/1,
     duplicate_key/1,
+    unsure/0,
     financial_entity_is_article_16_1_entity/0,
     financial_entity_is_microenterprise/0,
     ict_asset_management_policy_developed_documented_and_implemented/0,
@@ -107,7 +113,7 @@
 :- use_module(eu/dora_rts_asset_management_and_cryptography/kernel, [dora_rts_asset_management_and_cryptography_input_problems/2]).
 :- use_module(eu/dora_rts_asset_management_and_cryptography/dora_rts_asset_management_and_cryptography, [dora_rts_asset_management_and_cryptography_status/2]).
 
-% ---- result constructors (exported data, no clauses) ----------------
+% ---- result constructors: data, no clauses -------------------------------
 :- constructors([
     required(duties),
     outstanding(duties),
@@ -125,31 +131,34 @@
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_rts_asset_management_and_cryptography_profile_keys([financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, ict_asset_management_policy_developed_documented_and_implemented, asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle, asset_policy_prescribes_records_of_ict_assets, asset_policy_prescribes_records_for_legacy_system_risk_assessment, ict_asset_management_procedure_developed_documented_and_implemented, asset_procedure_specifies_criticality_assessment_criteria, encryption_policy_developed_documented_and_implemented, encryption_policy_designed_on_data_classification_and_ict_risk_assessment, encryption_policy_has_rules_for_data_at_rest_and_in_transit, encryption_policy_has_rules_for_data_in_use_where_necessary, encryption_policy_has_rules_for_network_connections_and_external_traffic, encryption_policy_has_rules_for_cryptographic_key_management, data_in_use_protected_where_its_encryption_is_not_possible, encryption_policy_has_criteria_for_selecting_cryptographic_techniques, mitigation_and_monitoring_where_leading_practices_or_standards_not_followed, encryption_policy_has_provisions_for_updating_cryptographic_technology, mitigation_and_monitoring_where_cryptographic_technology_not_updated, encryption_policy_requires_recording_of_mitigation_measures_with_reasons, key_management_policy_has_requirements_for_whole_key_lifecycle, key_protection_controls_identified_and_implemented, key_protection_controls_designed_on_data_classification_and_ict_risk_assessment, key_replacement_methods_developed_and_implemented, certificate_register_created_maintained_and_kept_up_to_date, certificates_renewed_promptly_before_expiration]).
 
-% #16 what-if: re-evaluate with one key hypothetically overridden.
-% NewStatus is the facade status (the completeness RESULT).
+% #16 what-if (and #13 compliance of a proposed state): re-evaluate the
+% complete query with one key hypothetically set to NewValue.
 dora_rts_asset_management_and_cryptography_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attributes_without(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_rts_asset_management_and_cryptography_status(Hypothesis, NewStatus).
 
-% attributes_without(Attributes, OverriddenKey, KeptAttributes): every item
-% whose key is not identical to OverriddenKey, in profile order.
-attributes_without([], _, []).
-attributes_without([attribute(ElementKey, _)|RemainingElements], OverriddenKey, KeptAttributes) :-
-    ElementKey == OverriddenKey,
-    attributes_without(RemainingElements, OverriddenKey, KeptAttributes).
-attributes_without([attribute(ElementKey, ElementValue)|RemainingElements], OverriddenKey, [attribute(ElementKey, ElementValue)|KeptAttributes]) :-
-    ElementKey \== OverriddenKey,
-    attributes_without(RemainingElements, OverriddenKey, KeptAttributes).
+% attribute_override(Profile, Key, Value, NewProfile): list plumbing only.
+% Every attribute(Key, _) item is removed and attribute(Key, Value) appended.
+attribute_override(Profile, Key, Value, NewProfile) :-
+    is_list(Profile),
+    exclude(attribute_with_key(Key), Profile, OtherItems),
+    append(OtherItems, [attribute(Key, Value)], NewProfile).
 
-% ---- root exports: result atoms and the judgement value -------------
+attribute_with_key(Key, Element) :-
+    nonvar(Element),
+    Element = attribute(OtherKey, _),
+    OtherKey == Key.
+
+% ---- result atoms (never called as queries) ------------------------------
 complete.
 incomplete.
 none_outstanding.
 simplified_framework_entity.
+
+% ---- the judgement value besides true and false -------------------------
 unsure.
 
-% ---- root exports: the twenty-six profile key atoms ------------------
+% ---- the twenty-six profile key atoms (root_exports order) -------------
 financial_entity_is_article_16_1_entity.
 financial_entity_is_microenterprise.
 ict_asset_management_policy_developed_documented_and_implemented.
@@ -177,7 +186,7 @@ key_replacement_methods_developed_and_implemented.
 certificate_register_created_maintained_and_kept_up_to_date.
 certificates_renewed_promptly_before_expiration.
 
-% ---- root exports: the twenty-four duty atoms, in duty order ---------
+% ---- the twenty-four duty atoms (DUTY ORDER) ---------------------------
 ict_asset_management_policy.
 ict_asset_lifecycle_monitoring_and_management.
 ict_asset_records.

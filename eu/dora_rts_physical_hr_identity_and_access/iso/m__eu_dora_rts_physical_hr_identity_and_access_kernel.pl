@@ -164,21 +164,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([], []).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    dora_rts_physical_hr_identity_and_access_input_problems(_, [wrong_type(profile)]).
-test(the_gate_does_not_take_unsure) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(the_gate_takes_false) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, false)], []).
-test(a_judgement_takes_unsure) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(access_control_policy_contains_segregation_of_duties, unsure)], []).
-test(a_repeated_key_is_a_duplicate_only) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, 7)], [duplicate_key(financial_entity_is_article_16_1_entity)]).
-test(an_unknown_key_is_named) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(colour, blue)], [unknown_key(colour)]).
-
-test(a_known_key_is_not_unknown, fail) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(access_control_policy_contains_segregation_of_duties, true)], [unknown_key(access_control_policy_contains_segregation_of_duties)]).

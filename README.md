@@ -1,7 +1,7 @@
 # clausal-rules-as-code
 
 Laws written as executable logic programs. Each folder under a jurisdiction (`eu/`, `ch/`,
-`uk/`, `cn/`, `ind/`, `sg/`, `us/`, `ae/`) is one **domain**: one narrowly scoped legal question, drawn from
+`uk/`, `cn/`, `ind/`, `sg/`, `us/`, `ae/`, `je/`) is one **domain**: one narrowly scoped legal question, drawn from
 one or a few articles (for example, *is this person a beneficial owner under AMLR Art 52?*, or
 *does this aid stay under the de minimis ceiling?*). No domain is a complete formalization of a
 statute. For each domain you get:
@@ -28,36 +28,37 @@ side-by-side statute report: <https://neurosymbolica.github.io/clausal-rules-as-
 
 These rules are drafted readings derived from the cited statutes. They were generated and tested by automated processes. They are not legal advice and have not been validated by a lawyer. Where a domain lists open questions or alternative readings, they are listed in that domain. The statute text prevails: the code is subsidiary to the statutes.
 
-Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22 or 2026-11-25 repeats this in its own `README.md`.
+Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 2026-11-25 or 2026-11-28 repeats this in its own `README.md`.
 
 ## What is in it
 
-151 domains and 29,966 tests (29,935 in the domains, 31 in the shared procurement vocabulary),
+179 domains and 35,774 tests (35,743 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
 |---|---|
-| EU: GDPR (including the GDPR Procedural Regulation) | 45 |
-| EU: AI Act | 11 |
-| EU: NIS 2 Directive and its implementing regulation | 9 |
-| EU: public procurement (Directives 2014/24 and 2014/25) | 5, plus the shared vocabulary `eu/procurement/directive_2014_24/` |
+| EU: GDPR (including the GDPR Procedural Regulation) | 46 |
+| EU: AI Act | 13 |
+| EU: NIS 2 Directive and its implementing regulation | 10 |
+| EU: public procurement (Directives 2014/24 and 2014/25) | 7, plus the shared vocabulary `eu/procurement/directive_2014_24/` |
 | EU: state aid (de minimis, single undertaking, SME definition, GBER general conditions) | 4 |
 | EU: working time (daily rest, weekly rest, weekly limit, night work) | 4 |
 | EU: anti-money laundering (AMLR beneficial ownership) | 2 |
 | EU: CBAM (de minimis, origin exclusions) | 2 |
-| EU: ePrivacy Directive | 2 |
-| EU: Digital Operational Resilience Act (DORA) | 30 |
+| EU: ePrivacy Directive | 4 |
+| EU: Digital Operational Resilience Act (DORA) | 36 |
 | EU: Cyber Resilience Act (Art 14 reporting, administrative fines, manufacturer duties) | 3 |
 | EU: Digital Markets Act (Art 3, Art 5(2), Arts 6(9) and 6(10)) | 3 |
-| EU: Digital Services Act (Art 14 terms and conditions, Art 28 minors) | 2 |
-| EU: Data Act | 1 |
+| EU: Digital Services Act (Art 14 terms and conditions, Art 28 minors, Arts 20 and 21 complaints, Arts 25 and 26 interface and advertising) | 4 |
+| EU: Data Act | 3 |
 | Switzerland: Federal Act on Data Protection | 5 |
-| United Kingdom: UK GDPR, Data Protection Act 2018, Data (Use and Access) Act 2025, PECR | 5 |
-| China: Personal Information Protection Law | 2 |
+| United Kingdom: UK GDPR, Data Protection Act 2018, Data (Use and Access) Act 2025, PECR, NIS Regulations | 11 |
+| China: Personal Information Protection Law | 3 |
 | India: Digital Personal Data Protection Act 2023 and Rules 2025 | 5 |
 | Singapore: GST registration, PDPA data breach notification, corporate service providers, small-company audit exemption, payment services licensing, securities offer exemptions | 6 |
 | United States: Virginia Consumer Data Protection Act, Colorado Privacy Act, Texas Data Privacy and Security Act | 3 |
-| United Arab Emirates: Personal Data Protection Law (Federal Decree-Law 45 of 2021): scope and exclusions, lawful processing and consent | 2 |
+| United Arab Emirates: Personal Data Protection Law (Federal Decree-Law 45 of 2021): scope and exclusions, lawful processing and consent, breach notification, data subject rights | 4 |
+| Jersey: Data Protection (Jersey) Law 2018, Art 20 breach notification | 1 |
 
 `_index/STATUS.md` lists every domain with its test count and the result of each check.
 
@@ -82,8 +83,8 @@ They are the only domains with a provision-tracking ledger and a side-by-side re
 | `eu/procurement/time_limits` | What is the minimum time limit for receipt (Art 27-31)? |
 | `eu/procurement/utilities_negotiated_without_prior_call` | May a utility negotiate without a prior call for competition (Directive 2014/25 Art 50)? |
 
-The other 135 domains were added on 2026-11-16 (66), 2026-11-18 (19), 2026-11-21 (25), 2026-11-22 (1) and 2026-11-25 (24); on 2026-11-18 eight of
-the earlier ones, on 2026-11-21 seventeen and on 2026-11-22 one, were also replaced by amended versions. Each was produced through the Clausify
+The other 160 domains were added on 2026-11-16 (66), 2026-11-18 (19), 2026-11-21 (25), 2026-11-22 (1), 2026-11-25 (24) and 2026-11-28 (25); on 2026-11-18 eight of
+the earlier ones, on 2026-11-21 seventeen, on 2026-11-22 one and on 2026-11-28 fourteen, were also replaced by amended versions. Each was produced through the Clausify
 harness, and its answers were scored against an independently written, sealed test oracle that
 is not published (the verdicts were recorded after the runs and are not authenticated); its
 tests here pass on all three engines. They have no provision-tracking ledger, so no check
@@ -93,7 +94,9 @@ On 2026-11-20 6 Singapore domains were added. They quote no Singapore legislatio
 
 The Colorado Privacy Act and Texas Data Privacy and Security Act domains, added on 2026-11-21, are published the same way: they quote no Colorado or Texas law, and their citation records give a label and a link to the Colorado Secretary of State and to the Texas Statutes site.
 
-The two United Arab Emirates domains (Personal Data Protection Law, Federal Decree-Law 45 of 2021: scope and exclusions; lawful processing and consent), added on 2026-11-26, are published the same way: they quote no UAE legislation beyond titles, headings and short terms used as citation labels, and their citation records give a label and a link to the [UAE Legislation portal](https://uaelegislation.gov.ae), where the text can be read.
+The four United Arab Emirates domains (Personal Data Protection Law, Federal Decree-Law 45 of 2021: scope and exclusions; lawful processing and consent, added on 2026-11-26; breach notification, data subject rights, added on 2026-11-28), are published the same way: they quote no UAE legislation beyond titles, headings and short terms used as citation labels, and their citation records give a label and a link to the [UAE Legislation portal](https://uaelegislation.gov.ae), where the text can be read.
+
+The Jersey domain (Data Protection (Jersey) Law 2018, Art 20 breach notification), added on 2026-11-28, quotes the law from the jerseylaw.je laws pages under the Open States Assembly Licence – Jersey v1.0 (https://statesassembly.je/open-licence); see `NOTICE`.
 
 Licence: EUPL-1.2 (see `LICENSE`). The legal texts quoted here are not official
 versions of the law; see `NOTICE`.
@@ -124,7 +127,7 @@ python run_iso_tests.py trealla /path/to/tpl
 ```
 
 This release was tested with Clausal Prolog 1.4.0, Scryer Prolog v0.10.0-137-g9acba77a and
-Trealla Prolog v2.92.3.
+Trealla Prolog v3.15.20.
 
 ## How the formalizations are checked
 

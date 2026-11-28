@@ -1,0 +1,231 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_public_interface.clausal -- the package's PUBLIC surface, exercised
+% through the generated package facade (what an external caller sees).
+% Every fixture subject is asserted to its concrete answer; every near-miss
+% control is asserted to its own answer, and each negative test is paired
+% with a positive test over the same case.
+% Run: python -m clausal.testing uk/uk_gdpr_art27_representative/tests/test_public_interface.clausal
+% =====================================================================
+:- module(test_public_interface, []).
+:- use_module(uk/uk_gdpr_art27_representative, [
+    decide_uk_gdpr_art27_representative/2,
+    uk_gdpr_art27_representative_status/2,
+    uk_gdpr_art27_representative_checklist/2,
+    uk_gdpr_art27_representative_decision_resolvable/1,
+    uk_gdpr_art27_representative_status_values/1,
+    uk_gdpr_art27_representative_subject/1,
+    uk_gdpr_art27_representative_profile_for/2,
+    uk_gdpr_art27_representative_assess/2,
+    uk_gdpr_territorial_scope/3,
+    representative_designation_duty/3,
+    representative_designation_check/3,
+    uk_gdpr_art27_representative_input_problems/2
+]).
+
+% ---- helpers (plumbing, not exported) -----------------------------------
+subject_answers_once(Subject) :-
+    findall(Verdict, uk_gdpr_art27_representative_assess(Subject, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+territorial_answer(Subject, Result, Citations) :-
+    uk_gdpr_art27_representative_profile_for(Subject, Profile),
+    findall(Found-FoundCitations, uk_gdpr_territorial_scope(Profile, Found, FoundCitations), Answers),
+    Answers = [Result-Citations].
+
+duty_answer(Subject, Result, Citations) :-
+    uk_gdpr_art27_representative_profile_for(Subject, Profile),
+    findall(Found-FoundCitations, representative_designation_duty(Profile, Found, FoundCitations), Answers),
+    Answers = [Result-Citations].
+
+check_answer(Subject, Result, Citations) :-
+    uk_gdpr_art27_representative_profile_for(Subject, Profile),
+    findall(Found-FoundCitations, representative_designation_check(Profile, Found, FoundCitations), Answers),
+    Answers = [Result-Citations].
+
+checklist_is_non_empty(Subject) :-
+    uk_gdpr_art27_representative_profile_for(Subject, Profile),
+    uk_gdpr_art27_representative_checklist(Profile, [_|_]).
+
+% ---- registry and totality ----------------------------------------------
+test(the_registry_holds_twenty_subjects) :-
+    findall(Subject, uk_gdpr_art27_representative_subject(Subject), Subjects),
+    length(Subjects, 20).
+test(every_subject_has_a_profile) :-
+    findall(Subject, uk_gdpr_art27_representative_subject(Subject), Subjects),
+    maplist(uk_gdpr_art27_representative_profile_for, Subjects, _Profiles).
+test(every_subject_answers_exactly_once) :-
+    findall(Subject, uk_gdpr_art27_representative_subject(Subject), Subjects),
+    maplist(subject_answers_once, Subjects).
+test(every_subject_is_resolvable) :-
+    findall(Profile, (uk_gdpr_art27_representative_subject(Subject), uk_gdpr_art27_representative_profile_for(Subject, Profile)), Profiles),
+    maplist(uk_gdpr_art27_representative_decision_resolvable, Profiles).
+test(the_status_values_are_the_duty_results) :-
+    uk_gdpr_art27_representative_status_values(StatusValues),
+    StatusValues == [required, exempt_art27_2_b, exempt_art27_2_a, not_applicable].
+
+% ---- A.1 and its near miss -----------------------------------------------
+test(uk_established_controller_applies_by_establishment) :-
+    territorial_answer(uk_established_controller, applies_by_establishment, [cite(uk_gdpr_art_3_1)]).
+test(uk_established_controller_is_not_targeting, fail) :-
+    territorial_answer(uk_established_controller, applies_by_targeting, _).
+test(uk_established_controller_duty_not_applicable) :-
+    uk_gdpr_art27_representative_assess(uk_established_controller, uk_gdpr_art27_representative_verdict(not_applicable, [cite(uk_gdpr_art_27_1)])).
+test(uk_established_controller_check_asks_whether_designated) :-
+    check_answer(uk_established_controller, indeterminate([representative_designated]), []).
+test(outside_establishment_context_scope_not_met) :-
+    territorial_answer(uk_established_processing_outside_establishment_context, territorial_scope_not_met, [cite(uk_gdpr_art_3_1), cite(uk_gdpr_art_3_2), cite(uk_gdpr_art_3_3)]).
+test(outside_establishment_context_is_not_establishment, fail) :-
+    territorial_answer(uk_established_processing_outside_establishment_context, applies_by_establishment, _).
+test(outside_establishment_context_duty_not_applicable) :-
+    uk_gdpr_art27_representative_assess(uk_established_processing_outside_establishment_context, uk_gdpr_art27_representative_verdict(not_applicable, [cite(uk_gdpr_art_27_1)])).
+
+% ---- A.2 / B.4 and its near miss -----------------------------------------
+test(online_retailer_applies_by_targeting) :-
+    territorial_answer(non_uk_online_retailer_targeting, applies_by_targeting, [cite(uk_gdpr_art_3_2)]).
+test(online_retailer_must_designate) :-
+    uk_gdpr_art27_representative_assess(non_uk_online_retailer_targeting, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(online_retailer_status_is_required) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, Profile),
+    uk_gdpr_art27_representative_status(Profile, required).
+test(online_retailer_is_not_not_applicable, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_online_retailer_targeting, uk_gdpr_art27_representative_verdict(not_applicable, _)).
+test(retailer_without_uk_data_subjects_scope_not_met) :-
+    territorial_answer(non_uk_retailer_without_uk_data_subjects, territorial_scope_not_met, [cite(uk_gdpr_art_3_1), cite(uk_gdpr_art_3_2), cite(uk_gdpr_art_3_3)]).
+test(retailer_without_uk_data_subjects_duty_not_applicable) :-
+    uk_gdpr_art27_representative_assess(non_uk_retailer_without_uk_data_subjects, uk_gdpr_art27_representative_verdict(not_applicable, [cite(uk_gdpr_art_27_1)])).
+test(retailer_without_uk_data_subjects_is_not_required, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_retailer_without_uk_data_subjects, uk_gdpr_art27_representative_verdict(required, _)).
+
+% ---- B.2 and its near miss -----------------------------------------------
+test(public_body_is_exempt_under_point_b) :-
+    uk_gdpr_art27_representative_assess(non_uk_public_body_targeting, uk_gdpr_art27_representative_verdict(exempt_art27_2_b, [cite(uk_gdpr_art_27_2), cite(uk_gdpr_art_27_2_b)])).
+test(public_body_is_not_required, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_public_body_targeting, uk_gdpr_art27_representative_verdict(required, _)).
+test(public_body_applies_by_targeting) :-
+    territorial_answer(non_uk_public_body_targeting, applies_by_targeting, [cite(uk_gdpr_art_3_2)]).
+test(private_body_must_designate) :-
+    uk_gdpr_art27_representative_assess(non_uk_private_body_targeting, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(private_body_is_not_exempt_under_point_b, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_private_body_targeting, uk_gdpr_art27_representative_verdict(exempt_art27_2_b, _)).
+
+% ---- B.3 and its near miss -----------------------------------------------
+test(occasional_low_risk_processor_is_exempt_under_point_a) :-
+    uk_gdpr_art27_representative_assess(non_uk_occasional_low_risk_processor, uk_gdpr_art27_representative_verdict(exempt_art27_2_a, [cite(uk_gdpr_art_27_2), cite(uk_gdpr_art_27_2_a)])).
+test(occasional_low_risk_processor_is_not_required, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_occasional_low_risk_processor, uk_gdpr_art27_representative_verdict(required, _)).
+test(occasional_low_risk_processor_applies_by_targeting) :-
+    territorial_answer(non_uk_occasional_low_risk_processor, applies_by_targeting, [cite(uk_gdpr_art_3_2)]).
+test(large_scale_special_data_processor_must_designate) :-
+    uk_gdpr_art27_representative_assess(non_uk_occasional_large_scale_special_data_processor, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(large_scale_special_data_processor_is_not_exempt, fail) :-
+    uk_gdpr_art27_representative_assess(non_uk_occasional_large_scale_special_data_processor, uk_gdpr_art27_representative_verdict(exempt_art27_2_a, _)).
+
+% ---- reading (9): absent public_authority_or_body asked for --------------
+test(public_authority_unstated_is_asked_for) :-
+    duty_answer(non_uk_processor_public_authority_unstated, indeterminate([public_authority_or_body]), []).
+test(public_authority_unstated_is_not_exempt_under_point_a, fail) :-
+    duty_answer(non_uk_processor_public_authority_unstated, exempt_art27_2_a, _).
+test(public_authority_unstated_still_applies_by_targeting) :-
+    territorial_answer(non_uk_processor_public_authority_unstated, applies_by_targeting, [cite(uk_gdpr_art_3_2)]).
+
+% ---- A.3 and its near miss -----------------------------------------------
+test(embassy_controller_applies_by_public_international_law) :-
+    territorial_answer(embassy_controller_public_international_law, applies_by_public_international_law, [cite(uk_gdpr_art_3_3)]).
+test(embassy_controller_duty_not_applicable) :-
+    uk_gdpr_art27_representative_assess(embassy_controller_public_international_law, uk_gdpr_art27_representative_verdict(not_applicable, [cite(uk_gdpr_art_27_1)])).
+test(processor_no_ground_scope_not_met) :-
+    territorial_answer(non_uk_processor_no_ground, territorial_scope_not_met, [cite(uk_gdpr_art_3_1), cite(uk_gdpr_art_3_2), cite(uk_gdpr_art_3_3)]).
+test(processor_is_never_within_article_3_3, fail) :-
+    territorial_answer(non_uk_processor_no_ground, applies_by_public_international_law, _).
+test(processor_no_ground_duty_not_applicable) :-
+    uk_gdpr_art27_representative_assess(non_uk_processor_no_ground, uk_gdpr_art27_representative_verdict(not_applicable, [cite(uk_gdpr_art_27_1)])).
+
+% ---- C.2, C.1 and the near misses ----------------------------------------
+test(fully_compliant_designation_meets_all_requirements) :-
+    check_answer(designation_fully_compliant, all_requirements_met, [cite(uk_gdpr_art_27_1), cite(uk_gdpr_art_27_4)]).
+test(fully_compliant_designation_duty_is_required) :-
+    uk_gdpr_art27_representative_assess(designation_fully_compliant, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(designation_not_in_writing_fails_one_requirement) :-
+    check_answer(designation_not_in_writing, requirements_not_met([designation_in_writing]), [cite(uk_gdpr_art_27_1), cite(uk_gdpr_art_27_4)]).
+test(designation_not_in_writing_is_not_all_met, fail) :-
+    check_answer(designation_not_in_writing, all_requirements_met, _).
+test(oral_offshore_partial_mandate_fails_three_requirements_in_order) :-
+    check_answer(designation_oral_offshore_partial_mandate, requirements_not_met([designation_in_writing, representative_in_united_kingdom, mandate_on_all_issues_related_to_processing]), [cite(uk_gdpr_art_27_1), cite(uk_gdpr_art_27_4)]).
+test(oral_offshore_partial_mandate_is_not_all_met, fail) :-
+    check_answer(designation_oral_offshore_partial_mandate, all_requirements_met, _).
+test(no_designation_made_is_named) :-
+    check_answer(no_designation_made, no_representative_designated, [cite(uk_gdpr_art_27_1)]).
+test(no_designation_made_duty_is_still_required) :-
+    uk_gdpr_art27_representative_assess(no_designation_made, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(no_designation_made_is_not_all_met, fail) :-
+    check_answer(no_designation_made, all_requirements_met, _).
+
+% ---- statuses ------------------------------------------------------------
+test(empty_profile_territorial_asks_for_establishment) :-
+    territorial_answer(empty_profile, indeterminate([established_in_united_kingdom]), []).
+test(empty_profile_duty_asks_for_establishment) :-
+    uk_gdpr_art27_representative_assess(empty_profile, uk_gdpr_art27_representative_verdict(indeterminate([established_in_united_kingdom]), [])).
+test(empty_profile_check_asks_whether_designated) :-
+    check_answer(empty_profile, indeterminate([representative_designated]), []).
+test(unsure_monitoring_territorial_is_referred) :-
+    territorial_answer(unsure_monitoring_only_ground, Result, []),
+    Result == needs_legal_review(open_textured(monitoring_behaviour_of_data_subjects_in_united_kingdom, cite(uk_gdpr_art_3_2_b)), [inputs_relied_on([established_in_united_kingdom-false, relevant_processing_of_personal_data-true, data_subjects_in_united_kingdom-true, offering_goods_or_services_to_data_subjects_in_united_kingdom-false, monitoring_behaviour_of_data_subjects_in_united_kingdom-unsure, party_role-processor, domestic_law_applies_by_public_international_law-false])]).
+test(unsure_monitoring_duty_is_referred) :-
+    uk_gdpr_art27_representative_assess(unsure_monitoring_only_ground, uk_gdpr_art27_representative_verdict(Result, [])),
+    Result == needs_legal_review(open_textured(monitoring_behaviour_of_data_subjects_in_united_kingdom, cite(uk_gdpr_art_3_2_b)), [inputs_relied_on([established_in_united_kingdom-false, relevant_processing_of_personal_data-true, data_subjects_in_united_kingdom-true, offering_goods_or_services_to_data_subjects_in_united_kingdom-false, monitoring_behaviour_of_data_subjects_in_united_kingdom-unsure, public_authority_or_body-false, occasional_processing-false, special_or_criminal_data_on_large_scale-false, unlikely_to_result_in_risk-false])]).
+test(unsure_monitoring_is_not_required, fail) :-
+    uk_gdpr_art27_representative_assess(unsure_monitoring_only_ground, uk_gdpr_art27_representative_verdict(required, _)).
+test(confirmed_monitoring_applies_by_targeting) :-
+    territorial_answer(confirmed_monitoring_only_ground, applies_by_targeting, [cite(uk_gdpr_art_3_2)]).
+test(confirmed_monitoring_must_designate) :-
+    uk_gdpr_art27_representative_assess(confirmed_monitoring_only_ground, uk_gdpr_art27_representative_verdict(required, [cite(uk_gdpr_art_27_1)])).
+test(malformed_profile_problems_are_listed) :-
+    uk_gdpr_art27_representative_profile_for(malformed_duplicate_and_unknown, Profile),
+    uk_gdpr_art27_representative_input_problems(Profile, [duplicate_key(party_role), unknown_key(colour)]).
+test(malformed_profile_duty_gives_input_problems) :-
+    uk_gdpr_art27_representative_assess(malformed_duplicate_and_unknown, uk_gdpr_art27_representative_verdict(input_problems([duplicate_key(party_role), unknown_key(colour)]), [])).
+test(malformed_profile_territorial_gives_input_problems) :-
+    territorial_answer(malformed_duplicate_and_unknown, input_problems([duplicate_key(party_role), unknown_key(colour)]), []).
+test(malformed_profile_check_gives_input_problems) :-
+    check_answer(malformed_duplicate_and_unknown, input_problems([duplicate_key(party_role), unknown_key(colour)]), []).
+test(malformed_profile_has_no_checklist, fail) :-
+    checklist_is_non_empty(malformed_duplicate_and_unknown).
+test(well_formed_single_party_role_has_no_problem) :-
+    uk_gdpr_art27_representative_profile_for(well_formed_single_party_role, Profile),
+    uk_gdpr_art27_representative_input_problems(Profile, []).
+test(well_formed_single_party_role_asks_for_establishment) :-
+    uk_gdpr_art27_representative_assess(well_formed_single_party_role, uk_gdpr_art27_representative_verdict(indeterminate([established_in_united_kingdom]), [])).
+test(well_formed_single_party_role_is_not_refused, fail) :-
+    uk_gdpr_art27_representative_assess(well_formed_single_party_role, uk_gdpr_art27_representative_verdict(input_problems(_), _)).
+
+% ---- the optional, unscored provenance item of a referral CONTEXT ----------
+% provenance/2 is a result constructor (data, no clauses): build and read it.
+test(provenance_constructor_marks_the_deciding_clause) :-
+    Term = provenance(article_3_2_point_b, [cite(uk_gdpr_art_3_2_b)]),
+    Term = provenance(Clause, Citations),
+    Clause == article_3_2_point_b,
+    Citations == [cite(uk_gdpr_art_3_2_b)].
+test(provenance_is_the_last_item_of_a_referral_context) :-
+    Context = [inputs_relied_on([monitoring_behaviour_of_data_subjects_in_united_kingdom-unsure]), provenance(article_3_2_point_b, [cite(uk_gdpr_art_3_2_b)])],
+    last(Context, provenance(Clause, Citations)),
+    Clause == article_3_2_point_b,
+    Citations == [cite(uk_gdpr_art_3_2_b)].
+
+% ---- checklist -----------------------------------------------------------
+test(well_formed_subjects_have_a_non_empty_checklist) :-
+    maplist(checklist_is_non_empty, [uk_established_controller, non_uk_online_retailer_targeting, non_uk_public_body_targeting, non_uk_occasional_low_risk_processor, embassy_controller_public_international_law, designation_fully_compliant, empty_profile, unsure_monitoring_only_ground, well_formed_single_party_role]).
+test(public_body_checklist_rows_are_cited) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_public_body_targeting, Profile),
+    uk_gdpr_art27_representative_checklist(Profile, Items),
+    Items == [item(article_3_2_applies, met, cite(uk_gdpr_art_3_2)), item(public_authority_or_body_exemption, met, cite(uk_gdpr_art_27_2_b)), item(occasional_processing_exemption, unmet(occasional_processing_exemption_not_met), cite(uk_gdpr_art_27_2_a))].
+test(retailer_checklist_has_no_met_exemption, fail) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, Profile),
+    uk_gdpr_art27_representative_checklist(Profile, Items),
+    member(item(public_authority_or_body_exemption, met, _), Items).
+test(retailer_checklist_has_the_targeting_row_met) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, Profile),
+    uk_gdpr_art27_representative_checklist(Profile, Items),
+    member(item(article_3_2_applies, met, cite(uk_gdpr_art_3_2)), Items).
+
+:- end_module(test_public_interface).

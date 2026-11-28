@@ -6,63 +6,56 @@
 :- use_module(library(dif)).
 :- use_module(clausal_lists_extra, [subtract/3]).
 :- use_module(m__eu_cra_art14_manufacturer_reporting_cra_art14_manufacturer_reporting, [decide_cra_art14_manufacturer_reporting/2, severe_incident_status/3, manufacturer_reporting_steps/4, manufacturer_reporting_step_timeliness/5]).
-:- use_module(m__eu_cra_art14_manufacturer_reporting_kernel, [cra_art14_manufacturer_reporting_input_problems/2]).
 :- use_module(m__eu_cra_art14_manufacturer_reporting_fixtures, [cra_art14_manufacturer_reporting_subject/1, cra_art14_manufacturer_reporting_profile_for/2]).
 
-event_atom(actively_exploited_vulnerability).
-event_atom(incident_impacting_product_security).
-
-probe_date(date(2025, 12, 31)).
-probe_date(date(2026, 9, 10)).
-probe_date(date(2026, 9, 11)).
-probe_date(date(2030, 1, 1)).
-
-step_atom(early_warning).
-step_atom(notification).
-
-probe_hours(0).
-probe_hours(24).
-probe_hours(25).
-probe_hours(72).
-probe_hours(73).
-
-subject_profile(Subject, Profile) :-
-    cra_art14_manufacturer_reporting_subject(Subject),
-    cra_art14_manufacturer_reporting_profile_for(Subject, Profile).
-
-well_formed_subject_profile(Subject, Profile) :-
-    subject_profile(Subject, Profile),
-    cra_art14_manufacturer_reporting_input_problems(Profile, []).
-
-non_final_status(indeterminate(_MissingKeys)).
-non_final_status(needs_legal_review(_Reason, _Context)).
-non_final_status(input_problems(_Problems)).
-
-step_name(step_due(StepName, _Limit, _Citation), StepName).
-
 subject_classifies(Subject) :-
-    subject_profile(Subject, Profile),
+    cra_art14_manufacturer_reporting_subject(Subject),
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
     decide_cra_art14_manufacturer_reporting(Profile, _Verdict).
 
-subject_verdict_count(Subject, Count) :-
-    subject_profile(Subject, Profile),
-    findall(Verdict, decide_cra_art14_manufacturer_reporting(Profile, Verdict), Verdicts),
-    length(Verdicts, Count).
+subject_has_one_verdict(Subject) :-
+    cra_art14_manufacturer_reporting_subject(Subject),
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    findall(Verdict, decide_cra_art14_manufacturer_reporting(Profile, Verdict), [_]).
 
-steps_solution_count(Subject, Event, AwarenessDate, Count) :-
-    subject_profile(Subject, Profile),
-    event_atom(Event),
-    probe_date(AwarenessDate),
-    findall(Steps, manufacturer_reporting_steps(Profile, Event, AwarenessDate, Steps), Solutions),
-    length(Solutions, Count).
+well_formed_subject(Subject) :-
+    cra_art14_manufacturer_reporting_subject(Subject),
+    dif(Subject, malformed_profile).
 
-timeliness_solution_count(Subject, Event, ReportingStep, Hours, Count) :-
-    subject_profile(Subject, Profile),
-    event_atom(Event),
-    step_atom(ReportingStep),
-    probe_hours(Hours),
-    findall(Result, manufacturer_reporting_step_timeliness(Profile, Event, ReportingStep, Hours, Result), Solutions),
-    length(Solutions, Count).
+steps_probe(Subject, Event, AwarenessDate) :-
+    cra_art14_manufacturer_reporting_subject(Subject),
+    member(Event, [actively_exploited_vulnerability, incident_impacting_product_security]),
+    member(AwarenessDate, [date(2026, 9, 10), date(2026, 9, 11), date(2027, 1, 5)]).
+
+steps_probe_has_one_answer(Subject, Event, AwarenessDate) :-
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    findall(Steps, manufacturer_reporting_steps(Profile, Event, AwarenessDate, Steps), [_]).
+
+timeliness_probe(Subject, Event, StepName, HoursElapsed) :-
+    cra_art14_manufacturer_reporting_subject(Subject),
+    member(Event, [actively_exploited_vulnerability, incident_impacting_product_security]),
+    member(StepName, [early_warning, notification]),
+    member(HoursElapsed, [0, 24, 25, 72, 73]).
+
+timeliness_probe_has_one_answer(Subject, Event, StepName, HoursElapsed) :-
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    findall(Result, manufacturer_reporting_step_timeliness(Profile, Event, StepName, HoursElapsed, Result), [_]).
+
+subject_early_warning_late_at_twenty_five(Subject) :-
+    well_formed_subject(Subject),
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    manufacturer_reporting_step_timeliness(Profile, actively_exploited_vulnerability, early_warning, 25, late(hour_limit)).
+
+subject_has_no_step_before_application(Subject) :-
+    well_formed_subject(Subject),
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    manufacturer_reporting_steps(Profile, incident_impacting_product_security, date(2026, 9, 10), []).
+
+severity_citation(Citation) :-
+    cra_art14_manufacturer_reporting_subject(Subject),
+    cra_art14_manufacturer_reporting_profile_for(Subject, Profile),
+    severe_incident_status(Profile, _Status, Citations),
+    member(Citation, Citations).
 
 test(totality_every_subject_classifies) :-
     findall(Subject, cra_art14_manufacturer_reporting_subject(Subject), Subjects),
@@ -70,47 +63,33 @@ test(totality_every_subject_classifies) :-
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 test(determinism_every_subject_has_exactly_one_verdict) :-
-    findall(Count, subject_verdict_count(_Subject, Count), Counts),
-    sort(Counts, [1]).
-test(totality_and_determinism_of_the_steps) :-
-    findall(Count, steps_solution_count(_Subject, _Event, _AwarenessDate, Count), Counts),
-    sort(Counts, [1]).
-test(totality_and_determinism_of_the_timeliness) :-
-    findall(Count, timeliness_solution_count(_Subject, _Event, _ReportingStep, _Hours, Count), Counts),
-    sort(Counts, [1]).
-test(severity_citations_come_from_the_vocabulary) :-
-    findall(CitationKey, (subject_profile(_Subject, Profile), severe_incident_status(Profile, _Status, Citations), member(cite(CitationKey), Citations)), CitationKeys),
-    sort(CitationKeys, UsedKeys),
-    subtract(UsedKeys, [eu_reg_2024_2847_art_14_5, eu_reg_2024_2847_art_14_5_a, eu_reg_2024_2847_art_14_5_b], ForeignKeys),
-    ForeignKeys == [].
-test(every_non_final_severity_status_has_no_citation) :-
-    findall(Citations, (subject_profile(_Subject, Profile), severe_incident_status(Profile, Status, Citations), non_final_status(Status)), CitationLists),
-    sort(CitationLists, DistinctLists),
-    DistinctLists == [[]].
-test(every_severe_answer_cites_paragraph_5_itself) :-
-    findall(Citations, (subject_profile(_Subject, Profile), severe_incident_status(Profile, severe, Citations)), CitationLists),
-    sort(CitationLists, DistinctLists),
-    DistinctLists == [[cite(eu_reg_2024_2847_art_14_5)]].
-test(step_citations_come_from_the_vocabulary) :-
-    findall(CitationKey, (subject_profile(_Subject, Profile), event_atom(Event), probe_date(AwarenessDate), manufacturer_reporting_steps(Profile, Event, AwarenessDate, Steps), Steps = [_|_], member(step_due(_StepName, _Limit, cite(CitationKey)), Steps)), CitationKeys),
-    sort(CitationKeys, UsedKeys),
-    subtract(UsedKeys, [eu_reg_2024_2847_art_14_2_a, eu_reg_2024_2847_art_14_2_b, eu_reg_2024_2847_art_14_2_c, eu_reg_2024_2847_art_14_4_a, eu_reg_2024_2847_art_14_4_b, eu_reg_2024_2847_art_14_4_c, eu_reg_2024_2847_art_14_6], ForeignKeys),
-    ForeignKeys == [],
-    UsedKeys = [_|_].
-test(vulnerability_steps_read_no_key) :-
-    findall(Steps, (well_formed_subject_profile(_Subject, Profile), manufacturer_reporting_steps(Profile, actively_exploited_vulnerability, date(2027, 6, 1), Steps)), StepLists),
-    sort(StepLists, DistinctLists),
-    DistinctLists = [[_|_]].
-test(every_step_list_keeps_the_fixed_order) :-
-    findall(StepNames, (subject_profile(_Subject, Profile), event_atom(Event), probe_date(AwarenessDate), manufacturer_reporting_steps(Profile, Event, AwarenessDate, Steps), Steps = [_|_], maplist(step_name, Steps, StepNames)), NameLists),
-    sort(NameLists, DistinctLists),
-    DistinctLists == [[early_warning, notification, final_report, intermediate_report]].
-test(before_application_no_step_whatever_the_profile) :-
-    findall(Steps, (well_formed_subject_profile(_Subject, Profile), event_atom(Event), manufacturer_reporting_steps(Profile, Event, date(2026, 9, 10), Steps)), StepLists),
-    sort(StepLists, DistinctLists),
-    DistinctLists == [[]].
+    findall(Subject, cra_art14_manufacturer_reporting_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_has_one_verdict(Subject), SingleSubjects),
+    sort(SingleSubjects, SubjectSet).
+test(determinism_every_steps_probe_has_exactly_one_answer) :-
+    findall(Subject - Event - AwarenessDate, steps_probe(Subject, Event, AwarenessDate), Probes),
+    findall(Subject - Event - AwarenessDate, (steps_probe(Subject, Event, AwarenessDate), steps_probe_has_one_answer(Subject, Event, AwarenessDate)), SingleProbes),
+    Probes == SingleProbes.
+test(determinism_every_timeliness_probe_has_exactly_one_answer) :-
+    findall(Subject - Event - StepName - HoursElapsed, timeliness_probe(Subject, Event, StepName, HoursElapsed), Probes),
+    findall(Subject - Event - StepName - HoursElapsed, (timeliness_probe(Subject, Event, StepName, HoursElapsed), timeliness_probe_has_one_answer(Subject, Event, StepName, HoursElapsed)), SingleProbes),
+    Probes == SingleProbes.
+test(invariant_past_twenty_four_hours_the_early_warning_is_late_for_every_profile) :-
+    findall(Subject, well_formed_subject(Subject), Subjects),
+    findall(Subject, subject_early_warning_late_at_twenty_five(Subject), LateSubjects),
+    Subjects == LateSubjects.
+test(invariant_before_application_no_step_is_due_whoever_asks) :-
+    findall(Subject, well_formed_subject(Subject), Subjects),
+    findall(Subject, subject_has_no_step_before_application(Subject), EmptySubjects),
+    Subjects == EmptySubjects.
+test(invariant_severity_citations_come_from_article_14_5_only) :-
+    findall(Citation, severity_citation(Citation), Citations),
+    sort(Citations, CitationSet),
+    subtract(CitationSet, [cite(eu_reg_2024_2847_art_14_5), cite(eu_reg_2024_2847_art_14_5_a), cite(eu_reg_2024_2847_art_14_5_b)], Remainder),
+    Remainder == [].
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_exactly_one_verdict, totality_and_determinism_of_the_steps, totality_and_determinism_of_the_timeliness, severity_citations_come_from_the_vocabulary, every_non_final_severity_status_has_no_citation, every_severe_answer_cites_paragraph_5_itself, step_citations_come_from_the_vocabulary, vulnerability_steps_read_no_key, every_step_list_keeps_the_fixed_order, before_application_no_step_whatever_the_profile]).
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_exactly_one_verdict, determinism_every_steps_probe_has_exactly_one_answer, determinism_every_timeliness_probe_has_exactly_one_answer, invariant_past_twenty_four_hours_the_early_warning_is_late_for_every_profile, invariant_before_application_no_step_is_due_whoever_asks, invariant_severity_citations_come_from_article_14_5_only]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

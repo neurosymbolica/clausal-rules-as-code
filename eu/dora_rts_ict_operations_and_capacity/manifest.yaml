@@ -3,7 +3,11 @@ id: eu/dora_rts_ict_operations_and_capacity
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,12 +15,13 @@ modules:
   - "dora_rts_ict_operations_and_capacity"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
-# in sync with the :- module(...) export lists re-exported via the package
-# facade __init__.clausal.
+# public_interface: name/arity PREDICATES, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. Bare atoms are never exported: the root_exports
+# the scorer reads as package-root attributes are listed under root_atoms.
 public_interface:
   # -- kernel.clausal --
-  # (dora_rts_ict_operations_and_capacity_input_problems/2 is re-exported by queries.clausal)
+  # (its input check is re-exported by queries.clausal, listed there)
   # -- citations.clausal --
   - "citation/2"
   # -- dora_rts_ict_operations_and_capacity.clausal --
@@ -32,11 +37,11 @@ public_interface:
   - "dora_rts_ict_operations_and_capacity_profile_keys/1"
   - "dora_rts_ict_operations_and_capacity_input_problems/2"
   - "dora_rts_ict_operations_and_capacity_what_if/4"
+  - "dora_rts_ict_operations_and_capacity_compliance_check/3"
   - "complete/0"
   - "incomplete/0"
   - "none_outstanding/0"
   - "simplified_framework_entity/0"
-  - "unsure/0"
   - "required/1"
   - "outstanding/1"
   - "indeterminate/1"
@@ -48,101 +53,123 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  - "financial_entity_is_article_16_1_entity/0"
-  - "development_or_testing_performed_in_production_environment/0"
-  - "ict_operations_policies_and_procedures_developed_documented_and_implemented/0"
-  - "ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets/0"
-  - "ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems/0"
-  - "ict_operations_policies_cover_management_of_information_assets_used_by_ict_assets/0"
-  - "ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems/0"
-  - "ict_operations_policies_cover_backup_and_restore_requirements/0"
-  - "ict_operations_policies_cover_scheduling_requirements_considering_interdependencies/0"
-  - "ict_operations_policies_cover_audit_trail_and_system_log_protocols/0"
-  - "ict_operations_policies_cover_internal_audit_and_testing_minimising_disruption/0"
-  - "ict_operations_policies_cover_separation_of_production_from_non_production_environments/0"
-  - "ict_operations_policies_cover_development_and_testing_in_separated_environments/0"
-  - "ict_operations_policies_cover_development_and_testing_in_production_environments/0"
-  - "ict_operations_policies_cover_error_handling_procedures_and_protocols/0"
-  - "ict_operations_policies_cover_support_and_escalation_contacts/0"
-  - "ict_operations_policies_cover_restart_rollback_and_recovery_procedures/0"
-  - "environment_separation_considers_all_components_of_the_environment/0"
-  - "production_testing_instances_identified_reasoned_time_limited_and_approved/0"
-  - "security_of_ict_systems_and_production_data_ensured_during_production_testing/0"
-  - "capacity_and_performance_management_procedures_developed_documented_and_implemented/0"
-  - "capacity_procedures_identify_capacity_requirements_of_ict_systems/0"
-  - "capacity_procedures_apply_resource_optimisation/0"
-  - "capacity_monitoring_maintains_and_improves_availability_of_data_and_ict_systems/0"
-  - "capacity_monitoring_maintains_and_improves_efficiency_of_ict_systems/0"
-  - "capacity_monitoring_maintains_and_improves_prevention_of_ict_capacity_shortages/0"
-  - "capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems/0"
-  - "ict_operations_policies_and_procedures/0"
-  - "ict_operations_policies_specify_management_of_ict_assets/0"
-  - "secure_installation_maintenance_configuration_and_deinstallation/0"
-  - "management_of_information_assets/0"
-  - "identification_and_control_of_legacy_ict_systems/0"
-  - "backup_and_restore_requirements/0"
-  - "scheduling_requirements/0"
-  - "audit_trail_and_system_log_protocols/0"
-  - "audit_and_testing_with_minimal_disruption/0"
-  - "separation_of_production_environments/0"
-  - "development_and_testing_in_separated_environments/0"
-  - "development_and_testing_in_production_environments/0"
-  - "error_handling_procedures_and_protocols/0"
-  - "support_and_escalation_contacts/0"
-  - "restart_rollback_and_recovery_procedures/0"
-  - "separation_considers_all_environment_components/0"
-  - "production_testing_instances_identified_and_approved/0"
-  - "security_during_production_testing/0"
-  - "capacity_and_performance_management_procedures/0"
-  - "identification_of_capacity_requirements/0"
-  - "application_of_resource_optimisation/0"
-  - "monitoring_of_availability/0"
-  - "monitoring_of_efficiency/0"
-  - "prevention_of_capacity_shortages/0"
-  - "measures_for_long_procurement_or_resource_intensive_systems/0"
   # -- fixtures.clausal --
   - "dora_rts_ict_operations_and_capacity_subject/1"
   - "dora_rts_ict_operations_and_capacity_profile_for/2"
   - "dora_rts_ict_operations_and_capacity_assess/2"
 
+# root_atoms: the bare atoms the scorer reads as package-root attributes
+# (root_exports): the twenty-seven profile keys, the final result atoms, the
+# twenty-five duty atoms and the judgement value unsure.
+root_atoms:
+  - "complete"
+  - "incomplete"
+  - "none_outstanding"
+  - "simplified_framework_entity"
+  - "unsure"
+  - "financial_entity_is_article_16_1_entity"
+  - "development_or_testing_performed_in_production_environment"
+  - "ict_operations_policies_and_procedures_developed_documented_and_implemented"
+  - "ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets"
+  - "ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems"
+  - "ict_operations_policies_cover_management_of_information_assets_used_by_ict_assets"
+  - "ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems"
+  - "ict_operations_policies_cover_backup_and_restore_requirements"
+  - "ict_operations_policies_cover_scheduling_requirements_considering_interdependencies"
+  - "ict_operations_policies_cover_audit_trail_and_system_log_protocols"
+  - "ict_operations_policies_cover_internal_audit_and_testing_minimising_disruption"
+  - "ict_operations_policies_cover_separation_of_production_from_non_production_environments"
+  - "ict_operations_policies_cover_development_and_testing_in_separated_environments"
+  - "ict_operations_policies_cover_development_and_testing_in_production_environments"
+  - "ict_operations_policies_cover_error_handling_procedures_and_protocols"
+  - "ict_operations_policies_cover_support_and_escalation_contacts"
+  - "ict_operations_policies_cover_restart_rollback_and_recovery_procedures"
+  - "environment_separation_considers_all_components_of_the_environment"
+  - "production_testing_instances_identified_reasoned_time_limited_and_approved"
+  - "security_of_ict_systems_and_production_data_ensured_during_production_testing"
+  - "capacity_and_performance_management_procedures_developed_documented_and_implemented"
+  - "capacity_procedures_identify_capacity_requirements_of_ict_systems"
+  - "capacity_procedures_apply_resource_optimisation"
+  - "capacity_monitoring_maintains_and_improves_availability_of_data_and_ict_systems"
+  - "capacity_monitoring_maintains_and_improves_efficiency_of_ict_systems"
+  - "capacity_monitoring_maintains_and_improves_prevention_of_ict_capacity_shortages"
+  - "capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems"
+  - "ict_operations_policies_and_procedures"
+  - "ict_operations_policies_specify_management_of_ict_assets"
+  - "secure_installation_maintenance_configuration_and_deinstallation"
+  - "management_of_information_assets"
+  - "identification_and_control_of_legacy_ict_systems"
+  - "backup_and_restore_requirements"
+  - "scheduling_requirements"
+  - "audit_trail_and_system_log_protocols"
+  - "audit_and_testing_with_minimal_disruption"
+  - "separation_of_production_environments"
+  - "development_and_testing_in_separated_environments"
+  - "development_and_testing_in_production_environments"
+  - "error_handling_procedures_and_protocols"
+  - "support_and_escalation_contacts"
+  - "restart_rollback_and_recovery_procedures"
+  - "separation_considers_all_environment_components"
+  - "production_testing_instances_identified_and_approved"
+  - "security_during_production_testing"
+  - "capacity_and_performance_management_procedures"
+  - "identification_of_capacity_requirements"
+  - "application_of_resource_optimisation"
+  - "monitoring_of_availability"
+  - "monitoring_of_efficiency"
+  - "prevention_of_capacity_shortages"
+  - "measures_for_long_procurement_or_resource_intensive_systems"
+
 # Independence classification: no external scorer yet -- the only check is a
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages this domain imports: none (kit modules only).
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. This domain imports only the kit (formalize_lib) and
+# library(reif), no shared backbone package.
 uses: []
 
 scope: >-
-  For ONE financial entity presupposed to be within the scope of DORA, which of
-  the duties on ICT operations (Article 8(1) and 8(2), with its second
-  subparagraph) and on capacity and performance management (Article 9(1) and
-  9(2)) of Commission Delegated Regulation (EU) 2024/1774 apply to it, whether it
-  has performed all of them, and which are outstanding, each duty judged by the
-  caller (true, false or unsure; unsure is referred to a lawyer as open_textured).
-  The rule of DORA Article 16(1), first subparagraph, is the gate of every query:
-  an entity it lists answers simplified_framework_entity. Out of scope: who those
-  entities are and the simplified framework (DORA Art 16(1) second subparagraph,
-  16(2), 16(3), RTS Title III), the other articles of the RTS, DORA Articles 2 to
-  15, proportionality as a relief, and dates of application.
+  The duties of ONE financial entity on ICT operations (Article 8) and on
+  capacity and performance management (Article 9) of Commission Delegated
+  Regulation (EU) 2024/1774 (the RTS on the ICT risk management framework),
+  read with Regulation (EU) 2022/2554 (DORA) Article 16(1), first
+  subparagraph, as the gate of every query: Articles 8 and 9 do not bind the
+  entities it lists (answer simplified_framework_entity). Three questions are
+  answered: which of the twenty-five duties apply
+  (rts_ict_operations_and_capacity_duties_required), whether all of them are
+  performed as the caller judges it (rts_ict_operations_and_capacity_duties_complete),
+  and which are outstanding (rts_ict_operations_and_capacity_duties_outstanding).
+  Each duty is a caller judgement (true, false or unsure; unsure is handed to
+  a lawyer as needs_legal_review). One duty, Art 8(2), second subparagraph,
+  third sentence, applies only when the entity develops or tests in the
+  production environment. Out of scope: whether the entity is a financial
+  entity within the scope of DORA, the simplified ICT risk management
+  framework (DORA Art 16(1), second subparagraph, (2), (3); RTS Article 28),
+  the other articles of the RTS and Articles 5 to 15 of DORA, proportionality
+  (RTS Art 1, DORA Art 4) and dates. complete says nothing about compliance
+  with the rest of the RTS, DORA or other law. Every reading is the drafter's,
+  not a lawyer's.
 
 sources:
-  - "Commission Delegated Regulation (EU) 2024/1774 (RTS on ICT risk management tools, methods, processes and policies and on the simplified ICT risk management framework), OJ original text 32024R1774, Articles 8(1), 8(2) with points (a) to (c) and its second subparagraph, 9(1) with points (a) to (c), and 9(2)"
-  - "Regulation (EU) 2022/2554 (Digital Operational Resilience Act, DORA), OJ L 333, 27.12.2022, p. 1, original text 32022R2554, Article 16(1), first subparagraph"
+  - "Commission Delegated Regulation (EU) 2024/1774 supplementing Regulation (EU) 2022/2554 with regard to regulatory technical standards specifying ICT risk management tools, methods, processes and policies and the simplified ICT risk management framework (original OJ text, CELEX 32024R1774, no consolidated version pinned), Article 8(1) and (2) with points (a)(i) to (c)(iii) and the second subparagraph; Article 9(1) with points (a), (b), (c)(i) to (iii) and Article 9(2); Article 28(1), opening words only"
+  - "Regulation (EU) 2022/2554 on digital operational resilience for the financial sector (DORA), OJ L 333, 27.12.2022, p. 1 (CELEX 32022R2554), Article 16(1), first subparagraph"
 
 query_interface:
-  13: "rts_ict_operations_and_capacity_duties_complete/3"   # compliance_check: are the duties performed
-  2: "dora_rts_ict_operations_and_capacity_status/2"        # eligibility/status verdict
-  7: "dora_rts_ict_operations_and_capacity_checklist/2"     # justification: checklist with cite(...) per item
-  16: "dora_rts_ict_operations_and_capacity_what_if/4"      # what_if: re-evaluate under an overridden key
+  2: "decide_dora_rts_ict_operations_and_capacity/2"           # eligibility: the verdict of the complete query with its citations
+  7: "dora_rts_ict_operations_and_capacity_checklist/2"        # justification: one cited checklist row per duty
+  13: "dora_rts_ict_operations_and_capacity_compliance_check/3" # compliance check: may the entity omit a duty?
+  16: "dora_rts_ict_operations_and_capacity_what_if/4"         # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings
   units:
   - 32024R1774#art_008
   - 32024R1774#art_009
+  - 32024R1774#art_028
   - 32022R2554#art_016
-  reason: The headings of Articles 8 and 9 of the RTS and of Article 16 of DORA carry
-    no rule of their own.
+  reason: The headings of Articles 8, 9 and 28 of the RTS and of Article 16 of DORA
+    carry no rule of their own.
   consequence: None for a caller.
   declaration: not_an_exception
   not_formalized_because: structural
@@ -154,14 +181,13 @@ deferred_set:
     to the entities it lists), is formalised as the gate of every query (reading (2)).
     Not formalised: who those entities are, which the caller states, and the lead
     words of the second subparagraph, which introduce the duties of the simplified
-    ICT risk management framework; those are the subject of the order on proportionality
-    and the simplified framework and of the order on Title III of the RTS.'
+    ICT risk management framework; Articles not formalised here are not formalised
+    in this order.'
   consequence: simplified_framework_entity says only that Articles 8 and 9 of the
     RTS do not apply; it gives none of the duties the entity has instead.
   declaration: answered_with_caveat
   debt: true
-  open: formalised in the order on proportionality and the simplified framework; the
-    deferral stands for this order (open question (Q2)).
+  open: not formalised in this order; the deferral stands (open question (Q2)).
 - what: simplified_framework_duty_list
   units:
   - 32022R2554#point_016.001_a
@@ -180,8 +206,46 @@ deferred_set:
   consequence: The order does not check the simplified framework.
   declaration: answered_with_caveat
   debt: true
-  open: formalised in the order on proportionality and the simplified framework; the
-    deferral stands for this order (reading (13)).
+  open: not formalised in this order; the deferral stands (reading (2)).
+- what: rts_article_28_1_governance_framework
+  units:
+  - 32024R1774#parag_028.001
+  partial: true
+  reason: 'RTS Art 28(1) is quoted only for its opening words, which name ''The financial
+    entities referred to in Article 16(1) of Regulation (EU) 2022/2554''; the effect
+    of the gate rests on them (reading (2)). Not formalised: the internal governance
+    and control framework the paragraph requires of those entities.'
+  consequence: simplified_framework_entity gives none of the duties of RTS Article
+    28.
+  declaration: answered_with_caveat
+  debt: true
+  open: not formalised in this order; the deferral stands (open question (Q2)).
+- what: rts_article_28_further_rules
+  units:
+  - 32024R1774#parag_028.002
+  - 32024R1774#point_028.002_a
+  - 32024R1774#point_028.002_b
+  - 32024R1774#point_028.002_c
+  - 32024R1774#point_028.002_d
+  - 32024R1774#point_028.002_d_i
+  - 32024R1774#point_028.002_d_ii
+  - 32024R1774#point_028.002_e
+  - 32024R1774#point_028.002_f
+  - 32024R1774#point_028.002_g
+  - 32024R1774#point_028.002_h
+  - 32024R1774#point_028.002_i
+  - 32024R1774#parag_028.003
+  - 32024R1774#parag_028.004
+  - 32024R1774#parag_028.005
+  - 32024R1774#parag_028.006
+  reason: RTS Art 28(2) to (6), with the points of paragraph 2, set further rules
+    (duties and, in paragraph 3, a permission to outsource) for the financial entities
+    referred to in its paragraph 1, for which every query answers simplified_framework_entity.
+    They are pinned and not quoted, because no limb reads them.
+  consequence: The order does not check them.
+  declaration: answered_with_caveat
+  debt: true
+  open: not formalised in this order; the deferral stands (reading (13)).
 - what: technical_standards_mandate
   units:
   - 32022R2554#parag_016.003
@@ -198,27 +262,28 @@ deferred_set:
   not_formalized_because: institutional
 
 excluded_set:
-- what: scope_and_entity_types
+- what: dora_articles_2_and_3
   instrument: Regulation (EU) 2022/2554 Articles 2 and 3
   cites:
   - 32022R2554#art_002
   - 32022R2554#art_003
-  reason: Not pinned in this domain. Whether the entity is a financial entity within
-    the scope of DORA is presupposed (reading (1)). The order on scope and entity
-    types formalises Article 2.
+  reason: Not pinned in this domain and not read; the order makes no claim about what
+    these Articles provide. Whether the entity is a financial entity within the scope
+    of DORA is presupposed (reading (1)) and is not formalised in this order.
   consequence: The answers presuppose a financial entity within scope (open question
     (Q3)).
-- what: proportionality_principle
+- what: dora_article_4_and_rts_article_1
   instrument: Regulation (EU) 2022/2554 Article 4 and Commission Delegated Regulation
     (EU) 2024/1774 Article 1
   cites:
   - 32022R2554#art_004
   - 32024R1774#art_001
-  reason: Not pinned in this domain. The principle of proportionality and the overall
-    risk profile and complexity of RTS Article 1 are read as removing no duty (reading
-    (15)).
-  consequence: No duty is removed for size (open question (Q15)).
-- what: ict_risk_management_articles_of_dora
+  reason: 'Not pinned in this domain and not read: the order reads no key for size,
+    overall risk profile or complexity and makes no claim about what these Articles
+    provide (reading (15)).'
+  consequence: No duty is removed for size; whether either Article could remove one
+    is open question (Q15).
+- what: dora_articles_5_to_15
   instrument: Regulation (EU) 2022/2554 Articles 5 to 15
   cites:
   - 32022R2554#art_005
@@ -233,9 +298,8 @@ excluded_set:
   - 32022R2554#art_014
   - 32022R2554#art_015
   reason: Not pinned in this domain except as the gate. Articles 5 to 15 of DORA,
-    among them Article 9(2) whose policies Articles 8 and 9 of the RTS further specify
-    (reading (5)), are formalised, or to be formalised, in their own orders (reading
-    (13)).
+    among them Article 9(2), named in RTS Art 8(1) and 9(1) (reading (5)), are not
+    formalised in this order (reading (13)).
   consequence: complete and none_outstanding say nothing about those articles (open
     question (Q11)).
 - what: other_articles_of_the_rts
@@ -266,18 +330,14 @@ excluded_set:
   - 32024R1774#art_025
   - 32024R1774#art_026
   - 32024R1774#art_027
-  reason: Not pinned in this domain. The other articles of Title II of the RTS, among
-    them Article 13, first subparagraph, point (a) (segregation and segmentation of
-    networks) and Article 16(6) (approval of testing), both named in Art 8(2), second
-    subparagraph, are formalised, or to be formalised, in their own orders (readings
-    (12), (13)).
+  reason: Not pinned in this domain. These articles of the RTS, among them Article
+    13, first subparagraph, point (a) and Article 16(6), both named in Art 8(2), second
+    subparagraph, are not formalised in this order (readings (12), (13)).
   consequence: complete and none_outstanding say nothing about those articles (open
     question (Q12)).
-- what: simplified_framework_of_the_rts
-  instrument: Commission Delegated Regulation (EU) 2024/1774 Articles 28 to 41 (Title
-    III)
+- what: rts_articles_29_to_41
+  instrument: Commission Delegated Regulation (EU) 2024/1774 Articles 29 to 41
   cites:
-  - 32024R1774#art_028
   - 32024R1774#art_029
   - 32024R1774#art_030
   - 32024R1774#art_031
@@ -291,17 +351,18 @@ excluded_set:
   - 32024R1774#art_039
   - 32024R1774#art_040
   - 32024R1774#art_041
-  reason: Not pinned in this domain. Title III of the RTS sets out the simplified
-    ICT risk management framework of the entities of DORA Article 16(1), for which
-    every query answers simplified_framework_entity (reading (2)); it is formalised
-    in its own order.
-  consequence: The order does not check the simplified framework (open question (Q2)).
-- what: date_of_application
+  reason: Not pinned in this domain. Articles 29 to 41 sit, with Article 28, in Title
+    III of the RTS (placement, interim line <<DNUM>>); they are not read, the order makes
+    no claim about what these Articles provide, and they are not formalised in this
+    order. Article 28 is pinned, and the opening words of its paragraph 1 are quoted
+    for reading (2) (deferred set).
+  consequence: The order does not check those Articles (open question (Q2)).
+- what: dora_article_64_and_rts_article_42
   instrument: Regulation (EU) 2022/2554 Article 64 and Commission Delegated Regulation
     (EU) 2024/1774 Article 42
   cites:
   - 32022R2554#art_064
   - 32024R1774#art_042
-  reason: Not pinned in this domain. The order answers on the RTS and DORA as they
-    apply and reads no date (reading (14)).
+  reason: Not pinned in this domain and not read; the order makes no claim about what
+    these Articles provide. The order reads no date (reading (14)).
   consequence: No answer depends on a date (open question (Q14)).

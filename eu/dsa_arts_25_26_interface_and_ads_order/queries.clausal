@@ -1,0 +1,62 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/dsa_arts_25_26_interface_and_ads_order.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else. No legal logic lives here.
+%
+% Source: Regulation (EU) 2022/2065 (Digital Services Act) Arts 19, 25, 26
+% (OJ L 277, 27.10.2022, English text).
+%
+% Query types served by the package (manifest query_interface):
+%   #2 eligibility   -- dsa_arts_25_26_interface_and_ads_order_status/2 and
+%                       decide_dsa_arts_25_26_interface_and_ads_order/2 (slice):
+%                       compliant | not_compliant | not_applicable | unresolved
+%   #7 justification -- dsa_arts_25_26_interface_and_ads_order_checklist/2 (slice):
+%                       one row per question of the order, each carrying the
+%                       cite(...) provenance of its fixed CITATIONS set
+%   #16 what-if      -- dsa_arts_25_26_interface_and_ads_order_what_if/4 (here):
+%                       override one key, re-evaluate the facade status
+% The five status queries of THE CALLED CONTRACT live in the slice.
+% dsa_arts_25_26_interface_and_ads_order_profile_keys/1: the fifteen profile keys,
+%   in the order of the input contract and root_exports
+% dsa_arts_25_26_interface_and_ads_order_input_problems/2: the input check of the
+%   order, re-exported from the kernel as the scaffold wrote it
+% Open-textured judgements are never decided here: a what-if on a judgement
+% key only replays the caller's own hypothetical value.
+% LOGIC FIX (side a): the profile is an ATTRIBUTE LIST, not a dict, so the
+% kit's dict-based override_key/4 raised type_error(dict, ...); the what-if
+% now overrides the attribute list itself.
+% =====================================================================
+
+:- module(queries, [
+    dsa_arts_25_26_interface_and_ads_order_profile_keys/1,
+    dsa_arts_25_26_interface_and_ads_order_input_problems/2,
+    dsa_arts_25_26_interface_and_ads_order_what_if/4
+]).
+
+:- use_module(eu/dsa_arts_25_26_interface_and_ads_order/kernel, [dsa_arts_25_26_interface_and_ads_order_input_problems/2]).
+:- use_module(eu/dsa_arts_25_26_interface_and_ads_order/dsa_arts_25_26_interface_and_ads_order, [dsa_arts_25_26_interface_and_ads_order_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+dsa_arts_25_26_interface_and_ads_order_profile_keys([advertisements_presented_to_recipient_on_interface, interface_deceives_manipulates_or_impairs_free_and_informed_decisions, practice_covered_by_directive_2005_29_or_regulation_2016_679, recipients_can_identify_that_information_is_advertisement, recipients_can_identify_person_on_whose_behalf_advertisement_is_presented, recipients_can_access_meaningful_information_on_main_parameters, person_who_paid_differs_from_person_on_whose_behalf_advertisement_is_presented, recipients_can_identify_person_who_paid_for_advertisement, advertisements_based_on_profiling_using_special_categories_of_personal_data, commercial_communications_declaration_functionality_provided, recipient_declared_content_contains_commercial_communications, other_recipients_can_identify_declared_commercial_communications, provider_qualifies_as_micro_or_small_enterprise, provider_within_12_months_after_losing_micro_or_small_status, designated_as_very_large_online_platform]).
+
+% #16 what-if: re-evaluate with one key hypothetically overridden
+dsa_arts_25_26_interface_and_ads_order_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    dsa_arts_25_26_interface_and_ads_order_status(Hypothesis, NewStatus).
+
+% override_attribute(Profile, Key, Value, Hypothesis): every attribute of Key
+% dropped, then attribute(Key, Value) added (list plumbing, no legal rule).
+override_attribute(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    without_key(Profile, OverriddenKey, Kept),
+    append(Kept, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+without_key([], _, []).
+without_key([attribute(ElementKey, _)|Elements], OverriddenKey, Kept) :-
+    ElementKey == OverriddenKey,
+    without_key(Elements, OverriddenKey, Kept).
+without_key([attribute(ElementKey, Value)|Elements], OverriddenKey, [attribute(ElementKey, Value)|Kept]) :-
+    ElementKey \== OverriddenKey,
+    without_key(Elements, OverriddenKey, Kept).
+
+:- end_module(queries).

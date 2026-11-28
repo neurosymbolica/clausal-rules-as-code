@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity presupposed to be within the scope of DORA, the duties of Commission Delegated Regulation (EU) 2024/1774 Article 22 (the ICT-related incident management policy: the policy itself, points (a) to (e) and the secure retention of evidence) and Article 23 (roles and responsibilities, the detection mechanism of paragraph 2 points (a) to (d) and its automated alerts on data source and log integrity, protection of recordings, logging of each detected anomalous activity, the criteria to trigger detection and response, and the criticality of the services affected): which of the seventeen duties apply, whether all are performed, and which are outstanding, each performance being a caller judgement (true, false or unsure; an unsure judgement is referred to a lawyer as open_textured). The only relief is Regulation (EU) 2022/2554 Article 16(1), first subparagraph: an entity listed there answers simplified_framework_entity. Out of scope: whether the entity is a financial entity in scope of DORA, the simplified ICT risk management framework (DORA Art 16(1) second subparagraph, 16(2), 16(3) and RTS Title III), DORA Articles 10 and 17, RTS Article 12, Delegated Regulation ...
+The duties of ONE financial entity under Articles 22 (the ICT-related incident management policy) and 23(1) to (6) (detection of anomalous activities and the criteria for ICT-related incident detection and response) of Commission Delegated Regulation (EU) 2024/1774 (the RTS), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists). Three questions: which of the seventeen duties apply (rts_incident_policy_and_detection_duties_required), whether all are performed (rts_incident_policy_and_detection_duties_complete) and which are outstanding (rts_incident_policy_and_detection_duties_outstanding). Each duty is a caller judgement true, false or unsure; an unsure judgement is handed to a lawyer (needs_legal_review, open_textured), never replaced by a crisp test. Out of scope: whether the entity is a financial entity within the scope of DORA (presupposed), who the entities of DORA Art 16(1) are and their simplified ICT risk management framework (DORA Art 16(1) second subparagraph, (2), (3); RTS Art 28), proportionality (DORA Art 4, RTS Art 1: read as removing no duty), the provisions Articles 22 and 23 name (DORA ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity presupposed to be within the scope of DORA, the duties 
 
 ## What was checked
 
-- 214 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 184 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

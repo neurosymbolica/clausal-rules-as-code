@@ -8,11 +8,13 @@ units of the pinned statute extract are formalized, deferred and unaccounted.
 Hidden-test results (reference implementation, mutation testing, adversarial review) are
 not listed yet; they will be added per domain in the next release.
 
-The 8 domains of the first release have a provision-tracking ledger. The domains added on 2026-11-16, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22 and 2026-11-25 do not: their provision tracking is "none", and no check accounts for the share of the statute they cover. `check_provisions.py` is not run for them.
+The 8 domains of the first release have a provision-tracking ledger. The domains added on 2026-11-16, 2026-11-18, 2026-11-20, 2026-11-21, 2026-11-22, 2026-11-25 and 2026-11-28 do not: their provision tracking is "none", and no check accounts for the share of the statute they cover. `check_provisions.py` is not run for them.
 
 
 | Domain | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|---|
+| `ae/uae_pdpl_breach_notification` | 202/202 | none (no provision-tracking ledger) | pass | pass | pass |
+| `ae/uae_pdpl_data_subject_rights` | 265/265 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ae/uae_pdpl_lawful_processing_and_consent` | 170/170 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ae/uae_pdpl_scope_and_exclusions` | 191/191 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ch/swiss_fadp_art24_breach_notification` | 192/192 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -22,12 +24,15 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `ch/swiss_fadp_s4_criminal_provisions` | 189/189 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_handler_duties` | 204/204 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_individual_rights` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
+| `cn/pipl_lawful_bases_consent` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/conformity_marking_registration` | 264/264 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/deployer_duties_fria` | 207/207 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/gpai_models` | 282/282 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/high_risk_requirements` | 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/ai_act/market_surveillance_procedures` | 236/236 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/penalties` | 226/226 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/post_market_monitoring` | 213/213 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/ai_act/powers_and_confidentiality` | 295/295 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/provider_side_duties` | 187/187 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/scope_and_roles` | 267/267 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/serious_incident_reporting` | 247/247 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -38,9 +43,11 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/cbam/de_minimis` | 188/188 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/cbam/origin_exclusions` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/cra_administrative_fines` | 224/224 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/cra_art14_manufacturer_reporting` | 200/200 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/cra_art14_manufacturer_reporting` | 193/193 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/cra_manufacturer_duties` | 188/188 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_act_connected_product_data_sharing` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_act_exceptional_need_data_sharing` | 214/214 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_act_interoperability_smart_contracts` | 182/182 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_accountability_security` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_administrative_fine_maximum` | 164/164 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art15_access_copy` | 172/172 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -58,6 +65,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/data_protection/gdpr_common_definitions_data_and_processing` | 231/231 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_common_definitions_roles_and_establishments` | 213/213 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_compensation_and_liability` | 192/192 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_protection/gdpr_competence_and_lead_authority` | 205/205 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_complaints_and_judicial_remedies` | 153/153 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_consent_conditions` | 259/259 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_cooperation_with_the_supervisory_authority` | 173/173 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -90,39 +98,49 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/dma_art_5_2_data_combination_order` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dma_art_6_9_10_portability_and_business_data_order` | 280/280 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ctpp_designation` | 222/222 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_ctpp_oversight` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_ctpp_oversight` | 195/195 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_incident_management_process` | 171/171 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_governance_and_framework` | 242/242 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_learning_and_evolving` | 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_protection_and_detection` | 188/188 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_response_and_recovery` | 184/184 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_ict_subcontracting_rts` | 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_ict_third_party_contract_policy` | 220/220 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_ict_third_party_contract_policy_assessment_and_exit` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_third_party_contract_provisions` | 178/178 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_third_party_entity_duties` | 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_incident_classification_thresholds` | 256/256 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_information_sharing_arrangements` | 148/148 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_oversight_information_and_investigations` | 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_payment_related_incidents` | 193/193 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_penalties` | 182/182 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_proportionality_and_simplified_framework` | 208/208 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_register_of_information` | 171/171 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_resilience_testing_programme` | 210/210 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_asset_management_and_cryptography` | 174/174 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_change_management` | 178/178 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_continuity_testing_and_recovery` | 191/191 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_ict_operations_and_capacity` | 205/205 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_incident_policy_and_detection` | 214/214 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_logging_and_network_security` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_physical_hr_identity_and_access` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_policies_and_risk_management` | 178/178 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_review_report_format` | 205/205 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_simplified_policies_and_controls` | 189/189 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_simplified_testing_continuity_and_report` | 153/153 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_rts_vulnerability_and_data_security` | 133/133 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_asset_management_and_cryptography` | 160/160 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_change_management` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_continuity_policy_components` | 172/172 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_continuity_testing_and_recovery` | 156/156 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_ict_operations_and_capacity` | 174/174 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_incident_policy_and_detection` | 184/184 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_logging_and_network_security` | 140/140 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_physical_hr_identity_and_access` | 183/183 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_policies_and_risk_management` | 173/173 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_projects_and_development` | 171/171 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_review_report_format` | 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_simplified_policies_and_controls` | 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_simplified_testing_continuity_and_report` | 190/190 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_rts_vulnerability_and_data_security` | 169/169 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_scope_and_entity_types` | 245/245 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_tlpt` | 291/291 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dsa_art_14_terms_and_conditions_order` | 171/171 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dsa_art_28_minors_order` | 225/225 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dsa_arts_20_21_complaints_and_out_of_court_order` | 237/237 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dsa_arts_25_26_interface_and_ads_order` | 231/231 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/eprivacy_art_5_3_terminal_equipment` | 200/200 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/eprivacy_breach_traffic_location_marketing` | 239/239 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/eprivacy_scope_confidentiality_restrictions` | 213/213 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/eprivacy_subscriber_features` | 261/261 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/labour/daily_rest` | 227/227 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/labour/night_work` | 249/249 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/labour/weekly_rest` | 219/219 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -134,10 +152,13 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/nis2_information_sharing_voluntary_notification` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_jurisdiction_registration` | 216/216 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_lex_specialis_and_definitions` | 157/157 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/nis2_mutual_assistance_and_supervision_cooperation` | 210/210 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_scope_entity_class` | 242/242 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_supervision_fines` | 191/191 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/procurement/espd_articles_59_60` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/procurement/framework_agreements` | 200/200 | enforced: 13 units: 12 formalized, 1 deferred (1 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |
 | `eu/procurement/life_cycle_costing` | 235/235 | enforced: 15 units: 13 formalized, 2 deferred (2 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |
+| `eu/procurement/selection_criteria_article_58` | 235/235 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/procurement/shortlisting` | 183/183 | enforced: 3 units: 2 formalized, 1 deferred (1 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |
 | `eu/procurement/time_limits` | 118/118 | enforced: 43 units: 18 formalized, 25 deferred (25 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |
 | `eu/procurement/utilities_negotiated_without_prior_call` | 147/147 | enforced: 14 units: 10 formalized, 4 deferred (4 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |
@@ -150,6 +171,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `ind/dpdp_research_state_processing` | 196/196 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_security_retention` | 278/278 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_transfer` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
+| `je/je_data_protection_law_2018_art_20_breach_notification` | 222/222 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/companies/csp_registration` | 90/90 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/companies/small_company_audit_exemption` | 114/114 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/data_protection/pdpa_data_breach_notification` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -158,6 +180,12 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `sg/tax/gst_registration` | 86/86 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_automated_decision_making` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_complaints_to_the_commissioner` | 206/206 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_duaa_complaints_to_controllers` | 181/181 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_gdpr_art27_representative` | 193/193 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_gdpr_arts_33_34_breach_notification` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_gdpr_international_transfers` | 195/195 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_nis_regulations_incident_reporting` | 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
+| `uk/uk_pecr_breach_notification` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_pecr_cookie_exemptions_and_fines` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_recognised_legitimate_interests` | 232/232 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_subject_access_requests` | 247/247 | none (no provision-tracking ledger) | pass | pass | pass |

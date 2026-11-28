@@ -1,64 +1,77 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_asset_management_and_cryptography (deontic family).
+%
+% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS), Articles 4
+% to 7 (ICT asset management; encryption, cryptographic controls and
+% cryptographic key management), gated by Regulation (EU) 2022/2554 (DORA)
+% Article 16(1), first subparagraph. Pinned texts: 32024R1774 and
+% 32022R2554, original OJ texts as published (pin folder
+% eu/dora_rts_asset_management_and_cryptography/sources/). The input check
+% below enforces the order's typed input contract; it applies no single
+% article.
+%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (dora_rts_asset_management_and_cryptography.clausal),
+% so no rule predicate is shared: the only export is the scaffold's input
+% check dora_rts_asset_management_and_cryptography_input_problems/2, which
+% the slice, the queries and the facade all import from here:
+%   :- use_module(eu/dora_rts_asset_management_and_cryptography/kernel,
+%                 [dora_rts_asset_management_and_cryptography_input_problems/2]).
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS on the ICT
-% risk management framework), Articles 4 to 7 (ICT asset management;
-% encryption, cryptographic controls and cryptographic key management),
-% and Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph
-% (the gate of every query, reading (2)). The input check below rests on
-% the order's typed input contract, not on an article.
-%
-% Shared here: the order's input check
-% dora_rts_asset_management_and_cryptography_input_problems/2. The scaffold
-% writes it here from the typed input contract. It is called by the
-% determination slice and re-exported by queries.clausal. Nothing
-% single-caller lives here. The duty table, the referral rows, the fixed
-% citations and the relied-on pairs are used only by the one determination
-% slice (dora_rts_asset_management_and_cryptography.clausal), so they live there.
+% NOTHING SINGLE-CALLER LIVES HERE. A predicate only ONE file calls is
+% defined in THAT file (the duty table, the referral rows, PAIRS, the
 %
 % Atoms and data terms need NO declaration and NO import. The comment
-% block below only RECORDS the result terms, so that every file spells
-% them alike.
+% block below only RECORDS the result terms so every file spells them
+% alike.
 %
-% RESULT TERMS (the called contract; each query yields exactly ONE solution):
+% RESULT TERMS (every public query yields EXACTLY ONE solution):
 %   rts_asset_management_and_cryptography_duties_required(Profile, Result, Citations)
-%     Result is one of:
-%     - required(Duties): Duties is a non-empty list of duty atoms in DUTY ORDER;
-%     - simplified_framework_entity;
-%     - a status compound.
+%     Result: required(Duties)              -- final; Duties a non-empty list of
+%                                              duty atoms in DUTY ORDER
+%           | simplified_framework_entity    -- final; gate true
+%           | a status compound (below)
 %   rts_asset_management_and_cryptography_duties_complete(Profile, Result, Citations)
-%     Result is one of: complete | incomplete | simplified_framework_entity |
-%     a status compound.
+%     Result: complete | incomplete | simplified_framework_entity | a status compound
 %   rts_asset_management_and_cryptography_duties_outstanding(Profile, Result, Citations)
-%     Result is one of:
-%     - none_outstanding;
-%     - outstanding(Duties): the failing duties in DUTY ORDER;
-%     - simplified_framework_entity;
-%     - a status compound.
-%   Status compounds (Citations is always []):
-%     - indeterminate([Key]): exactly one bare key atom. The bare atom
-%       indeterminate is never written.
-%     - needs_legal_review(open_textured(Key, cite(CitationKey)),
-%           [inputs_relied_on(Pairs)]): Pairs is every Key-Value present in
-%       Profile, in contract order. One unscored
-%       provenance(Clause, Citations) item may follow.
-%     - input_problems(Problems): Problems are duplicate_key(Key),
-%       wrong_type(Key) and unknown_key(Key) terms, in the order the check
-%       below fixes.
-%   Citations of a final answer are cite(Key) terms:
-%     - the fixed fourteen paragraph keys (eu_reg_2024_1774_art_4_1 ...
-%       eu_reg_2024_1774_art_7_5) for required, complete, incomplete and
-%       none_outstanding;
-%     - each failing duty's own key, written once, for outstanding;
-%     - [cite(eu_reg_2022_2554_art_16_1)] for simplified_framework_entity.
-%   Facade verdict, which wraps the completeness query:
+%     Result: none_outstanding
+%           | outstanding(Duties)            -- final; Duties non-empty, DUTY ORDER
+%           | simplified_framework_entity | a status compound
+%   Status compounds (never written bare; their Citations are always []):
+%     indeterminate([Key])                  -- exactly one bare missing key atom
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                                           -- Pairs: Key-Value, root_exports order
+%     input_problems(Problems)              -- Problems: duplicate_key(Key),
+%                                              wrong_type(Key), unknown_key(Key)
+%   Citations: a set-like list of cite(Key) terms, each written once.
+%     required / complete / incomplete / none_outstanding: the FIXED fourteen
+%       RTS paragraph keys (Art 4(1), 4(2), 5(1), 5(2), 6(1)-6(5), 7(1)-7(5)).
+%     outstanding(Duties): each outstanding duty's own key, once.
+%     simplified_framework_entity: [cite(eu_reg_2022_2554_art_16_1)].
+%   Facade verdict term of the slice:
 %     dora_rts_asset_management_and_cryptography_verdict(Status, Citations)
-%
-% Spell every result and verdict atom exactly as the REQUIRED PUBLIC
-% PREDICATES and the order pin it.
+%     Status the Result of the complete query, Citations its Citations.
+%   Duty atoms (DUTY ORDER): ict_asset_management_policy,
+%     ict_asset_lifecycle_monitoring_and_management, ict_asset_records,
+%     legacy_ict_system_risk_assessment_records, ict_asset_management_procedure,
+%     criticality_assessment_criteria, encryption_and_cryptographic_controls_policy,
+%     encryption_policy_design_basis, rules_for_encryption_of_data_at_rest_and_in_transit,
+%     rules_for_encryption_of_data_in_use,
+%     rules_for_encryption_of_network_connections_and_external_traffic,
+%     rules_for_cryptographic_key_management,
+%     protection_of_data_in_use_where_encryption_not_possible,
+%     cryptographic_technique_selection_criteria,
+%     mitigation_where_leading_practices_not_followed,
+%     cryptographic_technology_update_provisions,
+%     mitigation_where_cryptographic_technology_not_updated,
+%     recording_of_mitigation_and_monitoring_measures,
+%     cryptographic_key_lifecycle_requirements, cryptographic_key_protection_controls,
+%     key_protection_controls_design_basis, cryptographic_key_replacement_methods,
+%     certificate_register, prompt_certificate_renewal.
+%   Judgement value besides true and false: unsure.
 % =====================================================================
 
 :- module(kernel, [dora_rts_asset_management_and_cryptography_input_problems/2]).

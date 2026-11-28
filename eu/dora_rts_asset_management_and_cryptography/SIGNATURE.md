@@ -1,62 +1,92 @@
-# SIGNATURE — eu/dora_rts_asset_management_and_cryptography
+# SIGNATURE: eu/dora_rts_asset_management_and_cryptography
 
-The public query surface is:
+## Public query surface
+
+### Order queries and the input check
+These answer the three questions of NOTES S1 and check the profile. Each takes PROFILE, an attribute list `[attribute(Key, Value), ...]` read only with `profile_get/3`. Each yields EXACTLY ONE solution.
+
+### Facade
+The facade keeps the scaffold names:
 
 - `decide_dora_rts_asset_management_and_cryptography(PROFILE, dora_rts_asset_management_and_cryptography_verdict(STATUS, CITATIONS))`
 - `dora_rts_asset_management_and_cryptography_status(PROFILE, STATUS)`
 
-The facade delegates to the completeness query, which is the compliance check (#13) and the eligibility-style verdict (#2). It also exposes the three called-contract queries, the input check, the cited checklist (#7 justification) and what_if.
+The facade delegates to `rts_asset_management_and_cryptography_duties_complete`. That is the compliance check, query type #13: is the entity's current state compliant with Arts 4 to 7.
 
-PROFILE is an attribute list `[attribute(KEY, VALUE), ...]`. It is read ONLY with `profile_get/3`: by presence first, then by value.
+### Totality and determinism
+- The order queries and the input check are total over every term, an unbound PROFILE included. They never fail and never raise, and give one solution per call.
+- The facade inherits this from the order queries.
+- No float, string or record is ever returned.
+- No statutory figure is imported or declared. The domain has no thresholds, periods, money or dates.
 
-Totality and determinism:
+## Verdict STATUS atoms
+These replace the placeholder `{ required, permitted, not_applicable }`.
 
-- Every public predicate yields EXACTLY ONE solution for every term, unbound and ill-formed included (COUNTING).
-- Every public predicate is cut-free, with no `->` and no `*->`. Ground verdicts are folded into clause heads, one clause per disjoint route (C17).
-- Defeaters are guarded with `once/1` over `not_defeated/3`.
+### Final answers
+- `required(DUTIES)`: a compound of arity 1. DUTIES is a non-empty list of duty atoms in DUTY ORDER.
+- `complete`
+- `incomplete`
+- `none_outstanding`
+- `outstanding(DUTIES)`: a compound of arity 1. DUTIES is a non-empty list in DUTY ORDER.
+- `simplified_framework_entity`: the gate is `true`.
 
-No figure is imported or re-declared. The domain has no numeric threshold, period or date (reading (19)).
+### Status compounds
+These are never final, and their CITATIONS are `[]`.
 
-## Verdict STATUS atoms (replacing the placeholder { required, permitted, not_applicable })
+- `indeterminate([KEY])`: exactly one bare key atom. The bare atom `indeterminate` is never written.
+- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), [inputs_relied_on(PAIRS)])`: the CONTEXT may optionally be followed by one unscored `provenance(CLAUSE, CITATIONS)`.
+- `input_problems(PROBLEMS)`: PROBLEMS is a list of `duplicate_key(KEY)`, `wrong_type(KEY)` and `unknown_key(KEY)` terms. `wrong_type(profile)` stands alone.
 
-Final answers:
+### Checklist item statuses
+These come from formalize_lib (`met`, `unmet(Reason)`, `unknown(Keys)`) for the justification view only.
 
-- `required(DUTIES)` — compound of arity 1, for the required query.
-- `complete` and `incomplete` — for the completeness query.
-- `none_outstanding` and `outstanding(DUTIES)` — compound of arity 1, for the outstanding query.
-- `simplified_framework_entity` — for all three queries.
+### Atoms that are never pinned
+The atoms `true` and `false` are never pinned in `verdict_vocabulary` or `root_exports`. The atom `unsure` is a profile value, not a verdict.
 
-Status compounds (never final; CITATIONS []):
+### Duty atoms
+The twenty-four duty atoms are result atoms only, never profile keys. In DUTY ORDER:
 
-- `indeterminate([KEY])` — exactly one key. The bare atom `indeterminate` is never written.
-- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), [inputs_relied_on(PAIRS)])` — optionally followed by one unscored `provenance(CLAUSE, CITATIONS)`.
-- `input_problems(PROBLEMS)` — PROBLEMS made of `duplicate_key(KEY)`, `wrong_type(KEY)` and `unknown_key(KEY)`.
+1. `ict_asset_management_policy`
+2. `ict_asset_lifecycle_monitoring_and_management`
+3. `ict_asset_records`
+4. `legacy_ict_system_risk_assessment_records`
+5. `ict_asset_management_procedure`
+6. `criticality_assessment_criteria`
+7. `encryption_and_cryptographic_controls_policy`
+8. `encryption_policy_design_basis`
+9. `rules_for_encryption_of_data_at_rest_and_in_transit`
+10. `rules_for_encryption_of_data_in_use`
+11. `rules_for_encryption_of_network_connections_and_external_traffic`
+12. `rules_for_cryptographic_key_management`
+13. `protection_of_data_in_use_where_encryption_not_possible`
+14. `cryptographic_technique_selection_criteria`
+15. `mitigation_where_leading_practices_not_followed`
+16. `cryptographic_technology_update_provisions`
+17. `mitigation_where_cryptographic_technology_not_updated`
+18. `recording_of_mitigation_and_monitoring_measures`
+19. `cryptographic_key_lifecycle_requirements`
+20. `cryptographic_key_protection_controls`
+21. `key_protection_controls_design_basis`
+22. `cryptographic_key_replacement_methods`
+23. `certificate_register`
+24. `prompt_certificate_renewal`
 
-The facade STATUS is the completeness RESULT. `dora_rts_asset_management_and_cryptography_status/2` returns the RESULT term itself.
+## Profile keys
+There are twenty-six keys, in root_exports and input_contract order. There are no numeric keys and no date keys, so no unit suffixes and no `date(...)` terms.
 
-Result constructors are exported and never called as queries:
+### Crisp facts
+These take the atom `true` or `false` only. The type is `boolean`, meaning those two atoms.
 
-- `required/1`, `outstanding/1`, `indeterminate/1`
-- `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`
-- `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`
+1. `financial_entity_is_article_16_1_entity`: the GATE.
+2. `financial_entity_is_microenterprise`: the only TRIGGER. The condition NON-MICROENTERPRISE holds when it is `false`.
 
-The atoms `true`, `false` and `unsure` are values only. They are never pinned in verdict_vocabulary or root_exports.
-
-## Profile keys (twenty-six, in root_exports / input_contract order)
-
-No key is numeric and no key is a date.
-
-Crisp facts (type `boolean` = the atoms true and false only; `unsure` is wrong_type):
-
-1. `financial_entity_is_article_16_1_entity` — the GATE.
-2. `financial_entity_is_microenterprise` — the only TRIGGER. NON-MICROENTERPRISE holds when it is false.
-
-Judgement keys (type `one_of boolean or unsure` = the atoms true, false and unsure), in duty order:
+### Judgement keys
+These are tri-state: `true`, `false` or `unsure`. The type is one_of `boolean` or `unsure`.
 
 3. `ict_asset_management_policy_developed_documented_and_implemented`
 4. `asset_policy_prescribes_monitoring_and_management_of_asset_lifecycle`
 5. `asset_policy_prescribes_records_of_ict_assets`
-6. `asset_policy_prescribes_records_for_legacy_system_risk_assessment`
+6. `asset_policy_prescribes_records_for_legacy_system_risk_assessment`: conditional on NON-MICROENTERPRISE.
 7. `ict_asset_management_procedure_developed_documented_and_implemented`
 8. `asset_procedure_specifies_criticality_assessment_criteria`
 9. `encryption_policy_developed_documented_and_implemented`
@@ -78,204 +108,259 @@ Judgement keys (type `one_of boolean or unsure` = the atoms true, false and unsu
 25. `certificate_register_created_maintained_and_kept_up_to_date`
 26. `certificates_renewed_promptly_before_expiration`
 
-## Citation-key atoms (canonical lexicon scheme, _lexicon/citations.yaml)
+## Citation-key atoms
+These use the canonical lexicon scheme (`_lexicon/citations.yaml`) and are always written `cite(KEY)`. Never shorten or invent one.
 
-The FIXED CITATIONS, fourteen keys:
+### DORA
+- `eu_reg_2022_2554_art_16_1`: the gate.
 
-- `eu_reg_2024_1774_art_4_1`, `eu_reg_2024_1774_art_4_2`
-- `eu_reg_2024_1774_art_5_1`, `eu_reg_2024_1774_art_5_2`
-- `eu_reg_2024_1774_art_6_1`, `eu_reg_2024_1774_art_6_2`, `eu_reg_2024_1774_art_6_3`, `eu_reg_2024_1774_art_6_4`, `eu_reg_2024_1774_art_6_5`
-- `eu_reg_2024_1774_art_7_1`, `eu_reg_2024_1774_art_7_2`, `eu_reg_2024_1774_art_7_3`, `eu_reg_2024_1774_art_7_4`, `eu_reg_2024_1774_art_7_5`
+### RTS paragraph keys (the FIXED CITATIONS)
+These fourteen keys are cited, as a set, for `required`, `complete`, `incomplete` and `none_outstanding`:
 
-Point keys:
+- `eu_reg_2024_1774_art_4_1`
+- `eu_reg_2024_1774_art_4_2`
+- `eu_reg_2024_1774_art_5_1`
+- `eu_reg_2024_1774_art_5_2`
+- `eu_reg_2024_1774_art_6_1`
+- `eu_reg_2024_1774_art_6_2`
+- `eu_reg_2024_1774_art_6_3`
+- `eu_reg_2024_1774_art_6_4`
+- `eu_reg_2024_1774_art_6_5`
+- `eu_reg_2024_1774_art_7_1`
+- `eu_reg_2024_1774_art_7_2`
+- `eu_reg_2024_1774_art_7_3`
+- `eu_reg_2024_1774_art_7_4`
+- `eu_reg_2024_1774_art_7_5`
 
-- `eu_reg_2024_1774_art_4_2_a`, `eu_reg_2024_1774_art_4_2_b`, `eu_reg_2024_1774_art_4_2_c`
-- `eu_reg_2024_1774_art_6_2_a`, `eu_reg_2024_1774_art_6_2_b`, `eu_reg_2024_1774_art_6_2_c`, `eu_reg_2024_1774_art_6_2_d`
+### RTS point keys
+These are used in `outstanding(...)` citations and as referral citations:
 
-The gate key:
-
-- `eu_reg_2022_2554_art_16_1`
-
-No shortened citation atom is ever invented.
+- `eu_reg_2024_1774_art_4_2_a`
+- `eu_reg_2024_1774_art_4_2_b`
+- `eu_reg_2024_1774_art_4_2_c`
+- `eu_reg_2024_1774_art_6_2_a`
+- `eu_reg_2024_1774_art_6_2_b`
+- `eu_reg_2024_1774_art_6_2_c`
+- `eu_reg_2024_1774_art_6_2_d`
 
 ## Public predicates
+One line per predicate.
 
-- `rts_asset_management_and_cryptography_duties_required(Profile, Result, Citations)`
-  - Result is one of `required(Duties)`, `simplified_framework_entity` or a status compound.
-  - Steps: R0 input, R-G1 gate true, R-G2 gate absent, R1 trigger absent, R2 required.
-  - It reads only the gate and the trigger and never refers.
-  - Cites the FIXED CITATIONS, or `[cite(eu_reg_2022_2554_art_16_1)]`. Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-- `rts_asset_management_and_cryptography_duties_complete(Profile, Result, Citations)`
-  - Result is one of `complete`, `incomplete`, `simplified_framework_entity` or a status compound.
-  - Steps: S0, S-G1, S-G2, S1 a duty fails gives incomplete, S2 absent key per the behind test, S3 unsure gives a referral, S4 complete.
-  - Cites the FIXED CITATIONS. Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-  - Serves query type #13, the compliance check.
-- `rts_asset_management_and_cryptography_duties_outstanding(Profile, Result, Citations)`
-  - Result is one of `none_outstanding`, `outstanding(Duties)`, `simplified_framework_entity` or a status compound.
-  - Steps: M0, M-G1, M-G2, M1 absent key, M2 unsure, M3 final.
-  - Citations are the FIXED CITATIONS for none_outstanding, or each failing duty's own key, written once. Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-- `dora_rts_asset_management_and_cryptography_input_problems(Profile, Problems)`
-  - The typed input check. It yields one solution, never fails and never raises.
-  - For each contract key, in contract order: duplicate_key if the key repeats, otherwise wrong_type if its value is outside its type.
-  - Then unknown_key, in order of first occurrence (identity by ==, value not checked).
-  - A non-attribute-list PROFILE gives `[wrong_type(profile)]`. This covers an unbound profile, a partial list and an unbound element.
-  - Grounds: the input contract (no article).
-- `decide_dora_rts_asset_management_and_cryptography(Profile, dora_rts_asset_management_and_cryptography_verdict(Status, Citations))`
-  - The facade verdict: Status and Citations are the RESULT and CITATIONS of the completeness query.
-  - Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-- `dora_rts_asset_management_and_cryptography_status(Profile, Status)`
-  - The Status of the facade verdict only.
-  - Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-- `dora_rts_asset_management_and_cryptography_checklist(Profile, Checklist)`
-  - The justification query (#7) and eligibility checklist (#2).
-  - It returns one `item(Duty, Status, cite(Key))` per applying duty, in duty order, built with `formalize_lib:eval_requirements/4` over `requirement/4`.
-  - Status is one of:
-    - `met`;
-    - `unmet(duty_not_performed)`;
-    - `unknown([Key])`, for an unsure or absent key.
-  - Before the duty items, it carries one gate item: `item(title_two_applies, Status, cite(eu_reg_2022_2554_art_16_1))`.
-  - A gate-true profile gives only that gate item, with `unmet(simplified_framework_entity)`.
-  - Grounds: each item cites its duty's key.
-- `dora_rts_asset_management_and_cryptography_what_if(Profile, Key, Value, Result)`
-  - Overrides one key with `query_combinators:what_if/5` and re-runs the facade decision.
-  - Result is the facade verdict term.
-  - Grounds: RTS Arts 4 to 7; DORA Art 16(1).
-- `dora_rts_asset_management_and_cryptography_fixture(Name, Profile)` and `dora_rts_asset_management_and_cryptography_fixture_expected(Name, Query, Result, Citations)` (module fixtures)
-  - The named profiles, each paired with its expected answers.
-  - Fixtures:
-    - `gate_true`;
-    - `gate_absent`;
-    - `all_true_microenterprise`;
-    - `all_true_non_microenterprise`;
-    - `legacy_records_false_trigger_absent`;
-    - `always_duty_absent_trigger_absent`;
-    - `one_unsure`;
-    - `two_false_outstanding`;
-    - `duplicate_and_unknown_keys`;
-    - `not_a_list`.
+### Order queries (non-negotiable contract)
+- `rts_asset_management_and_cryptography_duties_required(Profile, Result, Citations)`: `required(Duties)`, `simplified_framework_entity` or a status. Reads the gate and the trigger only, and never refers. Citations: the fixed fourteen keys, or `eu_reg_2022_2554_art_16_1`.
+- `rts_asset_management_and_cryptography_duties_complete(Profile, Result, Citations)`: `complete`, `incomplete`, `simplified_framework_entity` or a status. This is the compliance check, query type #13. Citations: the fixed fourteen keys, or `eu_reg_2022_2554_art_16_1`.
+- `rts_asset_management_and_cryptography_duties_outstanding(Profile, Result, Citations)`: `none_outstanding`, `outstanding(Duties)`, `simplified_framework_entity` or a status. Citations: each outstanding duty's key (point keys included, once each), or the fixed fourteen keys, or `eu_reg_2022_2554_art_16_1`.
+- `dora_rts_asset_management_and_cryptography_input_problems(Profile, Problems)`: the typed input check. One solution, never fails, never raises. It enforces the input_contract (no single article).
 
-## Planned reuse (manifest `uses:`)
+### Facade (scaffold names kept)
+- `decide_dora_rts_asset_management_and_cryptography(Profile, dora_rts_asset_management_and_cryptography_verdict(Status, Citations))`: Status and Citations are exactly those of the `complete` query. Citations as above.
+- `dora_rts_asset_management_and_cryptography_status(Profile, Status)`: the Status of the `complete` query, the verdict alone. This is the eligibility-style verdict, query type #2: `complete` reads as eligible, `incomplete` as ineligible, and the status compounds as indeterminate or referred.
+- `dora_rts_asset_management_and_cryptography_checklist(Profile, Checklist)`: the justification view, query type #7.
+  - Each item is `item(DutyAtom, ItemStatus, cite(CitationKey))`, one per duty that is not excluded, in DUTY ORDER.
+  - ItemStatus is `met`, `unmet(not_performed)` or `unknown([Key])`. An absent key and an `unsure` judgement both give `unknown([Key])`.
+  - With the gate `true`, the checklist is `[item(simplified_framework_entity, met, cite(eu_reg_2022_2554_art_16_1))]`. With input problems, it is `[]`.
+  - Built with `eval_requirements/4`, consumed by `assess/6` with `labels(complete, indeterminate, incomplete)`.
+  - Every item carries cite provenance, met items included.
+- `dora_rts_asset_management_and_cryptography_what_if(Profile, Key, Value, Status)`: the Status of the `complete` query on Profile with Key overridden to Value. Built with `what_if/5`, passing the closure `dora_rts_asset_management_and_cryptography_status`. Citations as for the `complete` query.
 
-- **formalize_lib**:
-  - `profile_get/3`, `profile_has/2`, `profile_lacks/2` — presence first, then value.
-  - `check_tri/4` — the met / unmet / unknown status of each tri-state judgement. It is not hand-rolled (C15).
-  - `eval_requirements/4` and `item/3` — the checklist. Not hand-rolled (R1).
-  - `not_defeated/3` — guarded defeaters: the gate defeats every duty, and microenterprise defeats Art 4(2)(c).
-  - `memberd/2`, `not_member/2` — duplicate and unknown detection with == identity.
-  - `attribute/2` and the vocabulary atoms `met`, `unmet/1`, `unknown/1`.
-- **kit.query_combinators**: `what_if/5`, used by the what_if facade.
-- **validate_props**:
-  - `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3`, `bad_citation/1`.
-  - Used in tests across the seven test modes.
-- **Not used**, each with its reason:
-  - kit.compliance_lib — its deny-overrides modality lattice does not fit a duty-completeness ladder with <<DNUM>> ordering. Query #13 is served directly by the completeness query.
-  - deadline_lib, date_time, rolling_window — no dates (reading (19)).
-  - currency_vocab, vat_category, country — no such values.
-- **Family backbone (`_common`, deontic)**: none is advertised for this ladder shape, so it is authored locally. NOTES.md records it as a candidate kit module.
+### Fixtures
+- `dora_rts_asset_management_and_cryptography_fixture(Name, Profile)`: named profiles for tests and evaluation. The set is:
+  - `article_16_1_entity`
+  - `gate_absent`
+  - `microenterprise_all_true`
+  - `non_microenterprise_all_true`
+  - `trigger_absent_legacy_false`
+  - `trigger_absent_always_key_absent`
+  - `one_always_duty_false_others_absent`
+  - `unsure_certificate_register`
+  - `several_outstanding`
+  - `duplicate_key`
+  - `wrong_type_trigger_unsure`
+  - `unknown_key`
+  - `not_a_list`
 
-## kernel.clausal — the shared floor (the ONLY things shared)
+### Result constructors
+These are exported and never called as queries:
 
-There is one determination slice, so the kernel holds only what the facade, the queries, the fixtures and the slice all need.
+- `required/1`, `outstanding/1`, `indeterminate/1`
+- `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`
+- `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`
 
-- `dora_rts_asset_management_and_cryptography_contract_key(Key, Type)` — the twenty-six rows in contract order. Type is `fact` or `judgement`.
-- `dora_rts_asset_management_and_cryptography_input_problems/2` — the typed input check.
-- `dora_rts_asset_management_and_cryptography_relied_pairs(Profile, Pairs)` — every present `Key-Value` in contract order, values as given.
-- No statutory value facts are placed in the kernel.
+## Planned reuse
+These become manifest `uses:` entries.
 
-## Slice: dora_rts_asset_management_and_cryptography.clausal
+### formalize_lib
+- `profile_get/3`: reads every key, presence first, then value.
+- `profile_has/2` and `profile_lacks/2`: absence tests.
+- `profile_keys/2`: used by the input check over a well-formed list.
+- `check_tri/4`: tri-valued item status for the checklist. Not hand-rolled (C15).
+- `eval_requirements/4`, `assess/6`, `item/3`, `labels/3`, `assessment/3`: the checklist engine, with the closure `dora_rts_asset_management_and_cryptography_requirement` called as `(RequirementId, Profile, Status, Citation)`. Not hand-rolled (R1).
+- `not_defeated/3`: the gate as a defeater over the duty rule, guarded by `once/1`.
+- `memberd/2` and `not_member/2`: the `==`-identity membership the input check needs, so that distinct unbound variables are distinct keys.
+- `attribute/2`.
 
-### Value facts it owns
+### kit.query_combinators
+- `what_if/5`: used by the facade what_if.
 
-No numeric thresholds, periods or dates; no `constant_value`.
+### validate_props (tests)
+- `run_props/1`
+- `prop_totality/3`
+- `prop_determinism/3`: exactly one solution.
+- `prop_citation_complete/3`, with `bad_citation/1`
+- `prop_missing_key_coverage/3`: one missing key per key the answer needs.
 
-- `duty(Position, DutyAtom, ProfileKey, CitationKey)` — twenty-four rows in DUTY ORDER, as in the interface table:
-  1. `ict_asset_management_policy` — key 3 — art_4_1
-  2. `ict_asset_lifecycle_monitoring_and_management` — key 4 — art_4_2_a
-  3. `ict_asset_records` — key 5 — art_4_2_b
-  4. `legacy_ict_system_risk_assessment_records` — key 6 — art_4_2_c
-  5. `ict_asset_management_procedure` — key 7 — art_5_1
-  6. `criticality_assessment_criteria` — key 8 — art_5_2
-  7. `encryption_and_cryptographic_controls_policy` — key 9 — art_6_1
-  8. `encryption_policy_design_basis` — key 10 — art_6_2
-  9. `rules_for_encryption_of_data_at_rest_and_in_transit` — key 11 — art_6_2_a
-  10. `rules_for_encryption_of_data_in_use` — key 12 — art_6_2_b
-  11. `rules_for_encryption_of_network_connections_and_external_traffic` — key 13 — art_6_2_c
-  12. `rules_for_cryptographic_key_management` — key 14 — art_6_2_d
-  13. `protection_of_data_in_use_where_encryption_not_possible` — key 15 — art_6_2
-  14. `cryptographic_technique_selection_criteria` — key 16 — art_6_3
-  15. `mitigation_where_leading_practices_not_followed` — key 17 — art_6_3
-  16. `cryptographic_technology_update_provisions` — key 18 — art_6_4
-  17. `mitigation_where_cryptographic_technology_not_updated` — key 19 — art_6_4
-  18. `recording_of_mitigation_and_monitoring_measures` — key 20 — art_6_5
-  19. `cryptographic_key_lifecycle_requirements` — key 21 — art_7_1
-  20. `cryptographic_key_protection_controls` — key 22 — art_7_2
-  21. `key_protection_controls_design_basis` — key 23 — art_7_2
-  22. `cryptographic_key_replacement_methods` — key 24 — art_7_3
-  23. `certificate_register` — key 25 — art_7_4
-  24. `prompt_certificate_renewal` — key 26 — art_7_5
-- `duty_condition(DutyAtom, financial_entity_is_microenterprise, false)` — a single row, for `legacy_ict_system_risk_assessment_records`. Every other duty has no condition.
-- `fixed_citation(Key)` — the fourteen paragraph keys.
-- `referral(JudgementKey, cite(CitationKey), Inputs)` — twenty-four rows.
-  - Each citation is as listed in THE LIMBS: the duty's own key, or art_6_2 for key 15.
-  - Inputs is all twenty-six keys in every row.
+### Considered, not used
+- **kit.compliance_lib.** Its deny-overrides modality lattice has no work to do: every duty is an obligation, and the gate is a single defeater. Its verdict shape would not meet the scored RESULT forms.
+- **kit.deadline_lib, rolling_window, date_time.** There is no time computation (reading (19)).
+- **currency_vocab, vat_category, country.** Not relevant.
 
-### Rules / requirements
+## Package layout (unchanged)
+kernel, citations, parameters, `dora_rts_asset_management_and_cryptography`, queries, fixtures, package facade.
 
-Duty states, condition states and defeaters:
+- **kernel.clausal.** Holds ONLY what is shared:
+  - `profile_pairs_in_order(Profile, KeyOrder, Pairs)`: builds PAIRS.
+  - `identity_member/2`, if it is not covered by `memberd/2`.
+  - the generic attribute-list shape test `attribute_list(Profile)`. It succeeds only for a proper list whose every element is a bound `attribute(_, _)`, with no partial list and no unbound element.
+- **citations.clausal.** Declares the twenty-two citation-key atoms above.
+- **parameters.clausal.** Declares no figure. The domain has no statutory number, and this is stated in the file.
 
-- `duty_applies/2` — every condition holds.
-- `duty_open/2` — no condition fails.
-- `duty_fails/2` — the duty applies and its key is false.
-- `condition_holds/2`, `condition_fails/2` and `condition_open/2` — read from the crisp trigger.
-- `requirement(DutyAtom, Profile, Status, cite(Key))` — `check_tri/4` on the duty key. It has three mutually exclusive clauses (met, unmet, unknown) and is defeated through `not_defeated/3` when its condition fails.
+## Determination slice: dora_rts_asset_management_and_cryptography.clausal
+This slice is self-contained for the legal concept `RTS Arts 4 to 7 duties of one financial entity, gated by DORA Art 16(1)`. It owns all value facts and logic below. It shares nothing except the kernel helpers named above.
 
-The required query:
+### Value facts owned by this file
+There are no numeric thresholds, periods or monetary tables.
 
-- Steps R-G1, R-G2, R1 and R2, each one clause with its verdict in the head.
-- DUTIES are collected with findall over `duty/4`, ordered by Position.
+- **`dora_rts_asset_management_and_cryptography_contract_key(Position, Key, Type)`**
+  - The 26 rows of the profile keys above, Position 1 to 26.
+  - Type is `fact` for keys 1 and 2, and `judgement` for keys 3 to 26.
+  - This is the root_exports and input_contract order.
+- **`dora_rts_asset_management_and_cryptography_duty(Order, DutyAtom, ProfileKey, CitationKey, Condition)`**
+  - 24 rows in DUTY ORDER, from the duty atom list and the profile keys above.
+  - Condition is `always`, or `non_microenterprise` for Order 4.
+  - CitationKey is the duty's own key:
+    - points `art_4_2_a`, `art_4_2_b`, `art_4_2_c` and `art_6_2_a` to `art_6_2_d`;
+    - `art_6_2` for duties 8 and 13;
+    - `art_6_3` for duties 14 and 15;
+    - `art_6_4` for duties 16 and 17;
+    - `art_7_2` for duties 20 and 21;
+    - otherwise the paragraph key.
+- **`dora_rts_asset_management_and_cryptography_referral(Key, cite(CitationKey), Inputs)`**
+  - One row per judgement key, with the referral citation equal to the duty's CitationKey above.
+  - Inputs is all twenty-six keys.
+- **`dora_rts_asset_management_and_cryptography_fixed_citations(Citations)`**
+  - The fourteen paragraph cites.
+- **`dora_rts_asset_management_and_cryptography_gate_citations([cite(eu_reg_2022_2554_art_16_1)])`**
 
-The completeness query:
+### Rules and requirements
 
-- S1 is a guarded `once/1` existence of a failing duty.
-- S2 computes the set of absent keys that can still change the answer, as THE LIMBS define it in (a) and (b). It then selects the first in contract order that is not BEHIND another, by <<DNUM>> conditions (i) and (ii).
-  - In this table that comes to the following. The Art 4(2)(c) key is eligible only when NON-MICROENTERPRISE holds.
-  - While any always-applying duty key is absent, the trigger is named only when the Art 4(2)(c) key is false (it then decides alone).
-  - When the trigger is absent and every always-applying duty key is present, the trigger comes before the Art 4(2)(c) key.
-- S3 refers the first unsure key of an open duty that can still change the answer, by (a), in contract order.
-- S4 gives complete.
+**R-INPUT: input check.** It runs on the profile alone and comes first in every query.
+- Not an attribute list (unbound, partial list, unbound element, or a non-`attribute/2` element): `[wrong_type(profile)]`.
+- Otherwise, for each contract key in order:
+  - `duplicate_key(K)` if K occurs more than once. Its values are not read.
+  - Else `wrong_type(K)` if its value is outside its type:
+    - a fact is not exactly `true` or `false`;
+    - a judgement is not exactly `true`, `false` or `unsure`;
+    - an unbound value or a number is always wrong.
+- Then `unknown_key(K)` for each key not in the contract, once, in order of first occurrence:
+  - identity is `==`, so two distinct variables are two keys and `7` and `7.0` are two keys;
+  - the value is never checked;
+  - a non-atom key is unknown as given.
+- Absence is never a problem.
 
-The outstanding query:
+**R-GATE: defeasible.**
+- The duty rule is `not_defeated(rts_asset_management_and_cryptography_duties, Profile, dora_rts_asset_management_and_cryptography_defeater)`.
+- The defeater holds when `once(profile_get(Profile, financial_entity_is_article_16_1_entity, true))`.
+- Gate outcomes:
+  - `true`: `simplified_framework_entity`, with the gate citations;
+  - absent: `indeterminate([financial_entity_is_article_16_1_entity])`;
+  - `false`: proceed.
 
-- M1 selects the first absent key that can still change the list and is not BEHIND another.
-  - A duty key of an applying duty changes the list alone.
-  - The trigger changes the list alone when the Art 4(2)(c) key is not true.
-  - The Art 4(2)(c) key is behind an absent trigger.
-- M2 refers the first unsure key of an open duty.
-- M3 gives none_outstanding, or outstanding(the failing duties in duty order) with each one's own citation, deduplicated.
+**R-CONDITION.** NON-MICROENTERPRISE has three states:
+- HOLDS: trigger `false`;
+- FAILS: trigger `true`;
+- OPEN: trigger absent.
 
-The referral:
+**Duty states.**
+- A duty APPLIES when its condition is `always` or holds.
+- It is OPEN when its condition does not fail.
+- It FAILS when it applies and its key is `false`.
 
-- `needs_legal_review(open_textured(Key, Cite), [inputs_relied_on(Pairs)])`.
-- Pairs comes from the kernel `relied_pairs/2`.
+**Query: required.** Steps in order:
+1. R-INPUT.
+2. R-GATE.
+3. Trigger absent: `indeterminate([financial_entity_is_microenterprise])`.
+4. Otherwise `required(Duties)`, where Duties is every applying duty in DUTY ORDER: 24 for a non-microenterprise, 23 for a microenterprise. Citations are the fixed fourteen.
 
-Every step is a disjoint guarded clause. Each query is wrapped so that it yields exactly one solution.
+**Query: complete.** Steps in order:
+1. **S0.** R-INPUT.
+2. **S-G1 and S-G2.** R-GATE.
+3. **S1.** Some applying duty has the key `false`: `incomplete`, with the fixed citations.
+4. **S2.** An absent key is named, concretely:
+   - **(a) trigger absent and legacy key `false`:** the trigger.
+   - **(b) else, some always-duty key absent:** the first such key in DUTY ORDER.
+   - **(c) else, trigger absent and legacy key not `true`:** the trigger.
+   - **(d) else, trigger `false` and legacy key absent:** the legacy key.
+   - When the trigger is `false`, the legacy duty is effectively an always duty. Cases (b) and (d) then together name the first absent among all 24 duty keys.
+5. **S3.** First `unsure` key, in order, among:
+   - the always-duty keys;
+   - the legacy key if the trigger is `false`.
+   - Result: `needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])`, with Citations `[]`.
+6. **S4.** `complete`, with the fixed citations.
+
+**Query: outstanding.** Steps in order:
+1. **M0.** R-INPUT.
+2. **M-G1 and M-G2.** R-GATE.
+3. **M1.** The first in root_exports order among:
+   - the trigger, if absent and the legacy key is not `true`;
+   - absent always-duty keys;
+   - the legacy key, if absent and the trigger is `false`.
+   - The legacy key is behind the trigger. No `false` key ends this step.
+4. **M2.** First `unsure` key, in order, among:
+   - always-duty keys;
+   - the legacy key if the trigger is `false`.
+   - The trigger-absent and legacy-`unsure` case is already caught by M1.
+5. **M3.** OUTSTANDING is the failing duties in DUTY ORDER.
+   - Empty: `none_outstanding`, with the fixed citations.
+   - Otherwise: `outstanding(Outstanding)`, citing each outstanding duty's CitationKey once each, without duplicates (for example `art_6_3` once even if duties 14 and 15 both fail).
+
+**PAIRS.** Every present KEY-VALUE pair, in contract order, with its value as given. Built with the kernel `profile_pairs_in_order/3`.
+
+**Requirement closure (checklist).**
+- `dora_rts_asset_management_and_cryptography_requirement(DutyAtom, Profile, Status, cite(CitationKey))`.
+- Exactly three mutually exclusive clauses via `check_tri/4` over the duty key: met, unmet or unknown.
+- Duty 4 is listed only when NON-MICROENTERPRISE holds or is open.
+
+### Determinism discipline
+- Each step is one clause with its ground RESULT folded into the head (C17), guarded so that the steps are mutually exclusive. The guards are the negations of the earlier steps, written as positive tests over present, absent and value facts.
+- First-match searches (the first absent or the first `unsure` in DUTY ORDER) are guarded with `once/1` over an ordered member, so they answer once.
+- No `!`, no `->`, no `*->`.
 
 ### Verdict atoms of this slice
-
 - `required/1`
-- `complete`, `incomplete`
-- `none_outstanding`, `outstanding/1`
+- `complete`
+- `incomplete`
+- `none_outstanding`
+- `outstanding/1`
 - `simplified_framework_entity`
 - `indeterminate/1`
-- `needs_legal_review/2` with `open_textured/2`, `inputs_relied_on/1`, `provenance/2`
-- `input_problems/1` (from the kernel check)
+- `needs_legal_review/2` with `open_textured/2`
+- `input_problems/1`
 
-### Shared with other slices
+### Shared with kernel
+Only the following, used by queries and facade as well:
 
-None beyond the kernel floor above: the contract key rows, the input check and relied_pairs. There is no other slice.
+- `profile_pairs_in_order/3`
+- `attribute_list/1`
 
-## queries.clausal / facade / fixtures
+Nothing else is shared.
 
-- queries.clausal re-exports the three queries and adds the checklist and what_if.
-- The package facade maps `decide_dora_rts_asset_management_and_cryptography/2` and `dora_rts_asset_management_and_cryptography_status/2` onto the completeness query.
-- fixtures.clausal holds the named profiles listed above, with their expected answers for every query. They cover the gate, the trigger in all three states, a false duty before an absent key, <<DNUM>> behind-key cases, <<DNUM>> missing-before-unsure, citations by point for outstanding, and every input-problem class.
+### Per-rule tests (tests/)
+- **Input check:** each input-problem kind, plus the identity cases: two distinct variables, the same variable used twice, `7` versus `7.0`.
+- **Gate:** `true`, absent and `false` for all three queries.
+- **Microenterprise:** the duty list with 23 versus 24 duties; fixed citations still including `art_4_2`.
+- **S1 before absent:** a single `false` always-duty key with everything else absent gives `incomplete`.
+- **The `behind` cases of S2 (a) to (d) and of M1:** with the trigger absent, `outstanding` asks the trigger first while `complete` asks the first absent always-duty key.
+- **Unsure referral:** the PAIRS order, and that the bare referral citation is a `cite/1` term.
+- **outstanding citations:** de-duplicated.
+- **Determinism:** exactly one solution per call, via `findall` and `length` 1.
+- **Negative tests:** each paired with a positive test over the same case.

@@ -1,0 +1,227 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dora_rts_projects_and_development_queries, [dora_rts_projects_and_development_profile_keys/1, dora_rts_projects_and_development_what_if/4, complete/0, incomplete/0, none_outstanding/0, simplified_framework_entity/0, financial_entity_is_article_16_1_entity/0, dora_entity_type/0, has_ict_systems_developed_or_managed_outside_ict_function/0, ict_project_management_policy_developed_documented_and_implemented/0, project_policy_specifies_elements_for_effective_management_of_ict_projects/0, project_policy_contains_ict_project_objectives/0, project_policy_contains_ict_project_governance_with_roles_and_responsibilities/0, project_policy_contains_ict_project_planning_timeframe_and_steps/0, project_policy_contains_ict_project_risk_assessment/0, project_policy_contains_relevant_milestones/0, project_policy_contains_change_management_requirements/0, project_policy_contains_testing_of_all_requirements_and_approval_process/0, project_policy_ensures_information_and_expertise_from_impacted_business_areas/0, project_policy_provides_reporting_of_projects_to_management_body/0, project_reporting_individual_or_aggregated_by_importance_and_size/0, project_reporting_periodic_and_event_driven_where_necessary/0, ict_systems_acquisition_development_and_maintenance_policy_developed_documented_and_implemented/0, acquisition_policy_identifies_security_practices_and_methodologies/0, acquisition_policy_requires_identification_of_technical_specifications/0, acquisition_policy_requires_identification_and_approval_of_ict_security_requirements/0, acquisition_policy_specifies_measures_against_alteration_and_manipulation/0, ict_systems_testing_and_approval_procedure_developed_documented_and_implemented/0, testing_commensurate_to_criticality_and_designed_to_verify_adequacy/0, central_counterparty_involves_listed_parties_in_testing/0, central_securities_depository_involves_listed_parties_in_testing/0, procedure_contains_static_and_dynamic_source_code_reviews/0, procedure_contains_security_testing_of_internet_exposed_systems/0, source_code_vulnerabilities_and_anomalies_identified_and_analysed/0, action_plan_adopted_for_source_code_vulnerabilities_and_anomalies/0, implementation_of_action_plan_monitored/0, procedure_contains_security_testing_of_software_packages_by_integration_phase/0, non_production_environments_store_only_anonymised_pseudonymised_or_randomised_data/0, integrity_and_confidentiality_of_non_production_data_protected/0, procedure_contains_controls_protecting_source_code_integrity/0, proprietary_and_third_party_source_code_analysed_and_tested_before_deployment/0, paragraphs_1_to_8_applied_to_systems_outside_ict_function/0, ict_project_management_policy/0, elements_for_effective_project_management/0, ict_project_objectives/0, ict_project_governance/0, ict_project_planning/0, ict_project_risk_assessment/0, relevant_milestones/0, change_management_requirements/0, testing_and_approval_of_requirements/0, business_information_and_expertise/0, reporting_of_projects_to_management_body/0, individual_or_aggregated_reporting/0, periodic_and_event_driven_reporting/0, acquisition_development_and_maintenance_policy/0, security_practices_and_methodologies/0, identification_of_technical_specifications/0, identification_and_approval_of_security_requirements/0, measures_against_alteration_and_manipulation/0, testing_and_approval_procedure/0, commensurate_testing_verifying_adequacy/0, central_counterparty_parties_in_testing/0, central_securities_depository_parties_in_testing/0, static_and_dynamic_source_code_reviews/0, security_testing_of_internet_exposed_systems/0, analysis_of_source_code_vulnerabilities/0, action_plan_for_vulnerabilities/0, monitoring_of_action_plan/0, security_testing_of_software_packages/0, only_masked_data_in_non_production/0, protection_of_data_in_non_production/0, source_code_integrity_controls/0, analysis_of_third_party_and_open_source_code/0, user_developed_systems_covered/0, central_counterparty/0, central_securities_depository/0, unsure/0]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_dora_rts_projects_and_development_kernel, [dora_rts_projects_and_development_input_problems/2]).
+:- use_module(m__eu_dora_rts_projects_and_development_dora_rts_projects_and_development, [ict_project_and_systems_development_duties_complete/3]).
+
+dora_rts_projects_and_development_profile_keys([financial_entity_is_article_16_1_entity, dora_entity_type, has_ict_systems_developed_or_managed_outside_ict_function, ict_project_management_policy_developed_documented_and_implemented, project_policy_specifies_elements_for_effective_management_of_ict_projects, project_policy_contains_ict_project_objectives, project_policy_contains_ict_project_governance_with_roles_and_responsibilities, project_policy_contains_ict_project_planning_timeframe_and_steps, project_policy_contains_ict_project_risk_assessment, project_policy_contains_relevant_milestones, project_policy_contains_change_management_requirements, project_policy_contains_testing_of_all_requirements_and_approval_process, project_policy_ensures_information_and_expertise_from_impacted_business_areas, project_policy_provides_reporting_of_projects_to_management_body, project_reporting_individual_or_aggregated_by_importance_and_size, project_reporting_periodic_and_event_driven_where_necessary, ict_systems_acquisition_development_and_maintenance_policy_developed_documented_and_implemented, acquisition_policy_identifies_security_practices_and_methodologies, acquisition_policy_requires_identification_of_technical_specifications, acquisition_policy_requires_identification_and_approval_of_ict_security_requirements, acquisition_policy_specifies_measures_against_alteration_and_manipulation, ict_systems_testing_and_approval_procedure_developed_documented_and_implemented, testing_commensurate_to_criticality_and_designed_to_verify_adequacy, central_counterparty_involves_listed_parties_in_testing, central_securities_depository_involves_listed_parties_in_testing, procedure_contains_static_and_dynamic_source_code_reviews, procedure_contains_security_testing_of_internet_exposed_systems, source_code_vulnerabilities_and_anomalies_identified_and_analysed, action_plan_adopted_for_source_code_vulnerabilities_and_anomalies, implementation_of_action_plan_monitored, procedure_contains_security_testing_of_software_packages_by_integration_phase, non_production_environments_store_only_anonymised_pseudonymised_or_randomised_data, integrity_and_confidentiality_of_non_production_data_protected, procedure_contains_controls_protecting_source_code_integrity, proprietary_and_third_party_source_code_analysed_and_tested_before_deployment, paragraphs_1_to_8_applied_to_systems_outside_ict_function]).
+
+dora_rts_projects_and_development_what_if(Profile, OverriddenKey, NewValue, NewResult) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    ict_project_and_systems_development_duties_complete(Hypothesis, NewResult, _Citations).
+
+override_attribute(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    without_key(Profile, OverriddenKey, KeptAttributes),
+    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+without_key([], _, []).
+without_key([attribute(CurrentKey, _)|Attributes], OverriddenKey, KeptAttributes) :-
+    CurrentKey == OverriddenKey,
+    without_key(Attributes, OverriddenKey, KeptAttributes).
+without_key([attribute(CurrentKey, Value)|Attributes], OverriddenKey, [attribute(CurrentKey, Value)|KeptAttributes]) :-
+    CurrentKey \== OverriddenKey,
+    without_key(Attributes, OverriddenKey, KeptAttributes).
+
+complete.
+
+incomplete.
+
+none_outstanding.
+
+simplified_framework_entity.
+
+financial_entity_is_article_16_1_entity.
+
+dora_entity_type.
+
+has_ict_systems_developed_or_managed_outside_ict_function.
+
+ict_project_management_policy_developed_documented_and_implemented.
+
+project_policy_specifies_elements_for_effective_management_of_ict_projects.
+
+project_policy_contains_ict_project_objectives.
+
+project_policy_contains_ict_project_governance_with_roles_and_responsibilities.
+
+project_policy_contains_ict_project_planning_timeframe_and_steps.
+
+project_policy_contains_ict_project_risk_assessment.
+
+project_policy_contains_relevant_milestones.
+
+project_policy_contains_change_management_requirements.
+
+project_policy_contains_testing_of_all_requirements_and_approval_process.
+
+project_policy_ensures_information_and_expertise_from_impacted_business_areas.
+
+project_policy_provides_reporting_of_projects_to_management_body.
+
+project_reporting_individual_or_aggregated_by_importance_and_size.
+
+project_reporting_periodic_and_event_driven_where_necessary.
+
+ict_systems_acquisition_development_and_maintenance_policy_developed_documented_and_implemented.
+
+acquisition_policy_identifies_security_practices_and_methodologies.
+
+acquisition_policy_requires_identification_of_technical_specifications.
+
+acquisition_policy_requires_identification_and_approval_of_ict_security_requirements.
+
+acquisition_policy_specifies_measures_against_alteration_and_manipulation.
+
+ict_systems_testing_and_approval_procedure_developed_documented_and_implemented.
+
+testing_commensurate_to_criticality_and_designed_to_verify_adequacy.
+
+central_counterparty_involves_listed_parties_in_testing.
+
+central_securities_depository_involves_listed_parties_in_testing.
+
+procedure_contains_static_and_dynamic_source_code_reviews.
+
+procedure_contains_security_testing_of_internet_exposed_systems.
+
+source_code_vulnerabilities_and_anomalies_identified_and_analysed.
+
+action_plan_adopted_for_source_code_vulnerabilities_and_anomalies.
+
+implementation_of_action_plan_monitored.
+
+procedure_contains_security_testing_of_software_packages_by_integration_phase.
+
+non_production_environments_store_only_anonymised_pseudonymised_or_randomised_data.
+
+integrity_and_confidentiality_of_non_production_data_protected.
+
+procedure_contains_controls_protecting_source_code_integrity.
+
+proprietary_and_third_party_source_code_analysed_and_tested_before_deployment.
+
+paragraphs_1_to_8_applied_to_systems_outside_ict_function.
+
+ict_project_management_policy.
+
+elements_for_effective_project_management.
+
+ict_project_objectives.
+
+ict_project_governance.
+
+ict_project_planning.
+
+ict_project_risk_assessment.
+
+relevant_milestones.
+
+change_management_requirements.
+
+testing_and_approval_of_requirements.
+
+business_information_and_expertise.
+
+reporting_of_projects_to_management_body.
+
+individual_or_aggregated_reporting.
+
+periodic_and_event_driven_reporting.
+
+acquisition_development_and_maintenance_policy.
+
+security_practices_and_methodologies.
+
+identification_of_technical_specifications.
+
+identification_and_approval_of_security_requirements.
+
+measures_against_alteration_and_manipulation.
+
+testing_and_approval_procedure.
+
+commensurate_testing_verifying_adequacy.
+
+central_counterparty_parties_in_testing.
+
+central_securities_depository_parties_in_testing.
+
+static_and_dynamic_source_code_reviews.
+
+security_testing_of_internet_exposed_systems.
+
+analysis_of_source_code_vulnerabilities.
+
+action_plan_for_vulnerabilities.
+
+monitoring_of_action_plan.
+
+security_testing_of_software_packages.
+
+only_masked_data_in_non_production.
+
+protection_of_data_in_non_production.
+
+source_code_integrity_controls.
+
+analysis_of_third_party_and_open_source_code.
+
+user_developed_systems_covered.
+
+central_counterparty.
+
+central_securities_depository.
+
+unsure.
+
+baseline_attributes([attribute(GateKey, false), attribute(TypeKey, credit_institution), attribute(TriggerKey, false)|DutyAttributes]) :-
+    dora_rts_projects_and_development_profile_keys([GateKey, TypeKey, TriggerKey|DutyKeys]),
+    maplist(true_attribute, DutyKeys, DutyAttributes).
+
+true_attribute(Key, attribute(Key, true)).
+
+test(what_if_the_gate_is_true_gives_simplified_framework_entity) :-
+    findall(Result, dora_rts_projects_and_development_what_if([], financial_entity_is_article_16_1_entity, true, Result), Results),
+    Results == [simplified_framework_entity].
+test(what_if_the_gate_is_false_asks_the_first_duty) :-
+    dora_rts_projects_and_development_what_if([attribute(financial_entity_is_article_16_1_entity, true)], financial_entity_is_article_16_1_entity, false, Result),
+    Result == indeterminate([ict_project_management_policy_developed_documented_and_implemented]).
+test(profile_keys_are_thirty_six) :-
+    dora_rts_projects_and_development_profile_keys(Keys),
+    length(Keys, 36).
+test(the_baseline_is_complete) :-
+    baseline_attributes(Profile),
+    findall(Result, dora_rts_projects_and_development_what_if(Profile, dora_entity_type, credit_institution, Result), Results),
+    Results == [complete].
+test(compliance_check_a_dropped_policy_makes_the_duties_incomplete) :-
+    baseline_attributes(Profile),
+    findall(Result, dora_rts_projects_and_development_what_if(Profile, ict_project_management_policy_developed_documented_and_implemented, false, Result), Results),
+    Results == [incomplete].
+test(compliance_check_coverage_not_applied_without_user_systems_is_complete) :-
+    baseline_attributes(Profile),
+    dora_rts_projects_and_development_what_if(Profile, paragraphs_1_to_8_applied_to_systems_outside_ict_function, false, complete).
+test(what_if_a_wrong_value_is_an_input_problem) :-
+    baseline_attributes(Profile),
+    dora_rts_projects_and_development_what_if(Profile, financial_entity_is_article_16_1_entity, unsure, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
+test(root_atoms_are_exported_facts) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    simplified_framework_entity,
+    central_counterparty,
+    central_securities_depository,
+    unsure,
+    user_developed_systems_covered,
+    paragraphs_1_to_8_applied_to_systems_outside_ict_function.
+
+test(what_if_the_gate_is_false_is_not_simplified, fail) :-
+    dora_rts_projects_and_development_what_if([attribute(financial_entity_is_article_16_1_entity, true)], financial_entity_is_article_16_1_entity, false, simplified_framework_entity).
+test(compliance_check_a_dropped_policy_is_not_complete, fail) :-
+    baseline_attributes(Profile),
+    dora_rts_projects_and_development_what_if(Profile, ict_project_management_policy_developed_documented_and_implemented, false, complete).
+test(compliance_check_coverage_not_applied_without_user_systems_is_not_incomplete, fail) :-
+    baseline_attributes(Profile),
+    dora_rts_projects_and_development_what_if(Profile, paragraphs_1_to_8_applied_to_systems_outside_ict_function, false, incomplete).

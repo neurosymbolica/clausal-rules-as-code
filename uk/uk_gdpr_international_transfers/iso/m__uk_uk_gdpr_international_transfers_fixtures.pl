@@ -1,0 +1,42 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__uk_uk_gdpr_international_transfers_fixtures, [uk_gdpr_international_transfers_subject/1, uk_gdpr_international_transfers_profile_for/2, uk_gdpr_international_transfers_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__uk_uk_gdpr_international_transfers_uk_gdpr_international_transfers, [decide_uk_gdpr_international_transfers/2]).
+
+uk_gdpr_international_transfers_subject(approved_and_compliant).
+uk_gdpr_international_transfers_subject(approved_but_not_compliant).
+uk_gdpr_international_transfers_subject(binding_corporate_rules_route).
+uk_gdpr_international_transfers_subject(binding_corporate_rules_route_restricted).
+uk_gdpr_international_transfers_subject(commission_clauses_in_force).
+uk_gdpr_international_transfers_subject(commission_clauses_treated_as_not_issued).
+uk_gdpr_international_transfers_subject(public_body_case_b).
+uk_gdpr_international_transfers_subject(public_body_parties_not_satisfied).
+uk_gdpr_international_transfers_subject(derogation_route).
+uk_gdpr_international_transfers_subject(derogation_not_relied_on).
+uk_gdpr_international_transfers_subject(compliance_unsure_after_approval).
+uk_gdpr_international_transfers_subject(approval_unknown).
+uk_gdpr_international_transfers_subject(unknown_key_profile).
+uk_gdpr_international_transfers_subject(duplicate_and_wrong_type).
+
+uk_gdpr_international_transfers_profile_for(todo_baseline_subject, [attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, true), attribute(secretary_of_state_considers_test_met, true)]).
+uk_gdpr_international_transfers_profile_for(approved_and_compliant, [attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, true), attribute(secretary_of_state_considers_test_met, true)]).
+uk_gdpr_international_transfers_profile_for(approved_but_not_compliant, [attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, false), attribute(secretary_of_state_considers_test_met, false)]).
+uk_gdpr_international_transfers_profile_for(binding_corporate_rules_route, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, binding_corporate_rules), attribute(controller_or_processor_considers_test_met, true), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true), attribute(secretary_of_state_considers_test_met, unsure)]).
+uk_gdpr_international_transfers_profile_for(binding_corporate_rules_route_restricted, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, binding_corporate_rules), attribute(controller_or_processor_considers_test_met, true), attribute(transfer_breaches_article_49a_restriction, true), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(commission_clauses_in_force, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, commission_standard_clauses), attribute(commission_clauses_document_status, in_force_at_transfer), attribute(controller_or_processor_considers_test_met, true), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(commission_clauses_treated_as_not_issued, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, commission_standard_clauses), attribute(commission_clauses_document_status, treated_as_not_issued), attribute(controller_or_processor_considers_test_met, true), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(public_body_case_b, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, public_body_instrument), attribute(controller_or_processor_considers_test_met, false), attribute(public_body_parties_consider_test_met, true), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(public_body_parties_not_satisfied, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, public_body_instrument), attribute(controller_or_processor_considers_test_met, false), attribute(public_body_parties_consider_test_met, false), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(derogation_route, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, no_safeguards), attribute(derogation_for_specific_situation_relied_on, true), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(derogation_not_relied_on, [attribute(transfer_approved_by_regulations_in_force, false), attribute(safeguard_mechanism, no_safeguards), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(compliance_unsure_after_approval, [attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, unsure)]).
+uk_gdpr_international_transfers_profile_for(approval_unknown, [attribute(safeguard_mechanism, no_safeguards), attribute(derogation_for_specific_situation_relied_on, false), attribute(transfer_breaches_article_49a_restriction, false), attribute(transfer_complies_with_other_provisions, true)]).
+uk_gdpr_international_transfers_profile_for(unknown_key_profile, [attribute(colour, blue)]).
+uk_gdpr_international_transfers_profile_for(duplicate_and_wrong_type, [attribute(safeguard_mechanism, no_safeguards), attribute(safeguard_mechanism, binding_corporate_rules), attribute(transfer_breaches_article_49a_restriction, maybe), attribute(colour, blue)]).
+
+uk_gdpr_international_transfers_assess(Subject, Result) :-
+    uk_gdpr_international_transfers_profile_for(Subject, Profile),
+    decide_uk_gdpr_international_transfers(Profile, Result).

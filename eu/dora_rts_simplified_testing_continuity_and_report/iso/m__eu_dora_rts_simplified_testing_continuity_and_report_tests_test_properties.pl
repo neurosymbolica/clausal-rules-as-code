@@ -6,70 +6,107 @@
 :- use_module(library(dif)).
 :- use_module(m__eu_dora_rts_simplified_testing_continuity_and_report_dora_rts_simplified_testing_continuity_and_report, [decide_dora_rts_simplified_testing_continuity_and_report/2, simplified_testing_continuity_and_report_duties_required/3, simplified_testing_continuity_and_report_duties_complete/3, simplified_testing_continuity_and_report_duties_outstanding/3]).
 :- use_module(m__eu_dora_rts_simplified_testing_continuity_and_report_fixtures, [dora_rts_simplified_testing_continuity_and_report_subject/1, dora_rts_simplified_testing_continuity_and_report_profile_for/2]).
+:- use_module(m__eu_dora_rts_simplified_testing_continuity_and_report_kernel, [dora_rts_simplified_testing_continuity_and_report_input_problems/2]).
 
-subject_set(SubjectSet) :-
-    findall(Subject, dora_rts_simplified_testing_continuity_and_report_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet).
+query_name(required).
+query_name(complete).
+query_name(outstanding).
+
+query_answer(required, Profile, Result, Citations) :-
+    simplified_testing_continuity_and_report_duties_required(Profile, Result, Citations).
+query_answer(complete, Profile, Result, Citations) :-
+    simplified_testing_continuity_and_report_duties_complete(Profile, Result, Citations).
+query_answer(outstanding, Profile, Result, Citations) :-
+    simplified_testing_continuity_and_report_duties_outstanding(Profile, Result, Citations).
+
+subject_profile(Subject, Profile) :-
+    dora_rts_simplified_testing_continuity_and_report_subject(Subject),
+    dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile).
+
+subject_answer(Query, Subject, Result, Citations) :-
+    subject_profile(Subject, Profile),
+    query_name(Query),
+    query_answer(Query, Profile, Result, Citations).
+
+answer_count(Query, Profile, AnswerCount) :-
+    findall(Result - Citations, query_answer(Query, Profile, Result, Citations), Answers),
+    length(Answers, AnswerCount).
+
+result_kind(indeterminate(_), status).
+result_kind(needs_legal_review(_, _), status).
+result_kind(input_problems(_), status).
+result_kind(complete, final).
+result_kind(incomplete, final).
+result_kind(none_outstanding, final).
+result_kind(not_article_16_1_entity, final).
+result_kind(required(_), final).
+result_kind(outstanding(_), final).
 
 subject_classifies(Subject) :-
-    dora_rts_simplified_testing_continuity_and_report_subject(Subject),
-    dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile),
+    subject_profile(Subject, Profile),
     decide_dora_rts_simplified_testing_continuity_and_report(Profile, _Verdict).
 
-subject_answers_once(Subject) :-
-    dora_rts_simplified_testing_continuity_and_report_subject(Subject),
-    dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile),
-    findall(Result - Citations, simplified_testing_continuity_and_report_duties_required(Profile, Result, Citations), RequiredAnswers),
-    length(RequiredAnswers, 1),
-    findall(Result - Citations, simplified_testing_continuity_and_report_duties_complete(Profile, Result, Citations), CompleteAnswers),
-    length(CompleteAnswers, 1),
-    findall(Result - Citations, simplified_testing_continuity_and_report_duties_outstanding(Profile, Result, Citations), OutstandingAnswers),
-    length(OutstandingAnswers, 1).
-
-citations_fit(indeterminate(_), []).
-citations_fit(needs_legal_review(_, _), []).
-citations_fit(input_problems(_), []).
-citations_fit(complete, [_|_]).
-citations_fit(incomplete, [_|_]).
-citations_fit(not_article_16_1_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-
-subject_citations_fit(Subject) :-
-    dora_rts_simplified_testing_continuity_and_report_subject(Subject),
-    dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile),
-    simplified_testing_continuity_and_report_duties_complete(Profile, Result, Citations),
-    citations_fit(Result, Citations).
-
-subject_required_refers(Subject) :-
-    dora_rts_simplified_testing_continuity_and_report_subject(Subject),
-    dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile),
-    simplified_testing_continuity_and_report_duties_required(Profile, needs_legal_review(_, _), _).
-
 test(totality_every_subject_classifies) :-
-    subject_set(SubjectSet),
+    findall(Subject, dora_rts_simplified_testing_continuity_and_report_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_query_answers_each_subject_once) :-
-    subject_set(SubjectSet),
-    findall(Subject, subject_answers_once(Subject), OnceSubjects),
-    sort(OnceSubjects, SubjectSet).
-test(statuses_carry_no_citations_and_final_answers_do) :-
-    subject_set(SubjectSet),
-    findall(Subject, subject_citations_fit(Subject), FittingSubjects),
-    sort(FittingSubjects, SubjectSet).
-test(complete_and_none_outstanding_agree) :-
-    findall(Subject, (dora_rts_simplified_testing_continuity_and_report_subject(Subject), dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile), simplified_testing_continuity_and_report_duties_complete(Profile, complete, _)), CompleteSubjects),
-    findall(Subject, (dora_rts_simplified_testing_continuity_and_report_subject(Subject), dora_rts_simplified_testing_continuity_and_report_profile_for(Subject, Profile), simplified_testing_continuity_and_report_duties_outstanding(Profile, none_outstanding, _)), NoneOutstandingSubjects),
-    CompleteSubjects == NoneOutstandingSubjects,
-    CompleteSubjects = [_|_].
-test(required_answers_the_baseline_subject) :-
-    dora_rts_simplified_testing_continuity_and_report_profile_for(all_performed_without_request, Profile),
-    simplified_testing_continuity_and_report_duties_required(Profile, required([_|_]), [_|_]).
+test(determinism_every_query_answers_exactly_once) :-
+    findall(AnswerCount, (subject_profile(_, Profile), query_name(Query), answer_count(Query, Profile, AnswerCount)), AnswerCounts),
+    sort(AnswerCounts, [1]).
+test(determinism_the_facade_answers_exactly_once) :-
+    findall(VerdictCount, (subject_profile(_, Profile), findall(Verdict, decide_dora_rts_simplified_testing_continuity_and_report(Profile, Verdict), Verdicts), length(Verdicts, VerdictCount)), VerdictCounts),
+    sort(VerdictCounts, [1]).
+test(determinism_the_input_check_answers_exactly_once) :-
+    findall(ProblemCount, (subject_profile(_, Profile), findall(Problems, dora_rts_simplified_testing_continuity_and_report_input_problems(Profile, Problems), ProblemLists), length(ProblemLists, ProblemCount)), ProblemCounts),
+    sort(ProblemCounts, [1]).
+test(every_result_has_a_known_form) :-
+    findall(ResultKind, (subject_answer(_, _, Result, _), result_kind(Result, ResultKind)), ResultKinds),
+    findall(Result, subject_answer(_, _, Result, _), Results),
+    length(ResultKinds, KindCount),
+    length(Results, KindCount).
+test(some_status_and_some_final_answer_occur) :-
+    subject_profile(gate_true_alone, StatusProfile),
+    query_answer(required, StatusProfile, StatusResult, _),
+    result_kind(StatusResult, status),
+    subject_profile(gate_false_entity, FinalProfile),
+    query_answer(required, FinalProfile, FinalResult, _),
+    result_kind(FinalResult, final).
+test(some_subject_is_none_outstanding_and_complete) :-
+    subject_profile(_, Profile),
+    simplified_testing_continuity_and_report_duties_outstanding(Profile, none_outstanding, _),
+    simplified_testing_continuity_and_report_duties_complete(Profile, complete, _).
+test(some_subject_has_an_outstanding_list_and_is_incomplete) :-
+    subject_profile(_, Profile),
+    simplified_testing_continuity_and_report_duties_outstanding(Profile, outstanding(_), _),
+    simplified_testing_continuity_and_report_duties_complete(Profile, incomplete, _).
 
-test(required_never_refers, fail) :-
-    subject_required_refers(_).
+test(no_status_carries_citations, fail) :-
+    subject_answer(_, _, Result, Citations),
+    result_kind(Result, status),
+    dif(Citations, []).
+test(no_final_answer_lacks_citations, fail) :-
+    subject_answer(_, _, Result, []),
+    result_kind(Result, final).
+test(no_duty_is_listed_twice, fail) :-
+    subject_answer(required, _, required(Duties), _),
+    sort(Duties, DutySet),
+    length(Duties, DutyCount),
+    length(DutySet, DistinctCount),
+    dif(DutyCount, DistinctCount).
+test(none_outstanding_implies_complete, fail) :-
+    subject_profile(_, Profile),
+    simplified_testing_continuity_and_report_duties_outstanding(Profile, none_outstanding, _),
+    simplified_testing_continuity_and_report_duties_complete(Profile, Result, _),
+    dif(Result, complete).
+test(an_outstanding_list_implies_incomplete, fail) :-
+    subject_profile(_, Profile),
+    simplified_testing_continuity_and_report_duties_outstanding(Profile, outstanding(_), _),
+    simplified_testing_continuity_and_report_duties_complete(Profile, Result, _),
+    dif(Result, incomplete).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_each_subject_once, statuses_carry_no_citations_and_final_answers_do, complete_and_none_outstanding_agree, required_answers_the_baseline_subject]).
-cp_test_fail_names([required_never_refers]).
+cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_exactly_once, determinism_the_facade_answers_exactly_once, determinism_the_input_check_answers_exactly_once, every_result_has_a_known_form, some_status_and_some_final_answer_occur, some_subject_is_none_outstanding_and_complete, some_subject_has_an_outstanding_list_and_is_incomplete]).
+cp_test_fail_names([no_status_carries_citations, no_final_answer_lacks_citations, no_duty_is_listed_twice, none_outstanding_implies_complete, an_outstanding_list_implies_incomplete]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

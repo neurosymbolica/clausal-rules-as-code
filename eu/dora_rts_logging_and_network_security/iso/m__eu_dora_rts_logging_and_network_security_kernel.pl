@@ -1,10 +1,11 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_logging_and_network_security_kernel, [dora_rts_logging_and_network_security_input_problems/2]).
+:- module(m__eu_dora_rts_logging_and_network_security_kernel, [dora_rts_logging_and_network_security_input_problems/2, dora_rts_logging_and_network_security_contract_key/2, dora_rts_logging_and_network_security_pairs/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2]).
 
 dora_rts_logging_and_network_security_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -166,20 +167,43 @@ in_some_type_t([Type|Types], Value, T) :-
 truth_or(true, _, true).
 truth_or(false, T, T).
 
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_logging_and_network_security_input_problems([], []).
-test(a_good_profile_has_no_problem) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(network_connections_encrypted, unsure)], []).
-test(unsure_is_wrong_type_for_a_fact) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(financial_entity_is_microenterprise, unsure)], [wrong_type(financial_entity_is_microenterprise)]).
-test(a_duplicate_key_is_not_also_wrong_type) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, 7), attribute(network_connections_encrypted, true)], [duplicate_key(network_connections_encrypted)]).
-test(an_unknown_key_comes_after_contract_problems) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(colour, blue), attribute(financial_entity_is_microenterprise, 1)], [wrong_type(financial_entity_is_microenterprise), unknown_key(colour)]).
-test(a_non_list_profile) :-
-    dora_rts_logging_and_network_security_input_problems(profile, [wrong_type(profile)]).
-test(an_unbound_profile) :-
-    dora_rts_logging_and_network_security_input_problems(_, [wrong_type(profile)]).
+dora_rts_logging_and_network_security_contract_key(Key, Type) :-
+    key_type(Key, Type).
 
-test(unsure_is_not_a_problem_for_a_judgement, fail) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, unsure)], [wrong_type(network_connections_encrypted)]).
+dora_rts_logging_and_network_security_pairs(Profile, Pairs) :-
+    findall(Key - Value, present_contract_value(Profile, Key, Value), Pairs).
+
+present_contract_value(Profile, Key, Value) :-
+    key_type(Key, _),
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_logging_and_network_security_input_problems([], Problems),
+    Problems == [].
+test(unsure_is_wrong_type_for_a_fact) :-
+    dora_rts_logging_and_network_security_input_problems([attribute(financial_entity_is_microenterprise, unsure)], Problems),
+    Problems == [wrong_type(financial_entity_is_microenterprise)].
+test(unsure_is_in_type_for_a_judgement) :-
+    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, unsure)], Problems),
+    Problems == [].
+test(a_duplicate_key_is_named_once_and_not_typed) :-
+    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, 7), attribute(network_connections_encrypted, true)], Problems),
+    Problems == [duplicate_key(network_connections_encrypted)].
+test(an_unknown_key_follows_the_contract_problems) :-
+    dora_rts_logging_and_network_security_input_problems([attribute(made_up_key, 1), attribute(financial_entity_is_article_16_1_entity, 1)], Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity), unknown_key(made_up_key)].
+test(a_non_attribute_element_is_not_a_profile) :-
+    dora_rts_logging_and_network_security_input_problems([foo], Problems),
+    Problems == [wrong_type(profile)].
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_rts_logging_and_network_security_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(the_first_contract_key_is_the_gate) :-
+    findall(Key, dora_rts_logging_and_network_security_contract_key(Key, _), Keys),
+    length(Keys, 38),
+    nth0(0, Keys, First),
+    First == financial_entity_is_article_16_1_entity.
+test(pairs_follow_the_contract_order) :-
+    dora_rts_logging_and_network_security_pairs([attribute(financial_entity_is_microenterprise, true), attribute(financial_entity_is_article_16_1_entity, false)], Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity - false, financial_entity_is_microenterprise - true].

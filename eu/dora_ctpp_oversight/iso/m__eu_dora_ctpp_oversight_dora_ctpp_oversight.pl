@@ -4,10 +4,8 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(pairs), [pairs_values/2]).
-:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(clausal_arith, [gcd/3]).
 :- use_module(library(clpz)).
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(clausal_datetime, [timedelta/3, date_add/3]).
 :- use_module(clausal_dates, [days_between/3]).
 :- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
@@ -15,30 +13,69 @@
 :- use_module(m__eu_dora_ctpp_oversight_kernel, [dora_ctpp_oversight_input_problems/2]).
 :- use_module(m__eu_dora_ctpp_oversight_citations, [implements/1]).
 
-dora_ctpp_oversight_status_values([subject_to_lead_overseer_oversight, not_designated_as_critical, oversight_indeterminate, oversight_input_problems]).
+window_period(oversight_plan_statement, PeriodDays, cite(eu_reg_2022_2554_art_33_4)) :-
+    implements(eu_reg_2022_2554_art_33_4),
+    PeriodDays #= 15.
+window_period(recommendation_information, PeriodDays, cite(eu_reg_2022_2554_art_35_3)) :-
+    implements(eu_reg_2022_2554_art_35_3),
+    PeriodDays #= 30.
 
-window_row(oversight_plan_statement, draft_oversight_plan_received_on, cite(eu_reg_2022_2554_art_33_4)).
-window_row(recommendation_information, recommendation_information_opportunity_given_on, cite(eu_reg_2022_2554_art_35_3)).
+window_start_key(oversight_plan_statement, draft_oversight_plan_received_on, cite(eu_reg_2022_2554_art_33_4)).
+window_start_key(recommendation_information, recommendation_information_opportunity_given_on, cite(eu_reg_2022_2554_art_35_3)).
 
-measure_power_row(information_request, penalty_ground, cite(eu_reg_2022_2554_art_35_1_a)).
-measure_power_row(general_investigation, penalty_ground, cite(eu_reg_2022_2554_art_35_1_b)).
-measure_power_row(inspection, penalty_ground, cite(eu_reg_2022_2554_art_35_1_b)).
-measure_power_row(remediation_report_request, penalty_ground, cite(eu_reg_2022_2554_art_35_1_c)).
-measure_power_row(recommendation, no_penalty_ground, cite(eu_reg_2022_2554_art_35_1_d)).
+penalty_ground_power(information_request, cite(eu_reg_2022_2554_art_35_1_a)).
+penalty_ground_power(general_investigation, cite(eu_reg_2022_2554_art_35_1_b)).
+penalty_ground_power(inspection, cite(eu_reg_2022_2554_art_35_1_b)).
+penalty_ground_power(remediation_report_request, cite(eu_reg_2022_2554_art_35_1_c)).
 
-compliance_row(full, no_penalty_ground, cite(eu_reg_2022_2554_art_35_6)).
-compliance_row(partial, penalty_ground, cite(eu_reg_2022_2554_art_35_6)).
-compliance_row(none, penalty_ground, cite(eu_reg_2022_2554_art_35_6)).
+penalty_ground_compliance(partial, cite(eu_reg_2022_2554_art_35_6)).
+penalty_ground_compliance(none, cite(eu_reg_2022_2554_art_35_6)).
 
-key_value(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
-key_value(Profile, Key, value(Value)) :-
-    profile_get(Profile, Key, Value).
+duty_citation(transmit_subcontracting_information_to_lead_overseer, cite(eu_reg_2022_2554_art_35_1_d)).
+duty_citation(cooperate_in_good_faith_with_lead_overseer, cite(eu_reg_2022_2554_art_35_5)).
 
-keyed_states([], _, []).
-keyed_states([Key|Keys], Profile, [Key - State|States]) :-
-    key_value(Profile, Key, State),
-    keyed_states(Keys, Profile, States).
+power_citation(request_information_and_documentation, cite(eu_reg_2022_2554_art_35_1_a)).
+power_citation(conduct_general_investigations_and_inspections, cite(eu_reg_2022_2554_art_35_1_b)).
+power_citation(request_remediation_reports, cite(eu_reg_2022_2554_art_35_1_c)).
+power_citation(issue_recommendations, cite(eu_reg_2022_2554_art_35_1_d)).
+power_citation(recommend_refraining_from_further_subcontracting, cite(eu_reg_2022_2554_art_35_1_d_iv)).
+
+point_four_keys([provider_plans_further_subcontracting_arrangement, envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country, subcontracting_concerns_critical_or_important_functions, lead_overseer_deems_clear_and_serious_risk]).
+
+dora_ctpp_oversight_status_values([required, not_applicable, indeterminate, input_problems]).
+
+key_state(Profile, KeyName, absent) :-
+    profile_lacks(Profile, KeyName).
+key_state(Profile, KeyName, present(Value)) :-
+    profile_get(Profile, KeyName, Value).
+
+key_state_pair(Profile, KeyName, KeyName - State) :-
+    key_state(Profile, KeyName, State).
+
+date_plus_days(StartDate, DayCount, EndDate) :-
+    timedelta(DayCount, 0, DayShift),
+    date_add(StartDate, DayShift, EndDate).
+
+penalty_last_day(date(YearNumber, MonthNumber, DayNumber), date(LaterYear, LaterMonth, LaterDay)) :-
+    implements(eu_reg_2022_2554_art_35_7),
+    MonthIndex #= YearNumber * 12 + MonthNumber - 1 + 6,
+    LaterYear #= MonthIndex // 12,
+    LaterMonth #= MonthIndex mod 12 + 1,
+    month_last_day(LaterYear, LaterMonth, MonthLastDay),
+    LaterDay #= min(DayNumber, MonthLastDay).
+
+penalty_first_day(ReceivedOn, FirstDay) :-
+    implements(eu_reg_2022_2554_art_35_6),
+    OffsetDays #= 30 + 1,
+    date_plus_days(ReceivedOn, OffsetDays, FirstDay).
+
+daily_ceiling(TurnoverEuro, YearLengthDays, amount(Numerator, Denominator)) :-
+    implements(eu_reg_2022_2554_art_35_8),
+    RawNumerator #= TurnoverEuro * 1,
+    RawDenominator #= 100 * YearLengthDays,
+    gcd(RawNumerator, RawDenominator, Divisor),
+    Numerator #= RawNumerator // Divisor,
+    Denominator #= RawDenominator // Divisor.
 
 ctpp_oversight_duties_required(Profile, Result, Citations) :-
     dora_ctpp_oversight_input_problems(Profile, Problems),
@@ -46,20 +83,24 @@ ctpp_oversight_duties_required(Profile, Result, Citations) :-
 
 duties_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 duties_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    duties_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    duties_by_designation(Designation, Profile, Result, Citations).
 
-duties_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_5)]) :-
+duties_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_5)]) :-
     implements(eu_reg_2022_2554_art_35_5).
-duties_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-duties_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, provider_plans_further_subcontracting_arrangement, Planning),
-    duties_planning(Planning, Result, Citations).
+duties_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+duties_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, provider_plans_further_subcontracting_arrangement, Plans),
+    duties_by_plans(Plans, Result, Citations).
 
-duties_planning(absent, indeterminate([provider_plans_further_subcontracting_arrangement]), []).
-duties_planning(value(true), required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)]) :-
+duties_by_plans(absent, indeterminate([provider_plans_further_subcontracting_arrangement]), []).
+duties_by_plans(present(PlansValue), required(Duties), Citations) :-
+    duties_list(PlansValue, Duties),
+    maplist(duty_citation, Duties, Citations).
+
+duties_list(true, [transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]) :-
     implements(eu_reg_2022_2554_art_35_1_d).
-duties_planning(value(false), required([cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_5)]) :-
+duties_list(false, [cooperate_in_good_faith_with_lead_overseer]) :-
     implements(eu_reg_2022_2554_art_35_5).
 
 ctpp_lead_overseer_powers(Profile, Result, Citations) :-
@@ -68,75 +109,54 @@ ctpp_lead_overseer_powers(Profile, Result, Citations) :-
 
 powers_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 powers_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    powers_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    powers_by_designation(Designation, Profile, Result, Citations).
 
-powers_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)]) :-
+powers_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)]) :-
     implements(eu_reg_2022_2554_art_35_1).
-powers_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-powers_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, oversight_activities_completed, Completion),
-    powers_completion(Completion, Profile, Result, Citations).
+powers_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+powers_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, oversight_activities_completed, Completion),
+    point_four_keys(PointFourKeys),
+    maplist(key_state_pair(Profile), PointFourKeys, PointFourStates),
+    point_four_outcome(PointFourStates, Outcome),
+    powers_by_facts(Completion, Outcome, Result, Citations).
 
-powers_completion(absent, _, indeterminate([oversight_activities_completed]), []).
-powers_completion(value(Completed), Profile, Result, Citations) :-
-    point_four_fact_keys(Keys),
-    keyed_states(Keys, Profile, KeyedStates),
-    point_four_outcome(KeyedStates, Outcome),
-    powers_outcome(Outcome, Completed, Result, Citations).
-
-point_four_fact_keys([provider_plans_further_subcontracting_arrangement, envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country, subcontracting_concerns_critical_or_important_functions, lead_overseer_deems_clear_and_serious_risk]) :-
-    implements(eu_reg_2022_2554_art_35_1_d_iv),
-    implements(eu_reg_2022_2554_art_35_1_d_iii).
-
-point_four_outcome(KeyedStates, Outcome) :-
-    implements(eu_reg_2022_2554_art_35_1_d_iv),
-    pairs_values(KeyedStates, States),
-    memberd_t(value(false), States, AnyFalse),
-    point_four_after_false(AnyFalse, KeyedStates, Outcome).
-
-point_four_after_false(true, _, refrain_not_listed).
-point_four_after_false(false, KeyedStates, Outcome) :-
-    first_absent_fact(KeyedStates, Outcome).
-
-first_absent_fact([], refrain_listed).
-first_absent_fact([Key - absent|_], missing(Key)).
-first_absent_fact([_ - value(true)|KeyedStates], Outcome) :-
-    first_absent_fact(KeyedStates, Outcome).
-
-powers_outcome(missing(Key), _, indeterminate([Key]), []).
-powers_outcome(refrain_listed, Completed, powers(Powers), Citations) :-
-    powers_list(refrain_listed, Completed, Powers, Citations).
-powers_outcome(refrain_not_listed, Completed, powers(Powers), Citations) :-
-    powers_list(refrain_not_listed, Completed, Powers, Citations).
-
-powers_list(RefrainOutcome, Completed, Powers, Citations) :-
-    implements(eu_reg_2022_2554_art_35_1),
-    information_power(InformationPowers, InformationCitations),
-    investigation_power(InvestigationPowers, InvestigationCitations),
-    remediation_power(Completed, RemediationPowers, RemediationCitations),
-    recommendation_power(RecommendationPowers, RecommendationCitations),
-    refrain_power(RefrainOutcome, RefrainPowers, RefrainCitations),
-    append([InformationPowers, InvestigationPowers, RemediationPowers, RecommendationPowers, RefrainPowers], Powers),
-    append([[cite(eu_reg_2022_2554_art_35_1)], InformationCitations, InvestigationCitations, RemediationCitations, RecommendationCitations, RefrainCitations], Citations).
-
-information_power([request_information_and_documentation], [cite(eu_reg_2022_2554_art_35_1_a)]) :-
-    implements(eu_reg_2022_2554_art_35_1_a).
-
-investigation_power([conduct_general_investigations_and_inspections], [cite(eu_reg_2022_2554_art_35_1_b)]) :-
-    implements(eu_reg_2022_2554_art_35_1_b).
-
-remediation_power(true, [request_remediation_reports], [cite(eu_reg_2022_2554_art_35_1_c)]) :-
-    implements(eu_reg_2022_2554_art_35_1_c).
-remediation_power(false, [], []) :-
-    implements(eu_reg_2022_2554_art_35_1_c).
-
-recommendation_power([issue_recommendations], [cite(eu_reg_2022_2554_art_35_1_d)]) :-
-    implements(eu_reg_2022_2554_art_35_1_d).
-
-refrain_power(refrain_listed, [recommend_refraining_from_further_subcontracting], [cite(eu_reg_2022_2554_art_35_1_d_iv)]) :-
+point_four_outcome([], all_true) :-
     implements(eu_reg_2022_2554_art_35_1_d_iv).
-refrain_power(refrain_not_listed, [], []) :-
+point_four_outcome([_ - present(false)|_], some_false) :-
+    implements(eu_reg_2022_2554_art_35_1_d_iv).
+point_four_outcome([_ - present(true)|RestStates], Outcome) :-
+    point_four_outcome(RestStates, Outcome).
+point_four_outcome([KeyName - absent|RestStates], Outcome) :-
+    point_four_outcome(RestStates, RestOutcome),
+    after_absent_fact(RestOutcome, KeyName, Outcome).
+
+after_absent_fact(some_false, _, some_false).
+after_absent_fact(all_true, KeyName, missing(KeyName)).
+after_absent_fact(missing(_), KeyName, missing(KeyName)).
+
+settled_point_four_outcome(all_true).
+settled_point_four_outcome(some_false).
+
+powers_by_facts(absent, _, indeterminate([oversight_activities_completed]), []).
+powers_by_facts(present(_), missing(MissingKey), indeterminate([MissingKey]), []).
+powers_by_facts(present(CompletedValue), Outcome, powers(Powers), [cite(eu_reg_2022_2554_art_35_1)|PowerCitations]) :-
+    settled_point_four_outcome(Outcome),
+    implements(eu_reg_2022_2554_art_35_1),
+    remediation_powers(CompletedValue, RemediationPowers),
+    refraining_powers(Outcome, RefrainingPowers),
+    append([[request_information_and_documentation, conduct_general_investigations_and_inspections], RemediationPowers, [issue_recommendations], RefrainingPowers], Powers),
+    maplist(power_citation, Powers, PowerCitations).
+
+remediation_powers(true, [request_remediation_reports]) :-
+    implements(eu_reg_2022_2554_art_35_1_c).
+remediation_powers(false, []) :-
+    implements(eu_reg_2022_2554_art_35_1_c).
+
+refraining_powers(all_true, [recommend_refraining_from_further_subcontracting]) :-
+    implements(eu_reg_2022_2554_art_35_1_d_iv).
+refraining_powers(some_false, []) :-
     implements(eu_reg_2022_2554_art_35_1_d_iv).
 
 ctpp_response_window_status(Profile, Result, Citations) :-
@@ -145,69 +165,39 @@ ctpp_response_window_status(Profile, Result, Citations) :-
 
 window_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 window_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    window_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    window_by_designation(Designation, Profile, Result, Citations).
 
-window_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)]) :-
+window_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)]) :-
     implements(eu_reg_2022_2554_art_33_4).
-window_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-window_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, response_window, WindowState),
-    window_choice(WindowState, Profile, Result, Citations).
+window_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+window_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, response_window, Window),
+    window_by_kind(Window, Profile, Result, Citations).
 
-window_choice(absent, _, indeterminate([response_window]), []).
-window_choice(value(Window), Profile, Result, Citations) :-
-    window_row(Window, StartKey, Citation),
-    key_value(Profile, StartKey, StartState),
-    window_start(StartState, StartKey, Window, Citation, Profile, Result, Citations).
+window_by_kind(absent, _, indeterminate([response_window]), []).
+window_by_kind(present(WindowName), Profile, Result, Citations) :-
+    window_start_key(WindowName, StartKey, _),
+    key_state(Profile, StartKey, StartState),
+    key_state(Profile, assessment_date, AssessmentState),
+    window_by_dates(StartState, AssessmentState, WindowName, StartKey, Result, Citations).
 
-window_start(absent, StartKey, _, _, _, indeterminate([StartKey]), []).
-window_start(value(Start), _, Window, Citation, Profile, Result, Citations) :-
-    key_value(Profile, assessment_date, AssessmentState),
-    window_assessment(AssessmentState, Start, Window, Citation, Result, Citations).
+window_by_dates(absent, _, _, StartKey, indeterminate([StartKey]), []).
+window_by_dates(present(_), absent, _, _, indeterminate([assessment_date]), []).
+window_by_dates(present(StartDate), present(AssessmentDate), WindowName, _, Result, [Citation]) :-
+    window_period(WindowName, PeriodDays, Citation),
+    date_plus_days(StartDate, PeriodDays, LastDay),
+    days_between(AssessmentDate, StartDate, DaysSinceStart),
+    days_between(AssessmentDate, LastDay, DaysSinceLastDay),
+    window_position(DaysSinceStart, DaysSinceLastDay, LastDay, Result).
 
-window_assessment(absent, _, _, _, indeterminate([assessment_date]), []).
-window_assessment(value(Assessment), Start, Window, Citation, Result, [Citation]) :-
-    window_last_day(Window, Start, LastDay),
-    calendar_position(Assessment, Start, LastDay, Position),
-    window_position_result(Window, Position, LastDay, Result).
-
-window_last_day(oversight_plan_statement, Start, LastDay) :-
-    implements(eu_reg_2022_2554_art_33_4),
-    PeriodDays #= 15,
-    timedelta(PeriodDays, 0, StatementPeriod),
-    date_add(Start, StatementPeriod, LastDay).
-window_last_day(recommendation_information, Start, LastDay) :-
-    implements(eu_reg_2022_2554_art_35_3),
-    PeriodDays #= 30,
-    timedelta(PeriodDays, 0, InformationPeriod),
-    date_add(Start, InformationPeriod, LastDay).
-
-calendar_position(Day, Start, LastDay, Position) :-
-    days_between(Day, Start, DaysFromStart),
-    days_between(Day, LastDay, DaysFromLastDay),
-    position_from_days(DaysFromStart, DaysFromLastDay, Position).
-
-position_from_days(DaysFromStart, _, before) :-
-    DaysFromStart #< 0.
-position_from_days(DaysFromStart, DaysFromLastDay, within) :-
-    DaysFromStart #>= 0,
-    DaysFromLastDay #< 1.
-position_from_days(_, DaysFromLastDay, after) :-
-    DaysFromLastDay #> 0.
-
-window_position_result(oversight_plan_statement, before, LastDay, window_not_yet_open(LastDay)) :-
-    implements(eu_reg_2022_2554_art_33_4).
-window_position_result(oversight_plan_statement, within, LastDay, window_open(LastDay)) :-
-    implements(eu_reg_2022_2554_art_33_4).
-window_position_result(oversight_plan_statement, after, LastDay, window_closed(LastDay)) :-
-    implements(eu_reg_2022_2554_art_33_4).
-window_position_result(recommendation_information, before, LastDay, window_not_yet_open(LastDay)) :-
-    implements(eu_reg_2022_2554_art_35_3).
-window_position_result(recommendation_information, within, LastDay, window_open(LastDay)) :-
-    implements(eu_reg_2022_2554_art_35_3).
-window_position_result(recommendation_information, after, LastDay, window_closed(LastDay)) :-
-    implements(eu_reg_2022_2554_art_35_3).
+window_position(DaysSinceStart, _, LastDay, window_not_yet_open(LastDay)) :-
+    DaysSinceStart #< 0.
+window_position(DaysSinceStart, DaysSinceLastDay, LastDay, window_open(LastDay)) :-
+    DaysSinceStart #>= 0,
+    DaysSinceLastDay #< 1.
+window_position(_, DaysSinceLastDay, LastDay, window_closed(LastDay)) :-
+    DaysSinceLastDay #> 0.
 
 ctpp_periodic_penalty_payment_status(Profile, Result, Citations) :-
     dora_ctpp_oversight_input_problems(Profile, Problems),
@@ -215,62 +205,48 @@ ctpp_periodic_penalty_payment_status(Profile, Result, Citations) :-
 
 penalty_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 penalty_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    penalty_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    penalty_by_designation(Designation, Profile, Result, Citations).
 
-penalty_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_6)]) :-
+penalty_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_6)]) :-
     implements(eu_reg_2022_2554_art_35_6).
-penalty_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-penalty_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, measure_power, PowerState),
-    penalty_power(PowerState, Profile, Result, Citations).
+penalty_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+penalty_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, measure_power, PowerState),
+    penalty_by_power(PowerState, Profile, Result, Citations).
 
-penalty_power(absent, _, indeterminate([measure_power]), []).
-penalty_power(value(Power), Profile, Result, Citations) :-
-    measure_power_row(Power, Ground, _PowerCitation),
-    penalty_power_ground(Ground, Profile, Result, Citations).
-
-penalty_power_ground(no_penalty_ground, _, no_penalty_ground_recommendation, [cite(eu_reg_2022_2554_art_35_6)]) :-
+penalty_by_power(present(recommendation), _, no_penalty_ground_recommendation, [cite(eu_reg_2022_2554_art_35_6)]) :-
     implements(eu_reg_2022_2554_art_35_6).
-penalty_power_ground(penalty_ground, Profile, Result, Citations) :-
-    key_value(Profile, measure_compliance, ComplianceState),
-    penalty_compliance(ComplianceState, Profile, Result, Citations).
+penalty_by_power(absent, _, indeterminate([measure_power]), []).
+penalty_by_power(present(PowerName), Profile, Result, Citations) :-
+    penalty_ground_power(PowerName, _),
+    implements(eu_reg_2022_2554_art_35_6),
+    key_state(Profile, measure_compliance, ComplianceState),
+    penalty_by_compliance(ComplianceState, Profile, Result, Citations).
 
-penalty_compliance(absent, _, indeterminate([measure_compliance]), []).
-penalty_compliance(value(Compliance), Profile, Result, Citations) :-
-    compliance_row(Compliance, Ground, _ComplianceCitation),
-    penalty_compliance_ground(Ground, Profile, Result, Citations).
-
-penalty_compliance_ground(no_penalty_ground, _, no_penalty_ground_full_compliance, [cite(eu_reg_2022_2554_art_35_6)]) :-
+penalty_by_compliance(present(full), _, no_penalty_ground_full_compliance, [cite(eu_reg_2022_2554_art_35_6)]) :-
     implements(eu_reg_2022_2554_art_35_6).
-penalty_compliance_ground(penalty_ground, Profile, Result, Citations) :-
-    key_value(Profile, measure_notification_received_on, NotificationState),
-    penalty_notification(NotificationState, Profile, Result, Citations).
-
-penalty_notification(absent, _, indeterminate([measure_notification_received_on]), []).
-penalty_notification(value(Received), Profile, Result, Citations) :-
-    key_value(Profile, assessment_date, AssessmentState),
-    penalty_assessment(AssessmentState, Received, Result, Citations).
-
-penalty_assessment(absent, _, indeterminate([assessment_date]), []).
-penalty_assessment(value(Assessment), Received, Result, [cite(eu_reg_2022_2554_art_35_6)]) :-
+penalty_by_compliance(absent, _, indeterminate([measure_compliance]), []).
+penalty_by_compliance(present(ComplianceName), Profile, Result, Citations) :-
+    penalty_ground_compliance(ComplianceName, _),
     implements(eu_reg_2022_2554_art_35_6),
-    penalty_first_day(Received, FirstDay),
-    days_between(Assessment, FirstDay, DaysFromFirstDay),
-    penalty_timing(DaysFromFirstDay, FirstDay, Result).
+    key_state(Profile, measure_notification_received_on, NotificationState),
+    key_state(Profile, assessment_date, AssessmentState),
+    penalty_by_dates(NotificationState, AssessmentState, Result, Citations).
 
-penalty_first_day(Received, FirstDay) :-
-    implements(eu_reg_2022_2554_art_35_6),
-    OffsetDays #= 30 + 1,
-    timedelta(OffsetDays, 0, WaitingPeriod),
-    date_add(Received, WaitingPeriod, FirstDay).
+penalty_by_dates(absent, _, indeterminate([measure_notification_received_on]), []).
+penalty_by_dates(present(_), absent, indeterminate([assessment_date]), []).
+penalty_by_dates(present(ReceivedOn), present(AssessmentDate), Result, [cite(eu_reg_2022_2554_art_35_6)]) :-
+    penalty_first_day(ReceivedOn, FirstDay),
+    days_between(AssessmentDate, FirstDay, DaysSinceFirstDay),
+    penalty_timing(DaysSinceFirstDay, FirstDay, Result).
 
-penalty_timing(DaysFromFirstDay, FirstDay, penalty_waiting_period_running(FirstDay)) :-
+penalty_timing(DaysSinceFirstDay, FirstDay, penalty_waiting_period_running(FirstDay)) :-
     implements(eu_reg_2022_2554_art_35_6),
-    DaysFromFirstDay #< 0.
-penalty_timing(DaysFromFirstDay, _, penalty_decision_required) :-
+    DaysSinceFirstDay #< 0.
+penalty_timing(DaysSinceFirstDay, _, penalty_decision_required) :-
     implements(eu_reg_2022_2554_art_35_6),
-    DaysFromFirstDay #>= 0.
+    DaysSinceFirstDay #>= 0.
 
 ctpp_periodic_penalty_payment_limits(Profile, Result, Citations) :-
     dora_ctpp_oversight_input_problems(Profile, Problems),
@@ -278,63 +254,39 @@ ctpp_periodic_penalty_payment_limits(Profile, Result, Citations) :-
 
 limits_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 limits_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    limits_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    limits_by_designation(Designation, Profile, Result, Citations).
 
-limits_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
+limits_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
     implements(eu_reg_2022_2554_art_35_7).
-limits_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-limits_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, penalty_decision_notified_on, NotificationState),
-    limits_notification(NotificationState, Profile, Result, Citations).
+limits_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+limits_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, penalty_decision_notified_on, NotificationState),
+    key_state(Profile, preceding_business_year_worldwide_turnover, TurnoverState),
+    limits_by_figures(NotificationState, TurnoverState, Profile, Result, Citations).
 
-limits_notification(absent, _, indeterminate([penalty_decision_notified_on]), []).
-limits_notification(value(Notified), Profile, Result, Citations) :-
-    key_value(Profile, preceding_business_year_worldwide_turnover, TurnoverState),
-    limits_turnover(TurnoverState, Notified, Profile, Result, Citations).
+limits_by_figures(absent, _, _, indeterminate([penalty_decision_notified_on]), []).
+limits_by_figures(present(_), absent, _, indeterminate([preceding_business_year_worldwide_turnover]), []).
+limits_by_figures(present(NotifiedOn), present(TurnoverEuro), Profile, Result, Citations) :-
+    turnover_band(TurnoverEuro, Band),
+    limits_by_turnover(Band, NotifiedOn, TurnoverEuro, Profile, Result, Citations).
 
-limits_turnover(absent, _, _, indeterminate([preceding_business_year_worldwide_turnover]), []).
-limits_turnover(value(Turnover), Notified, _, penalty_limits(amount(0, 1), LastDay), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
+turnover_band(TurnoverEuro, nothing) :-
+    TurnoverEuro #= 0.
+turnover_band(TurnoverEuro, positive) :-
+    TurnoverEuro #> 0.
+
+limits_by_turnover(nothing, NotifiedOn, _, _, penalty_limits(amount(0, 1), LastDay), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
     implements(eu_reg_2022_2554_art_35_8),
-    Turnover #= 0,
-    penalty_last_day(Notified, LastDay).
-limits_turnover(value(Turnover), Notified, Profile, Result, Citations) :-
-    Turnover #> 0,
-    key_value(Profile, preceding_business_year_length_in_days, LengthState),
-    limits_year_length(LengthState, Turnover, Notified, Result, Citations).
+    penalty_last_day(NotifiedOn, LastDay).
+limits_by_turnover(positive, NotifiedOn, TurnoverEuro, Profile, Result, Citations) :-
+    key_state(Profile, preceding_business_year_length_in_days, YearLengthState),
+    limits_by_year_length(YearLengthState, NotifiedOn, TurnoverEuro, Result, Citations).
 
-limits_year_length(absent, _, _, indeterminate([preceding_business_year_length_in_days]), []).
-limits_year_length(value(YearDays), Turnover, Notified, penalty_limits(amount(Numerator, Denominator), LastDay), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
-    implements(eu_reg_2022_2554_art_35_8),
-    daily_ceiling(Turnover, YearDays, Numerator, Denominator),
-    penalty_last_day(Notified, LastDay).
-
-daily_ceiling(Turnover, YearDays, Numerator, Denominator) :-
-    implements(eu_reg_2022_2554_art_35_8),
-    RawNumerator #= Turnover * 1,
-    RawDenominator #= 100 * YearDays,
-    greatest_common_divisor(RawNumerator, RawDenominator, Divisor),
-    Numerator #= RawNumerator // Divisor,
-    Denominator #= RawDenominator // Divisor.
-
-greatest_common_divisor(Number, 0, Number).
-greatest_common_divisor(Number, Other, Divisor) :-
-    Other #> 0,
-    Remainder #= Number mod Other,
-    greatest_common_divisor(Other, Remainder, Divisor).
-
-penalty_last_day(date(Year, Month, DayNumber), date(LastYear, LastMonth, LastDayNumber)) :-
-    implements(eu_reg_2022_2554_art_35_7),
-    MonthIndex #= Month - 1 + 6,
-    LastYear #= Year + MonthIndex // 12,
-    LastMonth #= MonthIndex mod 12 + 1,
-    month_last_day(LastYear, LastMonth, MonthLength),
-    clamped_day(DayNumber, MonthLength, LastDayNumber).
-
-clamped_day(DayNumber, MonthLength, DayNumber) :-
-    DayNumber #=< MonthLength.
-clamped_day(DayNumber, MonthLength, MonthLength) :-
-    DayNumber #> MonthLength.
+limits_by_year_length(absent, _, _, indeterminate([preceding_business_year_length_in_days]), []).
+limits_by_year_length(present(YearLengthDays), NotifiedOn, TurnoverEuro, penalty_limits(Maximum, LastDay), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]) :-
+    daily_ceiling(TurnoverEuro, YearLengthDays, Maximum),
+    penalty_last_day(NotifiedOn, LastDay).
 
 ctpp_competent_authority_measure_condition(Profile, Result, Citations) :-
     dora_ctpp_oversight_input_problems(Profile, Problems),
@@ -342,163 +294,157 @@ ctpp_competent_authority_measure_condition(Profile, Result, Citations) :-
 
 measure_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 measure_answer([], Profile, Result, Citations) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    measure_designation(Designation, Profile, Result, Citations).
+    key_state(Profile, provider_designated_as_critical, Designation),
+    measure_by_designation(Designation, Profile, Result, Citations).
 
-measure_designation(value(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_5)]) :-
+measure_by_designation(present(false), _, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_5)]) :-
     implements(eu_reg_2022_2554_art_33_5).
-measure_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
-measure_designation(value(true), Profile, Result, Citations) :-
-    key_value(Profile, annual_oversight_plan_adopted_and_notified, PlanState),
-    measure_plan(PlanState, Result, Citations).
+measure_by_designation(absent, _, indeterminate([provider_designated_as_critical]), []).
+measure_by_designation(present(true), Profile, Result, Citations) :-
+    key_state(Profile, annual_oversight_plan_adopted_and_notified, PlanState),
+    measure_by_plan(PlanState, Result, Citations).
 
-measure_plan(absent, indeterminate([annual_oversight_plan_adopted_and_notified]), []).
-measure_plan(value(true), lead_overseer_agreement_required, [cite(eu_reg_2022_2554_art_33_5)]) :-
+measure_by_plan(absent, indeterminate([annual_oversight_plan_adopted_and_notified]), []).
+measure_by_plan(present(true), lead_overseer_agreement_required, [cite(eu_reg_2022_2554_art_33_5)]) :-
     implements(eu_reg_2022_2554_art_33_5).
-measure_plan(value(false), no_article_33_5_condition, [cite(eu_reg_2022_2554_art_33_5)]) :-
+measure_by_plan(present(false), no_article_33_5_condition, [cite(eu_reg_2022_2554_art_33_5)]) :-
     implements(eu_reg_2022_2554_art_33_5).
 
-decide_dora_ctpp_oversight(Profile, Verdict) :-
-    dora_ctpp_oversight_input_problems(Profile, Problems),
-    facade_answer(Problems, Profile, Verdict).
+decide_dora_ctpp_oversight(Profile, dora_ctpp_oversight_verdict(Status, Citations)) :-
+    ctpp_oversight_duties_required(Profile, Result, Citations),
+    result_status(Result, Status).
 
-facade_answer([_|_], _, dora_ctpp_oversight_verdict(oversight_input_problems, [])).
-facade_answer([], Profile, Verdict) :-
-    key_value(Profile, provider_designated_as_critical, Designation),
-    facade_designation(Designation, Verdict).
-
-facade_designation(value(true), dora_ctpp_oversight_verdict(subject_to_lead_overseer_oversight, [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_5)])) :-
-    implements(eu_reg_2022_2554_art_35_1).
-facade_designation(value(false), dora_ctpp_oversight_verdict(not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)])) :-
-    implements(eu_reg_2022_2554_art_35_1).
-facade_designation(absent, dora_ctpp_oversight_verdict(oversight_indeterminate, [])).
+result_status(required(_), required).
+result_status(not_designated_as_critical, not_applicable).
+result_status(indeterminate(_), indeterminate).
+result_status(input_problems(_), input_problems).
 
 dora_ctpp_oversight_status(Profile, Status) :-
     decide_dora_ctpp_oversight(Profile, dora_ctpp_oversight_verdict(Status, _Citations)).
 
-dora_ctpp_oversight_checklist(Profile, [item(oversight_duties_required, DutiesResult, DutiesCitations), item(lead_overseer_powers, PowersResult, PowersCitations), item(response_window_status, WindowResult, WindowCitations), item(periodic_penalty_payment_status, PenaltyResult, PenaltyCitations), item(periodic_penalty_payment_limits, LimitsResult, LimitsCitations), item(competent_authority_measure_condition, MeasureResult, MeasureCitations)]) :-
-    ctpp_oversight_duties_required(Profile, DutiesResult, DutiesCitations),
-    ctpp_lead_overseer_powers(Profile, PowersResult, PowersCitations),
-    ctpp_response_window_status(Profile, WindowResult, WindowCitations),
-    ctpp_periodic_penalty_payment_status(Profile, PenaltyResult, PenaltyCitations),
-    ctpp_periodic_penalty_payment_limits(Profile, LimitsResult, LimitsCitations),
-    ctpp_competent_authority_measure_condition(Profile, MeasureResult, MeasureCitations).
+dora_ctpp_oversight_checklist(Profile, Items) :-
+    dora_ctpp_oversight_input_problems(Profile, Problems),
+    checklist_for(Problems, Profile, Items).
+
+checklist_for([Problem|Problems], _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(eu_reg_2022_2554_art_35_5))]).
+checklist_for([], Profile, [item(designation, DesignationStatus, cite(eu_reg_2022_2554_art_35_5)), item(transmit_subcontracting_information_to_lead_overseer, TransmissionStatus, cite(eu_reg_2022_2554_art_35_1_d)), item(cooperate_in_good_faith_with_lead_overseer, DesignationStatus, cite(eu_reg_2022_2554_art_35_5))]) :-
+    key_state(Profile, provider_designated_as_critical, Designation),
+    key_state(Profile, provider_plans_further_subcontracting_arrangement, Plans),
+    designation_item_status(Designation, DesignationStatus),
+    transmission_item_status(Designation, Plans, TransmissionStatus).
+
+designation_item_status(present(true), met) :-
+    implements(eu_reg_2022_2554_art_35_5).
+designation_item_status(present(false), unmet(not_designated_as_critical)) :-
+    implements(eu_reg_2022_2554_art_35_5).
+designation_item_status(absent, unknown([provider_designated_as_critical])).
+
+transmission_item_status(present(false), _, unmet(not_designated_as_critical)) :-
+    implements(eu_reg_2022_2554_art_35_1_d).
+transmission_item_status(absent, _, unknown([provider_designated_as_critical])).
+transmission_item_status(present(true), present(true), met) :-
+    implements(eu_reg_2022_2554_art_35_1_d).
+transmission_item_status(present(true), present(false), unmet(no_planned_further_subcontracting_arrangement)) :-
+    implements(eu_reg_2022_2554_art_35_1_d).
+transmission_item_status(present(true), absent, unknown([provider_plans_further_subcontracting_arrangement])).
 
 dora_ctpp_oversight_decision_resolvable(Profile) :-
     decide_dora_ctpp_oversight(Profile, _Verdict).
 
+test(duties_not_designated) :-
+    findall(Result - Citations, ctpp_oversight_duties_required([attribute(provider_designated_as_critical, false)], Result, Citations), Answers),
+    Answers == [not_designated_as_critical - [cite(eu_reg_2022_2554_art_35_5)]].
+test(duties_designation_absent) :-
+    ctpp_oversight_duties_required([], indeterminate([provider_designated_as_critical]), []).
+test(duties_plans_absent) :-
+    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true)], indeterminate([provider_plans_further_subcontracting_arrangement]), []).
 test(duties_with_planned_subcontracting) :-
     findall(Result - Citations, ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, true)], Result, Citations), Answers),
-    Answers = [required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]) - Found],
-    clausal_msort(Found, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)].
+    Answers == [required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]) - [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)]].
 test(duties_without_planned_subcontracting) :-
-    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, false)], Result, Citations),
-    Result == required([cooperate_in_good_faith_with_lead_overseer]),
-    Citations == [cite(eu_reg_2022_2554_art_35_5)].
-test(duties_not_designated) :-
-    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, false)], Result, Citations),
-    Result == not_designated_as_critical,
-    Citations == [cite(eu_reg_2022_2554_art_35_5)].
-test(duties_designation_named_first) :-
-    ctpp_oversight_duties_required([], Result, Citations),
-    Result == indeterminate([provider_designated_as_critical]),
-    Citations == [].
-test(duties_planning_named) :-
-    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true)], Result, Citations),
-    Result == indeterminate([provider_plans_further_subcontracting_arrangement]),
-    Citations == [].
-test(powers_all_listed) :-
-    findall(Result, ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, true), attribute(provider_plans_further_subcontracting_arrangement, true), attribute(envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country, true), attribute(subcontracting_concerns_critical_or_important_functions, true), attribute(lead_overseer_deems_clear_and_serious_risk, true)], Result, _), Results),
-    Results == [powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations, recommend_refraining_from_further_subcontracting])].
-test(powers_false_fact_settles_without_absent_one) :-
-    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, false), attribute(subcontracting_concerns_critical_or_important_functions, false)], Result, Citations),
-    Result == powers([request_information_and_documentation, conduct_general_investigations_and_inspections, issue_recommendations]),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_d)].
-test(powers_first_absent_point_four_fact_named) :-
-    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, true), attribute(provider_plans_further_subcontracting_arrangement, true)], Result, Citations),
-    Result == indeterminate([envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country]),
-    Citations == [].
-test(powers_oversight_activities_named_first) :-
-    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true)], Result, _),
-    Result == indeterminate([oversight_activities_completed]).
+    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, false)], required([cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_5)]).
+test(duties_unknown_key) :-
+    ctpp_oversight_duties_required([attribute(foo, 1)], input_problems([unknown_key(foo)]), []).
+test(duties_unbound_profile) :-
+    ctpp_oversight_duties_required(_, input_problems([wrong_type(profile)]), []).
 test(powers_not_designated) :-
-    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, false)], Result, Citations),
-    Result == not_designated_as_critical,
-    Citations == [cite(eu_reg_2022_2554_art_35_1)].
-test(statement_window_open_on_last_day) :-
-    findall(Result - Citations, ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 16))], Result, Citations), Answers),
-    Answers = [window_open(date(2026, 1, 16)) - [cite(eu_reg_2022_2554_art_33_4)]].
-test(statement_window_open_on_start_day) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 1))], window_open(date(2026, 1, 16)), _).
-test(statement_window_closed_after_last_day) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 17))], window_closed(date(2026, 1, 16)), _).
-test(statement_window_not_yet_open) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2025, 12, 31))], window_not_yet_open(date(2026, 1, 16)), _).
-test(information_window_runs_thirty_days) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, recommendation_information), attribute(recommendation_information_opportunity_given_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 31))], window_open(date(2026, 1, 31)), [cite(eu_reg_2022_2554_art_35_3)]).
-test(window_start_key_named) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, recommendation_information), attribute(draft_oversight_plan_received_on, date(2026, 1, 1))], Result, Citations),
-    Result == indeterminate([recommendation_information_opportunity_given_on]),
-    Citations == [].
+    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, false)], not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)]).
+test(powers_completion_absent_named_first) :-
+    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true)], indeterminate([oversight_activities_completed]), []).
+test(powers_first_absent_point_four_fact) :-
+    ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, false), attribute(provider_plans_further_subcontracting_arrangement, true)], indeterminate([envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country]), []).
+test(powers_false_fact_settles_point_four) :-
+    findall(Result - Citations, ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, false), attribute(subcontracting_concerns_critical_or_important_functions, false)], Result, Citations), Answers),
+    Answers == [powers([request_information_and_documentation, conduct_general_investigations_and_inspections, issue_recommendations]) - [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_d)]].
+test(powers_all_listed) :-
+    findall(Result, ctpp_lead_overseer_powers([attribute(provider_designated_as_critical, true), attribute(oversight_activities_completed, true), attribute(provider_plans_further_subcontracting_arrangement, true), attribute(envisaged_subcontractor_is_ict_provider_or_subcontractor_in_third_country, true), attribute(subcontracting_concerns_critical_or_important_functions, true), attribute(lead_overseer_deems_clear_and_serious_risk, true)], Result, _), Answers),
+    Answers == [powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations, recommend_refraining_from_further_subcontracting])].
 test(window_not_designated_cites_both) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, false)], Result, Citations),
-    Result == not_designated_as_critical,
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)].
-test(penalty_waiting_period_running_on_day_thirty) :-
-    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, information_request), attribute(measure_compliance, partial), attribute(measure_notification_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 31))], penalty_waiting_period_running(date(2026, 2, 1)), [cite(eu_reg_2022_2554_art_35_6)]).
+    ctpp_response_window_status([attribute(provider_designated_as_critical, false)], not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)]).
+test(window_kind_absent) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true)], indeterminate([response_window]), []).
+test(window_start_key_absent) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, recommendation_information), attribute(draft_oversight_plan_received_on, date(2025, 3, 10))], indeterminate([recommendation_information_opportunity_given_on]), []).
+test(window_assessment_absent) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2025, 3, 10))], indeterminate([assessment_date]), []).
+test(window_open_on_last_day) :-
+    findall(Result - Citations, ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2025, 3, 10)), attribute(assessment_date, date(2025, 3, 25))], Result, Citations), Answers),
+    Answers == [window_open(date(2025, 3, 25)) - [cite(eu_reg_2022_2554_art_33_4)]].
+test(window_closed_after_last_day) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2025, 3, 10)), attribute(assessment_date, date(2025, 3, 26))], window_closed(date(2025, 3, 25)), [cite(eu_reg_2022_2554_art_33_4)]).
+test(window_not_yet_open_before_start) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, recommendation_information), attribute(recommendation_information_opportunity_given_on, date(2025, 3, 10)), attribute(assessment_date, date(2025, 3, 9))], window_not_yet_open(date(2025, 4, 9)), [cite(eu_reg_2022_2554_art_35_3)]).
+test(penalty_not_designated) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, false)], not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_6)]).
+test(penalty_recommendation_before_compliance) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, recommendation)], no_penalty_ground_recommendation, [cite(eu_reg_2022_2554_art_35_6)]).
+test(penalty_power_absent) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_compliance, full)], indeterminate([measure_power]), []).
+test(penalty_full_compliance) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, inspection), attribute(measure_compliance, full)], no_penalty_ground_full_compliance, [cite(eu_reg_2022_2554_art_35_6)]).
+test(penalty_notification_named_before_assessment) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, information_request), attribute(measure_compliance, none)], indeterminate([measure_notification_received_on]), []).
+test(penalty_waiting_period_running) :-
+    findall(Result, ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, general_investigation), attribute(measure_compliance, partial), attribute(measure_notification_received_on, date(2025, 1, 1)), attribute(assessment_date, date(2025, 1, 31))], Result, _), Answers),
+    Answers == [penalty_waiting_period_running(date(2025, 2, 1))].
 test(penalty_decision_required_on_first_day) :-
-    findall(Result, ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, inspection), attribute(measure_compliance, none), attribute(measure_notification_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 2, 1))], Result, _), Results),
-    Results == [penalty_decision_required].
-test(penalty_recommendation_is_no_ground) :-
-    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, recommendation)], Result, Citations),
-    Result == no_penalty_ground_recommendation,
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(penalty_full_compliance_is_no_ground) :-
-    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, remediation_report_request), attribute(measure_compliance, full)], Result, _),
-    Result == no_penalty_ground_full_compliance.
-test(penalty_notification_named_before_assessment_date) :-
-    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, general_investigation), attribute(measure_compliance, partial)], Result, Citations),
-    Result == indeterminate([measure_notification_received_on]),
-    Citations == [].
-test(limits_end_of_february) :-
-    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2026, 8, 31)), attribute(preceding_business_year_worldwide_turnover, 36500000), attribute(preceding_business_year_length_in_days, 365)], Result, Citations),
-    Result == penalty_limits(amount(1000, 1), date(2027, 2, 28)),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)].
-test(limits_exact_fraction) :-
-    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2026, 7, 15)), attribute(preceding_business_year_worldwide_turnover, 1), attribute(preceding_business_year_length_in_days, 365)], Result, _),
-    Result == penalty_limits(amount(1, 36500), date(2027, 1, 15)).
-test(limits_zero_turnover_needs_no_year_length) :-
-    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2026, 1, 10)), attribute(preceding_business_year_worldwide_turnover, 0)], Result, _),
-    Result == penalty_limits(amount(0, 1), date(2026, 7, 10)).
-test(limits_year_length_named) :-
-    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2026, 1, 10)), attribute(preceding_business_year_worldwide_turnover, 5)], Result, Citations),
-    Result == indeterminate([preceding_business_year_length_in_days]),
-    Citations == [].
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, remediation_report_request), attribute(measure_compliance, none), attribute(measure_notification_received_on, date(2025, 1, 1)), attribute(assessment_date, date(2025, 2, 1))], penalty_decision_required, [cite(eu_reg_2022_2554_art_35_6)]).
+test(limits_not_designated) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, false)], not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+test(limits_notification_absent) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true)], indeterminate([penalty_decision_notified_on]), []).
+test(limits_turnover_absent) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2025, 1, 15))], indeterminate([preceding_business_year_worldwide_turnover]), []).
+test(limits_zero_turnover_needs_no_days) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2025, 1, 15)), attribute(preceding_business_year_worldwide_turnover, 0)], penalty_limits(amount(0, 1), date(2025, 7, 15)), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+test(limits_days_absent) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2025, 1, 15)), attribute(preceding_business_year_worldwide_turnover, 1000)], indeterminate([preceding_business_year_length_in_days]), []).
+test(limits_fraction_in_lowest_terms) :-
+    findall(Result, ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2025, 8, 31)), attribute(preceding_business_year_worldwide_turnover, 1000), attribute(preceding_business_year_length_in_days, 366)], Result, _), Answers),
+    Answers == [penalty_limits(amount(5, 183), date(2026, 2, 28))].
+test(limits_whole_euro_ceiling_and_leap_february) :-
+    ctpp_periodic_penalty_payment_limits([attribute(provider_designated_as_critical, true), attribute(penalty_decision_notified_on, date(2023, 8, 31)), attribute(preceding_business_year_worldwide_turnover, 36500000), attribute(preceding_business_year_length_in_days, 365)], penalty_limits(amount(1000, 1), date(2024, 2, 29)), _).
+test(measure_not_designated) :-
+    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, false)], not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_5)]).
+test(measure_plan_absent) :-
+    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true)], indeterminate([annual_oversight_plan_adopted_and_notified]), []).
 test(measure_agreement_required) :-
-    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(annual_oversight_plan_adopted_and_notified, true)], Result, Citations),
-    Result == lead_overseer_agreement_required,
-    Citations == [cite(eu_reg_2022_2554_art_33_5)].
+    findall(Result - Citations, ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(annual_oversight_plan_adopted_and_notified, true)], Result, Citations), Answers),
+    Answers == [lead_overseer_agreement_required - [cite(eu_reg_2022_2554_art_33_5)]].
 test(measure_no_condition_yet) :-
-    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(annual_oversight_plan_adopted_and_notified, false)], no_article_33_5_condition, _).
-test(input_problems_come_first) :-
-    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(colour, blue)], Result, Citations),
-    Result == input_problems([unknown_key(colour)]),
-    Citations == [].
-test(facade_designated_provider_is_under_oversight) :-
-    dora_ctpp_oversight_status([attribute(provider_designated_as_critical, true)], subject_to_lead_overseer_oversight).
-test(facade_absent_designation_is_indeterminate) :-
-    dora_ctpp_oversight_status([], oversight_indeterminate).
-test(facade_checklist_has_six_rows) :-
-    dora_ctpp_oversight_checklist([attribute(provider_designated_as_critical, false)], Items),
-    length(Items, 6).
+    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(annual_oversight_plan_adopted_and_notified, false)], no_article_33_5_condition, [cite(eu_reg_2022_2554_art_33_5)]).
+test(facade_required) :-
+    dora_ctpp_oversight_status([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, false)], required).
+test(facade_not_applicable) :-
+    dora_ctpp_oversight_status([attribute(provider_designated_as_critical, false)], not_applicable).
+test(facade_checklist_rows) :-
+    dora_ctpp_oversight_checklist([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, true)], [item(designation, met, _), item(transmit_subcontracting_information_to_lead_overseer, met, _), item(cooperate_in_good_faith_with_lead_overseer, met, _)]).
+test(facade_resolvable) :-
+    dora_ctpp_oversight_decision_resolvable([]).
 
-test(duties_not_designated_is_not_required, fail) :-
-    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, false)], required(_), _).
-test(statement_window_closed_is_not_open, fail) :-
-    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 17))], window_open(_), _).
-test(measure_no_condition_is_not_agreement, fail) :-
-    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, true), attribute(annual_oversight_plan_adopted_and_notified, false)], lead_overseer_agreement_required, _).
+test(duties_without_planned_subcontracting_lists_no_transmission, fail) :-
+    ctpp_oversight_duties_required([attribute(provider_designated_as_critical, true), attribute(provider_plans_further_subcontracting_arrangement, false)], required([transmit_subcontracting_information_to_lead_overseer|_]), _).
+test(window_closed_is_not_open, fail) :-
+    ctpp_response_window_status([attribute(provider_designated_as_critical, true), attribute(response_window, oversight_plan_statement), attribute(draft_oversight_plan_received_on, date(2025, 3, 10)), attribute(assessment_date, date(2025, 3, 26))], window_open(_), _).
+test(penalty_not_required_on_thirtieth_day, fail) :-
+    ctpp_periodic_penalty_payment_status([attribute(provider_designated_as_critical, true), attribute(measure_power, remediation_report_request), attribute(measure_compliance, none), attribute(measure_notification_received_on, date(2025, 1, 1)), attribute(assessment_date, date(2025, 1, 31))], penalty_decision_required, _).

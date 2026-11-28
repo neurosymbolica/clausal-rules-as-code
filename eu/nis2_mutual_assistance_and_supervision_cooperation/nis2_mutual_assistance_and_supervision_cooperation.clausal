@@ -1,0 +1,513 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% nis2_mutual_assistance_and_supervision_cooperation.clausal -- the "nis2_mutual_assistance_and_supervision_cooperation" DETERMINATION for eu/nis2_mutual_assistance_and_supervision_cooperation,
+% self-contained top to bottom: its statutory VALUE facts (the duty, consultee
+% and referral tables), its derived conditions, its per-rule tests, its
+% checklist and its verdict assembly.
+%
+% Source: Directive (EU) 2022/2555 (NIS 2 Directive), pinned original OJ text
+% 32022L2555, OJ L 333, 27.12.2022, p. 80:
+%   Art 31(3)    close cooperation with the supervisory authorities under
+%                Regulation (EU) 2016/679 (reading (3));
+%   Art 37(1)    the cross-border condition, the duty to cooperate and assist,
+%                the grounds of refusal and the consultation before refusing
+%                (readings (2), (4), (6), (7));
+%   Art 37(1)(a) inform and consult via the single point of contact (reading (4));
+%   Art 37(1)(c) mutual assistance on a substantiated request (reading (5));
+%   Art 37(2)    joint supervisory actions (reading (8)).
+% The drafter's reading, not a lawyer's.
+%
+% Three contract queries, each yielding exactly ONE solution:
+%   supervision_cooperation_duties(PROFILE, RESULT, CITATIONS)
+%   mutual_assistance_request_outcome(PROFILE, RESULT, CITATIONS)
+%   joint_supervisory_action_status(PROFILE, RESULT, CITATIONS)
+% The input check is the kernel's
+% nis2_mutual_assistance_and_supervision_cooperation_input_problems/2 and runs first.
+% Open-textured judgements (unsure) are handed to a lawyer as
+% needs_legal_review(open_textured(KEY, cite(K)), [inputs_relied_on(PAIRS)]);
+% no crisp test is invented for them.
+% =====================================================================
+
+:- module(nis2_mutual_assistance_and_supervision_cooperation, [
+    supervision_cooperation_duties/3,
+    mutual_assistance_request_outcome/3,
+    joint_supervisory_action_status/3,
+    decide_nis2_mutual_assistance_and_supervision_cooperation/2,
+    nis2_mutual_assistance_and_supervision_cooperation_status/2,
+    nis2_mutual_assistance_and_supervision_cooperation_checklist/2,
+    nis2_mutual_assistance_and_supervision_cooperation_decision_resolvable/1,
+    nis2_mutual_assistance_and_supervision_cooperation_status_values/1
+]).
+
+:- use_module(library(reif), [if_/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2, eval_requirements/4]).
+:- use_module(eu/nis2_mutual_assistance_and_supervision_cooperation/kernel, [nis2_mutual_assistance_and_supervision_cooperation_input_problems/2]).
+:- use_module(eu/nis2_mutual_assistance_and_supervision_cooperation/citations, [implements/1]).
+
+% ---- statutory VALUE facts owned by this determination ---------------
+% The status vocabulary of the slice verdict (the functor of the
+% supervision_cooperation_duties RESULT), used by the property tests.
+nis2_mutual_assistance_and_supervision_cooperation_status_values([required, no_cooperation_duty, indeterminate, input_problems]).
+
+% The three duties, in DUTY ORDER, each with its provision.
+duty_citation(cooperate_with_data_protection_supervisory_authorities, cite(eu_dir_2022_2555_art_31_3)).
+duty_citation(cooperate_with_and_assist_competent_authorities_concerned, cite(eu_dir_2022_2555_art_37_1)).
+duty_citation(inform_and_consult_competent_authorities_concerned_via_single_point_of_contact, cite(eu_dir_2022_2555_art_37_1_a)).
+
+% The referral rows of the order: situation, reason, input, citation, inputs.
+referral(request_substantiation_unclear,
+         open_textured,
+         assistance_request_substantiated,
+         cite(eu_dir_2022_2555_art_37_1_c),
+         [entity_provides_services_in_more_than_one_member_state,
+          entity_network_and_information_systems_located_in_other_member_state,
+          assistance_request_substantiated,
+          requested_authority_lacks_competence,
+          requested_assistance_not_proportionate_to_supervisory_tasks,
+          request_contrary_to_essential_security_interests,
+          member_state_concerned_requested_commission_and_enisa_consultation]).
+referral(proportionality_ground_unclear,
+         open_textured,
+         requested_assistance_not_proportionate_to_supervisory_tasks,
+         cite(eu_dir_2022_2555_art_37_1),
+         [entity_provides_services_in_more_than_one_member_state,
+          entity_network_and_information_systems_located_in_other_member_state,
+          assistance_request_substantiated,
+          requested_authority_lacks_competence,
+          requested_assistance_not_proportionate_to_supervisory_tasks,
+          request_contrary_to_essential_security_interests,
+          member_state_concerned_requested_commission_and_enisa_consultation]).
+referral(security_ground_unclear,
+         open_textured,
+         request_contrary_to_essential_security_interests,
+         cite(eu_dir_2022_2555_art_37_1),
+         [entity_provides_services_in_more_than_one_member_state,
+          entity_network_and_information_systems_located_in_other_member_state,
+          assistance_request_substantiated,
+          requested_authority_lacks_competence,
+          requested_assistance_not_proportionate_to_supervisory_tasks,
+          request_contrary_to_essential_security_interests,
+          member_state_concerned_requested_commission_and_enisa_consultation]).
+referral(joint_action_appropriateness_unclear,
+         open_textured,
+         joint_supervisory_action_appropriate,
+         cite(eu_dir_2022_2555_art_37_2),
+         [joint_supervisory_action_commonly_agreed,
+          joint_supervisory_action_appropriate]).
+
+% ---- profile plumbing --------------------------------------------------
+% key_state(Profile, KeyName, State): State is absent, or the value given.
+% Called only on a profile with no input problem, so each key has at most
+% one value.
+key_state(Profile, KeyName, absent) :-
+    profile_lacks(Profile, KeyName).
+key_state(Profile, KeyName, Value) :-
+    profile_has(Profile, KeyName),
+    profile_get(Profile, KeyName, Value).
+
+crisp_value(true).
+crisp_value(false).
+
+assessed_substantiation(true).
+assessed_substantiation(unsure).
+
+open_appropriateness(true).
+open_appropriateness(absent).
+open_appropriateness(unsure).
+
+% present_pairs(Profile, Keys, Pairs): the Key-Value pairs of Keys present in
+% Profile, in the order of Keys, the value exactly as given.
+present_pairs(_, [], []).
+present_pairs(Profile, [KeyName|KeyNames], Pairs) :-
+    key_state(Profile, KeyName, State),
+    present_pairs(Profile, KeyNames, LaterPairs),
+    add_pair(State, KeyName, LaterPairs, Pairs).
+
+add_pair(absent, _, Pairs, Pairs).
+add_pair(Value, KeyName, Pairs, [KeyName-Value|Pairs]) :-
+    dif(Value, absent).
+
+% legal_review(Profile, InputKey, Review): the referral of an unsure judgement,
+% CITATION and PAIRS taken from the firing referral row.
+legal_review(Profile, InputKey, needs_legal_review(open_textured(InputKey, Citation), [inputs_relied_on(Pairs)])) :-
+    referral(_, open_textured, InputKey, Citation, Inputs),
+    present_pairs(Profile, Inputs, Pairs).
+
+% first_with_value(Pairs, Wanted, Result): found(KeyName) for the first pair
+% whose state is Wanted, else none.
+first_with_value([], _, none).
+first_with_value([KeyName-State|Pairs], Wanted, Result) :-
+    if_(State = Wanted,
+        Result = found(KeyName),
+        first_with_value(Pairs, Wanted, Result)).
+
+% ---- Art 37(1): the cross-border condition (reading (2)) --------------
+cross_border_condition(Profile, Condition) :-
+    key_state(Profile, entity_provides_services_in_more_than_one_member_state, ServicesState),
+    key_state(Profile, entity_network_and_information_systems_located_in_other_member_state, SystemsState),
+    cross_border_states(ServicesState, SystemsState, Condition).
+
+cross_border_states(true, _, true) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(false, true, true) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(absent, true, true) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(false, false, false) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(absent, false, unknown(entity_provides_services_in_more_than_one_member_state)) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(absent, absent, unknown(entity_provides_services_in_more_than_one_member_state)) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_states(false, absent, unknown(entity_network_and_information_systems_located_in_other_member_state)) :-
+    implements(eu_dir_2022_2555_art_37_1).
+
+% ---- supervision_cooperation_duties (Art 31(3), 37(1), 37(1)(a)) -------
+supervision_cooperation_duties(Profile, input_problems([Problem|Problems]), []) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, [Problem|Problems]).
+supervision_cooperation_duties(Profile, Result, Citations) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, []),
+    key_state(Profile, authority_addressing_incident_resulting_in_personal_data_breach, BreachState),
+    cross_border_condition(Profile, Condition),
+    key_state(Profile, authority_applying_supervisory_or_enforcement_measures, MeasuresState),
+    duties_outcome(BreachState, Condition, MeasuresState, Result, Citations).
+
+% (A1) .. (A4), disjoint on the states.
+duties_outcome(absent, _, _, indeterminate([authority_addressing_incident_resulting_in_personal_data_breach]), []).
+duties_outcome(BreachState, unknown(MissingKey), _, indeterminate([MissingKey]), []) :-
+    crisp_value(BreachState).
+duties_outcome(BreachState, true, absent, indeterminate([authority_applying_supervisory_or_enforcement_measures]), []) :-
+    crisp_value(BreachState).
+duties_outcome(BreachState, true, MeasuresState, Result, Citations) :-
+    crisp_value(BreachState),
+    crisp_value(MeasuresState),
+    applicable_duties(BreachState, true, MeasuresState, Duties),
+    duties_answer(Duties, Result, Citations).
+duties_outcome(BreachState, false, MeasuresState, Result, Citations) :-
+    crisp_value(BreachState),
+    applicable_duties(BreachState, false, MeasuresState, Duties),
+    duties_answer(Duties, Result, Citations).
+
+applicable_duties(BreachState, Condition, MeasuresState, Duties) :-
+    data_protection_duties(BreachState, DataProtectionDuties),
+    cross_border_duties(Condition, MeasuresState, CrossBorderDuties),
+    append(DataProtectionDuties, CrossBorderDuties, Duties).
+
+data_protection_duties(true, [cooperate_with_data_protection_supervisory_authorities]) :-
+    implements(eu_dir_2022_2555_art_31_3).
+data_protection_duties(false, []) :-
+    implements(eu_dir_2022_2555_art_31_3).
+
+cross_border_duties(false, _, []) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_duties(true, false, [cooperate_with_and_assist_competent_authorities_concerned]) :-
+    implements(eu_dir_2022_2555_art_37_1).
+cross_border_duties(true, true, [cooperate_with_and_assist_competent_authorities_concerned, inform_and_consult_competent_authorities_concerned_via_single_point_of_contact]) :-
+    implements(eu_dir_2022_2555_art_37_1_a).
+
+duties_answer([], no_cooperation_duty, [cite(eu_dir_2022_2555_art_31_3), cite(eu_dir_2022_2555_art_37_1)]) :-
+    implements(eu_dir_2022_2555_art_31_3).
+duties_answer([Duty|Duties], required([Duty|Duties]), Citations) :-
+    maplist(duty_citation, [Duty|Duties], Citations).
+
+% ---- Art 37(1), second subparagraph: the grounds of refusal (reading (6))
+refusal_grounds_summary(Profile, Summary) :-
+    key_state(Profile, requested_authority_lacks_competence, CompetenceState),
+    key_state(Profile, requested_assistance_not_proportionate_to_supervisory_tasks, ProportionalityState),
+    key_state(Profile, request_contrary_to_essential_security_interests, SecurityState),
+    ground_summary([requested_authority_lacks_competence-CompetenceState,
+                    requested_assistance_not_proportionate_to_supervisory_tasks-ProportionalityState,
+                    request_contrary_to_essential_security_interests-SecurityState],
+                   Summary).
+
+% One true ground is enough; else the first absent ground; else the first
+% unsure ground; else every ground is false.
+ground_summary(Pairs, some_true) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    ground_true_t(Pairs, true).
+ground_summary(Pairs, Summary) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    ground_true_t(Pairs, false),
+    first_with_value(Pairs, absent, AbsentResult),
+    open_after_absent(AbsentResult, Pairs, Summary).
+
+ground_true_t([], false).
+ground_true_t([_-State|Pairs], Truth) :-
+    state_true_t(State, Here),
+    ground_true_or(Here, Pairs, Truth).
+
+state_true_t(true, true).
+state_true_t(false, false).
+state_true_t(unsure, false).
+state_true_t(absent, false).
+
+ground_true_or(true, _, true).
+ground_true_or(false, Pairs, Truth) :-
+    ground_true_t(Pairs, Truth).
+
+open_after_absent(found(MissingKey), _, first_absent(MissingKey)).
+open_after_absent(none, Pairs, Summary) :-
+    first_with_value(Pairs, unsure, UnsureResult),
+    open_after_unsure(UnsureResult, Summary).
+
+open_after_unsure(found(UnsureKey), first_unsure(UnsureKey)).
+open_after_unsure(none, all_false).
+
+% Art 37(1), second subparagraph, third sentence: who is consulted first.
+consultees(false, [other_competent_authorities_concerned]) :-
+    implements(eu_dir_2022_2555_art_37_1).
+consultees(true, [other_competent_authorities_concerned, commission, enisa]) :-
+    implements(eu_dir_2022_2555_art_37_1).
+
+% ---- mutual_assistance_request_outcome (Art 37(1), point (c)) ----------
+mutual_assistance_request_outcome(Profile, input_problems([Problem|Problems]), []) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, [Problem|Problems]).
+mutual_assistance_request_outcome(Profile, Result, Citations) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, []),
+    cross_border_condition(Profile, Condition),
+    key_state(Profile, assistance_request_substantiated, SubstantiationState),
+    refusal_grounds_summary(Profile, GroundsSummary),
+    key_state(Profile, member_state_concerned_requested_commission_and_enisa_consultation, ConsultationState),
+    assistance_outcome(Condition, SubstantiationState, GroundsSummary, ConsultationState, Profile, Result, Citations).
+
+% (B1) the cross-border condition false.
+assistance_outcome(false, _, _, _, _, no_cross_border_situation, [cite(eu_dir_2022_2555_art_37_1)]) :-
+    implements(eu_dir_2022_2555_art_37_1).
+% (B2) the cross-border condition not known.
+assistance_outcome(unknown(MissingKey), _, _, _, _, indeterminate([MissingKey]), []).
+% (B3) a request judged not substantiated.
+assistance_outcome(true, false, _, _, _, no_assistance_duty, [cite(eu_dir_2022_2555_art_37_1_c)]) :-
+    implements(eu_dir_2022_2555_art_37_1_c).
+% (B4) substantiation absent.
+assistance_outcome(true, absent, _, _, _, indeterminate([assistance_request_substantiated]), []).
+% (B5) a ground is true.
+assistance_outcome(true, SubstantiationState, some_true, absent, _, indeterminate([member_state_concerned_requested_commission_and_enisa_consultation]), []) :-
+    assessed_substantiation(SubstantiationState).
+assistance_outcome(true, unsure, some_true, ConsultationState, Profile, Review, []) :-
+    implements(eu_dir_2022_2555_art_37_1_c),
+    crisp_value(ConsultationState),
+    legal_review(Profile, assistance_request_substantiated, Review).
+assistance_outcome(true, true, some_true, ConsultationState, _, refusal_permitted(Consultees), [cite(eu_dir_2022_2555_art_37_1), cite(eu_dir_2022_2555_art_37_1_c)]) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    consultees(ConsultationState, Consultees).
+% (B6) no ground true, a ground absent.
+assistance_outcome(true, SubstantiationState, first_absent(MissingKey), _, _, indeterminate([MissingKey]), []) :-
+    assessed_substantiation(SubstantiationState).
+% (B7) a ground unsure and the consultation key absent.
+assistance_outcome(true, SubstantiationState, first_unsure(_), absent, _, indeterminate([member_state_concerned_requested_commission_and_enisa_consultation]), []) :-
+    assessed_substantiation(SubstantiationState).
+% (B8) substantiation unsure.
+assistance_outcome(true, unsure, first_unsure(_), ConsultationState, Profile, Review, []) :-
+    implements(eu_dir_2022_2555_art_37_1_c),
+    crisp_value(ConsultationState),
+    legal_review(Profile, assistance_request_substantiated, Review).
+assistance_outcome(true, unsure, all_false, _, Profile, Review, []) :-
+    implements(eu_dir_2022_2555_art_37_1_c),
+    legal_review(Profile, assistance_request_substantiated, Review).
+% (B9) a ground unsure.
+assistance_outcome(true, true, first_unsure(UnsureKey), ConsultationState, Profile, Review, []) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    crisp_value(ConsultationState),
+    legal_review(Profile, UnsureKey, Review).
+% (B10) every ground false: the request may not be refused.
+assistance_outcome(true, true, all_false, _, _, assistance_required, [cite(eu_dir_2022_2555_art_37_1), cite(eu_dir_2022_2555_art_37_1_c)]) :-
+    implements(eu_dir_2022_2555_art_37_1_c).
+
+% ---- joint_supervisory_action_status (Art 37(2); reading (8)) ----------
+joint_supervisory_action_status(Profile, input_problems([Problem|Problems]), []) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, [Problem|Problems]).
+joint_supervisory_action_status(Profile, Result, Citations) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, []),
+    key_state(Profile, joint_supervisory_action_commonly_agreed, AgreementState),
+    key_state(Profile, joint_supervisory_action_appropriate, AppropriatenessState),
+    joint_outcome(AgreementState, AppropriatenessState, Profile, Result, Citations).
+
+% (C1) either key false.
+joint_outcome(false, _, _, joint_supervisory_action_not_permitted, [cite(eu_dir_2022_2555_art_37_2)]) :-
+    implements(eu_dir_2022_2555_art_37_2).
+joint_outcome(true, false, _, joint_supervisory_action_not_permitted, [cite(eu_dir_2022_2555_art_37_2)]) :-
+    implements(eu_dir_2022_2555_art_37_2).
+joint_outcome(absent, false, _, joint_supervisory_action_not_permitted, [cite(eu_dir_2022_2555_art_37_2)]) :-
+    implements(eu_dir_2022_2555_art_37_2).
+% (C2) agreement absent.
+joint_outcome(absent, AppropriatenessState, _, indeterminate([joint_supervisory_action_commonly_agreed]), []) :-
+    open_appropriateness(AppropriatenessState).
+% (C3) appropriateness absent.
+joint_outcome(true, absent, _, indeterminate([joint_supervisory_action_appropriate]), []).
+% (C4) appropriateness unsure.
+joint_outcome(true, unsure, Profile, Review, []) :-
+    implements(eu_dir_2022_2555_art_37_2),
+    legal_review(Profile, joint_supervisory_action_appropriate, Review).
+% (C5) both true.
+joint_outcome(true, true, _, joint_supervisory_action_permitted, [cite(eu_dir_2022_2555_art_37_2)]) :-
+    implements(eu_dir_2022_2555_art_37_2).
+
+% ---- slice verdict: the duties question -------------------------------
+decide_nis2_mutual_assistance_and_supervision_cooperation(Profile, nis2_mutual_assistance_and_supervision_cooperation_verdict(Result, Citations)) :-
+    supervision_cooperation_duties(Profile, Result, Citations).
+
+% ---- projection: Status only (the functor of the RESULT) ---------------
+nis2_mutual_assistance_and_supervision_cooperation_status(Profile, Status) :-
+    decide_nis2_mutual_assistance_and_supervision_cooperation(Profile, nis2_mutual_assistance_and_supervision_cooperation_verdict(Result, _Citations)),
+    functor(Result, Status, _).
+
+% ---- checklist: one row per ground/requirement, each cited -------------
+requirement_identifiers([personal_data_breach_incident,
+                         cross_border_condition,
+                         supervisory_measures_applied,
+                         substantiated_request,
+                         refusal_ground,
+                         joint_action_agreed,
+                         joint_action_appropriate]).
+
+nis2_mutual_assistance_and_supervision_cooperation_checklist(Profile, Items) :-
+    nis2_mutual_assistance_and_supervision_cooperation_input_problems(Profile, []),
+    requirement_identifiers(Identifiers),
+    eval_requirements(Identifiers, Profile, requirement, Items).
+
+requirement(personal_data_breach_incident, Profile, Status, cite(eu_dir_2022_2555_art_31_3)) :-
+    implements(eu_dir_2022_2555_art_31_3),
+    key_state(Profile, authority_addressing_incident_resulting_in_personal_data_breach, State),
+    state_status(State, authority_addressing_incident_resulting_in_personal_data_breach, no_personal_data_breach_incident, Status).
+requirement(cross_border_condition, Profile, Status, cite(eu_dir_2022_2555_art_37_1)) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    cross_border_condition(Profile, Condition),
+    condition_status(Condition, Status).
+requirement(supervisory_measures_applied, Profile, Status, cite(eu_dir_2022_2555_art_37_1_a)) :-
+    implements(eu_dir_2022_2555_art_37_1_a),
+    key_state(Profile, authority_applying_supervisory_or_enforcement_measures, State),
+    state_status(State, authority_applying_supervisory_or_enforcement_measures, no_supervisory_measures_applied, Status).
+requirement(substantiated_request, Profile, Status, cite(eu_dir_2022_2555_art_37_1_c)) :-
+    implements(eu_dir_2022_2555_art_37_1_c),
+    key_state(Profile, assistance_request_substantiated, State),
+    state_status(State, assistance_request_substantiated, request_not_substantiated, Status).
+requirement(refusal_ground, Profile, Status, cite(eu_dir_2022_2555_art_37_1)) :-
+    implements(eu_dir_2022_2555_art_37_1),
+    refusal_grounds_summary(Profile, Summary),
+    summary_status(Summary, Status).
+requirement(joint_action_agreed, Profile, Status, cite(eu_dir_2022_2555_art_37_2)) :-
+    implements(eu_dir_2022_2555_art_37_2),
+    key_state(Profile, joint_supervisory_action_commonly_agreed, State),
+    state_status(State, joint_supervisory_action_commonly_agreed, no_common_agreement, Status).
+requirement(joint_action_appropriate, Profile, Status, cite(eu_dir_2022_2555_art_37_2)) :-
+    implements(eu_dir_2022_2555_art_37_2),
+    key_state(Profile, joint_supervisory_action_appropriate, State),
+    state_status(State, joint_supervisory_action_appropriate, joint_action_not_appropriate, Status).
+
+% An unsure judgement is handed to the user as unknown, never decided here.
+state_status(true, _, _, met).
+state_status(false, _, Reason, unmet(Reason)).
+state_status(absent, KeyName, _, unknown([KeyName])).
+state_status(unsure, KeyName, _, unknown([KeyName])).
+
+condition_status(true, met).
+condition_status(false, unmet(no_cross_border_situation)).
+condition_status(unknown(MissingKey), unknown([MissingKey])).
+
+summary_status(some_true, met).
+summary_status(all_false, unmet(no_refusal_ground)).
+summary_status(first_absent(MissingKey), unknown([MissingKey])).
+summary_status(first_unsure(UnsureKey), unknown([UnsureKey])).
+
+nis2_mutual_assistance_and_supervision_cooperation_decision_resolvable(Profile) :-
+    decide_nis2_mutual_assistance_and_supervision_cooperation(Profile, _Verdict).
+
+% ---- test profiles -------------------------------------------------------
+sample_profile(cross_border_with_breach_and_measures,
+               [attribute(authority_addressing_incident_resulting_in_personal_data_breach, true),
+                attribute(entity_provides_services_in_more_than_one_member_state, true),
+                attribute(authority_applying_supervisory_or_enforcement_measures, true)]).
+sample_profile(domestic_without_breach,
+               [attribute(authority_addressing_incident_resulting_in_personal_data_breach, false),
+                attribute(entity_provides_services_in_more_than_one_member_state, false),
+                attribute(entity_network_and_information_systems_located_in_other_member_state, false)]).
+sample_profile(ground_true_with_commission_consultation,
+               [attribute(entity_provides_services_in_more_than_one_member_state, true),
+                attribute(assistance_request_substantiated, true),
+                attribute(requested_authority_lacks_competence, true),
+                attribute(member_state_concerned_requested_commission_and_enisa_consultation, true)]).
+sample_profile(every_ground_false,
+               [attribute(entity_provides_services_in_more_than_one_member_state, true),
+                attribute(assistance_request_substantiated, true),
+                attribute(requested_authority_lacks_competence, false),
+                attribute(requested_assistance_not_proportionate_to_supervisory_tasks, false),
+                attribute(request_contrary_to_essential_security_interests, false)]).
+sample_profile(proportionality_unsure,
+               [attribute(entity_provides_services_in_more_than_one_member_state, true),
+                attribute(assistance_request_substantiated, true),
+                attribute(requested_authority_lacks_competence, false),
+                attribute(requested_assistance_not_proportionate_to_supervisory_tasks, unsure),
+                attribute(request_contrary_to_essential_security_interests, false),
+                attribute(member_state_concerned_requested_commission_and_enisa_consultation, false)]).
+sample_profile(joint_action_agreed_and_appropriate,
+               [attribute(joint_supervisory_action_commonly_agreed, true),
+                attribute(joint_supervisory_action_appropriate, true)]).
+
+% ---- tests ---------------------------------------------------------------
+test(all_three_duties_in_duty_order) :-
+    sample_profile(cross_border_with_breach_and_measures, Profile),
+    supervision_cooperation_duties(Profile, Result, Citations),
+    Result == required([cooperate_with_data_protection_supervisory_authorities, cooperate_with_and_assist_competent_authorities_concerned, inform_and_consult_competent_authorities_concerned_via_single_point_of_contact]),
+    Citations == [cite(eu_dir_2022_2555_art_31_3), cite(eu_dir_2022_2555_art_37_1), cite(eu_dir_2022_2555_art_37_1_a)].
+test(duties_query_has_exactly_one_solution) :-
+    sample_profile(cross_border_with_breach_and_measures, Profile),
+    findall(Result-Citations, supervision_cooperation_duties(Profile, Result, Citations), Answers),
+    length(Answers, 1).
+test(no_duty_when_domestic_without_breach) :-
+    sample_profile(domestic_without_breach, Profile),
+    supervision_cooperation_duties(Profile, no_cooperation_duty, _).
+test(domestic_without_breach_is_not_required, fail) :-
+    sample_profile(domestic_without_breach, Profile),
+    supervision_cooperation_duties(Profile, required(_), _).
+test(breach_key_absent_is_named_first) :-
+    supervision_cooperation_duties([], indeterminate([authority_addressing_incident_resulting_in_personal_data_breach]), []).
+test(measures_key_absent_is_named_when_cross_border) :-
+    supervision_cooperation_duties([attribute(authority_addressing_incident_resulting_in_personal_data_breach, false), attribute(entity_network_and_information_systems_located_in_other_member_state, true)], indeterminate([authority_applying_supervisory_or_enforcement_measures]), []).
+test(second_cross_border_key_named_when_first_false) :-
+    supervision_cooperation_duties([attribute(authority_addressing_incident_resulting_in_personal_data_breach, true), attribute(entity_provides_services_in_more_than_one_member_state, false)], indeterminate([entity_network_and_information_systems_located_in_other_member_state]), []).
+test(no_cross_border_situation_for_mutual_assistance) :-
+    sample_profile(domestic_without_breach, Profile),
+    mutual_assistance_request_outcome(Profile, no_cross_border_situation, [cite(eu_dir_2022_2555_art_37_1)]).
+test(refusal_permitted_with_commission_and_enisa) :-
+    sample_profile(ground_true_with_commission_consultation, Profile),
+    mutual_assistance_request_outcome(Profile, refusal_permitted([other_competent_authorities_concerned, commission, enisa]), _).
+test(ground_true_is_not_assistance_required, fail) :-
+    sample_profile(ground_true_with_commission_consultation, Profile),
+    mutual_assistance_request_outcome(Profile, assistance_required, _).
+test(every_ground_false_requires_assistance) :-
+    sample_profile(every_ground_false, Profile),
+    findall(Result, mutual_assistance_request_outcome(Profile, Result, _), Results),
+    Results == [assistance_required].
+test(unsubstantiated_request_gives_no_assistance_duty) :-
+    mutual_assistance_request_outcome([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(assistance_request_substantiated, false), attribute(requested_authority_lacks_competence, true)], no_assistance_duty, [cite(eu_dir_2022_2555_art_37_1_c)]).
+test(substantiation_absent_named_before_true_ground) :-
+    mutual_assistance_request_outcome([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(requested_authority_lacks_competence, true)], indeterminate([assistance_request_substantiated]), []).
+test(unsure_proportionality_is_referred) :-
+    sample_profile(proportionality_unsure, Profile),
+    mutual_assistance_request_outcome(Profile, Result, Citations),
+    Citations == [],
+    Result == needs_legal_review(open_textured(requested_assistance_not_proportionate_to_supervisory_tasks, cite(eu_dir_2022_2555_art_37_1)), [inputs_relied_on([entity_provides_services_in_more_than_one_member_state-true, assistance_request_substantiated-true, requested_authority_lacks_competence-false, requested_assistance_not_proportionate_to_supervisory_tasks-unsure, request_contrary_to_essential_security_interests-false, member_state_concerned_requested_commission_and_enisa_consultation-false])]).
+test(consultation_key_named_before_unsure_ground_referred) :-
+    mutual_assistance_request_outcome([attribute(entity_provides_services_in_more_than_one_member_state, true), attribute(assistance_request_substantiated, true), attribute(requested_authority_lacks_competence, false), attribute(requested_assistance_not_proportionate_to_supervisory_tasks, unsure), attribute(request_contrary_to_essential_security_interests, false)], indeterminate([member_state_concerned_requested_commission_and_enisa_consultation]), []).
+test(joint_action_permitted) :-
+    sample_profile(joint_action_agreed_and_appropriate, Profile),
+    joint_supervisory_action_status(Profile, joint_supervisory_action_permitted, [cite(eu_dir_2022_2555_art_37_2)]).
+test(joint_action_permitted_is_not_refused, fail) :-
+    sample_profile(joint_action_agreed_and_appropriate, Profile),
+    joint_supervisory_action_status(Profile, joint_supervisory_action_not_permitted, _).
+test(joint_action_false_appropriateness_decides_alone) :-
+    joint_supervisory_action_status([attribute(joint_supervisory_action_appropriate, false)], joint_supervisory_action_not_permitted, _).
+test(joint_action_unsure_appropriateness_is_referred) :-
+    joint_supervisory_action_status([attribute(joint_supervisory_action_commonly_agreed, true), attribute(joint_supervisory_action_appropriate, unsure)], needs_legal_review(open_textured(joint_supervisory_action_appropriate, cite(eu_dir_2022_2555_art_37_2)), [inputs_relied_on([joint_supervisory_action_commonly_agreed-true, joint_supervisory_action_appropriate-unsure])]), []).
+test(unknown_key_is_an_input_problem) :-
+    joint_supervisory_action_status([attribute(colour, blue)], input_problems([unknown_key(colour)]), []).
+test(checklist_carries_a_citation_per_item) :-
+    sample_profile(cross_border_with_breach_and_measures, Profile),
+    nis2_mutual_assistance_and_supervision_cooperation_checklist(Profile, Items),
+    length(Items, 7),
+    member(item(personal_data_breach_incident, met, cite(eu_dir_2022_2555_art_31_3)), Items).
+test(status_projection_is_the_result_functor) :-
+    sample_profile(cross_border_with_breach_and_measures, Profile),
+    nis2_mutual_assistance_and_supervision_cooperation_status(Profile, required).
+
+:- end_module(nis2_mutual_assistance_and_supervision_cooperation).

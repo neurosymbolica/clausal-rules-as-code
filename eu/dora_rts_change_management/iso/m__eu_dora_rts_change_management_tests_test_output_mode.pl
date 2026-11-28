@@ -4,97 +4,68 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2, clausal_msort/2]).
-:- use_module(m__eu_dora_rts_change_management_dora_rts_change_management, [ict_change_management_duties_required/3, ict_change_management_duties_complete/3, ict_change_management_duties_outstanding/3, decide_dora_rts_change_management/2, dora_rts_change_management_status/2]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(m__eu_dora_rts_change_management_dora_rts_change_management, [decide_dora_rts_change_management/2, dora_rts_change_management_status/2, ict_change_management_duties_required/3, ict_change_management_duties_complete/3, ict_change_management_duties_outstanding/3]).
 :- use_module(m__eu_dora_rts_change_management_fixtures, [dora_rts_change_management_profile_for/2]).
 
-test(all_elements_performed_reads_out_complete) :-
-    dora_rts_change_management_profile_for(credit_institution_all_elements_performed, Profile),
-    findall(Result - Citations, ict_change_management_duties_complete(Profile, Result, Citations), [complete - Citations]),
-    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
-test(one_element_false_reads_out_incomplete) :-
-    dora_rts_change_management_profile_for(credit_institution_verification_not_performed, Profile),
-    findall(Result - Citations, ict_change_management_duties_complete(Profile, Result, Citations), [incomplete - Citations]),
-    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
-test(gate_true_reads_out_simplified_framework_entity) :-
-    dora_rts_change_management_profile_for(article_16_1_entity, Profile),
-    findall(Result - Citations, ict_change_management_duties_outstanding(Profile, Result, Citations), Answers),
-    Answers == [simplified_framework_entity - [cite(eu_reg_2022_2554_art_16_1)]].
-test(gate_absent_reads_out_the_gate) :-
-    dora_rts_change_management_profile_for(article_16_1_status_unstated, Profile),
-    findall(Result - Citations, ict_change_management_duties_complete(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([financial_entity_is_article_16_1_entity]) - []].
-test(credit_institution_requires_the_thirteen_elements) :-
-    dora_rts_change_management_profile_for(credit_institution_all_elements_performed, Profile),
-    findall(Result - Citations, ict_change_management_duties_required(Profile, Result, Citations), [required(Duties) - Citations]),
-    length(Duties, 13),
-    Duties = [verification_of_ict_security_requirements|_],
-    last(Duties, impact_of_change_on_ict_security_measures),
-    Citations == [cite(eu_reg_2024_1774_art_17_1)].
-test(central_securities_depository_after_significant_changes_requires_fifteen) :-
-    dora_rts_change_management_profile_for(central_securities_depository_involvement_unstated, Profile),
-    findall(Result - Citations, ict_change_management_duties_required(Profile, Result, Citations), [required(Duties) - Citations]),
-    length(Duties, 15),
-    last(Duties, central_securities_depository_involvement_of_parties_in_testing),
-    member(stringent_testing_after_significant_changes, Duties),
-    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
-test(central_counterparty_requires_its_own_involvement_duty) :-
-    dora_rts_change_management_profile_for(central_counterparty_tested_with_parties, Profile),
-    ict_change_management_duties_required(Profile, required(Duties), _),
-    length(Duties, 15),
-    last(Duties, central_counterparty_involvement_of_parties_in_testing).
-test(no_significant_changes_requires_thirteen_for_a_depository) :-
-    dora_rts_change_management_profile_for(central_securities_depository_without_significant_changes, Profile),
-    ict_change_management_duties_required(Profile, required(Duties), Citations),
-    length(Duties, 13),
-    Citations == [cite(eu_reg_2024_1774_art_17_1)].
-test(entity_type_unstated_reads_out_the_type) :-
-    dora_rts_change_management_profile_for(entity_type_unstated, Profile),
-    findall(Result - Citations, ict_change_management_duties_required(Profile, Result, Citations), RequiredAnswers),
-    RequiredAnswers == [indeterminate([dora_entity_type]) - []],
-    findall(Result - Citations, ict_change_management_duties_complete(Profile, Result, Citations), CompleteAnswers),
-    CompleteAnswers == [indeterminate([dora_entity_type]) - []],
-    findall(Result - Citations, ict_change_management_duties_outstanding(Profile, Result, Citations), OutstandingAnswers),
-    OutstandingAnswers == [indeterminate([dora_entity_type]) - []].
-test(involvement_unstated_reads_out_the_involvement_key) :-
-    dora_rts_change_management_profile_for(central_securities_depository_involvement_unstated, Profile),
-    ict_change_management_duties_complete(Profile, CompleteResult, []),
-    CompleteResult == indeterminate([users_service_providers_and_other_parties_involved_in_testing]),
-    ict_change_management_duties_outstanding(Profile, OutstandingResult, []),
-    OutstandingResult == indeterminate([users_service_providers_and_other_parties_involved_in_testing]).
-test(an_unsure_element_reads_out_a_referral) :-
-    dora_rts_change_management_profile_for(credit_institution_verification_unsure, Profile),
-    findall(Result - Citations, ict_change_management_duties_complete(Profile, Result, Citations), [Result - Citations]),
-    Citations == [],
-    Result = needs_legal_review(open_textured(change_procedures_verify_whether_ict_security_requirements_met, cite(eu_reg_2024_1774_art_17_1)), [inputs_relied_on(Pairs)]),
-    Pairs = [financial_entity_is_article_16_1_entity - false, dora_entity_type - credit_institution, change_procedures_verify_whether_ict_security_requirements_met - unsure|RemainingPairs],
-    length(RemainingPairs, 12).
-test(an_unsure_element_is_referred_by_outstanding_too) :-
-    dora_rts_change_management_profile_for(credit_institution_verification_unsure, Profile),
-    ict_change_management_duties_outstanding(Profile, needs_legal_review(open_textured(JudgementKey, Citation), _), []),
-    JudgementKey == change_procedures_verify_whether_ict_security_requirements_met,
-    Citation == cite(eu_reg_2024_1774_art_17_1).
-test(outstanding_reads_out_the_failing_element) :-
-    dora_rts_change_management_profile_for(credit_institution_verification_not_performed, Profile),
-    findall(Result - Citations, ict_change_management_duties_outstanding(Profile, Result, Citations), Answers),
-    Answers == [outstanding([verification_of_ict_security_requirements]) - [cite(eu_reg_2024_1774_art_17_1)]].
-test(nothing_outstanding_reads_out_none_outstanding) :-
-    dora_rts_change_management_profile_for(central_counterparty_tested_with_parties, Profile),
-    findall(Result - Citations, ict_change_management_duties_outstanding(Profile, Result, Citations), [none_outstanding - Citations]),
-    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
-test(the_unsure_gate_reads_out_wrong_type) :-
-    dora_rts_change_management_profile_for(article_16_1_status_unsure, Profile),
-    dora_rts_change_management_status(Profile, Status),
-    Status == input_problems([wrong_type(financial_entity_is_article_16_1_entity)]).
-test(the_duplicated_gate_reads_out_duplicate_key) :-
-    dora_rts_change_management_profile_for(duplicated_gate_key, Profile),
-    dora_rts_change_management_status(Profile, Status),
-    Status == input_problems([duplicate_key(financial_entity_is_article_16_1_entity)]).
-test(the_verdict_carries_a_citation) :-
-    dora_rts_change_management_profile_for(credit_institution_all_elements_performed, Profile),
-    decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(complete, [_FirstCitation|_OtherCitations])).
+article_17_1_duties([verification_of_ict_security_requirements, independence_of_change_approval_functions, roles_for_specifying_and_planning_changes, roles_for_designing_the_transition, roles_for_controlled_testing_and_finalisation, roles_for_quality_assurance, documentation_of_purpose_and_scope_of_change, documentation_of_implementation_timeline, documentation_of_expected_outcomes, fall_back_procedures_and_responsibilities, management_of_emergency_changes, review_of_emergency_changes_after_implementation, impact_of_change_on_ict_security_measures]).
 
-cp_test_names([all_elements_performed_reads_out_complete, one_element_false_reads_out_incomplete, gate_true_reads_out_simplified_framework_entity, gate_absent_reads_out_the_gate, credit_institution_requires_the_thirteen_elements, central_securities_depository_after_significant_changes_requires_fifteen, central_counterparty_requires_its_own_involvement_duty, no_significant_changes_requires_thirteen_for_a_depository, entity_type_unstated_reads_out_the_type, involvement_unstated_reads_out_the_involvement_key, an_unsure_element_reads_out_a_referral, an_unsure_element_is_referred_by_outstanding_too, outstanding_reads_out_the_failing_element, nothing_outstanding_reads_out_none_outstanding, the_unsure_gate_reads_out_wrong_type, the_duplicated_gate_reads_out_duplicate_key, the_verdict_carries_a_citation]).
+with_value(Profile, Key, Value, Changed) :-
+    select(attribute(Key, _), Profile, Rest),
+    append(Rest, [attribute(Key, Value)], Changed).
+
+test(a_credit_institution_is_required_the_thirteen_duties_in_duty_order) :-
+    dora_rts_change_management_profile_for(credit_institution_all_performed, Profile),
+    findall(Result - Citations, ict_change_management_duties_required(Profile, Result, Citations), Answers),
+    article_17_1_duties(Duties),
+    Answers == [required(Duties) - [cite(eu_reg_2024_1774_art_17_1)]].
+test(a_central_securities_depository_after_significant_changes_has_fifteen_duties) :-
+    dora_rts_change_management_profile_for(central_securities_depository_testing_performed, Profile),
+    findall(Result, ict_change_management_duties_required(Profile, Result, _), [required(Duties)]),
+    article_17_1_duties(Base),
+    append(Base, [stringent_testing_after_significant_changes, central_securities_depository_involvement_of_parties_in_testing], Expected),
+    Duties == Expected.
+test(outstanding_lists_failing_duties_in_duty_order) :-
+    dora_rts_change_management_profile_for(credit_institution_all_performed, Profile),
+    with_value(Profile, change_impact_on_ict_security_measures_identified_and_assessed, false, First),
+    with_value(First, change_procedures_verify_whether_ict_security_requirements_met, false, Second),
+    findall(Result - Citations, ict_change_management_duties_outstanding(Second, Result, Citations), Answers),
+    Answers == [outstanding([verification_of_ict_security_requirements, impact_of_change_on_ict_security_measures]) - [cite(eu_reg_2024_1774_art_17_1)]].
+test(outstanding_cites_each_paragraph_of_an_outstanding_duty_once) :-
+    dora_rts_change_management_profile_for(central_counterparty_parties_not_involved, Profile),
+    with_value(Profile, change_procedures_ensure_independence_of_approving_functions, false, Changed),
+    findall(Result - Citations, ict_change_management_duties_outstanding(Changed, Result, Citations), [Result - Citations]),
+    Result == outstanding([independence_of_change_approval_functions, central_counterparty_involvement_of_parties_in_testing]),
+    clausal_msort(Citations, Sorted),
+    Sorted == [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)].
+test(the_referral_pairs_are_in_root_order_whatever_the_profile_order) :-
+    dora_rts_change_management_profile_for(quality_assurance_unsure, Profile),
+    with_value(Profile, financial_entity_is_article_16_1_entity, false, Reordered),
+    findall(Result, ict_change_management_duties_complete(Reordered, Result, []), [needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])]),
+    Key == change_roles_described_for_effective_quality_assurance,
+    Citation == cite(eu_reg_2024_1774_art_17_1),
+    Pairs = [financial_entity_is_article_16_1_entity - false, dora_entity_type - credit_institution|_],
+    length(Pairs, 15),
+    member(change_roles_described_for_effective_quality_assurance - unsure, Pairs).
+test(the_verdict_of_a_final_answer_carries_a_citation) :-
+    dora_rts_change_management_profile_for(credit_institution_all_performed, Profile),
+    decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(complete, [_FirstCitation|_OtherCitations])).
+test(the_verdict_of_a_status_carries_no_citation) :-
+    dora_rts_change_management_profile_for(gate_absent, Profile),
+    decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(indeterminate([financial_entity_is_article_16_1_entity]), [])).
+test(the_absent_gate_profile_yields_exactly_one_status) :-
+    dora_rts_change_management_profile_for(gate_absent, Profile),
+    findall(Status, dora_rts_change_management_status(Profile, Status), Statuses),
+    Statuses == [indeterminate([financial_entity_is_article_16_1_entity])].
+test(an_empty_profile_gives_one_answer_per_query) :-
+    findall(RequiredResult, ict_change_management_duties_required([], RequiredResult, _), RequiredAnswers),
+    findall(CompleteResult, ict_change_management_duties_complete([], CompleteResult, _), CompleteAnswers),
+    findall(OutstandingResult, ict_change_management_duties_outstanding([], OutstandingResult, _), OutstandingAnswers),
+    RequiredAnswers == [indeterminate([financial_entity_is_article_16_1_entity])],
+    CompleteAnswers == [indeterminate([financial_entity_is_article_16_1_entity])],
+    OutstandingAnswers == [indeterminate([financial_entity_is_article_16_1_entity])].
+
+cp_test_names([a_credit_institution_is_required_the_thirteen_duties_in_duty_order, a_central_securities_depository_after_significant_changes_has_fifteen_duties, outstanding_lists_failing_duties_in_duty_order, outstanding_cites_each_paragraph_of_an_outstanding_duty_once, the_referral_pairs_are_in_root_order_whatever_the_profile_order, the_verdict_of_a_final_answer_carries_a_citation, the_verdict_of_a_status_carries_no_citation, the_absent_gate_profile_yields_exactly_one_status, an_empty_profile_gives_one_answer_per_query]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

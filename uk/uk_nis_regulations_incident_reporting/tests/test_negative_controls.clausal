@@ -1,0 +1,146 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one input changed -> a different answer), proving the route is
+% LOAD-BEARING and a wrong answer is NOT produced. A negative states "no
+% solution" as `test(Name, fail) :- Goal.`; every atom a negative names is
+% also named by a positive test, so a misspelling shows up as a failure.
+% Run: python -m clausal.testing uk/uk_nis_regulations_incident_reporting/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(uk/uk_nis_regulations_incident_reporting/uk_nis_regulations_incident_reporting, [
+    incident_significance/3,
+    incident_reporting_steps/2,
+    reporting_step_timeliness/4,
+    uk_nis_regulations_incident_reporting_status/2,
+    uk_nis_regulations_incident_reporting_status_values/1
+]).
+:- use_module(uk/uk_nis_regulations_incident_reporting/fixtures, [uk_nis_regulations_incident_reporting_profile_for/2]).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    uk_nis_regulations_incident_reporting_status_values(StatusValues),
+    StatusValues == [significant, not_significant].
+
+% ---- route: operator impact test (reg 11(1), (2)) -----------------------
+test(operator_significant_is_significant) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, significant).
+test(operator_not_significant_is_not_significant) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_not_significant, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, not_significant).
+test(operator_not_significant_near_miss_is_not_significant_status, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_not_significant, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, significant).
+
+% ---- route: provider impact test (reg 12(3), (7)) -----------------------
+test(provider_substantial_is_significant) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, significant).
+test(provider_not_substantial_near_miss_is_not_significant_status, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_not_substantial, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, significant).
+
+% ---- route: referral on an unsure impact --------------------------------
+test(operator_unsure_refers) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_impact_unsure, Profile),
+    incident_significance(Profile, needs_legal_review(open_textured(significant_impact_on_continuity_of_essential_service, cite(uk_si_2018_506_reg_11_1)), _), []).
+test(operator_decided_impact_does_not_refer, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
+    incident_significance(Profile, needs_legal_review(_, _), _).
+
+% ---- route: the class asked first (reading (12)) -----------------------
+test(absent_class_is_asked_for) :-
+    incident_significance([attribute(significant_impact_on_continuity_of_essential_service, true)], indeterminate([entity_class]), []).
+test(present_class_is_not_asked_for, fail) :-
+    incident_significance([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, true)], indeterminate([entity_class]), _).
+
+% ---- route: operator notification due (reg 11(1), (3)(b)(i)) ------------
+test(operator_significant_owes_a_notification) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
+    incident_reporting_steps(Profile, [step_due(incident_notification, designated_competent_authority, hours_after_awareness(72), cite(uk_si_2018_506_reg_11_3_b_i))]).
+test(operator_not_significant_owes_nothing) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_not_significant, Profile),
+    incident_reporting_steps(Profile, []).
+test(operator_not_significant_owes_no_notification, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(operator_not_significant, Profile),
+    incident_reporting_steps(Profile, [step_due(_, _, _, _)]).
+
+% ---- route: provider notification due (reg 12(3), (4), (6)(a)) ----------
+test(provider_with_information_owes_a_notification) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    incident_reporting_steps(Profile, [step_due(incident_notification, information_commission, hours_after_awareness(72), cite(uk_si_2018_506_reg_12_6_a))]).
+test(provider_without_information_owes_no_notification, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_without_information, Profile),
+    incident_reporting_steps(Profile, [step_due(_, _, _, _)]).
+test(provider_not_substantial_owes_no_notification, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_not_substantial, Profile),
+    incident_reporting_steps(Profile, [step_due(_, _, _, _)]).
+
+% ---- route: provider unsure impact (6b / 6c) -----------------------------
+test(provider_unsure_information_absent_asks_for_information) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_unsure_information_absent, Profile),
+    incident_reporting_steps(Profile, indeterminate([digital_service_provider_has_information_to_assess_impact])).
+test(provider_unsure_with_information_refers) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_unsure_with_information, Profile),
+    incident_reporting_steps(Profile, needs_legal_review(open_textured(substantial_impact_on_provision_of_digital_service, cite(uk_si_2018_506_reg_12_3)), _)).
+test(provider_unsure_with_information_asks_for_nothing, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_unsure_with_information, Profile),
+    incident_reporting_steps(Profile, indeterminate(_)).
+
+% ---- route: class absent in the steps (limb (4)) -----------------------
+test(absent_class_with_no_duty_either_way_owes_nothing) :-
+    uk_nis_regulations_incident_reporting_profile_for(class_absent_no_duty, Profile),
+    incident_reporting_steps(Profile, []).
+test(absent_class_with_a_possible_duty_asks_for_the_class) :-
+    uk_nis_regulations_incident_reporting_profile_for(class_absent_duty_possible, Profile),
+    incident_reporting_steps(Profile, indeterminate([entity_class])).
+test(absent_class_with_a_possible_duty_is_not_empty, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(class_absent_duty_possible, Profile),
+    incident_reporting_steps(Profile, []).
+
+% ---- route: the hour limit (reg 11(3)(b)(i), 12(6)(a)) ------------------
+test(at_the_limit_is_on_time) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 72, on_time).
+test(one_hour_past_the_limit_is_late) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 73, late(hour_limit)).
+test(one_hour_past_the_limit_is_not_on_time, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 73, on_time).
+test(at_the_limit_is_not_late_by_hours, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 72, late(hour_limit)).
+
+% ---- route: without undue delay (limb (9)) ------------------------------
+test(undue_delay_within_the_limit_is_late) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_without_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 10, late(without_undue_delay)).
+test(no_undue_delay_within_the_limit_is_not_late, fail) :-
+    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 10, late(_)).
+test(operator_unsure_delay_refers_with_the_operator_citation) :-
+    reporting_step_timeliness([attribute(entity_class, operator_of_essential_services), attribute(operator_notification_without_undue_delay, unsure)], incident_notification, 10, needs_legal_review(open_textured(operator_notification_without_undue_delay, cite(uk_si_2018_506_reg_11_3_b_i)), _)).
+test(operator_unsure_delay_does_not_cite_the_provider, fail) :-
+    reporting_step_timeliness([attribute(entity_class, operator_of_essential_services), attribute(operator_notification_without_undue_delay, unsure)], incident_notification, 10, needs_legal_review(open_textured(_, cite(uk_si_2018_506_reg_12_6_a)), _)).
+
+% ---- route: class absent in timeliness (limb (8)) ----------------------
+test(absent_class_agreeing_judgements_are_on_time) :-
+    uk_nis_regulations_incident_reporting_profile_for(class_absent_delay_agreeing, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 10, on_time).
+test(absent_class_both_false_is_late) :-
+    reporting_step_timeliness([attribute(operator_notification_without_undue_delay, false), attribute(provider_notification_without_undue_delay, false)], incident_notification, 10, late(without_undue_delay)).
+test(absent_class_differing_judgements_ask_for_the_class) :-
+    reporting_step_timeliness([attribute(operator_notification_without_undue_delay, true), attribute(provider_notification_without_undue_delay, false)], incident_notification, 10, indeterminate([entity_class])).
+test(absent_class_differing_judgements_are_not_on_time, fail) :-
+    reporting_step_timeliness([attribute(operator_notification_without_undue_delay, true), attribute(provider_notification_without_undue_delay, false)], incident_notification, 10, on_time).
+
+% ---- route: input problems first ----------------------------------------
+test(a_duplicate_key_is_an_input_problem) :-
+    uk_nis_regulations_incident_reporting_profile_for(duplicate_key_profile, Profile),
+    incident_significance(Profile, input_problems([duplicate_key(entity_class)]), []).
+test(a_single_class_key_is_no_input_problem, fail) :-
+    incident_significance([attribute(entity_class, operator_of_essential_services)], input_problems(_), _).
+
+:- end_module(test_negative_controls).

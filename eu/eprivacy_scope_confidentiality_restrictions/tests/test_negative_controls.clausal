@@ -1,0 +1,144 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss control (one
+% condition changed -> a different verdict), proving the route is
+% LOAD-BEARING and a wrong answer is NOT produced. Every `fail` test is
+% paired with a positive test over the same case, so a misspelt atom shows
+% up as a failing positive test.
+% Run: python -m clausal.testing eu/eprivacy_scope_confidentiality_restrictions/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(eu/eprivacy_scope_confidentiality_restrictions/eprivacy_scope_confidentiality_restrictions, [
+    services_concerned_status/3,
+    communication_confidentiality_status/3,
+    article_15_1_restriction_status/3,
+    eprivacy_scope_confidentiality_restrictions_status_values/1
+]).
+:- use_module(eu/eprivacy_scope_confidentiality_restrictions/fixtures, [eprivacy_scope_confidentiality_restrictions_profile_for/2]).
+
+services_result(Subject, Result) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(Subject, Profile),
+    services_concerned_status(Profile, Result, _Citations).
+
+confidentiality_result(Subject, Result) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(Subject, Profile),
+    communication_confidentiality_status(Profile, Result, _Citations).
+
+restriction_result(Subject, Result) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(Subject, Profile),
+    article_15_1_restriction_status(Profile, Result, _Citations).
+
+test(the_status_table_names_every_confidentiality_atom) :-
+    eprivacy_scope_confidentiality_restrictions_status_values(StatusValues),
+    msort(StatusValues, [not_applicable, not_prohibited, prohibited]).
+
+% ---- (A.2) in scope / (A.1) network outside the Community -------------
+test(services_in_scope_positive) :-
+    services_result(services_in_scope, in_scope).
+test(services_outside_community_near_miss) :-
+    services_result(services_network_outside_community, out_of_scope).
+test(services_outside_community_is_not_in_scope, fail) :-
+    services_result(services_network_outside_community, in_scope).
+test(services_in_scope_is_not_out_of_scope, fail) :-
+    services_result(services_in_scope, out_of_scope).
+
+% ---- (B.1) not a protected communication ------------------------------
+test(not_public_network_positive) :-
+    confidentiality_result(confidentiality_not_public_network, not_applicable).
+test(public_network_near_miss_is_prohibited) :-
+    confidentiality_result(confidentiality_listening_prohibited, prohibited).
+test(public_network_is_not_not_applicable, fail) :-
+    confidentiality_result(confidentiality_listening_prohibited, not_applicable).
+test(not_public_network_is_not_prohibited_route, fail) :-
+    confidentiality_result(confidentiality_not_public_network, prohibited).
+
+% ---- (B.2) act by a user concerned ------------------------------------
+test(user_concerned_positive) :-
+    confidentiality_result(confidentiality_act_by_user_concerned, not_prohibited).
+test(user_concerned_is_not_prohibited_verdict, fail) :-
+    confidentiality_result(confidentiality_act_by_user_concerned, prohibited).
+test(person_other_than_user_is_not_not_prohibited, fail) :-
+    confidentiality_result(confidentiality_listening_prohibited, not_prohibited).
+
+% ---- (B.2) consent of every user concerned ----------------------------
+test(consent_positive) :-
+    confidentiality_result(confidentiality_consent_of_all_users, not_prohibited).
+test(consent_is_not_prohibited_verdict, fail) :-
+    confidentiality_result(confidentiality_consent_of_all_users, prohibited).
+
+% ---- (B.3) authorised under Art 15(1) ---------------------------------
+test(authorised_under_article_15_1_positive) :-
+    confidentiality_result(confidentiality_authorised_under_article_15_1, not_prohibited).
+test(measure_outside_article_15_1_near_miss) :-
+    confidentiality_result(confidentiality_measure_outside_article_15_1, prohibited).
+test(measure_outside_article_15_1_is_not_not_prohibited, fail) :-
+    confidentiality_result(confidentiality_measure_outside_article_15_1, not_prohibited).
+test(authorised_under_article_15_1_is_not_prohibited_verdict, fail) :-
+    confidentiality_result(confidentiality_authorised_under_article_15_1, prohibited).
+
+% ---- (B.4) technical storage ------------------------------------------
+test(technical_storage_positive) :-
+    confidentiality_result(confidentiality_technical_storage, not_prohibited).
+test(storage_not_technical_near_miss) :-
+    confidentiality_result(confidentiality_storage_not_technical, prohibited).
+test(storage_not_technical_is_not_not_prohibited, fail) :-
+    confidentiality_result(confidentiality_storage_not_technical, not_prohibited).
+test(technical_storage_does_not_lift_listening) :-
+    communication_confidentiality_status([attribute(confidentiality_communication_over_public_network_and_service, true), attribute(confidentiality_act_by_user_concerned, false), attribute(confidentiality_consent_of_all_users_concerned, false), attribute(confidentiality_authorised_by_national_legislative_measure, false), attribute(confidentiality_act_kind, listening), attribute(confidentiality_technical_storage_necessary_for_conveyance, true)], prohibited, _Citations).
+
+% ---- (B.5) business recording -----------------------------------------
+test(business_recording_positive) :-
+    confidentiality_result(confidentiality_business_recording, not_prohibited).
+test(recording_not_business_near_miss) :-
+    confidentiality_result(confidentiality_recording_not_business, prohibited).
+test(recording_not_business_is_not_not_prohibited, fail) :-
+    confidentiality_result(confidentiality_recording_not_business, not_prohibited).
+test(business_recording_rule_does_not_lift_tapping) :-
+    communication_confidentiality_status([attribute(confidentiality_communication_over_public_network_and_service, true), attribute(confidentiality_act_by_user_concerned, false), attribute(confidentiality_consent_of_all_users_concerned, false), attribute(confidentiality_authorised_by_national_legislative_measure, false), attribute(confidentiality_act_kind, tapping), attribute(recording_legally_authorised, true), attribute(recording_in_lawful_business_practice_for_evidence, true)], prohibited, _Citations).
+
+% ---- (C.1) objective not named / (C.4) within -------------------------
+test(restriction_within_positive) :-
+    restriction_result(restriction_within, restriction_within_article_15_1).
+test(other_objective_near_miss) :-
+    restriction_result(restriction_other_objective, restriction_outside_article_15_1).
+test(other_objective_is_not_within, fail) :-
+    restriction_result(restriction_other_objective, restriction_within_article_15_1).
+test(restriction_within_is_not_outside, fail) :-
+    restriction_result(restriction_within, restriction_outside_article_15_1).
+
+% ---- (C.2) not necessary, appropriate and proportionate ---------------
+test(necessity_false_near_miss) :-
+    restriction_result(restriction_necessity_false, restriction_outside_article_15_1).
+test(necessity_false_is_not_within, fail) :-
+    restriction_result(restriction_necessity_false, restriction_within_article_15_1).
+
+% ---- (C.3) retention not for a limited period -------------------------
+test(retention_limited_positive) :-
+    restriction_result(restriction_retention_limited, restriction_within_article_15_1).
+test(retention_not_limited_near_miss) :-
+    restriction_result(restriction_retention_not_limited, restriction_outside_article_15_1).
+test(retention_not_limited_is_not_within, fail) :-
+    restriction_result(restriction_retention_not_limited, restriction_within_article_15_1).
+
+% ---- statuses: missing key before referral, behind rule --------
+test(missing_key_positive) :-
+    services_result(services_processing_absent, indeterminate([scope_processing_of_personal_data])).
+test(missing_key_is_not_referred, fail) :-
+    services_result(services_processing_absent, needs_legal_review(_Reason, _Context)).
+test(referral_positive) :-
+    services_result(services_processing_unsure, needs_legal_review(open_textured(scope_processing_of_personal_data, cite(eu_dir_2002_58_art_3)), _Context)).
+test(complete_true_profile_is_not_referred, fail) :-
+    services_result(services_in_scope, needs_legal_review(_Reason, _Context)).
+test(retention_boolean_named_first_positive) :-
+    restriction_result(restriction_retention_absent, indeterminate([restriction_provides_for_data_retention])).
+test(retention_period_not_named_first, fail) :-
+    restriction_result(restriction_retention_absent, indeterminate([retention_for_limited_period_justified_on_these_grounds])).
+
+% ---- step (0): input problems come first ------------------------------
+test(input_problems_positive) :-
+    services_result(input_problems_ordered, input_problems([duplicate_key(scope_processing_of_personal_data), wrong_type(scope_network_in_the_community), unknown_key(colour)])).
+test(input_problems_profile_gets_no_final_answer, fail) :-
+    services_result(input_problems_ordered, out_of_scope).
+
+:- end_module(test_negative_controls).

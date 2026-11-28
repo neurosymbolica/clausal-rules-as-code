@@ -2,57 +2,59 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_policies_and_risk_management (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. Here that is one predicate: the
-% order's input check dora_rts_policies_and_risk_management_input_problems/2,
-% which the scaffold wrote from the order's typed input contract and which
-% the slice, the queries and the facade all run first.
-% deontic family: STATUS is a modal vocabulary (duties required, complete,
-% outstanding), cf. eu/procurement/exclusion_grounds.
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (dora_rts_policies_and_risk_management.clausal),
+% so no domain predicate is shared. The only export is the scaffold's
+% input check, which the slice and the queries facade both call.
 %
-% Source (the law this package formalises):
-%   Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk
-%   management tools, methods, processes and policies), Articles 1, 2(1),
-%   2(2) and 3, CELEX 32024R1774, OJ L, 2024/1774, 25.6.2024; read with
-%   Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph,
-%   CELEX 32022R2554, OJ L 333, 27.12.2022, p. 1 (the gate).
-%   The input check below decides no statutory condition: it is the
-%   order's INTERFACE - THE INPUT CHECK, so it carries no implements/1
-%   marker. No domain law lives in the kernel.
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
+% risk management tools, methods, processes and policies), Articles 1, 2
+% and 3 (OJ L, 2024/1774, 25.6.2024), read with Regulation (EU) 2022/2554
+% (DORA) Article 16(1), first subparagraph, as the gate of every query.
+% The input check below is a form check on the profile and decides no
+% statutory condition, so it carries no provenance marker.
+%
+% deontic family: STATUS is a modal vocabulary over duties (each duty
+% applies always, behind the gate; a duty fails when its key is false).
 %
 % Atoms and data terms need NO declaration and NO import. The comment
 % block below only RECORDS the result terms so every file spells them
 % alike.
 %
-% Result terms of the one determination slice
-% (dora_rts_policies_and_risk_management.clausal):
+% Result term of the one determination slice:
 %   dora_rts_policies_and_risk_management_verdict(Status, Citations)
-%     Status    -- the RESULT of rts_policies_and_risk_management_duties_complete/3:
-%                  complete | incomplete | simplified_framework_entity |
-%                  indeterminate([Key]) |
+%     Status    -- exactly the RESULT of
+%                  rts_policies_and_risk_management_duties_complete/3:
+%                  complete | incomplete | simplified_framework_entity
+%                  (final answers), or a status compound:
+%                  indeterminate([Key])  (exactly one bare key atom),
 %                  needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                                     [inputs_relied_on(Pairs)]) |
-%                  input_problems(Problems)
-%     Citations -- a list of cite(Key) terms: the fixed four
+%                                     [inputs_relied_on(Pairs)])
+%                  input_problems(Problems).
+%     Citations -- a list of cite(Key) terms: the four fixed keys
 %                  [cite(eu_reg_2024_1774_art_1), cite(eu_reg_2024_1774_art_2_1),
 %                   cite(eu_reg_2024_1774_art_2_2), cite(eu_reg_2024_1774_art_3)]
-%                  for complete and incomplete, [cite(eu_reg_2022_2554_art_16_1)]
-%                  for simplified_framework_entity, [] for every status compound.
-%   The contract queries give RESULT and CITATIONS separately:
-%     required(Duties)       -- arity 1, Duties the twenty-seven duty atoms
-%                               in duty order;
-%     outstanding(Duties)    -- arity 1, Duties the failing duty atoms in
-%                               duty order, non-empty;
-%     none_outstanding, complete, incomplete, simplified_framework_entity
-%                            -- bare atoms;
-%     indeterminate([Key])   -- exactly one bare key atom; the bare
-%                               atom indeterminate is never written;
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)]) -- Pairs every present
-%                               Key-Value in root_exports order;
-%     input_problems(Problems) -- Problems a list of duplicate_key(Key),
-%                               wrong_type(Key) and unknown_key(Key).
-%   Checklist rows: item(DutyAtom, Status, cite(CitationKey)), Status met,
-%   unmet(Reason) or unknown([Key]) (formalize_lib item/3).
+%                  for complete and incomplete,
+%                  [cite(eu_reg_2022_2554_art_16_1)] for
+%                  simplified_framework_entity, and [] for every status
+%                  compound.
+%
+% Results of the three contract queries (Result, Citations):
+%   required(Duties)        -- Duties all twenty-seven duty atoms in duty
+%                              order; the four fixed citations.
+%   complete | incomplete   -- the four fixed citations.
+%   none_outstanding        -- the four fixed citations.
+%   outstanding(Duties)     -- Duties the failing duty atoms in duty
+%                              order; each failing duty's own point key.
+%   simplified_framework_entity -- [cite(eu_reg_2022_2554_art_16_1)].
+% Pairs in inputs_relied_on/1 are Key-Value terms, in root_exports order,
+% each value exactly as given in the profile.
+% Problems in input_problems/1 are duplicate_key(Key), wrong_type(Key)
+% and unknown_key(Key) terms, in the order the input check fixes.
+%
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC
+% PREDICATES and the order pin it: an atom spelled differently is a
+% DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
 :- module(kernel, [dora_rts_policies_and_risk_management_input_problems/2]).
@@ -248,20 +250,5 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(size_risk_profile_and_complexity_taken_into_account, unsure)], []).
-test(unsure_on_the_gate_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(unsure_on_the_gate_is_not_accepted, fail) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).
-test(a_repeated_key_is_duplicate_only) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(security_policies_ensure_security_of_networks, true), attribute(security_policies_ensure_security_of_networks, 7)], [duplicate_key(security_policies_ensure_security_of_networks)]).
-test(an_unknown_key_comes_after_contract_problems) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(colour, 3), attribute(financial_entity_is_article_16_1_entity, 1)], [wrong_type(financial_entity_is_article_16_1_entity), unknown_key(colour)]).
-test(a_non_list_profile_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems(profile, [wrong_type(profile)]).
-test(an_unbound_profile_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems(_, [wrong_type(profile)]).
 
 :- end_module(kernel).

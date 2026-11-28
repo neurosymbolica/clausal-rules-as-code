@@ -1,0 +1,105 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dsa_arts_20_21_complaints_and_out_of_court_order_queries, [dsa_arts_20_21_complaints_and_out_of_court_order_profile_keys/1, dsa_arts_20_21_complaints_and_out_of_court_order_what_if/4, person_concerned_is_recipient_or_notice_submitter/0, decision_is_notice_decision_or_listed_decision_on_illegality_or_terms_grounds/0, complaint_lodged_within_six_months_after_person_informed/0, complaint_can_be_lodged_electronically_and_free_of_charge/0, complaint_system_effective/0, complaint_system_easy_to_access_user_friendly_and_enables_substantiated_complaints/0, complaint_submitted_through_system/0, complaint_handled_timely_non_discriminatory_diligent_and_non_arbitrary/0, complaint_contains_sufficient_grounds_for_reversal/0, decision_reversed_without_undue_delay/0, complainant_informed_of_reasoned_decision_without_undue_delay/0, complainant_informed_of_out_of_court_settlement_and_other_redress/0, complaint_decision_supervised_by_appropriately_qualified_staff/0, complaint_decision_not_solely_automated/0, out_of_court_settlement_information_easily_accessible_clear_and_user_friendly/0, out_of_court_body_selected_by_person_concerned/0, same_dispute_already_resolved/0, provider_engaged_in_good_faith_with_out_of_court_body/0, out_of_court_decision_outcome/0, out_of_court_body_found_recipient_manifestly_acted_in_bad_faith/0, provider_qualifies_as_micro_or_small_enterprise/0, provider_within_12_months_after_losing_micro_or_small_status/0, selected_out_of_court_body_certified/0, designated_as_very_large_online_platform/0, decided_in_favour_of_recipient/0, decided_in_favour_of_provider/0, not_decided_in_favour_of_either/0, unsure/0, absent/0, not_attempted/0]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_dsa_arts_20_21_complaints_and_out_of_court_order_kernel, [dsa_arts_20_21_complaints_and_out_of_court_order_input_problems/2]).
+:- use_module(m__eu_dsa_arts_20_21_complaints_and_out_of_court_order_dsa_arts_20_21_complaints_and_out_of_court_order, [dsa_arts_20_21_complaints_and_out_of_court_order_status/2]).
+
+person_concerned_is_recipient_or_notice_submitter.
+
+decision_is_notice_decision_or_listed_decision_on_illegality_or_terms_grounds.
+
+complaint_lodged_within_six_months_after_person_informed.
+
+complaint_can_be_lodged_electronically_and_free_of_charge.
+
+complaint_system_effective.
+
+complaint_system_easy_to_access_user_friendly_and_enables_substantiated_complaints.
+
+complaint_submitted_through_system.
+
+complaint_handled_timely_non_discriminatory_diligent_and_non_arbitrary.
+
+complaint_contains_sufficient_grounds_for_reversal.
+
+decision_reversed_without_undue_delay.
+
+complainant_informed_of_reasoned_decision_without_undue_delay.
+
+complainant_informed_of_out_of_court_settlement_and_other_redress.
+
+complaint_decision_supervised_by_appropriately_qualified_staff.
+
+complaint_decision_not_solely_automated.
+
+out_of_court_settlement_information_easily_accessible_clear_and_user_friendly.
+
+out_of_court_body_selected_by_person_concerned.
+
+same_dispute_already_resolved.
+
+provider_engaged_in_good_faith_with_out_of_court_body.
+
+out_of_court_decision_outcome.
+
+out_of_court_body_found_recipient_manifestly_acted_in_bad_faith.
+
+provider_qualifies_as_micro_or_small_enterprise.
+
+provider_within_12_months_after_losing_micro_or_small_status.
+
+selected_out_of_court_body_certified.
+
+designated_as_very_large_online_platform.
+
+decided_in_favour_of_recipient.
+
+decided_in_favour_of_provider.
+
+not_decided_in_favour_of_either.
+
+unsure.
+
+absent.
+
+not_attempted.
+
+dsa_arts_20_21_complaints_and_out_of_court_order_profile_keys([person_concerned_is_recipient_or_notice_submitter, decision_is_notice_decision_or_listed_decision_on_illegality_or_terms_grounds, complaint_lodged_within_six_months_after_person_informed, complaint_can_be_lodged_electronically_and_free_of_charge, complaint_system_effective, complaint_system_easy_to_access_user_friendly_and_enables_substantiated_complaints, complaint_submitted_through_system, complaint_handled_timely_non_discriminatory_diligent_and_non_arbitrary, complaint_contains_sufficient_grounds_for_reversal, decision_reversed_without_undue_delay, complainant_informed_of_reasoned_decision_without_undue_delay, complainant_informed_of_out_of_court_settlement_and_other_redress, complaint_decision_supervised_by_appropriately_qualified_staff, complaint_decision_not_solely_automated, out_of_court_settlement_information_easily_accessible_clear_and_user_friendly, out_of_court_body_selected_by_person_concerned, same_dispute_already_resolved, provider_engaged_in_good_faith_with_out_of_court_body, out_of_court_decision_outcome, out_of_court_body_found_recipient_manifestly_acted_in_bad_faith, provider_qualifies_as_micro_or_small_enterprise, provider_within_12_months_after_losing_micro_or_small_status, selected_out_of_court_body_certified, designated_as_very_large_online_platform]).
+
+dsa_arts_20_21_complaints_and_out_of_court_order_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    profile_with_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    dsa_arts_20_21_complaints_and_out_of_court_order_status(Hypothesis, NewStatus).
+
+profile_with_attribute(Profile, AttributeKey, AttributeValue, Hypothesis) :-
+    attributes_without_key(Profile, AttributeKey, Remaining),
+    append(Remaining, [attribute(AttributeKey, AttributeValue)], Hypothesis).
+
+attributes_without_key([], _, []).
+attributes_without_key([attribute(ElementKey, _)|Elements], AttributeKey, Remaining) :-
+    ElementKey == AttributeKey,
+    attributes_without_key(Elements, AttributeKey, Remaining).
+attributes_without_key([attribute(ElementKey, ElementValue)|Elements], AttributeKey, [attribute(ElementKey, ElementValue)|Remaining]) :-
+    ElementKey \== AttributeKey,
+    attributes_without_key(Elements, AttributeKey, Remaining).
+
+test(the_key_schema_has_twenty_four_keys) :-
+    dsa_arts_20_21_complaints_and_out_of_court_order_profile_keys(Keys),
+    length(Keys, 24).
+test(a_what_if_replaces_the_existing_value) :-
+    profile_with_attribute([attribute(same_dispute_already_resolved, true)], same_dispute_already_resolved, false, Hypothesis),
+    Hypothesis == [attribute(same_dispute_already_resolved, false)].
+test(a_what_if_adds_an_absent_key) :-
+    profile_with_attribute([], complaint_submitted_through_system, false, Hypothesis),
+    Hypothesis == [attribute(complaint_submitted_through_system, false)].
+test(a_what_if_on_an_empty_profile_gives_one_status) :-
+    findall(Status, dsa_arts_20_21_complaints_and_out_of_court_order_what_if([], complaint_submitted_through_system, false, Status), Statuses),
+    Statuses == [compliance_undetermined].
+test(the_root_atoms_are_served) :-
+    unsure,
+    absent,
+    not_attempted,
+    decided_in_favour_of_recipient,
+    designated_as_very_large_online_platform.

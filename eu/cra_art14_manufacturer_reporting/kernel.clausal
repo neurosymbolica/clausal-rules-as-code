@@ -2,62 +2,67 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/cra_art14_manufacturer_reporting (temporal family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (cra_art14_manufacturer_reporting.clausal), so no
+% domain rule is shared and none lives here.
+% Exception: the scaffold writes the order's input check
+% cra_art14_manufacturer_reporting_input_problems/2 here, exported, for the
+% slice and the queries facade to import. It is kept exactly as the scaffold
+% wrote it from the order's typed input contract. The argument checks
+% (wrong_type(event), wrong_type(awareness_date), wrong_type(step),
+% wrong_type(hours_elapsed)) belong to the query that takes the argument and
+% live in the slice, after these profile problems.
 %
 % Source: Regulation (EU) 2024/2847 (Cyber Resilience Act), Article 14
-% (reporting obligations of manufacturers), paragraphs (1) to (6), with
-% the definitions of Article 3 (points (1), (13), (40), (42), (43), (44))
-% that Article 14 uses and the date of application of Article 14 in
-% Article 71(2); pinned unit text of 32024R2847, OJ L, 2024/2847,
-% 20.11.2024 (raw sha256 fe0cca4a0caec50e7cf5a91432b94a19b211f86be8584fdba56372bdcea571ed).
+% (reporting obligations of manufacturers), with Article 3(13), (16), (17),
+% Articles 21 and 22 (the role of the person asking) and Article 71(2) (Article
+% 14 applies from 11 September 2026); pinned original OJ text of 32024R2847,
+% OJ L, 2024/2847, 20.11.2024.
 %
-% This domain has ONE determination slice
-% (cra_art14_manufacturer_reporting.clausal), so no domain predicate is
-% shared and none lives here. The only exported predicate is the
-% scaffold's typed input check of the PROFILE,
-% cra_art14_manufacturer_reporting_input_problems/2, which the slice
-% imports and calls first. The ARGUMENT checks (wrong_type(event),
-% wrong_type(awareness_date), wrong_type(step), wrong_type(hours_elapsed))
-% are not profile checks: the slice appends them after these problems,
-% in argument order, at step 0 of the query that takes the argument.
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. The comment
-% block below only RECORDS the result terms so every file spells them
-% alike (spelled exactly as the order pins them):
+% Result terms built by the slice (cra_art14_manufacturer_reporting.clausal):
 %
 %   severe_incident_status(Profile, Status, Citations)
-%     Status: the atom severe | the atom not_severe | indeterminate([Key])
-%       | needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                            [inputs_relied_on([Key-Value, ...])])
-%       | input_problems(Problems)
-%     Citations: a flat set-like list of cite(CitationKey);
-%       [cite(eu_reg_2024_2847_art_14_5)] when severe,
-%       [cite(eu_reg_2024_2847_art_14_5_a), cite(eu_reg_2024_2847_art_14_5_b)]
-%       when not_severe, [] for every status compound.
+%     Status    -- the atom severe or the atom not_severe, or one bare status
+%                  compound (below).
+%     Citations -- a flat set-like list of cite(Key): [cite(eu_reg_2024_2847_art_14_5)]
+%                  for severe; [cite(eu_reg_2024_2847_art_14_5_a),
+%                  cite(eu_reg_2024_2847_art_14_5_b)] for not_severe; [] for every
+%                  status compound.
 %
 %   manufacturer_reporting_steps(Profile, Event, AwarenessDate, Steps)
-%     Steps: [] | a flat list of step_due(Step, Limit, cite(CitationKey)),
-%       Step one of early_warning, notification, final_report,
-%       intermediate_report (in that order); Limit one of
-%       hours_after_awareness(24), hours_after_awareness(72),
-%       days_after_measure_available(14), months_after_notification(1),
-%       the atom on_request_of_coordinator_csirt
-%       | a bare status compound (indeterminate/1, needs_legal_review/2,
-%       input_problems/1).
+%     Steps -- ONE of: a flat list of step_due(Step, Limit, cite(Key)) in the
+%              order early_warning, notification, final_report,
+%              intermediate_report; [] when no step is due; the FINAL compound
+%              not_a_reporting_manufacturer(Citations) (Citations an ordered
+%              list of cite(Key)); or one bare status compound.
+%     step_due/3: Step the atom early_warning | notification | final_report |
+%              intermediate_report; Limit hours_after_awareness(24 or 72) |
+%              days_after_measure_available(14) | months_after_notification(1) |
+%              the atom on_request_of_coordinator_csirt; one cite(Key).
 %
 %   manufacturer_reporting_step_timeliness(Profile, Event, Step, HoursElapsed, Result)
-%     Result: the atom on_time | late(hour_limit) | late(without_undue_delay)
-%       | a bare status compound.
+%     Result -- the atom on_time, late(hour_limit), late(without_undue_delay),
+%               or one bare status compound.
 %
-%   The facade verdict term of the slice:
+%   Status compounds (never the bare atoms):
+%     indeterminate([Key])        -- exactly one absent key;
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on([Key-Value, ...])])
+%                                 -- PAIRS in root_exports order;
+%     input_problems(Problems)    -- Problems from the check below, non-empty.
+%   Problem terms: duplicate_key(Key), wrong_type(Key), unknown_key(Key).
+%
+%   Facade verdict (queries.clausal):
 %     cra_art14_manufacturer_reporting_verdict(Status, Citations)
-%     with Status and Citations as severe_incident_status/3 gives them.
+%     Status and Citations as in severe_incident_status/3.
 %
-%   Input problem terms: duplicate_key(Key), wrong_type(Key), unknown_key(Key).
-%   The judgement value besides true and false: unsure.
-%
-% NOTHING SINGLE-CALLER LIVES HERE. Move a predicate here the moment a
-% SECOND file calls it, and only then.
+% Argument atoms (not profile keys): actively_exploited_vulnerability,
+% incident_impacting_product_security; early_warning, notification.
+% Role values: manufacturer, importer, distributor, other, unsure.
+% Judgement values: true, false, unsure.
 % =====================================================================
 
 :- module(kernel, [cra_art14_manufacturer_reporting_input_problems/2]).
@@ -91,11 +96,14 @@ cra_art14_manufacturer_reporting_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [affects_protection_of_sensitive_or_important_data_or_functions, leads_to_malicious_code_in_product_or_user_systems, early_warning_without_undue_delay, notification_without_undue_delay],
+    Keys = [economic_operator_role, operator_carried_out_substantial_modification, operator_places_product_under_own_name_or_trademark, affects_protection_of_sensitive_or_important_data_or_functions, leads_to_malicious_code_in_product_or_user_systems, early_warning_without_undue_delay, notification_without_undue_delay],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
 % The contract: each key and the type of its value.
+key_type(economic_operator_role, role).
+key_type(operator_carried_out_substantial_modification, judgement).
+key_type(operator_places_product_under_own_name_or_trademark, judgement).
 key_type(affects_protection_of_sensitive_or_important_data_or_functions, judgement).
 key_type(leads_to_malicious_code_in_product_or_user_systems, judgement).
 key_type(early_warning_without_undue_delay, judgement).
@@ -202,6 +210,9 @@ ground_value_in_type_t([], Type, Value, T) :-
     in_type_t(Type, Value, T).
 
 % in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(role, Value, T) :-
+    in_type_t(enum([manufacturer, importer, distributor, other, unsure]), Value, T).
+
 in_type_t(judgement, Value, T) :-
     in_type_t(one_of([boolean, enum([unsure])]), Value, T).
 

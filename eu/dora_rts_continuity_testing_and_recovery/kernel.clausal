@@ -1,76 +1,78 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_continuity_testing_and_recovery (deontic family).
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
 %
 % Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
-% risk management tools, methods, processes and policies), Articles 25
-% (testing of the ICT business continuity plans) and 26 (ICT response and
-% recovery plans), pinned text 32024R1774; Regulation (EU) 2022/2554
-% (DORA), Article 16(1), first subparagraph (the entities to which
-% Articles 5 to 15 of DORA do not apply), pinned text 32022R2554.
-% The input check below formalises no provision: it is the order's typed
-% input contract (INTERFACE - THE INPUT CHECK), so it carries no marker.
+% risk management tools, methods, processes and policies), Article 25
+% (testing of the ICT business continuity plans) and Article 26 (ICT
+% response and recovery plans), with Regulation (EU) 2022/2554 (DORA)
+% Article 16(1), first subparagraph (the entities to which Articles 5 to
+% 15 of DORA do not apply). Pinned texts: 32024R1774 and 32022R2554, the
+% original OJ texts, in eu/dora_rts_continuity_testing_and_recovery/sources/.
 %
-% The ONE shared predicate is the order's input check
-% dora_rts_continuity_testing_and_recovery_input_problems/2, written here by
-% the scaffold from the typed input contract. The slice
-% dora_rts_continuity_testing_and_recovery.clausal, queries.clausal (which
-% re-exports it), the package facade and the fixtures all call it, and
-% import it by its full path:
-%   :- use_module(eu/dora_rts_continuity_testing_and_recovery/kernel,
-%                 [dora_rts_continuity_testing_and_recovery_input_problems/2]).
-% Everything else (the duty table, the condition states, the key-naming
-% steps, the referral rows, the fixed citations) has ONE caller, the slice,
-% and lives there.
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This package has ONE
+% determination slice (dora_rts_continuity_testing_and_recovery.clausal),
+% so no domain predicate is shared and none lives here.
+% Exception: the scaffold writes the order's input check
+% dora_rts_continuity_testing_and_recovery_input_problems/2 here, exported,
+% for the slice and queries.clausal to import:
+%   :- use_module(eu/dora_rts_continuity_testing_and_recovery/kernel, [dora_rts_continuity_testing_and_recovery_input_problems/2]).
+% The input check implements the typed input contract of the order, not a
+% legal provision, so it carries no implements/1 marker.
 %
-% deontic family: each of the twenty-three duties of RTS Articles 25 and 26
-% is an obligation whose application turns on at most one condition, and
-% whose performance is one caller judgement (true, false or unsure).
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms, so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. This block only
-% RECORDS the result terms so every file spells them alike.
+% RESULT TERMS (every query yields exactly ONE solution for every PROFILE)
 %
-% Slice result term (the scaffold's verdict term):
-%   dora_rts_continuity_testing_and_recovery_verdict(Status, Citations)
-%     Status    -- the RESULT of rts_continuity_testing_and_recovery_duties_complete/3:
-%                  complete | incomplete | simplified_framework_entity
-%                  | indeterminate([Key]) | needs_legal_review(Reason, Context)
-%                  | input_problems(Problems)
-%     Citations -- a list of cite(Key) terms ([] for every status compound).
+% rts_continuity_testing_and_recovery_duties_required(PROFILE, RESULT, CITATIONS)
+%   RESULT is one of:
+%     required(DUTIES)              final; DUTIES a non-empty list of duty
+%                                   atoms in DUTY ORDER; CITATIONS the
+%                                   paragraph key of each listed duty, as
+%                                   cite(KEY), each once
+%     simplified_framework_entity   final; CITATIONS [cite(eu_reg_2022_2554_art_16_1)]
+%     a status compound             CITATIONS []
 %
-% Query results (each query yields exactly ONE solution):
-%   rts_continuity_testing_and_recovery_duties_required/3:
-%     required(Duties)               -- Duties a non-empty list of duty atoms
-%                                       in DUTY ORDER; Citations the paragraph
-%                                       key of each listed duty, once each.
-%     simplified_framework_entity    -- Citations [cite(eu_reg_2022_2554_art_16_1)].
-%   rts_continuity_testing_and_recovery_duties_complete/3:
-%     complete | incomplete          -- Citations THE FIXED CITATIONS (the nine
-%                                       paragraph keys Art 25(1)-(5), 26(1)-(4)).
-%     simplified_framework_entity    -- as above.
-%   rts_continuity_testing_and_recovery_duties_outstanding/3:
-%     none_outstanding               -- Citations THE FIXED CITATIONS.
-%     outstanding(Duties)            -- Duties non-empty, in DUTY ORDER;
-%                                       Citations each outstanding duty's own
-%                                       citation keys, once each.
-%     simplified_framework_entity    -- as above.
+% rts_continuity_testing_and_recovery_duties_complete(PROFILE, RESULT, CITATIONS)
+%   RESULT is one of:
+%     complete | incomplete         final; CITATIONS THE FIXED CITATIONS
+%                                   (the nine paragraph keys Art 25(1) to (5)
+%                                   and Art 26(1) to (4) of the RTS)
+%     simplified_framework_entity   final; CITATIONS [cite(eu_reg_2022_2554_art_16_1)]
+%     a status compound             CITATIONS []
 %
-% Status compounds (never final, Citations always []; the bare atom
-% indeterminate is NEVER written):
-%   indeterminate([Key])             -- exactly one bare missing key atom.
-%   needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                      [inputs_relied_on(Pairs)])
-%                                    -- Key the unsure judgement key,
-%                                       CitationKey its referral citation (the
-%                                       duty's first citation); Pairs every
-%                                       Key-Value present in the profile, in
-%                                       root_exports order; an unscored
-%                                       provenance(Clause, Citations) may follow.
-%   input_problems(Problems)         -- Problems from this kernel's input check:
-%                                       duplicate_key(Key), wrong_type(Key),
-%                                       unknown_key(Key), or [wrong_type(profile)].
+% rts_continuity_testing_and_recovery_duties_outstanding(PROFILE, RESULT, CITATIONS)
+%   RESULT is one of:
+%     none_outstanding              final; CITATIONS THE FIXED CITATIONS
+%     outstanding(DUTIES)           final; DUTIES the failing duties in DUTY
+%                                   ORDER; CITATIONS every citation key of
+%                                   each listed duty, as cite(KEY), each once
+%     simplified_framework_entity   final; CITATIONS [cite(eu_reg_2022_2554_art_16_1)]
+%     a status compound             CITATIONS []
+%
+% The status compounds (never written as bare atoms):
+%   indeterminate([KEY])            exactly one bare absent key atom
+%   needs_legal_review(open_textured(KEY, cite(CITATION_KEY)),
+%                      [inputs_relied_on(PAIRS)])
+%                                   KEY the unsure judgement key, CITATION_KEY
+%                                   its referral citation (the duty's first
+%                                   citation); PAIRS every KEY-VALUE present
+%                                   in PROFILE, in root_exports order; an
+%                                   unscored provenance(CLAUSE, CITATIONS)
+%                                   item may follow inputs_relied_on/1
+%   input_problems(PROBLEMS)        PROBLEMS a list of duplicate_key(KEY),
+%                                   wrong_type(KEY) and unknown_key(KEY), in
+%                                   the order the input check below fixes
+%
+% The slice's facade verdict term:
+%   dora_rts_continuity_testing_and_recovery_verdict(status, citations)
+%   status the RESULT of the complete query, citations its CITATIONS.
+%
+% Spell every result and verdict atom exactly as the REQUIRED PUBLIC
+% PREDICATES and the order pin it: an atom spelled differently is a
+% DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
 :- module(kernel, [dora_rts_continuity_testing_and_recovery_input_problems/2]).

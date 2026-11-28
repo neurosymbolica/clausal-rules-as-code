@@ -1,47 +1,60 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_ict_operations_and_capacity (deontic family).
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This order has ONE determination
-% slice (dora_rts_ict_operations_and_capacity.clausal), so the only shared
-% predicate is the order's input check, which the scaffold writes here from
-% the typed input contract and which the slice and queries.clausal import:
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> dora_rts_ict_operations_and_capacity
+%          -> queries -> fixtures -> package facade
+%
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on the ICT
+% risk management framework), Article 8 (ICT operations) and Article 9
+% (capacity and performance management), read with Regulation (EU) 2022/2554
+% (DORA) Article 16(1), first subparagraph (the entities to which Articles 5
+% to 15 of DORA do not apply: the GATE of every query). Pinned original OJ
+% texts 32024R1774 and 32022R2554 (no consolidated version pinned).
+%
+% WHAT LIVES HERE. Only predicates that two or more files CALL. This domain
+% has ONE determination slice (dora_rts_ict_operations_and_capacity.clausal),
+% so no domain rule is shared. The one shared predicate is the order's input
+% check, dora_rts_ict_operations_and_capacity_input_problems/2, written here
+% by the scaffold from the typed input contract and imported by the slice
+% (and re-exported by queries.clausal):
 %   :- use_module(eu/dora_rts_ict_operations_and_capacity/kernel,
 %                 [dora_rts_ict_operations_and_capacity_input_problems/2]).
-% deontic family: each duty of RTS Articles 8 and 9 is an obligation; the
-% rule of DORA Article 16(1), first subparagraph, defeats every one of them.
+% the fixed citations, the referral rows) is owned by the slice.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS on the ICT
-% risk management framework) Articles 8(1), 8(2), 9(1) and 9(2), and
-% Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph
-% (pinned texts 32024R1774 and 32022R2554, original OJ texts). The input
-% check below rests on the order's typed input contract, not on a provision.
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. Nothing
-% vocabulary-shaped lives here; this block only RECORDS the result terms so
-% every file spells them alike.
-%
-% Result terms of the three contract queries (Query(Profile, Result, Citations)):
-%   required(Duties)            final; Duties a non-empty list of duty atoms in
-%                               DUTY ORDER (rts_ict_operations_and_capacity_duties_required)
-%   complete | incomplete       final atoms (rts_ict_operations_and_capacity_duties_complete)
-%   none_outstanding            final atom (rts_ict_operations_and_capacity_duties_outstanding)
-%   outstanding(Duties)         final; Duties the failing duties in DUTY ORDER
-%   simplified_framework_entity final atom of every query when the gate
-%                               financial_entity_is_article_16_1_entity is true;
-%                               Citations [cite(eu_reg_2022_2554_art_16_1)]
-%   indeterminate([Key])        status; exactly one bare key atom (the bare atom
-%                               indeterminate is NEVER written)
-%   needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                      [inputs_relied_on(Pairs)])
-%                               status; Pairs the Key-Value pairs present in the
-%                               profile, in root_exports order
-%   input_problems(Problems)    status; Problems as this check gives them
-% Every status compound carries Citations []. Final answers carry cite(Key)
-% lists as THE LIMBS fix them.
-% Facade verdict term of the slice:
-%   dora_rts_ict_operations_and_capacity_verdict(Status, Citations)
-%   Status the complete-query Result, Citations its list of cite(Key) terms.
+% RESULT TERMS. Each contract query is Query(Profile, Result, Citations)
+% and yields exactly ONE solution. Citations is a set-like list of
+% cite(Key) terms; it is [] for every status compound.
+%   Final answers:
+%     required(Duties)          -- rts_ict_operations_and_capacity_duties_required;
+%                                  Duties a non-empty list of duty atoms in
+%                                  DUTY ORDER (printed order of the text).
+%     complete | incomplete     -- rts_ict_operations_and_capacity_duties_complete.
+%     none_outstanding          -- rts_ict_operations_and_capacity_duties_outstanding.
+%     outstanding(Duties)       -- rts_ict_operations_and_capacity_duties_outstanding;
+%                                  Duties the failing duties in DUTY ORDER.
+%     simplified_framework_entity -- every query, the gate true
+%                                  (cites eu_reg_2022_2554_art_16_1).
+%   Status compounds (never written bare):
+%     indeterminate([Key])      -- exactly one bare missing key atom.
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                               -- Pairs: Key-Value for every key present in
+%                                  the profile, in root_exports order, values
+%                                  exactly as given; optionally followed by one
+%                                  unscored provenance(Clause, Citations).
+%     input_problems(Problems)  -- Problems from the input check below:
+%                                  duplicate_key(Key), wrong_type(Key),
+%                                  unknown_key(Key).
+%   Slice verdict term (the scaffold's facade surface):
+%     dora_rts_ict_operations_and_capacity_verdict(Status, Citations)
+%       Status  -- the RESULT of rts_ict_operations_and_capacity_duties_complete;
+%       Citations -- its CITATIONS list of cite(Key) terms.
+%   Profile values: the atoms true, false (both key kinds) and unsure
+%   (judgement keys only); never strings, never Python booleans.
 % =====================================================================
 
 :- module(kernel, [dora_rts_ict_operations_and_capacity_input_problems/2]).
@@ -236,5 +249,22 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_ict_operations_and_capacity_input_problems([], []).
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(capacity_procedures_apply_resource_optimisation, unsure)], []).
+test(unsure_on_a_fact_key_is_wrong_type) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(unsure_on_a_fact_key_is_not_accepted, fail) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).
+test(a_repeated_key_is_duplicate_only) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(capacity_procedures_apply_resource_optimisation, true), attribute(capacity_procedures_apply_resource_optimisation, 7)], [duplicate_key(capacity_procedures_apply_resource_optimisation)]).
+test(an_unknown_key_follows_contract_problems) :-
+    dora_rts_ict_operations_and_capacity_input_problems([attribute(other_key, 1), attribute(capacity_procedures_apply_resource_optimisation, 1)], [wrong_type(capacity_procedures_apply_resource_optimisation), unknown_key(other_key)]).
+test(a_non_list_is_not_a_profile) :-
+    dora_rts_ict_operations_and_capacity_input_problems(profile, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_rts_ict_operations_and_capacity_input_problems(_, [wrong_type(profile)]).
 
 :- end_module(kernel).

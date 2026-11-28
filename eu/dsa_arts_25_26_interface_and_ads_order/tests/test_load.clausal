@@ -1,0 +1,131 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% eu/dsa_arts_25_26_interface_and_ads_order loads (kernel and citations),
+% the input check of the order answers once for a well-formed and a
+% malformed profile, the result terms of the five status queries build and
+% destructure, the result atoms the order pins are distinct, and the real
+% citation records resolve.
+% Self-contained: the determination slice is not referenced here.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      eu/dsa_arts_25_26_interface_and_ads_order/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(eu/dsa_arts_25_26_interface_and_ads_order/kernel, [dsa_arts_25_26_interface_and_ads_order_input_problems/2]).
+:- use_module(eu/dsa_arts_25_26_interface_and_ads_order/citations, [citation/2, implements/1]).
+
+% ---- the input check: exactly one answer per profile ----------------
+
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems([], Problems),
+            Answers),
+    Answers == [[]].
+
+test(a_well_formed_profile_has_no_problem) :-
+    Profile = [attribute(advertisements_presented_to_recipient_on_interface, true),
+               attribute(interface_deceives_manipulates_or_impairs_free_and_informed_decisions, unsure),
+               attribute(provider_qualifies_as_micro_or_small_enterprise, true),
+               attribute(designated_as_very_large_online_platform, attested(false, attestation(by, at, reason, none)))],
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems(Profile, Problems),
+            Answers),
+    Answers == [[]].
+
+test(a_term_that_is_not_an_attribute_list_is_wrong_type_profile) :-
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems(not_a_profile, Problems),
+            Answers),
+    Answers == [[wrong_type(profile)]].
+
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems([attribute(advertisements_presented_to_recipient_on_interface, unsure)], Problems),
+            Answers),
+    Answers == [[wrong_type(advertisements_presented_to_recipient_on_interface)]].
+
+test(a_key_outside_the_contract_is_unknown_key) :-
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems([attribute(stray_key, true)], Problems),
+            Answers),
+    Answers == [[unknown_key(stray_key)]].
+
+test(a_repeated_contract_key_is_duplicate_key) :-
+    findall(Problems,
+            dsa_arts_25_26_interface_and_ads_order_input_problems([attribute(provider_qualifies_as_micro_or_small_enterprise, true), attribute(provider_qualifies_as_micro_or_small_enterprise, true)], Problems),
+            Answers),
+    Answers == [[duplicate_key(provider_qualifies_as_micro_or_small_enterprise)]].
+
+test(a_malformed_profile_does_not_have_an_empty_problem_list, fail) :-
+    dsa_arts_25_26_interface_and_ads_order_input_problems(not_a_profile, []).
+
+% ---- the result atoms the order pins are distinct -------------------
+
+test(the_section_3_result_atoms_are_distinct) :-
+    dif(section_3_applies, section_3_not_applicable).
+
+test(the_article_25_result_atoms_are_distinct) :-
+    dif(art_25_1_interface_design_prohibited, art_25_1_interface_design_not_prohibited).
+
+test(the_article_26_1_result_atoms_are_distinct) :-
+    dif(art_26_1_transparency_compliant, art_26_1_transparency_not_compliant),
+    dif(art_26_1_transparency_compliant, art_26_1_transparency_not_required),
+    dif(art_26_1_transparency_not_compliant, art_26_1_transparency_not_required).
+
+test(the_article_26_2_result_atoms_are_distinct) :-
+    dif(art_26_2_declaration_duties_compliant, art_26_2_declaration_duties_not_compliant),
+    dif(art_26_2_declaration_duties_compliant, art_26_2_declaration_duties_not_required),
+    dif(art_26_2_declaration_duties_not_compliant, art_26_2_declaration_duties_not_required).
+
+test(the_article_26_3_result_atoms_are_distinct) :-
+    dif(art_26_3_presentation_prohibited, art_26_3_presentation_not_prohibited).
+
+% ---- the result terms build and destructure -------------------------
+
+test(the_indeterminate_term_carries_one_key) :-
+    Result = indeterminate([provider_qualifies_as_micro_or_small_enterprise]),
+    Result = indeterminate([MissingKey]),
+    MissingKey == provider_qualifies_as_micro_or_small_enterprise.
+
+test(the_cross_reference_referral_destructures) :-
+    Result = needs_legal_review(cross_reference_unresolved(cite(eu_reg_2022_2065_art_19_2), cite(commission_vlop_designation_decision)),
+                                [resolution(cite(commission_vlop_designation_decision), not_attempted),
+                                 inputs_relied_on([designated_as_very_large_online_platform-absent])]),
+    Result = needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+                                [resolution(cite(Target), Resolution), inputs_relied_on(Pairs)]),
+    Citation == eu_reg_2022_2065_art_19_2,
+    Target == commission_vlop_designation_decision,
+    Resolution == not_attempted,
+    Pairs == [designated_as_very_large_online_platform-absent].
+
+test(the_open_textured_referral_destructures) :-
+    Result = needs_legal_review(open_textured(advertisements_based_on_profiling_using_special_categories_of_personal_data, cite(eu_reg_2022_2065_art_26_3)),
+                                [inputs_relied_on([advertisements_based_on_profiling_using_special_categories_of_personal_data-unsure])]),
+    Result = needs_legal_review(open_textured(InputKey, cite(Citation)), [inputs_relied_on(Pairs)]),
+    InputKey == advertisements_based_on_profiling_using_special_categories_of_personal_data,
+    Citation == eu_reg_2022_2065_art_26_3,
+    Pairs == [advertisements_based_on_profiling_using_special_categories_of_personal_data-unsure].
+
+test(the_outside_fact_basis_destructures) :-
+    Basis = [outside_fact(designated_as_very_large_online_platform, attested(false, attestation(by, at, reason, none)))],
+    Basis = [outside_fact(Key, attested(Value, attestation(_, _, _, Evidence)))],
+    Key == designated_as_very_large_online_platform,
+    Value == false,
+    Evidence == none.
+
+% ---- the real citation records resolve ------------------------------
+
+test(article_19_paragraph_1_record_resolves) :-
+    citation(eu_reg_2022_2065_art_19_1, Record),
+    Record = [label-_, ref-_, verbatim-_].
+
+test(article_26_paragraph_3_is_implemented) :-
+    implements(eu_reg_2022_2065_art_26_3).
+
+test(the_designation_target_record_resolves) :-
+    citation(commission_vlop_designation_decision, _Record).
+
+test(the_placeholder_citation_is_gone, fail) :-
+    citation(eu_todo_primary_source, _Record).
+
+:- end_module(test_load).

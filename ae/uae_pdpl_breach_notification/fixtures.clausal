@@ -1,0 +1,259 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for ae/uae_pdpl_breach_notification.
+% A TOP-LAYER consumer: it imports only the slice PUBLIC predicate it calls.
+% Profile keys and subject ids are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). There is no date key and no numeric key, so there is no
+% at-threshold pair: every route instead has a positive case and a one-key
+% near-miss control that changes a single value and gets the opposite verdict.
+%
+% Pairs (route / near-miss control, one key changed):
+%   controller_both_notices / controller_no_prejudice (both prejudice keys false)
+%   controller_bureau_only / controller_no_prejudice (the Bureau test true)
+%   controller_data_subject_only / controller_no_prejudice (the data subject test true)
+%   processor_breach / processor_not_aware (awareness false)
+%   actor_not_aware / controller_both_notices (awareness true)
+%   no_breach / controller_both_notices (breach true)
+%   missing_awareness / controller_both_notices (awareness given)
+%   missing_role / processor_breach (role given)
+%   controller_missing_bureau_prejudice / controller_data_subject_only
+%   controller_breach_unsure / controller_bureau_only (breach true)
+%   controller_bureau_prejudice_unsure / controller_both_notices
+%   controller_data_subject_prejudice_unsure / controller_bureau_only
+%   processor_unsure_breach_with_prejudice_keys / processor_breach
+%   notice_complete / notice_missing_officer_details (officer details false)
+%   notice_complete_without_officer / notice_missing_item_f (item f false)
+%   notice_missing_item_a / notice_complete_without_officer (item a true)
+%   notice_item_c_open_item_e_failing (an earlier open item is named first)
+%   notice_officer_appointment_open / notice_officer_details_open
+%   duplicate_and_unknown_keys, wrong_type_role (input problems)
+% =====================================================================
+
+:- module(fixtures, [
+    uae_pdpl_breach_notification_subject/1,
+    uae_pdpl_breach_notification_profile_for/2,
+    uae_pdpl_breach_notification_assess/2
+]).
+
+:- use_module(ae/uae_pdpl_breach_notification/uae_pdpl_breach_notification, [decide_uae_pdpl_breach_notification/2]).
+
+% ---- Subject registry ------------------------------------------------
+uae_pdpl_breach_notification_subject(controller_both_notices).
+uae_pdpl_breach_notification_subject(controller_bureau_only).
+uae_pdpl_breach_notification_subject(controller_data_subject_only).
+uae_pdpl_breach_notification_subject(controller_no_prejudice).
+uae_pdpl_breach_notification_subject(processor_breach).
+uae_pdpl_breach_notification_subject(processor_not_aware).
+uae_pdpl_breach_notification_subject(actor_not_aware).
+uae_pdpl_breach_notification_subject(no_breach).
+uae_pdpl_breach_notification_subject(missing_awareness).
+uae_pdpl_breach_notification_subject(missing_role).
+uae_pdpl_breach_notification_subject(controller_missing_bureau_prejudice).
+uae_pdpl_breach_notification_subject(controller_breach_unsure).
+uae_pdpl_breach_notification_subject(controller_bureau_prejudice_unsure).
+uae_pdpl_breach_notification_subject(controller_data_subject_prejudice_unsure).
+uae_pdpl_breach_notification_subject(processor_unsure_breach_with_prejudice_keys).
+uae_pdpl_breach_notification_subject(notice_complete).
+uae_pdpl_breach_notification_subject(notice_complete_without_officer).
+uae_pdpl_breach_notification_subject(notice_missing_officer_details).
+uae_pdpl_breach_notification_subject(notice_missing_item_a).
+uae_pdpl_breach_notification_subject(notice_missing_item_f).
+uae_pdpl_breach_notification_subject(notice_item_c_open_item_e_failing).
+uae_pdpl_breach_notification_subject(notice_officer_appointment_open).
+uae_pdpl_breach_notification_subject(notice_officer_details_open).
+uae_pdpl_breach_notification_subject(duplicate_and_unknown_keys).
+uae_pdpl_breach_notification_subject(wrong_type_role).
+
+% ---- Profiles: pdpl_breach_notifications_due routes -----------------
+uae_pdpl_breach_notification_profile_for(controller_both_notices, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(controller_bureau_only, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, false)
+]).
+uae_pdpl_breach_notification_profile_for(controller_data_subject_only, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, false),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(controller_no_prejudice, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, false),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, false)
+]).
+uae_pdpl_breach_notification_profile_for(processor_breach, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, processor)
+]).
+uae_pdpl_breach_notification_profile_for(processor_not_aware, [
+    attribute(actor_aware_of_breach, false),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, processor)
+]).
+uae_pdpl_breach_notification_profile_for(actor_not_aware, [
+    attribute(actor_aware_of_breach, false),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(no_breach, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, false),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(missing_awareness, [
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(missing_role, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(controller_missing_bureau_prejudice, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(controller_breach_unsure, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, unsure),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, false)
+]).
+uae_pdpl_breach_notification_profile_for(controller_bureau_prejudice_unsure, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, unsure),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true)
+]).
+uae_pdpl_breach_notification_profile_for(controller_data_subject_prejudice_unsure, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, unsure)
+]).
+uae_pdpl_breach_notification_profile_for(processor_unsure_breach_with_prejudice_keys, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, unsure),
+    attribute(actor_role, processor),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, false)
+]).
+
+% ---- Profiles: pdpl_breach_notice_content routes --------------------
+% notice_complete gives all twelve keys; the other notice fixtures give the
+% content keys only (their notification verdict asks for awareness).
+uae_pdpl_breach_notification_profile_for(notice_complete, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, controller),
+    attribute(breach_would_prejudice_privacy_confidentiality_and_security_of_data, true),
+    attribute(breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data, true),
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, true),
+    attribute(notice_gives_data_protection_officer_details, true),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_complete_without_officer, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, false),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_missing_officer_details, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, true),
+    attribute(notice_gives_data_protection_officer_details, false),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_missing_item_a, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, false),
+    attribute(data_protection_officer_appointed, false),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_missing_item_f, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, false),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, false)
+]).
+uae_pdpl_breach_notification_profile_for(notice_item_c_open_item_e_failing, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, false),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, false),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_officer_appointment_open, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(notice_gives_data_protection_officer_details, false),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+uae_pdpl_breach_notification_profile_for(notice_officer_details_open, [
+    attribute(notice_describes_nature_form_causes_approximate_number_and_records, true),
+    attribute(data_protection_officer_appointed, true),
+    attribute(notice_gives_potential_and_expected_effects, true),
+    attribute(notice_gives_corrective_measures_taken_or_suggested, true),
+    attribute(notice_attaches_documents_of_violation_and_corrective_actions, true),
+    attribute(notice_meets_other_bureau_requirements, true)
+]).
+
+% ---- Profiles: input problems ---------------------------------------
+uae_pdpl_breach_notification_profile_for(duplicate_and_unknown_keys, [
+    attribute(actor_role, controller),
+    attribute(colour, blue),
+    attribute(actor_role, processor),
+    attribute(actor_aware_of_breach, unsure)
+]).
+uae_pdpl_breach_notification_profile_for(wrong_type_role, [
+    attribute(actor_aware_of_breach, true),
+    attribute(breach_or_violation_of_personal_data, true),
+    attribute(actor_role, unsure)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+uae_pdpl_breach_notification_assess(Subject, Result) :-
+    uae_pdpl_breach_notification_profile_for(Subject, Profile),
+    decide_uae_pdpl_breach_notification(Profile, Result).
+
+:- end_module(fixtures).

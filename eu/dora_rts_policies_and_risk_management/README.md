@@ -4,7 +4,7 @@
 
 ## Scope
 
-The duties that Articles 1 to 3 of Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management tools, methods, processes and policies) place on ONE financial entity: taking its size, overall risk profile and complexity into account (Article 1, for Title II only), the general elements of its ICT security policies, procedures, protocols and tools (Article 2(1) and 2(2)) and its ICT risk management policies and procedures (Article 3, both paragraphs): twenty-seven duties, each a caller judgement (true, false or unsure), behind the gate of DORA Article 16(1), first subparagraph (an entity listed there applies the simplified framework of Title III instead, answered as simplified_framework_entity). Three queries: which duties are required, whether all are performed, and which are outstanding. An unsure judgement is handed to a lawyer (needs_legal_review, open_textured); no crisp test is invented. Out of scope: whether the entity is a financial entity within DORA (presupposed), the other articles of the RTS (Articles 4 to 42), the simplified framework and the qualification of the entities of DORA Article 16(1), the duties of DORA itself, and any date. Every reading is ...
+Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management tools, methods, processes and policies), Articles 1 to 3 (Title II), read with Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph, as the gate of every query (its effect grounded on DORA Article 15 and RTS Article 28(1)). For ONE financial entity it decides which of the twenty-seven duties of Articles 1 to 3 apply (rts_policies_and_risk_management_duties_required/3), whether the entity has performed all of them as the caller judges (rts_policies_and_risk_management_duties_complete/3) and which are outstanding (rts_policies_and_risk_management_duties_outstanding/3). Each duty is an open-textured caller judgement (true, false or unsure); an unsure judgement that decides is referred to a lawyer as needs_legal_review. DORA Article 4(1) is read as governing how a duty is performed, never as removing one. Out of scope: whether the entity is a financial entity within DORA, who the entities of DORA Article 16(1) are and the simplified framework of Title III, the other chapters of Title II (Articles 4 to 27), DORA Articles 5 to 14, and any date of application.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The duties that Articles 1 to 3 of Commission Delegated Regulation (EU) 2024/177
 
 ## What was checked
 
-- 178 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 173 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

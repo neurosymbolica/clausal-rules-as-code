@@ -1,0 +1,87 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_ai_act_market_surveillance_procedures___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_ai_act_market_surveillance_procedures_kernel, [market_surveillance_procedures_input_problems/2]).
+:- use_module(m__eu_ai_act_market_surveillance_procedures_citations, [citation/2, implements/1]).
+:- use_module(m__eu_ai_act_market_surveillance_procedures_market_surveillance_procedures, [classification_fine_status/5, classification_procedure_status/5, compliant_risk_procedure_status/5, decide_market_surveillance_procedures/2, formal_non_compliance_status/5, market_surveillance_procedures_checklist/2, market_surveillance_procedures_decision_resolvable/1, market_surveillance_procedures_status/2, market_surveillance_procedures_status_values/1, provisional_measure_status/6, risk_procedure_status/5, safeguard_time_limit/5]).
+:- use_module(m__eu_ai_act_market_surveillance_procedures_queries, [article_79_5_to_9_apply/0, classification_evaluation_required/0, evaluation_required/0, market_surveillance_procedures_obligation/4, market_surveillance_procedures_profile_keys/1, market_surveillance_procedures_rule/2, market_surveillance_procedures_what_if/4, measure_deemed_justified/0, no_duty_under_article_79/0, no_duty_under_article_80/0, no_duty_under_article_82/0, no_formal_non_compliance/0, not_applicable_on_date/0, not_subject_to_fines_under_article_80/0, objection_period_running/0, provider_must_bring_the_system_into_compliance/0, provider_must_end_the_non_compliance/0, provisional_measures_required/0, relevant_operator_must_remove_the_risk/0, relevant_operator_must_take_corrective_action/0, restrictive_measures_required/0, six_months_from_the_notification/0, sixty_days_from_the_notification/0, subject_to_fines_under_article_80_4/0, subject_to_fines_under_article_80_4_and_article_80_7/0, subject_to_fines_under_article_80_7/0, thirty_days_from_receipt_of_the_notification/0, three_months_from_receipt_of_the_notification/0, union_safeguard_procedure/0]).
+:- use_module(m__eu_ai_act_market_surveillance_procedures_fixtures, [market_surveillance_procedures_assess/2, market_surveillance_procedures_profile_for/2, market_surveillance_procedures_subject/1]).
+
+root_export(absent).
+root_export(affixed_in_accordance_with_article_48).
+root_export(affixed_in_violation_of_article_48).
+root_export(article_79_5_to_9_apply).
+root_export(attestation).
+root_export(attested).
+root_export(authorised_representative_appointed).
+root_export(authorised_representative_required).
+root_export(authority_established_misclassification_to_circumvent).
+root_export(authority_found_non_compliance).
+root_export(authority_found_that_the_compliant_system_presents_a_risk).
+root_export(authority_found_the_system_high_risk).
+root_export(authority_has_sufficient_reason_to_consider_a_risk).
+root_export(authority_has_sufficient_reason_to_consider_the_system_high_risk).
+root_export(brought_into_compliance_within_the_article_80_period).
+root_export(ce_marking_state).
+root_export(classification_evaluation_required).
+root_export(classified_by_the_provider_as_non_high_risk_under_article_6_3).
+root_export(classified_under_annex_i_only).
+root_export(classified_under_annex_iii).
+root_export(commission_decision_period).
+root_export(corrective_action_under_article_79_adequate_and_in_time).
+root_export(corrective_action_under_article_80_adequate_and_in_time).
+root_export(cross_reference_unresolved).
+root_export(date).
+root_export(document).
+root_export(drawn_up_correctly).
+root_export(drawn_up_incorrectly).
+root_export(duplicate_key).
+root_export(eu_declaration_of_conformity_state).
+root_export(evaluation_required).
+root_export(high_risk_classification).
+root_export(indeterminate).
+root_export(input_problems).
+root_export(inputs_relied_on).
+root_export(measure_deemed_justified).
+root_export(needs_legal_review).
+root_export(no_duty_under_article_79).
+root_export(no_duty_under_article_80).
+root_export(no_duty_under_article_82).
+root_export(no_formal_non_compliance).
+root_export(non_compliance_persists_after_the_period).
+root_export(non_compliance_with_the_article_5_prohibition).
+root_export(not_affixed).
+root_export(not_applicable_on_date).
+root_export(not_attempted).
+root_export(not_drawn_up).
+root_export(not_subject_to_fines_under_article_80).
+root_export(objection_period).
+root_export(objection_period_running).
+root_export(objection_raised_within_the_period).
+root_export(open_textured).
+root_export(outside_fact).
+root_export(provenance).
+root_export(provider_must_bring_the_system_into_compliance).
+root_export(provider_must_end_the_non_compliance).
+root_export(provisional_measures_required).
+root_export(registration_in_the_eu_database_carried_out).
+root_export(relevant_operator_must_remove_the_risk).
+root_export(relevant_operator_must_take_corrective_action).
+root_export(resolution).
+root_export(restrictive_measures_required).
+root_export(six_months_from_the_notification).
+root_export(sixty_days_from_the_notification).
+root_export(subject_to_fines_under_article_80_4).
+root_export(subject_to_fines_under_article_80_4_and_article_80_7).
+root_export(subject_to_fines_under_article_80_7).
+root_export(technical_documentation_available).
+root_export(thirty_days_from_receipt_of_the_notification).
+root_export(three_months_from_receipt_of_the_notification).
+root_export(union_safeguard_procedure).
+root_export(unknown_key).
+root_export(unsure).
+root_export(url).
+root_export(wrong_type).

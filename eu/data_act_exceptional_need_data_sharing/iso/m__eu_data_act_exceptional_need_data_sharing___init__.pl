@@ -1,0 +1,81 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_data_act_exceptional_need_data_sharing___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_data_act_exceptional_need_data_sharing_kernel, [data_act_exceptional_need_data_sharing_input_problems/2]).
+:- use_module(m__eu_data_act_exceptional_need_data_sharing_citations, [citation/2, implements/1]).
+:- use_module(m__eu_data_act_exceptional_need_data_sharing_data_act_exceptional_need_data_sharing, [compensation_status/3, cross_border_notification_status/3, data_act_exceptional_need_data_sharing_checklist/2, data_act_exceptional_need_data_sharing_decision_resolvable/1, data_act_exceptional_need_data_sharing_eligibility/2, data_act_exceptional_need_data_sharing_status/2, data_act_exceptional_need_data_sharing_status_values/1, data_holder_duty_status/3, data_request_requirements_status/3, decide_data_act_exceptional_need_data_sharing/2, decline_period_status/3, exceptional_need_status/3, personal_data_treatment_status/3, received_data_act_status/3, received_data_erasure_status/3]).
+:- use_module(m__eu_data_act_exceptional_need_data_sharing_queries, [data_act_exceptional_need_data_sharing_profile_keys/1, data_act_exceptional_need_data_sharing_what_if/4, duplicate_key/1, indeterminate/1, input_problems/1, inputs_relied_on/1, needs_legal_review/2, open_textured/2, provenance/2, wrong_type/1]).
+:- use_module(m__eu_data_act_exceptional_need_data_sharing_fixtures, [data_act_exceptional_need_data_sharing_assess/2, data_act_exceptional_need_data_sharing_profile_for/2, data_act_exceptional_need_data_sharing_subject/1]).
+
+root_export(act_serves_competing_product).
+root_export(archiving_required_by_public_access_law).
+root_export(article_15_1_a).
+root_export(article_15_1_b).
+root_export(commission).
+root_export(data_holder_established_in_other_member_state).
+root_export(data_holder_has_control_over_requested_data).
+root_export(data_holder_is_legal_person_not_public_sector_body).
+root_export(data_holder_is_micro_or_small_enterprise).
+root_export(data_necessary_to_respond_to_public_emergency).
+root_export(data_no_longer_necessary_for_stated_purpose).
+root_export(data_not_obtainable_by_alternative_means_in_time).
+root_export(data_requested_include_personal_data).
+root_export(decline_without_undue_delay).
+root_export(delegation_by_publicly_available_agreement).
+root_export(disclosure_of_personal_data_required).
+root_export(earlier_similar_request_not_erased).
+root_export(european_central_bank).
+root_export(exchange_for_article_15_tasks_and_specified_in_request).
+root_export(exchange_with_public_body).
+root_export(making_available_for_reuse).
+root_export(making_available_to_delegated_third_party).
+root_export(need_limited_in_time_and_scope).
+root_export(non_personal_data_shown_insufficient).
+root_export(other_means_exhausted).
+root_export(other_requester).
+root_export(own_use).
+root_export(personal_data_requested_pseudonymised_with_measures).
+root_export(public_emergency_exists).
+root_export(public_sector_body).
+root_export(purchase_not_allowed_by_national_law).
+root_export(purchase_on_market_exhausted).
+root_export(received_data_act_kind).
+root_export(request_demonstrates_exceptional_need).
+root_export(request_duly_reasoned).
+root_export(request_explains_purpose_use_and_duration).
+root_export(request_in_writing_clear_and_plain).
+root_export(request_informs_of_penalties).
+root_export(request_justifies_choice_of_data_holder).
+root_export(request_made_available_online).
+root_export(request_made_under).
+root_export(request_makes_best_efforts_against_data_holder_liability).
+root_export(request_meets_article_17_requirements).
+root_export(request_notified_to_supervisory_authority).
+root_export(request_proportionate_and_duly_justified).
+root_export(request_respects_data_holder_legitimate_aims).
+root_export(request_serves_law_enforcement_customs_or_taxation).
+root_export(request_specific_and_within_data_holder_control).
+root_export(request_specifies_bodies_and_third_parties_to_share_with).
+root_export(request_specifies_both_deadlines).
+root_export(request_specifies_data_and_metadata).
+root_export(request_specifies_expected_erasure_if_possible).
+root_export(request_specifies_personal_data_measures).
+root_export(request_states_legal_provision_allocating_task).
+root_export(request_transmitted_to_data_coordinator).
+root_export(requester_kind).
+root_export(research_compatible_with_request_purpose).
+root_export(research_recipient_not_for_profit_or_public_interest_mission).
+root_export(research_recipient_under_significant_commercial_influence).
+root_export(sharing_for_research).
+root_export(sharing_with_other_third_party).
+root_export(sharing_with_statistical_institute_or_eurostat).
+root_export(specific_task_and_data_gap_identified).
+root_export(task_is_official_statistics).
+root_export(union_body).
+root_export(unknown_key).
+root_export(unsure).
+root_export(use_compatible_with_request_purpose).
+root_export(working_days_from_receipt_to_decline).

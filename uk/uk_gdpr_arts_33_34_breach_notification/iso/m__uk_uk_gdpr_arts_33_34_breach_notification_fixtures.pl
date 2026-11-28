@@ -1,0 +1,67 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__uk_uk_gdpr_arts_33_34_breach_notification_fixtures, [uk_gdpr_arts_33_34_breach_notification_subject/1, uk_gdpr_arts_33_34_breach_notification_profile_for/2, uk_gdpr_arts_33_34_breach_notification_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__uk_uk_gdpr_arts_33_34_breach_notification_breach_notification_verdict, [decide_breach_notification_verdict/2]).
+
+uk_gdpr_arts_33_34_breach_notification_subject(in_time_at_the_seventy_two_hour_boundary).
+uk_gdpr_arts_33_34_breach_notification_subject(one_hour_past_the_boundary_without_reasons).
+uk_gdpr_arts_33_34_breach_notification_subject(late_with_justifying_reasons).
+uk_gdpr_arts_33_34_breach_notification_subject(late_with_unjustifying_reasons).
+uk_gdpr_arts_33_34_breach_notification_subject(unduly_delayed_inside_the_period).
+uk_gdpr_arts_33_34_breach_notification_subject(promptly_notified_inside_the_period).
+uk_gdpr_arts_33_34_breach_notification_subject(risk_unlikely_however_late).
+uk_gdpr_arts_33_34_breach_notification_subject(risk_not_unlikely_late_without_reasons).
+uk_gdpr_arts_33_34_breach_notification_subject(risk_judgement_missing).
+uk_gdpr_arts_33_34_breach_notification_subject(risk_judgement_unsure).
+uk_gdpr_arts_33_34_breach_notification_subject(contradictory_risk_judgements).
+uk_gdpr_arts_33_34_breach_notification_subject(consistent_risk_judgements).
+uk_gdpr_arts_33_34_breach_notification_subject(contradictory_reasons_for_delay).
+uk_gdpr_arts_33_34_breach_notification_subject(negative_hours_elapsed).
+uk_gdpr_arts_33_34_breach_notification_subject(zero_hours_elapsed).
+uk_gdpr_arts_33_34_breach_notification_subject(processor_notifies_the_controller).
+uk_gdpr_arts_33_34_breach_notification_subject(party_role_missing).
+uk_gdpr_arts_33_34_breach_notification_subject(high_risk_communication_defaulted).
+uk_gdpr_arts_33_34_breach_notification_subject(high_risk_communication_no_decision_stated).
+uk_gdpr_arts_33_34_breach_notification_subject(encryption_applied_to_affected_data).
+uk_gdpr_arts_33_34_breach_notification_subject(disproportionate_effort_public_communication).
+uk_gdpr_arts_33_34_breach_notification_subject(high_risk_not_likely).
+uk_gdpr_arts_33_34_breach_notification_subject(commission_required_communication).
+uk_gdpr_arts_33_34_breach_notification_subject(content_complete).
+uk_gdpr_arts_33_34_breach_notification_subject(notification_gap_to_follow_in_phases).
+uk_gdpr_arts_33_34_breach_notification_subject(notification_gap_not_in_phases).
+uk_gdpr_arts_33_34_breach_notification_subject(communication_unduly_delayed).
+
+uk_gdpr_arts_33_34_breach_notification_profile_for(in_time_at_the_seventy_two_hour_boundary, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)] - 72).
+uk_gdpr_arts_33_34_breach_notification_profile_for(one_hour_past_the_boundary_without_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)] - 73).
+uk_gdpr_arts_33_34_breach_notification_profile_for(late_with_justifying_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)] - 73).
+uk_gdpr_arts_33_34_breach_notification_profile_for(late_with_unjustifying_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)] - 73).
+uk_gdpr_arts_33_34_breach_notification_profile_for(unduly_delayed_inside_the_period, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, false)] - 24).
+uk_gdpr_arts_33_34_breach_notification_profile_for(promptly_notified_inside_the_period, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)] - 24).
+uk_gdpr_arts_33_34_breach_notification_profile_for(risk_unlikely_however_late, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)] - 200).
+uk_gdpr_arts_33_34_breach_notification_profile_for(risk_not_unlikely_late_without_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, false)] - 200).
+uk_gdpr_arts_33_34_breach_notification_profile_for(risk_judgement_missing, [attribute(party_role, controller)] - 10).
+uk_gdpr_arts_33_34_breach_notification_profile_for(risk_judgement_unsure, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure), attribute(notification_made_without_undue_delay, true)] - 10).
+uk_gdpr_arts_33_34_breach_notification_profile_for(contradictory_risk_judgements, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)] - 10).
+uk_gdpr_arts_33_34_breach_notification_profile_for(consistent_risk_judgements, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, false)] - 10).
+uk_gdpr_arts_33_34_breach_notification_profile_for(contradictory_reasons_for_delay, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(delay_justified_by_reasons, true), attribute(notification_accompanied_by_reasons_for_delay, false)] - 80).
+uk_gdpr_arts_33_34_breach_notification_profile_for(negative_hours_elapsed, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)] - -1).
+uk_gdpr_arts_33_34_breach_notification_profile_for(zero_hours_elapsed, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)] - 0).
+uk_gdpr_arts_33_34_breach_notification_profile_for(processor_notifies_the_controller, [attribute(party_role, processor)] - 5).
+uk_gdpr_arts_33_34_breach_notification_profile_for(party_role_missing, [attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)] - 5).
+uk_gdpr_arts_33_34_breach_notification_profile_for(high_risk_communication_defaulted, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(notification_made_without_undue_delay, true), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(high_risk_communication_no_decision_stated, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(notification_made_without_undue_delay, true), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(encryption_applied_to_affected_data, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(notification_made_without_undue_delay, true), attribute(appropriate_protection_measures_applied_to_affected_data, true)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(disproportionate_effort_public_communication, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(notification_made_without_undue_delay, true), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(high_risk_not_likely, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, false), attribute(notification_made_without_undue_delay, true)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(commission_required_communication, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)] - 30).
+uk_gdpr_arts_33_34_breach_notification_profile_for(content_complete, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)] - 12).
+uk_gdpr_arts_33_34_breach_notification_profile_for(notification_gap_to_follow_in_phases, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)] - 12).
+uk_gdpr_arts_33_34_breach_notification_profile_for(notification_gap_not_in_phases, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)] - 12).
+uk_gdpr_arts_33_34_breach_notification_profile_for(communication_unduly_delayed, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(communication_made_without_undue_delay, false), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)] - 12).
+
+uk_gdpr_arts_33_34_breach_notification_assess(Subject, Result) :-
+    uk_gdpr_arts_33_34_breach_notification_profile_for(Subject, Request),
+    decide_breach_notification_verdict(Request, Result).

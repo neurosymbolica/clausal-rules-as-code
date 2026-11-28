@@ -1,4 +1,4 @@
-# For ONE financial entity, which duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles ...
+# The duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and ...
 
 `eu/dora_rts_simplified_policies_and_controls`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 189/189 | none (no provision-tracking ledger) | pass | pass | pass |
+| 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-For ONE financial entity, which duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and organisation, the information security policy and ICT security measures, classification of functions and assets, ICT risk management, physical and environmental security, access control, ICT operations security, data, system and network security) apply to it (simplified_policies_and_controls_duties_required), whether it has performed all of them (simplified_policies_and_controls_duties_complete) and which are outstanding (simplified_policies_and_controls_duties_outstanding). The gate is Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph, stated by the caller as a crisp fact. Each duty is a tri-state caller judgement; an unsure judgement is referred to a lawyer as open_textured, never decided by a crisp test. Out of scope: whether the entity is a financial entity within the scope of DORA and which entities are those of Article 16(1) (DORA orders on scope and on proportionality); the duties of Article 16(1), points (a) to (h), and Article 16(2) of DORA itself; Articles 36 to ...
+The duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and organisation, the information security policy and measures, classification of functions and assets, ICT risk management, physical and environmental security, access control, ICT operations security, and data, system and network security), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph. For ONE financial entity it decides which duties apply (simplified_policies_and_controls_duties_required), whether the entity has performed all of them as the caller judges (simplified_policies_and_controls_duties_complete) and which are outstanding (simplified_policies_and_controls_duties_outstanding). Out of scope: whether the entity is a financial entity within the scope of DORA and whether it is one of the entities of Article 16(1) (the caller states the gate); Articles 1 to 27 and 36 to 42 of the RTS; DORA Article 16(1), second subparagraph, points (a) to (h), Article 16(2) and (3). Whether a duty is performed is an open-textured judgement handed to the caller; an unsure judgement is referred to a lawyer.
 
 ## Pinned sources
 
@@ -33,9 +33,9 @@ For ONE financial entity, which duties of the simplified ICT risk management fra
 
 ??? info "simplified_framework_entities"
 
-    **Why:** Art 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists), is formalised as the gate of every query (reading (1)). Not formalised: who those entities are, which the caller states, and the lead words of the second subparagraph, which introduce the duties of the simplified ICT risk management framework of DORA itself; those are the subject of the DORA order on proportionality and the simplified framework.
+    **Why:** Art 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists), is formalised as the gate of every query (reading (1)). Not formalised: who those entities are, which the caller states, and the lead words of the second subparagraph, which introduce the duties of the simplified ICT risk management framework of DORA itself; those are not formalised in this order.
 
-    **Consequence for a user:** not_article_16_1_entity says only that Title III of the RTS does not bind the entity; it gives none of the duties of Title II. PARTLY FORMALISED: the first subparagraph as the gate only.
+    **Consequence for a user:** not_article_16_1_entity says only that the entity is not one of the entities of Article 16(1) to which the quoted words of RTS Articles 28 to 35 address their duties, so none of the duties of this order is its duty; it says nothing about any other provision. PARTLY FORMALISED: the first subparagraph as the gate only.
 
 ??? info "simplified_framework_duty_list"
 

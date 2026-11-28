@@ -3,7 +3,11 @@ id: eu/dora_rts_simplified_policies_and_controls
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,13 +15,13 @@ modules:
   - "dora_rts_simplified_policies_and_controls"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES, grouped per submodule -- kept in
-# sync with the :- module(...) export lists re-exported via the package facade.
-# The arity-0 entries are the root exports the scorer reads as package-root
-# attributes (result atoms, the judgement value unsure, the profile key atoms
-# and the duty atoms).
+# public_interface: name/arity PREDICATES (and the 0-arity root-export facts
+# the scorer reads as package-root attributes), grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal.
 public_interface:
   # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal, listed there)
   # -- citations.clausal --
   - "citation/2"
   # -- dora_rts_simplified_policies_and_controls.clausal --
@@ -33,9 +37,12 @@ public_interface:
   - "dora_rts_simplified_policies_and_controls_profile_keys/1"
   - "dora_rts_simplified_policies_and_controls_input_problems/2"
   - "dora_rts_simplified_policies_and_controls_what_if/4"
-  - "dora_rts_simplified_policies_and_controls_eligibility/2"
   - "dora_rts_simplified_policies_and_controls_compliance_check/3"
-  - "dora_rts_simplified_policies_and_controls_justification/3"
+  - "complete/0"
+  - "incomplete/0"
+  - "none_outstanding/0"
+  - "not_article_16_1_entity/0"
+  - "unsure/0"
   - "required/1"
   - "outstanding/1"
   - "indeterminate/1"
@@ -47,11 +54,6 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  - "complete/0"
-  - "incomplete/0"
-  - "none_outstanding/0"
-  - "not_article_16_1_entity/0"
-  - "unsure/0"
   - "financial_entity_is_article_16_1_entity/0"
   - "simplified_internal_governance_and_control_framework_in_place/0"
   - "management_body_bears_overall_responsibility_for_simplified_framework/0"
@@ -164,40 +166,21 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages imported: none (only the kit's formalize_lib and
-# library(reif)).
+# Reuse-declaration lever: shared backbone packages this domain imports.
+# It imports only kit modules (formalize_lib), no shared backbone package.
 uses: []
 
-scope: >-
-  For ONE financial entity, which duties of the simplified ICT risk management
-  framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title
-  III, Articles 28 to 35 (governance and organisation, the information security
-  policy and ICT security measures, classification of functions and assets, ICT
-  risk management, physical and environmental security, access control, ICT
-  operations security, data, system and network security) apply to it
-  (simplified_policies_and_controls_duties_required), whether it has performed
-  all of them (simplified_policies_and_controls_duties_complete) and which are
-  outstanding (simplified_policies_and_controls_duties_outstanding). The gate is
-  Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph, stated by
-  the caller as a crisp fact. Each duty is a tri-state caller judgement; an
-  unsure judgement is referred to a lawyer as open_textured, never decided by a
-  crisp test. Out of scope: whether the entity is a financial entity within the
-  scope of DORA and which entities are those of Article 16(1) (DORA orders on
-  scope and on proportionality); the duties of Article 16(1), points (a) to (h),
-  and Article 16(2) of DORA itself; Articles 36 to 41 of the RTS (sibling order
-  on testing, continuity and the review report); Title II of the RTS; Article
-  28(3) of the RTS (a permission, deferred). Every reading is the drafter's, not
-  a lawyer's.
+scope: "The duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III, Articles 28 to 35 (governance and organisation, the information security policy and measures, classification of functions and assets, ICT risk management, physical and environmental security, access control, ICT operations security, and data, system and network security), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph. For ONE financial entity it decides which duties apply (simplified_policies_and_controls_duties_required), whether the entity has performed all of them as the caller judges (simplified_policies_and_controls_duties_complete) and which are outstanding (simplified_policies_and_controls_duties_outstanding). Out of scope: whether the entity is a financial entity within the scope of DORA and whether it is one of the entities of Article 16(1) (the caller states the gate); Articles 1 to 27 and 36 to 42 of the RTS; DORA Article 16(1), second subparagraph, points (a) to (h), Article 16(2) and (3). Whether a duty is performed is an open-textured judgement handed to the caller; an unsure judgement is referred to a lawyer."
 
 sources:
-  - "Commission Delegated Regulation (EU) 2024/1774 supplementing Regulation (EU) 2022/2554 with regard to regulatory technical standards specifying ICT risk management tools, methods, processes and policies and the simplified ICT risk management framework (OJ L, 2024/1774), Title III, Articles 28 to 35; original OJ text as published (32024R1774)"
-  - "Regulation (EU) 2022/2554 of the European Parliament and of the Council on digital operational resilience for the financial sector (DORA) (OJ L 333, 27.12.2022, p. 1), Article 16(1), first subparagraph, as the gate; original OJ text as published (32022R2554)"
+  - "Commission Delegated Regulation (EU) 2024/1774 of 13 March 2024 specifying ICT risk management tools, methods, processes and policies and the simplified ICT risk management framework (CELEX 32024R1774, original OJ text as published), Title III, Articles 28 to 35"
+  - "Regulation (EU) 2022/2554 of 14 December 2022 on digital operational resilience for the financial sector (DORA), OJ L 333, 27.12.2022, p. 1 (CELEX 32022R2554), Article 16(1), first subparagraph"
 
 query_interface:
-  2: "dora_rts_simplified_policies_and_controls_eligibility/2"          # eligibility: is the entity bound by Title III, with a cited checklist
-  7: "dora_rts_simplified_policies_and_controls_justification/3"        # justification: cite(...) provenance per checklist item
-  13: "dora_rts_simplified_policies_and_controls_compliance_check/3"    # compliance check: is the entity in compliance with one duty now
-  16: "dora_rts_simplified_policies_and_controls_what_if/4"             # what_if: re-evaluate under an overridden key
+  2: "decide_dora_rts_simplified_policies_and_controls/2"          # eligibility: complete / incomplete / not_article_16_1_entity / status
+  7: "dora_rts_simplified_policies_and_controls_checklist/2"       # justification: one cited item per duty
+  13: "dora_rts_simplified_policies_and_controls_compliance_check/3" # compliance check: perform(Duty) / omit(Duty)
+  16: "dora_rts_simplified_policies_and_controls_what_if/4"        # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings
@@ -221,15 +204,16 @@ deferred_set:
     it lists), is formalised as the gate of every query (reading (1)). Not formalised:
     who those entities are, which the caller states, and the lead words of the second
     subparagraph, which introduce the duties of the simplified ICT risk management
-    framework of DORA itself; those are the subject of the DORA order on proportionality
-    and the simplified framework.'
-  consequence: 'not_article_16_1_entity says only that Title III of the RTS does not
-    bind the entity; it gives none of the duties of Title II. PARTLY FORMALISED: the
-    first subparagraph as the gate only.'
+    framework of DORA itself; those are not formalised in this order.'
+  consequence: 'not_article_16_1_entity says only that the entity is not one of the
+    entities of Article 16(1) to which the quoted words of RTS Articles 28 to 35 address
+    their duties, so none of the duties of this order is its duty; it says nothing
+    about any other provision. PARTLY FORMALISED: the first subparagraph as the gate
+    only.'
   declaration: answered_with_caveat
   debt: true
-  open: formalised in the DORA order on proportionality and the simplified framework;
-    the deferral stands for this order (open question (Q1)).
+  open: 'not formalised in this order: the caller states the gate; the deferral stands
+    for this order (open question (Q1)).'
 - what: simplified_framework_duty_list
   units:
   - 32022R2554#point_016.001_a
@@ -248,8 +232,7 @@ deferred_set:
     question (Q11)).
   declaration: answered_with_caveat
   debt: true
-  open: formalised in the DORA order on proportionality and the simplified framework;
-    the deferral stands for this order.
+  open: not formalised in this order; the deferral stands for this order.
 - what: technical_standards_mandate
   units:
   - 32022R2554#parag_016.003
@@ -285,8 +268,7 @@ excluded_set:
   - 32022R2554#art_003
   reason: Not pinned in this domain. Whether the entity is a financial entity within
     the scope of DORA is presupposed (reading (2)); which entities are those of Article
-    16(1) is decided in the DORA order on proportionality and the simplified framework
-    (reading (1)).
+    16(1) is the caller's fact (reading (1)). Neither is formalised in this order.
   consequence: The answers presuppose a financial entity within scope (open question
     (Q2)).
 - what: ict_risk_management_framework_of_dora
@@ -304,9 +286,9 @@ excluded_set:
   - 32022R2554#art_013
   - 32022R2554#art_014
   - 32022R2554#art_015
-  reason: Not pinned in this domain. Articles 5 to 15 do not apply to the entities
-    of Article 16(1); Article 4 (proportionality) is read inside the caller's judgements,
-    as the RTS's own 'commensurate' words are (reading (4)).
+  reason: Not pinned in this domain and not formalised in this order. Articles 5 to
+    15 do not apply to the entities of Article 16(1), as the quoted first subparagraph
+    of Article 16(1) says (reading (1)); no step reads Articles 4 to 15.
   consequence: No answer turns on them.
 - what: rts_general_provisions_and_title_ii
   instrument: Delegated Regulation (EU) 2024/1774 Articles 1 to 27
@@ -338,11 +320,11 @@ excluded_set:
   - 32024R1774#art_025
   - 32024R1774#art_026
   - 32024R1774#art_027
-  reason: Not pinned in this domain. Title I and Title II of the RTS (the ICT risk
-    management framework of the financial entities other than those of Article 16(1))
-    are formalised in the sibling DORA orders on the RTS; Title II does not bind an
-    entity for which the gate is true (reading (1)).
-  consequence: not_article_16_1_entity gives none of the duties of Title II.
+  reason: Not pinned in this domain and not formalised in this order. The duties of
+    this order are those that the quoted words of RTS Articles 28 to 35 address to
+    the entities of Article 16(1) (reading (1)); no step reads Articles 1 to 27.
+  consequence: not_article_16_1_entity gives no duty of Articles 1 to 27 and says
+    nothing about them.
 - what: rts_testing_continuity_and_review_report
   instrument: Delegated Regulation (EU) 2024/1774 Articles 36 to 41
   cites:
@@ -352,10 +334,8 @@ excluded_set:
   - 32024R1774#art_039
   - 32024R1774#art_040
   - 32024R1774#art_041
-  reason: Not pinned in this domain. ICT security testing, ICT systems acquisition,
-    project and change management, the ICT business continuity plan and its testing
-    and the report on the review of the simplified framework are formalised in the
-    sibling order on the simplified framework's testing, continuity and review report.
+  reason: Not pinned in this domain. Articles 36 to 41 of the RTS are not read or
+    formalised in this order.
   consequence: complete and none_outstanding say nothing about Articles 36 to 41 (open
     question (Q14)).
 - what: entry_into_force

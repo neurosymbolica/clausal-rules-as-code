@@ -15,15 +15,11 @@ modules:
   - "cra_art14_manufacturer_reporting"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only (atoms need no export), grouped
-# per submodule -- keep in sync with the :- module(...) export lists re-exported
-# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
-# The root-export atoms (the four profile keys, the two EVENT atoms, the two
-# STEP argument atoms, unsure) and the result constructors are exported as
-# name/0 and name/N facts by the slice and listed here so the package root
-# carries them as module attributes.
+# public_interface: name/arity PREDICATES, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via the package facade.
 public_interface:
   # -- kernel.clausal --
+  # (cra_art14_manufacturer_reporting_input_problems/2 is re-exported by queries)
   # -- citations.clausal --
   - "citation/2"
   # -- cra_art14_manufacturer_reporting.clausal --
@@ -35,20 +31,16 @@ public_interface:
   - "severe_incident_status/3"
   - "manufacturer_reporting_steps/4"
   - "manufacturer_reporting_step_timeliness/5"
+  # -- queries.clausal --
+  - "cra_art14_manufacturer_reporting_profile_keys/1"
+  - "cra_art14_manufacturer_reporting_input_problems/2"
+  - "cra_art14_manufacturer_reporting_what_if/4"
   - "severe/0"
   - "not_severe/0"
   - "on_time/0"
-  - "unsure/0"
-  - "affects_protection_of_sensitive_or_important_data_or_functions/0"
-  - "leads_to_malicious_code_in_product_or_user_systems/0"
-  - "early_warning_without_undue_delay/0"
-  - "notification_without_undue_delay/0"
-  - "actively_exploited_vulnerability/0"
-  - "incident_impacting_product_security/0"
-  - "early_warning/0"
-  - "notification/0"
   - "date/3"
   - "step_due/3"
+  - "not_a_reporting_manufacturer/1"
   - "hours_after_awareness/1"
   - "days_after_measure_available/1"
   - "months_after_notification/1"
@@ -62,55 +54,51 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  # -- queries.clausal --
-  - "cra_art14_manufacturer_reporting_profile_keys/1"
-  - "cra_art14_manufacturer_reporting_input_problems/2"
-  - "cra_art14_manufacturer_reporting_what_if/4"
   # -- fixtures.clausal --
   - "cra_art14_manufacturer_reporting_subject/1"
   - "cra_art14_manufacturer_reporting_profile_for/2"
   - "cra_art14_manufacturer_reporting_assess/2"
+
+# root_atoms: the bare atoms the test cases read as package-root attributes
+# (the seven profile keys, the four role values, the two EVENT atoms, the two
+# STEP argument atoms and the judgement value unsure). Atoms are never in an
+# export list; the package facade makes these reachable on the root.
+root_atoms:
+  - "economic_operator_role"
+  - "operator_carried_out_substantial_modification"
+  - "operator_places_product_under_own_name_or_trademark"
+  - "affects_protection_of_sensitive_or_important_data_or_functions"
+  - "leads_to_malicious_code_in_product_or_user_systems"
+  - "early_warning_without_undue_delay"
+  - "notification_without_undue_delay"
+  - "manufacturer"
+  - "importer"
+  - "distributor"
+  - "other"
+  - "actively_exploited_vulnerability"
+  - "incident_impacting_product_security"
+  - "early_warning"
+  - "notification"
+  - "unsure"
 
 # Independence classification: no external scorer yet -- the only check is a
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. This domain imports only kit libraries (formalize_lib,
-# kit/deadline_lib) and library(datetime), no shared backbone package.
+# domain imports. It imports only kit modules (formalize_lib,
+# kit/query_combinators), no shared domain backbone package.
 uses: []
 
-scope: >-
-  Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation
-  (EU) 2024/2847 (Cyber Resilience Act), with the Article 3 definitions that
-  Article 14 uses (read as the caller's classification) and the date of
-  application of Article 14 in Article 71(2) (11 September 2026). Decided here:
-  whether an incident having an impact on the security of a product with digital
-  elements is severe (Art 14(5), either limb); which reporting steps are due, with
-  their limits, for an actively exploited vulnerability (Art 14(2)) or a severe
-  incident (Art 14(4)), with the intermediate report on request (Art 14(6)); and
-  whether an early warning or a notification was submitted within its 24-hour or
-  72-hour limit (a partial hour rounded up) and without undue delay. Out of scope
-  (deferred or excluded sets): who is a manufacturer and which product or event
-  is covered, product scope and transitional provisions, the recipient CSIRT and
-  the single reporting platform (Art 14(7), Art 16), the content of each report and
-  the clause on information already provided, informing users (Art 14(8)), the
-  Commission's acts (Art 14(9) and (10)), computing the end of the 14-day and
-  one-month calendar periods, and overlap with NIS2 and DORA. The open-textured
-  judgements (the two severity limbs, without undue delay) are the caller's; an
-  unsure judgement is referred to a lawyer. Every reading is the drafter's, not a
-  lawyer's.
+scope: "Regulation (EU) 2024/2847 (Cyber Resilience Act), Article 14 (reporting obligations of manufacturers), with the definitions of Article 3 that Article 14 uses, Article 3(13), (16) and (17) with Articles 21 and 22 for the optional role of the person asking, and Article 71(2) for the date from which Article 14 applies (11 September 2026). Decided here: whether an incident having an impact on the security of a product with digital elements is severe (Art 14(5)); which reporting steps are due, with their limits, for an actively exploited vulnerability (Art 14(1), (2)) or a severe incident (Art 14(3), (4)), with the intermediate report on request (Art 14(6)); whether an early warning or a notification was submitted in time (the 24-hour and 72-hour limits and without undue delay); and, where the caller gives the role, that an importer, a distributor or another person that Arts 21 and 22 do not treat as the manufacturer is not a reporting manufacturer (pointing to Art 19 or Art 20). Out of scope (deferred and excluded sets): whether the product is in scope, the recipient CSIRT and the channel, the content of reports and the words unless the relevant information has already been provided, informing users, the Commission's acts, the duties of Arts 19 and 20, and the calendar end of the 14-day and one-month periods. Every reading is the drafter's, not a lawyer's."
 
 sources:
-  - "Regulation (EU) 2024/2847 of the European Parliament and of the Council (Cyber Resilience Act), OJ L, 2024/2847, 20.11.2024, CELEX 32024R2847, original OJ text as published (raw sha256 fe0cca4a0caec50e7cf5a91432b94a19b211f86be8584fdba56372bdcea571ed; pin folder eu/cra_art14_manufacturer_reporting/sources/)"
-  - "Article 3, points (1), (13), (40), (42), (43) and (44) (definitions read as the caller's classification)"
-  - "Article 14(1) to (6) (reporting obligations of manufacturers: duties, early warning, notification, final report, severity, intermediate report)"
-  - "Article 71(2), second sentence (Article 14 applies from 11 September 2026)"
+  - "Regulation (EU) 2024/2847 of the European Parliament and of the Council on horizontal cybersecurity requirements for products with digital elements (Cyber Resilience Act), OJ L, 2024/2847, 20.11.2024 (CELEX 32024R2847, original OJ text as published; raw sha256 fe0cca4a0caec50e7cf5a91432b94a19b211f86be8584fdba56372bdcea571ed; pin folder eu/cra_art14_manufacturer_reporting/sources/): Art 3(1), (12), (13), (16), (17), (21), (22), (30), (40), (42), (43) and (44); Art 14(1) to (6); Arts 19, 20, 21 and 22; Art 71(2)."
 
 query_interface:
-  2: "severe_incident_status/3"                      # eligibility-shaped verdict: severe / not_severe / status compound, cited
-  15: "manufacturer_reporting_steps/4"               # deadline: which steps are due and their limits; timeliness via manufacturer_reporting_step_timeliness/5
-  16: "cra_art14_manufacturer_reporting_what_if/4"   # what_if: re-evaluate under an overridden key
+  2: "decide_cra_art14_manufacturer_reporting/2"     # eligibility: the Art 14(5) severity verdict with its cited checklist
+  15: "manufacturer_reporting_steps/4"              # deadline: the due steps and their limits (timeliness: manufacturer_reporting_step_timeliness/5)
+  16: "cra_art14_manufacturer_reporting_what_if/4"  # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings_and_lead_words
@@ -120,30 +108,42 @@ deferred_set:
   - 32024R2847#art_071
   - 32024R2847#parag_014.002
   - 32024R2847#parag_014.004
-  reason: 'The headings of Articles 3, 14 and 71, the lead words of Article 3, and
-    the lead words of Art 14(2) and (4) (''For the purposes of the notification referred
-    to in paragraph 1 [or 3], the manufacturer shall submit:'') carry no rule of their
-    own: they introduce the definitions and the points (a) to (c), which are formalised,
-    or deferred, one by one.'
+  - 32024R2847#art_019
+  - 32024R2847#art_020
+  - 32024R2847#art_022
+  reason: 'The headings of Articles 3, 14, 19, 20, 22 and 71, the lead words of Article
+    3, and the lead words of Art 14(2) and (4) (''For the purposes of the notification
+    referred to in paragraph 1 [or 3], the manufacturer shall submit:'') carry no
+    rule of their own: they introduce the definitions and the points (a) to (c), which
+    are formalised, or deferred, one by one, and the paragraphs of Articles 19, 20
+    and 22, which are cited (the heading of Article 21 is part of its one unit, which
+    is cited).'
   consequence: 'None for a caller: the steps come from the points.'
   declaration: not_an_exception
   not_formalized_because: structural
 - what: definitions_read_as_the_callers_classification
   units:
   - 32024R2847#point_003_1
-  - 32024R2847#point_003_13
+  - 32024R2847#point_003_12
+  - 32024R2847#point_003_21
+  - 32024R2847#point_003_22
+  - 32024R2847#point_003_30
   - 32024R2847#point_003_40
   - 32024R2847#point_003_42
   - 32024R2847#point_003_43
   - 32024R2847#point_003_44
-  reason: Art 3(1) and (13) define product with digital elements and manufacturer;
-    Art 3(40), (42), (43) and (44) define vulnerability, actively exploited vulnerability,
-    incident and incident having an impact on the security of the product. They are
-    quoted for readings (1) and (2); whether the asker is a manufacturer of such a
-    product and whether the event is one of the two EVENT atoms is the caller's classification,
-    with no key.
-  consequence: The answers presuppose a manufacturer of a product with digital elements
-    and an event of the kind EVENT names; the caller checks the definitions first.
+  reason: Art 3(1) defines product with digital elements; Art 3(12), (21), (22) and
+    (30) define economic operator, placing on the market, making available on the
+    market and substantial modification; Art 3(40), (42), (43) and (44) define vulnerability,
+    actively exploited vulnerability, incident and incident having an impact on the
+    security of the product. They are quoted for readings (1), (2), (15) and (16);
+    whether the product is a product with digital elements, whether the event is one
+    of the two EVENT atoms, and what the role key and the keys of Arts 21 and 22 state,
+    are the caller's classification and judgement (the definitions of manufacturer,
+    importer and distributor, Art 3(13), (16) and (17), are cited by the role step).
+  consequence: The answers presuppose a product with digital elements and an event
+    of the kind EVENT names, and take the role and the Art 21 and 22 judgements as
+    the caller gives them; the caller checks the definitions first.
   declaration: answered_with_caveat
   debt: true
   open: formalisable; to be formalised in a later change to the orders, not in this
@@ -160,13 +160,10 @@ deferred_set:
   - 32024R2847#point_003_9
   - 32024R2847#point_003_10
   - 32024R2847#point_003_11
-  - 32024R2847#point_003_12
   - 32024R2847#point_003_14
   - 32024R2847#point_003_18
   - 32024R2847#point_003_19
   - 32024R2847#point_003_20
-  - 32024R2847#point_003_21
-  - 32024R2847#point_003_22
   - 32024R2847#point_003_23
   - 32024R2847#point_003_24
   - 32024R2847#point_003_25
@@ -174,7 +171,6 @@ deferred_set:
   - 32024R2847#point_003_27
   - 32024R2847#point_003_28
   - 32024R2847#point_003_29
-  - 32024R2847#point_003_30
   - 32024R2847#point_003_31
   - 32024R2847#point_003_32
   - 32024R2847#point_003_33
@@ -192,9 +188,8 @@ deferred_set:
   - 32024R2847#point_003_49
   - 32024R2847#point_003_50
   reason: The other points of Article 3 define words that no limb of this order reads
-    (for example placing on the market, making available on the market, cybersecurity,
-    cybersecurity risk, exploitable vulnerability, near miss, cyber threat, personal
-    data).
+    (for example cybersecurity, cybersecurity risk, exploitable vulnerability, near
+    miss, cyber threat, personal data).
   consequence: None for these answers.
   declaration: not_an_exception
   not_formalized_because: structural
@@ -206,8 +201,6 @@ deferred_set:
   - 32024R2847#point_014.007_c
   - 32024R2847#point_014.007_d
   - 32024R2847#point_003_15
-  - 32024R2847#point_003_16
-  - 32024R2847#point_003_17
   - 32024R2847#point_003_51
   reason: Art 14(7) says that the notifications go via the single reporting platform
     through the electronic notification end-point of the CSIRT designated as coordinator
@@ -215,9 +208,10 @@ deferred_set:
     cybersecurity decisions are predominantly taken, else the establishment with the
     highest number of employees), and, with no main establishment in the Union, of
     the Member State fixed by the order in points (a) to (d) (authorised representative,
-    importer, distributor, users); Art 3(15), (16), (17) and (51) define the persons
-    and the CSIRT it names. Which end-point the manufacturer must use is not formalised
-    (reading (13)).
+    importer, distributor, users); Art 3(15) and (51) define the authorised representative
+    and the CSIRT it names (Art 3(16) and (17), importer and distributor, are cited
+    by the role step, reading (15)). Which end-point the manufacturer must use is
+    not formalised (reading (13)).
   consequence: No answer says to which CSIRT or through which end-point the steps
     are submitted.
   declaration: answered_with_caveat

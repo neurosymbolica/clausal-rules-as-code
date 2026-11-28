@@ -1,0 +1,266 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/dora_ict_third_party_contract_policy_assessment_and_exit (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. The one exception is the order's
+% input check, dora_ict_third_party_contract_policy_assessment_and_exit_input_problems/2.
+% The scaffold writes it here from the order's typed input contract and
+% exports it. The determination slice and the queries layer import it.
+%
+% Source: Commission Delegated Regulation (EU) 2024/1773 (the RTS), Articles 5 to 10
+% (eu_reg_2024_1773_art_5_1 ... eu_reg_2024_1773_art_10), and Regulation
+% (EU) 2022/2554 (DORA) Art 28(2), which sets the two exemptions
+% (eu_reg_2022_2554_art_28_2). The kernel holds no law. The legal content
+% lives in the slice dora_ict_third_party_contract_policy_assessment_and_exit.clausal.
+%
+% deontic family: STATUS is the modal vocabulary of the order.
+%
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms, so that every file spells them alike.
+%
+% Result terms built by the slice and the queries (exact spellings):
+%   RESULT of ict_third_party_contract_policy_assessment_and_exit_duties_required/3:
+%     required(Duties)       Duties: a non-empty list of duty atoms in duty order
+%     policy_not_required    when either exemption key is true
+%   RESULT of ict_third_party_contract_policy_assessment_and_exit_duties_complete/3:
+%     complete | incomplete | policy_not_required
+%   RESULT of ict_third_party_contract_policy_assessment_and_exit_duties_outstanding/3:
+%     none_outstanding | outstanding(Duties) | policy_not_required
+%   Status compounds of every query (CITATIONS always []):
+%     indeterminate([Key])   exactly one bare missing key (never the bare atom)
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                            Key: the unsure judgement key
+%                            Pairs: Key-Value of every present key, in key order
+%     input_problems(Problems)
+%                            Problems: duplicate_key(Key), wrong_type(Key),
+%                            unknown_key(Key), in the order of the input check
+%   CITATIONS: a list of cite(Key) terms, each written once.
+%   The facade verdict term:
+%     dora_ict_third_party_contract_policy_assessment_and_exit_verdict(Status, Citations)
+%     Status: the RESULT of the complete query; Citations: its CITATIONS.
+%   The checklist rows:
+%     item(DutyAtom, ItemStatus, cite(Key))
+%     ItemStatus: met | unmet(duty_not_performed) | unknown([Key]) | inapplicable
+%
+% No other predicate is shared: there is one determination slice.
+% =====================================================================
+
+:- module(kernel, [dora_ict_third_party_contract_policy_assessment_and_exit_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% dora_ict_third_party_contract_policy_assessment_and_exit_input_problems(Profile, Problems):
+% Problems = [] means the profile can be judged. It is written from the
+% order's typed input contract (input_contract.types.profile: attribute_list).
+% Each public query calls this check first. It gives its normal answer only
+% when Problems = []. When Problems is not [], it gives the answer the order
+% states for a profile with input problems.
+% It gives exactly one answer for every Profile. The answer is ground except
+% for a Key named as given:
+% - A Profile that is not an attribute list [attribute(Key, Value), ...]
+%   gives [wrong_type(profile)]. That covers an unbound Profile, a partial
+%   list, a list holding an unbound item, and a list holding an item that is
+%   not attribute(_, _).
+% - A Key that is not an atom (a number, a string, a compound term, an
+%   unbound variable) is a key outside the contract: unknown_key(Key), with
+%   Key as given.
+% - Otherwise, for each contract key in the contract's key order:
+%   duplicate_key(Key) when the key occurs more than once in Profile,
+%   whatever its values. None of those values is read, so the key is never
+%   also wrong_type(Key).
+%   Else wrong_type(Key) when its one value is outside its type.
+%   Then unknown_key(Key) for each key outside the contract, in the order of
+%   its first occurrence in Profile.
+% Each key is named once. An absent key is not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+dora_ict_third_party_contract_policy_assessment_and_exit_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, ict_services_provided_by_intra_group_service_providers, policy_requires_business_needs_defined_before_arrangement, policy_requires_risk_assessment_before_arrangement, policy_sets_out_process_for_selecting_and_assessing_providers, policy_requires_assessment_of_provider_reputation_abilities_and_resources, policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices, policy_requires_assessment_of_provider_use_of_ict_subcontractors, policy_requires_assessment_of_provider_third_country_location_and_its_risks, policy_requires_assessment_of_provider_consent_to_effective_audits, policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct, policy_specifies_required_level_of_assurance_on_provider_risk_management, policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures, policy_determines_due_diligence_process_and_assurance_elements, entity_ensures_appropriate_level_of_assurance_on_provider_performance, policy_specifies_measures_on_conflicts_of_interest_before_arrangements, policy_provides_for_ongoing_monitoring_of_conflicts_of_interest, policy_specifies_objective_decisions_on_intra_group_conditions, policy_specifies_written_form_and_article_30_elements, policy_includes_elements_on_article_1_1_a_requirements_and_other_law, policy_specifies_rights_to_access_inspect_audit_and_test, policy_requires_use_of_own_or_appointed_third_party_audit, policy_requires_use_of_pooled_audits_and_testing, policy_requires_use_of_third_party_certifications, policy_requires_use_of_provider_audit_reports, entity_does_not_rely_solely_on_certifications_or_audit_reports, policy_permits_certifications_and_audit_reports_only_under_conditions, policy_ensures_material_changes_in_dated_signed_written_document, policy_specifies_renewal_process, policy_requires_arrangements_to_specify_monitoring_measures_and_indicators, policy_specifies_measures_when_service_levels_not_met, policy_specifies_how_provider_performance_and_quality_are_assessed, policy_ensures_provider_reports, policy_ensures_performance_assessed_with_indicators_audits_and_reviews, policy_ensures_other_relevant_information_received, policy_ensures_notification_of_incidents, policy_ensures_independent_review_and_compliance_audits, policy_specifies_assessment_documented_and_used_to_update_risk_assessment, policy_establishes_measures_for_provider_shortcomings, policy_specifies_monitoring_of_measures_within_defined_timeframe, policy_requires_documented_exit_plan_for_each_arrangement, policy_requires_periodic_review_and_testing_of_exit_plan, exit_plan_takes_into_account_listed_circumstances, exit_plan_realistic_feasible_and_schedule_compatible],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(financial_entity_is_article_16_1_entity, fact).
+key_type(financial_entity_is_microenterprise, fact).
+key_type(ict_services_provided_by_intra_group_service_providers, fact).
+key_type(policy_requires_business_needs_defined_before_arrangement, judgement).
+key_type(policy_requires_risk_assessment_before_arrangement, judgement).
+key_type(policy_sets_out_process_for_selecting_and_assessing_providers, judgement).
+key_type(policy_requires_assessment_of_provider_reputation_abilities_and_resources, judgement).
+key_type(policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices, judgement).
+key_type(policy_requires_assessment_of_provider_use_of_ict_subcontractors, judgement).
+key_type(policy_requires_assessment_of_provider_third_country_location_and_its_risks, judgement).
+key_type(policy_requires_assessment_of_provider_consent_to_effective_audits, judgement).
+key_type(policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct, judgement).
+key_type(policy_specifies_required_level_of_assurance_on_provider_risk_management, judgement).
+key_type(policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures, judgement).
+key_type(policy_determines_due_diligence_process_and_assurance_elements, judgement).
+key_type(entity_ensures_appropriate_level_of_assurance_on_provider_performance, judgement).
+key_type(policy_specifies_measures_on_conflicts_of_interest_before_arrangements, judgement).
+key_type(policy_provides_for_ongoing_monitoring_of_conflicts_of_interest, judgement).
+key_type(policy_specifies_objective_decisions_on_intra_group_conditions, judgement).
+key_type(policy_specifies_written_form_and_article_30_elements, judgement).
+key_type(policy_includes_elements_on_article_1_1_a_requirements_and_other_law, judgement).
+key_type(policy_specifies_rights_to_access_inspect_audit_and_test, judgement).
+key_type(policy_requires_use_of_own_or_appointed_third_party_audit, judgement).
+key_type(policy_requires_use_of_pooled_audits_and_testing, judgement).
+key_type(policy_requires_use_of_third_party_certifications, judgement).
+key_type(policy_requires_use_of_provider_audit_reports, judgement).
+key_type(entity_does_not_rely_solely_on_certifications_or_audit_reports, judgement).
+key_type(policy_permits_certifications_and_audit_reports_only_under_conditions, judgement).
+key_type(policy_ensures_material_changes_in_dated_signed_written_document, judgement).
+key_type(policy_specifies_renewal_process, judgement).
+key_type(policy_requires_arrangements_to_specify_monitoring_measures_and_indicators, judgement).
+key_type(policy_specifies_measures_when_service_levels_not_met, judgement).
+key_type(policy_specifies_how_provider_performance_and_quality_are_assessed, judgement).
+key_type(policy_ensures_provider_reports, judgement).
+key_type(policy_ensures_performance_assessed_with_indicators_audits_and_reviews, judgement).
+key_type(policy_ensures_other_relevant_information_received, judgement).
+key_type(policy_ensures_notification_of_incidents, judgement).
+key_type(policy_ensures_independent_review_and_compliance_audits, judgement).
+key_type(policy_specifies_assessment_documented_and_used_to_update_risk_assessment, judgement).
+key_type(policy_establishes_measures_for_provider_shortcomings, judgement).
+key_type(policy_specifies_monitoring_of_measures_within_defined_timeframe, judgement).
+key_type(policy_requires_documented_exit_plan_for_each_arrangement, judgement).
+key_type(policy_requires_periodic_review_and_testing_of_exit_plan, judgement).
+key_type(exit_plan_takes_into_account_listed_circumstances, judgement).
+key_type(exit_plan_realistic_feasible_and_schedule_compatible, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is. T is false for anything else, including an
+% unbound Term or an unbound item.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each named once. Known grows by each key
+% named. A key is known when it is identical (==) to one in Known, so an
+% unbound Key is never bound: the same variable twice is one unknown key, and
+% two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs
+% more than once (none of its values is read), else wrong_type(Key) when its
+% one value is outside the key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value that
+% Elements gives Key is in Type. T is also true when Elements gives Key no value.
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground value is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(fact, Value, T) :-
+    in_type_t(boolean, Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

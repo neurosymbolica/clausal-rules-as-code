@@ -1,4 +1,4 @@
-# Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation (EU) 2024/2847 (Cyber Resilience Act), with the Article 3 definitions that Article 14 ...
+# Regulation (EU) 2024/2847 (Cyber Resilience Act), Article 14 (reporting obligations of manufacturers), with the definitions of Article 3 that Article 14 uses, Article ...
 
 `eu/cra_art14_manufacturer_reporting`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 200/200 | none (no provision-tracking ledger) | pass | pass | pass |
+| 193/193 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation (EU) 2024/2847 (Cyber Resilience Act), with the Article 3 definitions that Article 14 uses (read as the caller's classification) and the date of application of Article 14 in Article 71(2) (11 September 2026). Decided here: whether an incident having an impact on the security of a product with digital elements is severe (Art 14(5), either limb); which reporting steps are due, with their limits, for an actively exploited vulnerability (Art 14(2)) or a severe incident (Art 14(4)), with the intermediate report on request (Art 14(6)); and whether an early warning or a notification was submitted within its 24-hour or 72-hour limit (a partial hour rounded up) and without undue delay. Out of scope (deferred or excluded sets): who is a manufacturer and which product or event is covered, product scope and transitional provisions, the recipient CSIRT and the single reporting platform (Art 14(7), Art 16), the content of each report and the clause on information already provided, informing users (Art 14(8)), the Commission's acts (Art 14(9) and (10)), computing the end of the 14-day and one-month calendar periods, ...
+Regulation (EU) 2024/2847 (Cyber Resilience Act), Article 14 (reporting obligations of manufacturers), with the definitions of Article 3 that Article 14 uses, Article 3(13), (16) and (17) with Articles 21 and 22 for the optional role of the person asking, and Article 71(2) for the date from which Article 14 applies (11 September 2026). Decided here: whether an incident having an impact on the security of a product with digital elements is severe (Art 14(5)); which reporting steps are due, with their limits, for an actively exploited vulnerability (Art 14(1), (2)) or a severe incident (Art 14(3), (4)), with the intermediate report on request (Art 14(6)); whether an early warning or a notification was submitted in time (the 24-hour and 72-hour limits and without undue delay); and, where the caller gives the role, that an importer, a distributor or another person that Arts 21 and 22 do not treat as the manufacturer is not a reporting manufacturer (pointing to Art 19 or Art 20). Out of scope (deferred and excluded sets): whether the product is in scope, the recipient CSIRT and the channel, the content of reports and the words unless the relevant information has already been provided, ...
 
 ## Pinned sources
 
@@ -19,6 +19,10 @@ Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation 
 |---|---|---|---|
 | CELEX 32024R2847 | as pinned | 2026-11-14 | `f8b2836b0b1ae35a...` |
 | CELEX 32024R2847 | as pinned | 2026-11-14 | `0bae8ac96b4da5ad...` |
+| CELEX 32024R2847 | as pinned | 2026-11-26 | `2b3c313e2d5324cf...` |
+| CELEX 32024R2847 | as pinned | 2026-11-26 | `33e1d2f1aa30a271...` |
+| CELEX 32024R2847 | as pinned | 2026-11-26 | `f480bc86617c2daa...` |
+| CELEX 32024R2847 | as pinned | 2026-11-26 | `d304e2a6e4e767c9...` |
 | CELEX 32024R2847 | as pinned | 2026-11-14 | `30840275fab12de3...` |
 
 [Source on GitHub](https://github.com/neurosymbolica/clausal-rules-as-code/blob/main/eu/cra_art14_manufacturer_reporting){ .md-button }
@@ -27,13 +31,13 @@ Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation 
 
 ??? info "definitions_read_as_the_callers_classification"
 
-    **Why:** Art 3(1) and (13) define product with digital elements and manufacturer; Art 3(40), (42), (43) and (44) define vulnerability, actively exploited vulnerability, incident and incident having an impact on the security of the product. They are quoted for readings (1) and (2); whether the asker is a manufacturer of such a product and whether the event is one of the two EVENT atoms is the caller's classification, with no key.
+    **Why:** Art 3(1) defines product with digital elements; Art 3(12), (21), (22) and (30) define economic operator, placing on the market, making available on the market and substantial modification; Art 3(40), (42), (43) and (44) define vulnerability, actively exploited vulnerability, incident and incident having an impact on the security of the product. They are quoted for readings (1), (2), (15) and (16); whether the product is a product with digital elements, whether the event is one of the two EVENT atoms, and what the role key and the keys of Arts 21 and 22 state, are the caller's classification and judgement (the definitions of manufacturer, importer and distributor, Art 3(13), (16) and (17), are cited by the role step).
 
-    **Consequence for a user:** The answers presuppose a manufacturer of a product with digital elements and an event of the kind EVENT names; the caller checks the definitions first.
+    **Consequence for a user:** The answers presuppose a product with digital elements and an event of the kind EVENT names, and take the role and the Art 21 and 22 judgements as the caller gives them; the caller checks the definitions first.
 
 ??? info "recipient_and_channel"
 
-    **Why:** Art 14(7) says that the notifications go via the single reporting platform through the electronic notification end-point of the CSIRT designated as coordinator of the Member State of the manufacturer's main establishment in the Union (where cybersecurity decisions are predominantly taken, else the establishment with the highest number of employees), and, with no main establishment in the Union, of the Member State fixed by the order in points (a) to (d) (authorised representative, importer, distributor, users); Art 3(15), (16), (17) and (51) define the persons and the CSIRT it names. Which end-point the manufacturer must use is not formalised (reading (13)).
+    **Why:** Art 14(7) says that the notifications go via the single reporting platform through the electronic notification end-point of the CSIRT designated as coordinator of the Member State of the manufacturer's main establishment in the Union (where cybersecurity decisions are predominantly taken, else the establishment with the highest number of employees), and, with no main establishment in the Union, of the Member State fixed by the order in points (a) to (d) (authorised representative, importer, distributor, users); Art 3(15) and (51) define the authorised representative and the CSIRT it names (Art 3(16) and (17), importer and distributor, are cited by the role step, reading (15)). Which end-point the manufacturer must use is not formalised (reading (13)).
 
     **Consequence for a user:** No answer says to which CSIRT or through which end-point the steps are submitted.
 

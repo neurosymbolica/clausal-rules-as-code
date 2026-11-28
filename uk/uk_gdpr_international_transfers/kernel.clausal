@@ -1,0 +1,231 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for uk/uk_gdpr_international_transfers (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (uk_gdpr_international_transfers.clausal), so the
+% only shared predicate is the order's input check, which the scaffold
+% writes here and which the slice and queries.clausal both use:
+%   uk_gdpr_international_transfers_input_problems/2
+% deontic family: STATUS is a modal vocabulary (may transfer / may not
+% transfer; regulations may / may not be made).
+%
+% Source: UK GDPR (revised text, expression 2026-09-30) Art 44A(1) to (3)
+% (the general principle for transfers), Art 45A(1), (2), (4)(a) to (c)
+% and Art 45B(1) to (4) (regulations approving transfers), Art 46(1A),
+% (2), (3), (6) to (8) (appropriate safeguards); Data Protection Act 2018
+% s.119A(1) to (3)(a), (6), (7)(a) (standard clauses issued by the
+% Commission). The input check reads only the order's typed input
+% contract and decides no statutory condition, so it carries no marker.
+%
+% Atoms and data terms need NO declaration and NO import: nothing
+% vocabulary-shaped lives here; the comment block below only RECORDS the
+% result terms so every file spells them alike.
+%
+% NOTHING SINGLE-CALLER LIVES HERE. A predicate only ONE file calls is
+% defined in THAT file.
+%
+% Result terms of the four called-contract questions (each is
+% Query(PROFILE, RESULT, CITATIONS), one solution per PROFILE):
+%   RESULT is ONE term:
+%   - uk_appropriate_safeguards/3: subject_to_appropriate_safeguards |
+%     not_subject_to_appropriate_safeguards
+%   - uk_transfer_condition/3: condition_met_by_approval_regulations |
+%     condition_met_by_appropriate_safeguards | condition_met_by_derogation |
+%     condition_not_met
+%   - uk_transfer_permitted/3: transfer_permitted | transfer_not_permitted
+%   - uk_approval_regulations_power/3: approval_regulations_may_be_made |
+%     approval_regulations_may_not_be_made
+%   or a status compound (never a bare atom of the same name):
+%   - indeterminate([Key]): one argument, a list of exactly one bare key
+%     atom, the first missing own key that matters;
+%   - needs_legal_review(open_textured(Key, cite(Cite)), [inputs_relied_on(Pairs)]):
+%     Key the unsure judgement key, Cite its referral row citation,
+%     Pairs the present own keys as Key-Value in root_exports order;
+%   - input_problems(Problems): Problems the non-empty list this input
+%     check gives (duplicate_key(Key), wrong_type(Key), unknown_key(Key),
+%     or [wrong_type(profile)] alone).
+%   CITATIONS is a flat set-like list of cite(Key) terms, fixed per final
+%   atom, and [] for every status compound.
+% Facade verdict term of the one determination slice:
+%   uk_gdpr_international_transfers_verdict(status, citations)
+%   status: the RESULT of uk_transfer_permitted/3 (Art 44A(1));
+%   citations: that query's CITATIONS.
+% Checklist item term (query type #7, justification):
+%   item(Id, Result, Citations), Id one of appropriate_safeguards,
+%   transfer_condition, transfer_permitted, approval_regulations_power.
+% =====================================================================
+
+:- module(kernel, [uk_gdpr_international_transfers_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% uk_gdpr_international_transfers_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+uk_gdpr_international_transfers_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [transfer_approved_by_regulations_in_force, safeguard_mechanism, commission_clauses_document_status, controller_or_processor_considers_test_met, public_body_parties_consider_test_met, derogation_for_specific_situation_relied_on, transfer_breaches_article_49a_restriction, transfer_complies_with_other_provisions, secretary_of_state_considers_test_met],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(transfer_approved_by_regulations_in_force, boolean).
+key_type(safeguard_mechanism, enum([public_body_instrument, binding_corporate_rules, secretary_of_state_standard_clauses, commission_standard_clauses, code_of_conduct_with_commitments, certification_with_commitments, authorised_contractual_clauses, authorised_administrative_arrangement, article_47a_4_regulations, no_safeguards])).
+key_type(commission_clauses_document_status, enum([in_force_at_transfer, not_in_force_at_transfer, treated_as_not_issued])).
+key_type(controller_or_processor_considers_test_met, judgement).
+key_type(public_body_parties_consider_test_met, judgement).
+key_type(derogation_for_specific_situation_relied_on, boolean).
+key_type(transfer_breaches_article_49a_restriction, boolean).
+key_type(transfer_complies_with_other_provisions, judgement).
+key_type(secretary_of_state_considers_test_met, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

@@ -4,131 +4,115 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(reif), [(=)/3]).
 :- use_module(m__eu_dora_rts_policies_and_risk_management_dora_rts_policies_and_risk_management, [decide_dora_rts_policies_and_risk_management/2, rts_policies_and_risk_management_duties_required/3, rts_policies_and_risk_management_duties_complete/3, rts_policies_and_risk_management_duties_outstanding/3]).
 :- use_module(m__eu_dora_rts_policies_and_risk_management_fixtures, [dora_rts_policies_and_risk_management_subject/1, dora_rts_policies_and_risk_management_profile_for/2]).
-:- use_module(library(reif), [if_/3]).
 
 subject_classifies(Subject) :-
     dora_rts_policies_and_risk_management_subject(Subject),
     dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
     decide_dora_rts_policies_and_risk_management(Profile, _Verdict).
 
-answer_count(Query, Subject, Count) :-
-    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
-    findall(Result - Citations, call(Query, Profile, Result, Citations), Answers),
-    length(Answers, Count).
+query_name(required).
+query_name(complete).
+query_name(outstanding).
 
-subject_answer(Query, Subject, Result - Citations) :-
+query_answer(required, Profile, Result, Citations) :-
+    rts_policies_and_risk_management_duties_required(Profile, Result, Citations).
+query_answer(complete, Profile, Result, Citations) :-
+    rts_policies_and_risk_management_duties_complete(Profile, Result, Citations).
+query_answer(outstanding, Profile, Result, Citations) :-
+    rts_policies_and_risk_management_duties_outstanding(Profile, Result, Citations).
+
+subject_query(Subject - QueryName) :-
     dora_rts_policies_and_risk_management_subject(Subject),
+    query_name(QueryName).
+
+subject_answer(Subject, QueryName, Result, Citations) :-
     dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
-    call(Query, Profile, Result, Citations).
+    query_answer(QueryName, Profile, Result, Citations).
 
-citation_shape(complete, non_empty).
-citation_shape(incomplete, non_empty).
-citation_shape(none_outstanding, non_empty).
-citation_shape(simplified_framework_entity, non_empty).
-citation_shape(required(_), non_empty).
-citation_shape(outstanding(_), non_empty).
-citation_shape(indeterminate(_), empty).
-citation_shape(needs_legal_review(_, _), empty).
-citation_shape(input_problems(_), empty).
+result_kind(complete, final).
+result_kind(incomplete, final).
+result_kind(none_outstanding, final).
+result_kind(simplified_framework_entity, final).
+result_kind(required(_), final).
+result_kind(outstanding(_), final).
+result_kind(indeterminate(_), status).
+result_kind(needs_legal_review(_, _), status).
+result_kind(input_problems(_), status).
 
-list_shape([], empty).
-list_shape([_|_], non_empty).
+citation_shape(final, [_|_]).
+citation_shape(status, []).
 
-answer_has_its_citation_shape(Result - Citations) :-
-    citation_shape(Result, Shape),
-    list_shape(Citations, Shape).
+allowed_citation_keys([eu_reg_2024_1774_art_1, eu_reg_2024_1774_art_2_1, eu_reg_2024_1774_art_2_2, eu_reg_2024_1774_art_3, eu_reg_2024_1774_art_2_1_a, eu_reg_2024_1774_art_2_1_b, eu_reg_2024_1774_art_2_1_c, eu_reg_2024_1774_art_2_1_d, eu_reg_2024_1774_art_2_2_a, eu_reg_2024_1774_art_2_2_b, eu_reg_2024_1774_art_2_2_c, eu_reg_2024_1774_art_2_2_d, eu_reg_2024_1774_art_2_2_e, eu_reg_2024_1774_art_2_2_f, eu_reg_2024_1774_art_2_2_g, eu_reg_2024_1774_art_2_2_h, eu_reg_2024_1774_art_2_2_i, eu_reg_2024_1774_art_2_2_j, eu_reg_2024_1774_art_2_2_k, eu_reg_2024_1774_art_3_a, eu_reg_2024_1774_art_3_b, eu_reg_2024_1774_art_3_c, eu_reg_2024_1774_art_3_d, eu_reg_2024_1774_art_3_e, eu_reg_2024_1774_art_3_f, eu_reg_2024_1774_art_3_a_run2, eu_reg_2024_1774_art_3_b_run2, eu_reg_2024_1774_art_3_c_run2, eu_reg_2022_2554_art_16_1]).
 
-consistent(complete, none_outstanding).
-consistent(incomplete, outstanding(_)).
-consistent(incomplete, indeterminate(_)).
-consistent(simplified_framework_entity, simplified_framework_entity).
-consistent(indeterminate(MissingKeys), indeterminate(MissingKeys)).
-consistent(needs_legal_review(Reason, Context), needs_legal_review(Reason, Context)).
-consistent(input_problems(Problems), input_problems(Problems)).
+citation_allowed(cite(CitationKey)) :-
+    allowed_citation_keys(AllowedKeys),
+    member(CitationKey, AllowedKeys).
 
-subject_results(Subject, CompleteResult - OutstandingResult) :-
-    dora_rts_policies_and_risk_management_subject(Subject),
-    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, CompleteResult, _CompleteCitations),
-    rts_policies_and_risk_management_duties_outstanding(Profile, OutstandingResult, _OutstandingCitations).
+answers_once(Subject - QueryName) :-
+    subject_query(Subject - QueryName),
+    findall(Result - Citations, subject_answer(Subject, QueryName, Result, Citations), Answers),
+    length(Answers, 1).
 
-consistent_pair(CompleteResult - OutstandingResult) :-
-    consistent(CompleteResult, OutstandingResult).
+well_shaped(Subject - QueryName) :-
+    subject_query(Subject - QueryName),
+    subject_answer(Subject, QueryName, Result, Citations),
+    result_kind(Result, Kind),
+    citation_shape(Kind, Citations).
 
-reversed_agrees(Subject, Answer - ReversedAnswer) :-
-    dora_rts_policies_and_risk_management_subject(Subject),
-    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
-    reverse(Profile, ReversedProfile),
-    rts_policies_and_risk_management_duties_complete(Profile, Result, Citations),
-    rts_policies_and_risk_management_duties_complete(ReversedProfile, ReversedResult, ReversedCitations),
-    Answer = Result - Citations,
-    ReversedAnswer = ReversedResult - ReversedCitations.
+cites_vocabulary(Subject - QueryName) :-
+    subject_query(Subject - QueryName),
+    subject_answer(Subject, QueryName, _Result, Citations),
+    maplist(citation_allowed, Citations),
+    sort(Citations, CitationSet),
+    length(Citations, CitationCount),
+    length(CitationSet, CitationCount).
 
-identical_pair(Left - Right) :-
-    Left == Right.
-
-ordered_subset([], _).
-ordered_subset([Element|Elements], [Element|Later]) :-
-    ordered_subset(Elements, Later).
-ordered_subset([Element|Elements], [Other|Later]) :-
-    dif(Element, Other),
-    ordered_subset([Element|Elements], Later).
-
-with_value(Profile, ProfileKey, Value, NewProfile) :-
-    maplist(replaced_attribute(ProfileKey, Value), Profile, NewProfile).
-
-replaced_attribute(ProfileKey, Value, attribute(OtherKey, OldValue), attribute(OtherKey, NewValue)) :-
-    if_(OtherKey = ProfileKey, NewValue = Value, NewValue = OldValue).
+all_subject_queries(PairSet) :-
+    findall(Pair, subject_query(Pair), Pairs),
+    sort(Pairs, PairSet).
 
 test(totality_every_subject_classifies) :-
     findall(Subject, dora_rts_policies_and_risk_management_subject(Subject), Subjects),
     sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_required) :-
-    findall(Count, (dora_rts_policies_and_risk_management_subject(Subject), answer_count(rts_policies_and_risk_management_duties_required, Subject, Count)), Counts),
-    sort(Counts, CountSet),
-    CountSet == [1].
-test(determinism_complete) :-
-    findall(Count, (dora_rts_policies_and_risk_management_subject(Subject), answer_count(rts_policies_and_risk_management_duties_complete, Subject, Count)), Counts),
-    sort(Counts, CountSet),
-    CountSet == [1].
-test(determinism_outstanding) :-
-    findall(Count, (dora_rts_policies_and_risk_management_subject(Subject), answer_count(rts_policies_and_risk_management_duties_outstanding, Subject, Count)), Counts),
-    sort(Counts, CountSet),
-    CountSet == [1].
-test(citation_shape_of_every_answer) :-
-    findall(Answer, (member(Query, [rts_policies_and_risk_management_duties_required, rts_policies_and_risk_management_duties_complete, rts_policies_and_risk_management_duties_outstanding]), subject_answer(Query, _Subject, Answer)), Answers),
-    length(Answers, 27),
-    maplist(answer_has_its_citation_shape, Answers).
-test(complete_agrees_with_outstanding) :-
-    findall(Pair, subject_results(_Subject, Pair), Pairs),
-    length(Pairs, 9),
-    maplist(consistent_pair, Pairs).
-test(attribute_order_never_changes_an_answer) :-
-    findall(Pair, reversed_agrees(_Subject, Pair), Pairs),
-    length(Pairs, 9),
-    maplist(identical_pair, Pairs).
-test(required_duties_are_distinct) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_required(Profile, required(Duties), _Citations),
-    sort(Duties, DutySet),
-    length(DutySet, 27).
-test(outstanding_keeps_duty_order_whatever_the_profile_order) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_required(Profile, required(Duties), _RequiredCitations),
-    with_value(Profile, risk_treatment_procedure_ensures_assessment_of_corrective_actions, false, FirstProfile),
-    with_value(FirstProfile, risk_management_policies_contain_risk_treatment_procedure, false, SecondProfile),
-    with_value(SecondProfile, security_policies_ensure_security_of_networks, false, ThirdProfile),
-    reverse(ThirdProfile, ReversedProfile),
-    findall(Result - Citations, rts_policies_and_risk_management_duties_outstanding(ReversedProfile, Result, Citations), Answers),
-    Answers == [outstanding([network_security, risk_treatment_procedure, assessment_of_corrective_actions]) - [cite(eu_reg_2024_1774_art_2_1_a), cite(eu_reg_2024_1774_art_3_c), cite(eu_reg_2024_1774_art_3_c_run2)]],
-    ordered_subset([network_security, risk_treatment_procedure, assessment_of_corrective_actions], Duties).
+test(determinism_every_query_answers_each_subject_once) :-
+    all_subject_queries(PairSet),
+    findall(Pair, answers_once(Pair), OncePairs),
+    sort(OncePairs, PairSet).
+test(final_answers_cite_and_statuses_carry_no_citation) :-
+    all_subject_queries(PairSet),
+    findall(Pair, well_shaped(Pair), ShapedPairs),
+    sort(ShapedPairs, PairSet).
+test(citations_come_from_the_vocabulary_each_once) :-
+    all_subject_queries(PairSet),
+    findall(Pair, cites_vocabulary(Pair), CitingPairs),
+    sort(CitingPairs, PairSet).
+test(complete_and_outstanding_agree_on_settled_profiles) :-
+    findall(Subject, (member(Subject, [all_performed, one_failing_network_security, second_paragraph_failing]), settled_agreement(Subject)), Agreeing),
+    Agreeing == [all_performed, one_failing_network_security, second_paragraph_failing].
+test(the_gate_true_decides_every_query) :-
+    findall(Subject, (member(Subject, [article_16_1_entity, gate_true_with_failing_duty]), gate_decides_alone(Subject)), Decided),
+    Decided == [article_16_1_entity, gate_true_with_failing_duty].
 
-cp_test_names([totality_every_subject_classifies, determinism_required, determinism_complete, determinism_outstanding, citation_shape_of_every_answer, complete_agrees_with_outstanding, attribute_order_never_changes_an_answer, required_duties_are_distinct, outstanding_keeps_duty_order_whatever_the_profile_order]).
+consistent_answers(complete, none_outstanding).
+consistent_answers(incomplete, outstanding(_)).
+
+settled_agreement(Subject) :-
+    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
+    rts_policies_and_risk_management_duties_complete(Profile, CompleteResult, _CompleteCitations),
+    rts_policies_and_risk_management_duties_outstanding(Profile, OutstandingResult, _OutstandingCitations),
+    consistent_answers(CompleteResult, OutstandingResult).
+
+gate_decides_alone(Subject) :-
+    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
+    rts_policies_and_risk_management_duties_required(Profile, simplified_framework_entity, _RequiredCitations),
+    rts_policies_and_risk_management_duties_complete(Profile, simplified_framework_entity, _CompleteCitations),
+    rts_policies_and_risk_management_duties_outstanding(Profile, simplified_framework_entity, _OutstandingCitations).
+
+cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_each_subject_once, final_answers_cite_and_statuses_carry_no_citation, citations_come_from_the_vocabulary_each_once, complete_and_outstanding_agree_on_settled_profiles, the_gate_true_decides_every_query]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

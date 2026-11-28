@@ -2,40 +2,43 @@
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_rts_simplified_policies_and_controls.
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, the kernel input check and the provenance marker.
+% predicates it calls, the provenance marker, and nothing else.
 %
-% dora_rts_simplified_policies_and_controls_profile_keys/1: the profile key schema, in
-%     root_exports / input_contract order
-% dora_rts_simplified_policies_and_controls_input_problems/2: the input check ([] = none),
-%     re-exported from the kernel as the scaffold wrote it
-% dora_rts_simplified_policies_and_controls_what_if/4 (#16 what-if): override one key in
-%     the attribute list (its every occurrence replaced by one) and re-decide
-% dora_rts_simplified_policies_and_controls_eligibility/2 (#2 eligibility): whether Title
-%     III of the RTS binds the entity (DORA Art 16(1), first subparagraph), with
-%     a cited one-item checklist
+% dora_rts_simplified_policies_and_controls_profile_keys/1: the contract's profile key schema
+% dora_rts_simplified_policies_and_controls_input_problems/2: the problems a profile has ([] = none)
+% dora_rts_simplified_policies_and_controls_what_if/4 (#16 what-if): override one key -> re-evaluate
 % dora_rts_simplified_policies_and_controls_compliance_check/3 (#13 compliance check):
-%     whether, in the current state, the entity is in compliance with ONE named
-%     duty: compliance(Duty, performed, Cite) or compliance(Duty, omitted, Cite),
-%     else the same status compounds as the contract queries
-% dora_rts_simplified_policies_and_controls_justification/3 (#7 justification): the
-%     cite(...) provenance of one checklist item
+%     is a proposed action, perform(Duty) or omit(Duty), allowed for this entity?
 %
-% The open-textured judgements are never decided here: an unsure key is
-% handed to the user as needs_legal_review(open_textured(Key, Cite), ...).
+% The eligibility verdict (#2) is decide_dora_rts_simplified_policies_and_controls/2
+% and its cited checklist (#7 justification) is
+% dora_rts_simplified_policies_and_controls_checklist/2, both in the slice.
 %
-% This module also owns the ROOT EXPORTS the scorer reads as package-root
-% attributes (the result atoms, the judgement value unsure, the fifty-two
-% profile key atoms and the fifty-one duty atoms) and the RESULT
-% CONSTRUCTORS of the contract (exported, never called as queries).
+% Compliance check reading (the drafter's, not a lawyer's): every duty of
+% RTS Articles 28 to 35 binds an entity of DORA Art 16(1) (reading (1)), so
+% omitting a duty is forbidden and performing it is permitted; for an entity
+% that is not one of them no duty of this order applies, so either action is
+% permitted. An absent gate is asked; input problems are refused first. The
+% text names no contrary-to-duty repair, so none is modelled. The defeater of
+% the duty is the false gate, stated as its own guarded clause (cut-free).
+%
+% ROOT EXPORTS: the result atoms, the judgement value unsure, the fifty-two
+% profile key atoms and the fifty-one duty atoms are read by the scorer as
+% package-root attributes, so each is defined here as a 0-arity fact and
+% exported. The result constructors are exported likewise; they are data
+% shapes with no clauses and are never called as queries.
 % =====================================================================
 
 :- module(queries, [
     dora_rts_simplified_policies_and_controls_profile_keys/1,
     dora_rts_simplified_policies_and_controls_input_problems/2,
     dora_rts_simplified_policies_and_controls_what_if/4,
-    dora_rts_simplified_policies_and_controls_eligibility/2,
     dora_rts_simplified_policies_and_controls_compliance_check/3,
-    dora_rts_simplified_policies_and_controls_justification/3,
+    complete/0,
+    incomplete/0,
+    none_outstanding/0,
+    not_article_16_1_entity/0,
+    unsure/0,
     required/1,
     outstanding/1,
     indeterminate/1,
@@ -47,11 +50,6 @@
     unknown_key/1,
     wrong_type/1,
     duplicate_key/1,
-    complete/0,
-    incomplete/0,
-    none_outstanding/0,
-    not_article_16_1_entity/0,
-    unsure/0,
     financial_entity_is_article_16_1_entity/0,
     simplified_internal_governance_and_control_framework_in_place/0,
     management_body_bears_overall_responsibility_for_simplified_framework/0,
@@ -157,7 +155,6 @@
     teleworking_and_private_devices/0
 ]).
 
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
 :- use_module(eu/dora_rts_simplified_policies_and_controls/kernel, [dora_rts_simplified_policies_and_controls_input_problems/2]).
 :- use_module(eu/dora_rts_simplified_policies_and_controls/citations, [implements/1]).
 :- use_module(eu/dora_rts_simplified_policies_and_controls/dora_rts_simplified_policies_and_controls, [
@@ -165,129 +162,92 @@
     dora_rts_simplified_policies_and_controls_status/2,
     dora_rts_simplified_policies_and_controls_checklist/2
 ]).
-:- constructors([unknown_key(key)]).
+
+% ---- result constructors (data shapes with no clauses, never called) ----
+:- constructors([
+    required(duties),
+    outstanding(duties),
+    indeterminate(missing_keys),
+    needs_legal_review(reason, context),
+    open_textured(key, citation),
+    inputs_relied_on(pairs),
+    provenance(clause, citations),
+    input_problems(problems),
+    unknown_key(key),
+    wrong_type(key),
+    duplicate_key(key)
+]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_rts_simplified_policies_and_controls_profile_keys([financial_entity_is_article_16_1_entity, simplified_internal_governance_and_control_framework_in_place, management_body_bears_overall_responsibility_for_simplified_framework, management_body_set_ict_roles_and_responsibilities, management_body_set_information_security_objectives_and_ict_requirements, management_body_approves_and_reviews_classification_risks_and_impact_analysis, management_body_approves_and_reviews_continuity_plans_and_recovery_measures, management_body_allocates_and_reviews_resilience_budget_yearly, management_body_specifies_and_implements_title_iii_policies_and_measures, management_body_identifies_and_implements_asset_protection_procedures, management_body_keeps_staff_ict_risk_knowledge_up_to_date, management_body_established_reporting_arrangements, control_and_internal_audit_functions_segregated_and_independent, simplified_framework_subject_to_internal_audit, critical_ict_audit_findings_verified_and_remediated, information_security_policy_developed_documented_and_implemented, ict_security_measures_established_and_implemented, critical_functions_and_supporting_assets_identified_classified_and_documented, critical_functions_supported_by_third_party_providers_identified, framework_determines_ict_risk_tolerance_levels, framework_identifies_and_assesses_ict_risks, framework_specifies_mitigation_strategies, framework_monitors_mitigation_effectiveness, framework_assesses_risks_from_changes_tests_and_incidents, ict_risk_assessment_carried_out_and_documented_periodically, threats_and_vulnerabilities_monitored_and_risk_scenarios_reviewed, incident_response_alert_thresholds_and_criteria_set, physical_security_measures_identified_and_implemented, premises_and_data_centres_protected, access_control_procedures_developed_enforced_and_reviewed, access_rights_managed_on_need_to_know_and_least_privilege, user_accountability_ensured, account_management_procedures_in_place, authentication_methods_commensurate_and_strong_where_required, access_rights_reviewed_and_withdrawn_when_not_required, ict_asset_lifecycle_monitored_and_managed, third_party_support_of_ict_assets_monitored, ict_capacity_requirements_and_availability_measures_identified, vulnerability_scanning_performed_and_patches_deployed, legacy_and_unsupported_ict_asset_risks_managed, access_operations_and_change_events_logged, anomalous_activities_monitored_and_analysed, cyber_threat_information_monitored, leakages_malicious_code_and_vulnerabilities_identified, network_and_data_security_safeguards_developed_and_implemented, data_in_use_in_transit_and_at_rest_protected, software_storage_media_and_endpoint_security_measures_implemented, unauthorised_connections_prevented_and_network_traffic_secured, data_secured_during_network_transmissions, secure_data_deletion_process_in_place, secure_storage_device_disposal_process_in_place, teleworking_and_private_device_measures_implemented]).
 
 % ---- #16 what-if: re-evaluate with one key hypothetically overridden ----
-% A profile that is not an attribute list cannot be overridden: its answer
-% stays the input problem. Any attribute list is overridden key by key.
+% The profile is an attribute list: every attribute of the key is dropped and
+% the new attribute is added once, so the hypothesis never holds a duplicate.
 dora_rts_simplified_policies_and_controls_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    dora_rts_simplified_policies_and_controls_input_problems(Profile, Problems),
-    what_if_from_problems(Problems, Profile, OverriddenKey, NewValue, NewStatus).
-
-what_if_from_problems([wrong_type(profile)], _, _, _, input_problems([wrong_type(profile)])).
-what_if_from_problems(Problems, Profile, OverriddenKey, NewValue, NewStatus) :-
-    dif(Problems, [wrong_type(profile)]),
     override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_rts_simplified_policies_and_controls_status(Hypothesis, NewStatus).
 
-% override_attribute(Elements, Key, Value, NewElements): the first occurrence of Key
-% takes Value, later occurrences are dropped; an absent Key is added at the end.
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([attribute(ElementKey, _)|Elements], Key, Value, [attribute(Key, Value)|Rest]) :-
+override_attribute(Profile, Key, Value, Hypothesis) :-
+    without_attribute(Profile, Key, Kept),
+    append(Kept, [attribute(Key, Value)], Hypothesis).
+
+without_attribute([], _, []).
+without_attribute([attribute(ElementKey, _)|Elements], Key, Kept) :-
     ElementKey == Key,
-    drop_attribute(Elements, Key, Rest).
-override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Rest]) :-
+    without_attribute(Elements, Key, Kept).
+without_attribute([attribute(ElementKey, Value)|Elements], Key, [attribute(ElementKey, Value)|Kept]) :-
     ElementKey \== Key,
-    override_attribute(Elements, Key, Value, Rest).
+    without_attribute(Elements, Key, Kept).
 
-drop_attribute([], _, []).
-drop_attribute([attribute(ElementKey, _)|Elements], Key, Rest) :-
-    ElementKey == Key,
-    drop_attribute(Elements, Key, Rest).
-drop_attribute([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Rest]) :-
-    ElementKey \== Key,
-    drop_attribute(Elements, Key, Rest).
+% ---- #13 compliance check -----------------------------------------------
+% Action is perform(Duty) or omit(Duty), Duty one of the fifty-one duty atoms.
+% Verdict is compliance(Modality, Citations), indeterminate([Key]) or
+% input_problems(Problems), read from the required query of the order.
+dora_rts_simplified_policies_and_controls_compliance_check(Profile, Action, Verdict) :-
+    action_duty(Action, Duty),
+    known_duty(Duty),
+    simplified_policies_and_controls_duties_required(Profile, Answer, _Citations),
+    compliance_answer(Answer, Profile, Action, Verdict).
 
-% ---- #2 eligibility: does Title III of the RTS bind the entity? --------
-% Read through the required query, which reads the gate only.
-dora_rts_simplified_policies_and_controls_eligibility(Profile, Verdict) :-
-    simplified_policies_and_controls_duties_required(Profile, Result, _Citations),
-    eligibility_from_required(Result, Verdict).
+action_duty(perform(Duty), Duty).
+action_duty(omit(Duty), Duty).
 
-eligibility_from_required(required(_), eligibility(bound_by_title_iii, [item(article_16_1_entity, met, cite(eu_reg_2022_2554_art_16_1))])) :-
+% The duty roster, read from the required query on a profile that states only
+% the gate as true.
+known_duty(Duty) :-
+    simplified_policies_and_controls_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], required(Duties), _),
+    member(Duty, Duties).
+
+% An entity of Art 16(1): omitting a duty is forbidden, citing the duty.
+compliance_answer(required(_), Profile, omit(Duty), compliance(forbidden, [Citation])) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    duty_citation(Profile, Duty, Citation).
+% An entity of Art 16(1): performing a duty is permitted, citing the duty.
+compliance_answer(required(_), Profile, perform(Duty), compliance(permitted, [Citation])) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    duty_citation(Profile, Duty, Citation).
+% Not an entity of Art 16(1): no duty of this order applies (the defeater).
+compliance_answer(not_article_16_1_entity, _, _, compliance(permitted, [cite(eu_reg_2022_2554_art_16_1)])) :-
     implements(eu_reg_2022_2554_art_16_1).
-eligibility_from_required(not_article_16_1_entity, eligibility(not_article_16_1_entity, [item(article_16_1_entity, unmet(not_article_16_1_entity), cite(eu_reg_2022_2554_art_16_1))])) :-
-    implements(eu_reg_2022_2554_art_16_1).
-eligibility_from_required(indeterminate(MissingKeys), eligibility(indeterminate(MissingKeys), [item(article_16_1_entity, unknown(MissingKeys), cite(eu_reg_2022_2554_art_16_1))])).
-eligibility_from_required(input_problems(Problems), eligibility(input_problems(Problems), [])).
+% The gate is asked.
+compliance_answer(indeterminate(Keys), _, _, indeterminate(Keys)).
+% Input problems are refused first.
+compliance_answer(input_problems(Problems), _, _, input_problems(Problems)).
 
-% ---- #13 compliance check: is the entity in compliance with one duty? --
-% Every duty is obligatory once the gate is true; the caller's judgement says
-% whether it was performed (compliance) or omitted (non-compliance).
-dora_rts_simplified_policies_and_controls_compliance_check(Profile, Duty, Verdict) :-
-    simplified_policies_and_controls_duties_required(Profile, Result, _Citations),
-    compliance_from_required(Result, Profile, Duty, Verdict).
-
-compliance_from_required(input_problems(Problems), _, _, input_problems(Problems)).
-compliance_from_required(not_article_16_1_entity, _, _, not_article_16_1_entity) :-
-    implements(eu_reg_2022_2554_art_16_1).
-compliance_from_required(indeterminate(MissingKeys), _, _, indeterminate(MissingKeys)).
-compliance_from_required(required(Duties), Profile, Duty, Verdict) :-
-    member(Duty, Duties),
+% The duty's own citation, as its checklist item carries it.
+duty_citation(Profile, Duty, Citation) :-
     dora_rts_simplified_policies_and_controls_checklist(Profile, Items),
-    member(item(Duty, ItemStatus, Citation), Items),
-    compliance_from_item(ItemStatus, Profile, Duty, Citation, Verdict).
+    member(item(Duty, _, Citation), Items).
 
-% The citation is the duty row's ready-made cite(Key) term, carried through.
-compliance_from_item(met, _, Duty, Citation, compliance(Duty, performed, Citation)).
-compliance_from_item(unmet(_), _, Duty, Citation, compliance(Duty, omitted, Citation)).
-compliance_from_item(unknown([Key]), Profile, _, _, indeterminate([Key])) :-
-    profile_lacks(Profile, Key).
-compliance_from_item(unknown([Key]), Profile, _, Citation, needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])) :-
-    profile_get(Profile, Key, unsure),
-    relied_on_pairs(Profile, Pairs).
-
-% PAIRS: every present Key-Value, in root_exports order, values as given.
-relied_on_pairs(Profile, Pairs) :-
-    dora_rts_simplified_policies_and_controls_profile_keys(ProfileKeys),
-    findall(Key-Value,
-            ( member(Key, ProfileKeys),
-              profile_get(Profile, Key, Value)
-            ),
-            Pairs).
-
-% ---- #7 justification: the cite(...) provenance of one checklist item --
-dora_rts_simplified_policies_and_controls_justification(Profile, Requirement, Citation) :-
-    dora_rts_simplified_policies_and_controls_checklist(Profile, Items),
-    member(item(Requirement, _, Citation), Items).
-
-% ---- result constructors (exported, never called as queries) ----------
-% unknown_key/1 is data only (declared above with constructors/1): it has no clauses.
-required(Duties) :-
-    is_list(Duties).
-outstanding(Duties) :-
-    is_list(Duties).
-indeterminate(MissingKeys) :-
-    is_list(MissingKeys).
-needs_legal_review(Reason, Context) :-
-    compound(Reason),
-    is_list(Context).
-open_textured(Key, Citation) :-
-    atom(Key),
-    compound(Citation).
-inputs_relied_on(Pairs) :-
-    is_list(Pairs).
-provenance(Clause, Citations) :-
-    nonvar(Clause),
-    is_list(Citations).
-input_problems(Problems) :-
-    is_list(Problems).
-wrong_type(Key) :-
-    atom(Key).
-duplicate_key(Key) :-
-    atom(Key).
-
-% ---- root exports: result atoms and the judgement value -----------------
+% ---- root exports: result atoms and the judgement value ----------------
 complete.
 incomplete.
 none_outstanding.
 not_article_16_1_entity.
 unsure.
 
-% ---- root exports: the fifty-two profile key atoms, in root_exports order
+% ---- root exports: the fifty-two profile key atoms ---------------------
 financial_entity_is_article_16_1_entity.
 simplified_internal_governance_and_control_framework_in_place.
 management_body_bears_overall_responsibility_for_simplified_framework.
@@ -341,7 +301,7 @@ secure_data_deletion_process_in_place.
 secure_storage_device_disposal_process_in_place.
 teleworking_and_private_device_measures_implemented.
 
-% ---- root exports: the fifty-one duty atoms, in DUTY ORDER --------------
+% ---- root exports: the fifty-one duty atoms, in duty order -------------
 internal_governance_and_control_framework.
 management_body_overall_responsibility.
 ict_roles_and_responsibilities.
@@ -393,5 +353,28 @@ security_of_network_transmissions.
 secure_data_deletion.
 secure_disposal_of_storage_devices.
 teleworking_and_private_devices.
+
+% ---- tests ------------------------------------------------------------
+test(what_if_replaces_a_key_once) :-
+    override_attribute([attribute(user_accountability_ensured, false)], user_accountability_ensured, true, Hypothesis),
+    Hypothesis == [attribute(user_accountability_ensured, true)].
+
+test(gate_false_permits_omission) :-
+    findall(Verdict, dora_rts_simplified_policies_and_controls_compliance_check([attribute(financial_entity_is_article_16_1_entity, false)], omit(user_accountability), Verdict), Verdicts),
+    Verdicts == [compliance(permitted, [cite(eu_reg_2022_2554_art_16_1)])].
+
+test(gate_true_forbids_omission) :-
+    findall(Verdict, dora_rts_simplified_policies_and_controls_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], omit(user_accountability), Verdict), Verdicts),
+    Verdicts == [compliance(forbidden, [cite(eu_reg_2024_1774_art_33)])].
+
+test(an_unknown_duty_has_no_verdict, fail) :-
+    dora_rts_simplified_policies_and_controls_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], omit(no_such_duty), _).
+
+test(result_atoms_are_defined) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    not_article_16_1_entity,
+    unsure.
 
 :- end_module(queries).

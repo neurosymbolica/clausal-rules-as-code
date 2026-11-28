@@ -1,0 +1,258 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for cn/pipl_lawful_bases_consent (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
+% Exception: the scaffold writes the order's input check
+% pipl_lawful_bases_consent_input_problems/2 here, exported, for every
+% slice to import. It is kept as the scaffold wrote it, typed from the
+% order's input contract (INTERFACE - THE INPUT CHECK).
+% deontic family: each query answers whether one requirement of the
+% pinned articles is met, not required, excused or breached.
+%
+% Source: Personal Information Protection Law of the People's Republic
+% of China (2021 adoption text, pin cn-pipl-2021), Articles 13 to 18 and
+% 28 to 31, read through Article 74 (entry into force) only by the
+% caller key pinned_text_in_force_at_processing. Formalised from the
+% Chinese text; English glosses are the drafter's and not authoritative.
+%
+% There is ONE determination slice (pipl_lawful_bases_consent.clausal),
+% so no domain predicate is shared: everything the ladders need (item
+% tables, named conditions, ladder walkers, fixed CITATIONS tables,
+% PAIRS lists) lives in that slice.
+%
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
+%
+% Result terms:
+%   - each contract query (lawful_basis/4, consent_validity/4,
+%     withdrawal_method/4, refusal_of_service/3, notice_duty/3,
+%     sensitive_processing_conditions/3, separate_consent/4,
+%     sensitive_information_notice/3, guardian_consent/4,
+%     minor_processing_rules/3) gives RESULT and CITATIONS:
+%       RESULT a final atom of that query (pinned_text_not_applicable,
+%       basis_met, basis_not_met, not_required, consent_valid,
+%       consent_not_valid, renewed_consent_required, requirement_met,
+%       requirement_not_met, no_refusal, refusal_permitted,
+%       refusal_prohibited, notice_not_required,
+%       notice_after_emergency_ends, not_sensitive, conditions_met,
+%       conditions_not_met), or a status compound:
+%         indeterminate([Key])            exactly one missing key;
+%         needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                            [inputs_relied_on(Pairs)]);
+%         input_problems(Problems)        Problems from the input check,
+%                                         then wrong_type(item);
+%       CITATIONS a set-like list of cite(Key); [] for every status
+%       compound and for pinned_text_not_applicable.
+%   - the facade verdict of the slice:
+%       pipl_lawful_bases_consent_verdict(Status, Citations)
+%     Status one of checklist_satisfied, checklist_breached,
+%     checklist_open, input_rejected, pinned_text_not_applicable;
+%     Citations a list of cite(Key) terms.
+%   - checklist rows: item(RowId, RowStatus, RowCitations), RowStatus
+%     met, unmet(Result) or unknown([Key]).
+% The bare atoms indeterminate and input_problems are NEVER written.
+% =====================================================================
+
+:- module(kernel, [pipl_lawful_bases_consent_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% pipl_lawful_bases_consent_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+pipl_lawful_bases_consent_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [pinned_text_in_force_at_processing, consent_obtained, necessary_for_contract_or_human_resources, necessary_for_statutory_duty_or_obligation, necessary_for_public_health_or_emergency_protection, news_reporting_within_reasonable_scope, information_disclosed_by_individual_or_lawfully, disclosed_information_within_reasonable_scope, other_case_prescribed_by_law, consent_fully_informed, consent_voluntary, consent_explicit, purposes_methods_or_categories_changed, consent_obtained_again_after_change, convenient_withdrawal_method_provided, service_refused_over_consent, processing_necessary_for_service, confidentiality_or_no_notice_prescribed_by_law, emergency_prevents_timely_notice, notice_given_before_processing, notice_covers_listed_matters, notice_prominent_clear_and_truthful, notified_matters_changed, changes_notified, notice_given_by_processing_rules, processing_rules_public_and_easy_to_consult, individual_under_fourteen, sensitive_personal_information, specific_purpose_for_sensitive_information, sufficient_necessity_for_sensitive_information, strict_protection_measures_taken, separate_consent_obtained, written_consent_prescribed_by_law, written_consent_obtained, necessity_and_impact_notified, guardian_consent_obtained, dedicated_processing_rules_adopted],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(pinned_text_in_force_at_processing, boolean).
+key_type(consent_obtained, boolean).
+key_type(necessary_for_contract_or_human_resources, judgement).
+key_type(necessary_for_statutory_duty_or_obligation, judgement).
+key_type(necessary_for_public_health_or_emergency_protection, judgement).
+key_type(news_reporting_within_reasonable_scope, judgement).
+key_type(information_disclosed_by_individual_or_lawfully, boolean).
+key_type(disclosed_information_within_reasonable_scope, judgement).
+key_type(other_case_prescribed_by_law, boolean).
+key_type(consent_fully_informed, judgement).
+key_type(consent_voluntary, judgement).
+key_type(consent_explicit, judgement).
+key_type(purposes_methods_or_categories_changed, boolean).
+key_type(consent_obtained_again_after_change, boolean).
+key_type(convenient_withdrawal_method_provided, judgement).
+key_type(service_refused_over_consent, boolean).
+key_type(processing_necessary_for_service, judgement).
+key_type(confidentiality_or_no_notice_prescribed_by_law, boolean).
+key_type(emergency_prevents_timely_notice, boolean).
+key_type(notice_given_before_processing, boolean).
+key_type(notice_covers_listed_matters, judgement).
+key_type(notice_prominent_clear_and_truthful, judgement).
+key_type(notified_matters_changed, boolean).
+key_type(changes_notified, boolean).
+key_type(notice_given_by_processing_rules, boolean).
+key_type(processing_rules_public_and_easy_to_consult, judgement).
+key_type(individual_under_fourteen, boolean).
+key_type(sensitive_personal_information, judgement).
+key_type(specific_purpose_for_sensitive_information, judgement).
+key_type(sufficient_necessity_for_sensitive_information, judgement).
+key_type(strict_protection_measures_taken, judgement).
+key_type(separate_consent_obtained, judgement).
+key_type(written_consent_prescribed_by_law, boolean).
+key_type(written_consent_obtained, boolean).
+key_type(necessity_and_impact_notified, judgement).
+key_type(guardian_consent_obtained, boolean).
+key_type(dedicated_processing_rules_adopted, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

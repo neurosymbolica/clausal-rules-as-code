@@ -7,74 +7,73 @@
 :- use_module(m__eu_dora_rts_physical_hr_identity_and_access_kernel, [dora_rts_physical_hr_identity_and_access_input_problems/2]).
 :- use_module(m__eu_dora_rts_physical_hr_identity_and_access_citations, [citation/2, implements/1]).
 
-test(the_access_control_citation_is_recorded) :-
-    citation(eu_reg_2024_1774_art_21, Record),
-    Record = [label - _, ref - _, verbatim - _].
-test(the_gate_citation_is_recorded) :-
-    citation(eu_reg_2022_2554_art_16_1, _Record).
-test(the_physical_security_citation_is_recorded) :-
-    citation(eu_reg_2024_1774_art_18_1, _Record).
-test(a_recorded_key_is_implemented) :-
-    implements(eu_reg_2024_1774_art_20_2).
-test(the_complete_query_atoms_are_distinct) :-
-    dif(complete, incomplete),
-    dif(complete, simplified_framework_entity),
-    dif(incomplete, simplified_framework_entity).
-test(the_outstanding_query_atoms_are_distinct) :-
-    dif(none_outstanding, simplified_framework_entity),
-    dif(none_outstanding, complete).
-test(the_judgement_values_are_distinct) :-
-    dif(true, false),
-    dif(true, unsure),
-    dif(false, unsure).
 test(the_required_term_carries_its_duties) :-
-    Result = required([physical_and_environmental_security_policy, access_control_policy]),
+    Result = required([physical_and_environmental_security_policy, physical_security_policy_design_basis]),
     Result = required(Duties),
-    Duties == [physical_and_environmental_security_policy, access_control_policy].
+    Duties == [physical_and_environmental_security_policy, physical_security_policy_design_basis].
 test(the_outstanding_term_carries_its_duties) :-
-    Result = outstanding([segregation_of_duties]),
+    Result = outstanding([clear_screen_policy]),
     Result = outstanding(Duties),
-    Duties == [segregation_of_duties].
+    Duties == [clear_screen_policy].
 test(the_indeterminate_term_names_one_key) :-
     Result = indeterminate([financial_entity_is_article_16_1_entity]),
-    Result = indeterminate([MissingKey]),
-    MissingKey == financial_entity_is_article_16_1_entity.
-test(the_review_term_carries_reason_and_context) :-
-    Result = needs_legal_review(open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)), [inputs_relied_on([access_control_policy_contains_segregation_of_duties - unsure])]),
-    Result = needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)]),
+    Result = indeterminate([Key]),
+    Key == financial_entity_is_article_16_1_entity.
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)), [inputs_relied_on([financial_entity_is_article_16_1_entity - false])]),
+    Result = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
     Key == access_control_policy_contains_segregation_of_duties,
-    Citation == cite(eu_reg_2024_1774_art_21_b),
-    Pairs == [access_control_policy_contains_segregation_of_duties - unsure].
-test(the_review_citation_is_a_recorded_key) :-
-    Reason = open_textured(access_control_policy_contains_segregation_of_duties, cite(eu_reg_2024_1774_art_21_b)),
-    Reason = open_textured(_, cite(CitationKey)),
-    citation(CitationKey, _Record).
-test(the_verdict_term_carries_status_and_citations) :-
-    Verdict = dora_rts_physical_hr_identity_and_access_verdict(complete, [cite(eu_reg_2024_1774_art_18_1)]),
-    Verdict = dora_rts_physical_hr_identity_and_access_verdict(Status, Citations),
-    Status == complete,
-    Citations == [cite(eu_reg_2024_1774_art_18_1)].
+    CitationKey == eu_reg_2024_1774_art_21_b,
+    Pairs == [financial_entity_is_article_16_1_entity - false].
+test(the_input_problems_term_destructures) :-
+    Result = input_problems([unknown_key(colour)]),
+    Result = input_problems([unknown_key(Key)]),
+    Key == colour.
+test(the_final_atoms_are_distinct) :-
+    dif(complete, incomplete),
+    dif(complete, none_outstanding),
+    dif(complete, simplified_framework_entity),
+    dif(incomplete, none_outstanding),
+    dif(incomplete, simplified_framework_entity),
+    dif(none_outstanding, simplified_framework_entity).
+test(the_judgement_values_are_distinct) :-
+    dif(true, unsure),
+    dif(false, unsure),
+    dif(true, false).
+test(the_problem_terms_are_distinct) :-
+    dif(unknown_key(colour), wrong_type(colour)),
+    dif(wrong_type(colour), duplicate_key(colour)).
+test(the_gate_citation_resolves) :-
+    citation(eu_reg_2022_2554_art_16_1, Record),
+    Record = [label - _, ref - _, verbatim - _].
+test(a_fixed_citation_resolves) :-
+    citation(eu_reg_2024_1774_art_21, _Record).
+test(the_provenance_marker_holds_for_a_point_key) :-
+    implements(eu_reg_2024_1774_art_18_2_e_ii).
 test(an_empty_profile_has_no_problem) :-
     findall(Problems, dora_rts_physical_hr_identity_and_access_input_problems([], Problems), Answers),
     Answers == [[]].
 test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(access_control_policy_developed_documented_and_implemented, true)], []).
-test(a_non_list_profile_is_wrong_type) :-
-    dora_rts_physical_hr_identity_and_access_input_problems(profile, [wrong_type(profile)]).
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(access_control_policy_contains_segregation_of_duties, unsure)], Problems),
+    Problems == [].
+test(unsure_is_wrong_type_for_the_gate) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity)].
 test(an_unknown_key_is_named) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(entity_size, small)], [unknown_key(entity_size)]).
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(colour, blue)], Problems),
+    Problems == [unknown_key(colour)].
+test(a_repeated_key_is_a_duplicate) :-
+    dora_rts_physical_hr_identity_and_access_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, 7)], Problems),
+    Problems == [duplicate_key(financial_entity_is_article_16_1_entity)].
+test(an_atom_is_not_a_profile) :-
+    dora_rts_physical_hr_identity_and_access_input_problems(profile, Problems),
+    Problems == [wrong_type(profile)].
 
-test(the_placeholder_citation_is_gone, fail) :-
+test(an_unrecorded_key_has_no_citation, fail) :-
     citation(eu_todo_primary_source, _Record).
-test(an_unrecorded_key_is_not_implemented, fail) :-
-    implements(eu_reg_2024_1774_art_22).
-test(a_status_compound_is_not_a_bare_atom, fail) :-
-    indeterminate([financial_entity_is_article_16_1_entity]) = indeterminate.
-test(an_unknown_key_is_not_clean, fail) :-
-    dora_rts_physical_hr_identity_and_access_input_problems([attribute(entity_size, small)], []).
 
-cp_test_names([the_access_control_citation_is_recorded, the_gate_citation_is_recorded, the_physical_security_citation_is_recorded, a_recorded_key_is_implemented, the_complete_query_atoms_are_distinct, the_outstanding_query_atoms_are_distinct, the_judgement_values_are_distinct, the_required_term_carries_its_duties, the_outstanding_term_carries_its_duties, the_indeterminate_term_names_one_key, the_review_term_carries_reason_and_context, the_review_citation_is_a_recorded_key, the_verdict_term_carries_status_and_citations, an_empty_profile_has_no_problem, a_well_formed_profile_has_no_problem, a_non_list_profile_is_wrong_type, an_unknown_key_is_named]).
-cp_test_fail_names([the_placeholder_citation_is_gone, an_unrecorded_key_is_not_implemented, a_status_compound_is_not_a_bare_atom, an_unknown_key_is_not_clean]).
+cp_test_names([the_required_term_carries_its_duties, the_outstanding_term_carries_its_duties, the_indeterminate_term_names_one_key, the_referral_term_destructures, the_input_problems_term_destructures, the_final_atoms_are_distinct, the_judgement_values_are_distinct, the_problem_terms_are_distinct, the_gate_citation_resolves, a_fixed_citation_resolves, the_provenance_marker_holds_for_a_point_key, an_empty_profile_has_no_problem, a_well_formed_profile_has_no_problem, unsure_is_wrong_type_for_the_gate, an_unknown_key_is_named, a_repeated_key_is_a_duplicate, an_atom_is_not_a_profile]).
+cp_test_fail_names([an_unrecorded_key_has_no_citation]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

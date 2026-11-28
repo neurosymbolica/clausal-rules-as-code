@@ -2,48 +2,60 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_change_management (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
-% Exception: the scaffold writes the order's input check
-% dora_rts_change_management_input_problems/2 here, exported, for every file to import.
-% deontic family: STATUS is a modal vocabulary of duties required, performed
-% (complete), not performed (incomplete) or outstanding.
+% PREDICATES that two or more files CALL. This domain has ONE determination
+% slice (dora_rts_change_management.clausal), so the only shared predicate
+% is the order's input check, which the scaffold writes here and which every
+% query and the facade reach through the slice.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774, Article 17(1) and
-% Article 17(2) (ICT change management), with Regulation (EU) 2022/2554 (DORA)
-% Article 16(1), first subparagraph (the entities to which Articles 5 to 15 of
-% DORA do not apply). Pinned texts: 32024R1774 and 32022R2554, the original OJ
-% texts as published (pin folder eu/dora_rts_change_management/sources/).
+% Source (the law this package formalises):
+%   Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk
+%   management, supplementing Regulation (EU) 2022/2554, DORA), Article 17(1)
+%   (the thirteen elements of the ICT change management procedures) and
+%   Article 17(2) (stringent testing after significant changes by central
+%   counterparties and central securities depositories, and the involvement
+%   of parties in it); with Regulation (EU) 2022/2554 (DORA) Article 16(1),
+%   first subparagraph (Articles 5 to 15 of DORA do not apply to the entities
+%   it lists). Pinned original OJ texts of 32024R1774 and 32022R2554, pin
+%   folder eu/dora_rts_change_management/sources/. The drafter's reading,
+%   not a lawyer's.
 %
-% Atoms and data terms need NO declaration and NO import. Nothing
-% vocabulary-shaped lives here; this block only RECORDS the result terms so
-% every file spells them alike.
+% deontic family: STATUS is a modal / duty vocabulary over a duty table
+% (cf. eu/procurement/exclusion_grounds must_exclude/may_exclude/not_excluded).
 %
-% NOTHING SINGLE-CALLER LIVES HERE. This domain has ONE determination slice
-% (dora_rts_change_management.clausal), so the only shared predicate is the
-% input check, which every query layer calls first.
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms so every file spells them alike.
 %
-% Result terms (RESULT and CITATIONS of each public query; CITATIONS a list
-% of cite(Key) terms, compared as a set; [] for every status compound):
-%   ict_change_management_duties_required(Profile, Result, Citations):
-%     required(Duties)              Duties: the duty atoms that apply, in duty order
-%     simplified_framework_entity   cites [cite(eu_reg_2022_2554_art_16_1)]
-%   ict_change_management_duties_complete(Profile, Result, Citations):
-%     complete | incomplete         cite both paragraphs of Article 17
-%     simplified_framework_entity
-%   ict_change_management_duties_outstanding(Profile, Result, Citations):
-%     none_outstanding              cites both paragraphs of Article 17
-%     outstanding(Duties)           Duties: the failing duties, in duty order;
-%                                   cites the paragraph of each, once
-%     simplified_framework_entity
-%   Status compounds (never final, CITATIONS []):
-%     indeterminate([Key])          exactly one missing key
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)])   Pairs: Key-Value, key order
-%     input_problems(Problems)      Problems: duplicate_key(Key), wrong_type(Key),
-%                                   unknown_key(Key); wrong_type(profile)
-%   Slice verdict term (facade):
-%     dora_rts_change_management_verdict(Status, Citations)
-%     Status the Result of ict_change_management_duties_complete/3.
+% RESULT TERMS (each public query yields exactly ONE solution):
+%   ict_change_management_duties_required(Profile, Result, Citations)
+%     Result: required(Duties)          -- Duties: non-empty list of duty atoms
+%                                          in DUTY ORDER (the printed order)
+%           | simplified_framework_entity
+%           | indeterminate([Key])        -- exactly one bare key atom
+%           | input_problems(Problems)
+%   ict_change_management_duties_complete(Profile, Result, Citations)
+%     Result: complete | incomplete | simplified_framework_entity
+%           | indeterminate([Key])
+%           | needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                                [inputs_relied_on(Pairs)])
+%           | input_problems(Problems)
+%   ict_change_management_duties_outstanding(Profile, Result, Citations)
+%     Result: none_outstanding | outstanding(Duties) | simplified_framework_entity
+%           | indeterminate([Key]) | needs_legal_review(...) | input_problems(...)
+%   Citations: a set-like list of cite(Key) terms, Key one of
+%     eu_reg_2024_1774_art_17_1, eu_reg_2024_1774_art_17_2,
+%     eu_reg_2022_2554_art_16_1; [] for every status compound.
+%   Pairs: Key-Value terms of every present key, in root_exports order.
+%   Problems: duplicate_key(Key) / wrong_type(Key) per contract key in key
+%     order, then unknown_key(Key) in order of first occurrence;
+%     [wrong_type(profile)] for a term that is not an attribute list.
+%   The bare atom indeterminate is NEVER a result (atom-shadowing trap).
+%
+% The slice's own verdict term (facade decide_*):
+%   dora_rts_change_management_verdict(Status, Citations)
+%     Status    -- exactly the Result of ict_change_management_duties_complete/3
+%     Citations -- exactly its Citations.
+% No checklist row id or profile key is shared across slices (there is one
+% slice, and the order reads no date: no as_of_date key).
 % =====================================================================
 
 :- module(kernel, [dora_rts_change_management_input_problems/2]).
@@ -233,5 +245,48 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+% ---- tests of the shared input check --------------------------------
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_change_management_input_problems([], []).
+test(a_well_formed_profile_has_no_problem) :-
+    dora_rts_change_management_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(dora_entity_type, central_counterparty),
+         attribute(significant_changes_made_to_ict_systems, true),
+         attribute(change_procedures_verify_whether_ict_security_requirements_met, unsure)],
+        []).
+test(unsure_is_wrong_type_for_the_gate) :-
+    dora_rts_change_management_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, unsure)],
+        [wrong_type(financial_entity_is_article_16_1_entity)]).
+test(unsure_is_not_a_problem_for_the_gate, fail) :-
+    dora_rts_change_management_input_problems(
+        [attribute(financial_entity_is_article_16_1_entity, unsure)],
+        []).
+test(duplicates_before_unknown_keys) :-
+    dora_rts_change_management_input_problems(
+        [attribute(some_other_key, 7),
+         attribute(dora_entity_type, central_counterparty),
+         attribute(dora_entity_type, not_a_type)],
+        [duplicate_key(dora_entity_type), unknown_key(some_other_key)]).
+test(a_number_is_wrong_type_for_a_judgement) :-
+    dora_rts_change_management_input_problems(
+        [attribute(change_roles_described_for_effective_quality_assurance, 1)],
+        [wrong_type(change_roles_described_for_effective_quality_assurance)]).
+test(an_unbound_key_is_named_as_given) :-
+    dora_rts_change_management_input_problems([attribute(Key, true)], [unknown_key(Named)]),
+    Named == Key.
+test(an_atom_is_not_an_attribute_list) :-
+    dora_rts_change_management_input_problems(not_a_profile, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    dora_rts_change_management_input_problems(_, [wrong_type(profile)]).
+test(the_check_has_exactly_one_answer) :-
+    findall(Problems,
+            dora_rts_change_management_input_problems(
+                [attribute(dora_entity_type, central_securities_depository)],
+                Problems),
+            Answers),
+    Answers == [[]].
 
 :- end_module(kernel).

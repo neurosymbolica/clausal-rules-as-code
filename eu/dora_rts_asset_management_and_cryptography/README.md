@@ -4,7 +4,7 @@
 
 ## Scope
 
-The duties of ONE financial entity under Commission Delegated Regulation (EU) 2024/1774 (RTS on the ICT risk management framework) Articles 4 and 5 (ICT asset management policy and procedure) and Articles 6 and 7 (encryption, cryptographic controls and cryptographic key management), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph: an entity listed there answers simplified_framework_entity. Three queries: which duties apply (required), whether all are performed (complete / incomplete), and which are outstanding. Every duty is a caller judgement (true, false, unsure); an unsure judgement that decides is referred as needs_legal_review. The microenterprise exception of Art 4(2)(c) is the only condition. Out of scope: whether the entity is a financial entity within DORA (Articles 2 and 3), the simplified framework of DORA Art 16(1) second subparagraph, (2) and (3) and RTS Title III, the other RTS articles, and the DORA articles the text refers to (Articles 8, 9 and 10).
+For ONE financial entity, presupposed to be a financial entity within the scope of DORA: which of the duties of Commission Delegated Regulation (EU) 2024/1774 (RTS) Articles 4 and 5 (ICT asset management policy and procedure) and Articles 6 and 7 (encryption and cryptographic controls, cryptographic key management) apply to it (rts_asset_management_and_cryptography_duties_required/3), whether it has performed all of them as the caller judges each duty (rts_asset_management_and_cryptography_duties_complete/3), and which are outstanding (rts_asset_management_and_cryptography_duties_outstanding/3). The rule of DORA Article 16(1), first subparagraph, is the gate of every query: an entity listed there is answered simplified_framework_entity. The only other relief is Art 4(2)(c), which does not apply to microenterprises. Each duty is a caller judgement (true, false or unsure); an unsure duty that decides is handed to a lawyer as needs_legal_review. Out of scope: the simplified ICT risk management framework (DORA Art 16(1) second subparagraph to 16(3), RTS Articles 28 to 41), the other RTS articles, DORA Articles 4, 8 to 10 and 15, entity scope and type, proportionality as a condition, ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The duties of ONE financial entity under Commission Delegated Regulation (EU) 20
 
 ## What was checked
 
-- 174 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 160 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

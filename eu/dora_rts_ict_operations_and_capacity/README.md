@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity presupposed to be within the scope of DORA, which of the duties on ICT operations (Article 8(1) and 8(2), with its second subparagraph) and on capacity and performance management (Article 9(1) and 9(2)) of Commission Delegated Regulation (EU) 2024/1774 apply to it, whether it has performed all of them, and which are outstanding, each duty judged by the caller (true, false or unsure; unsure is referred to a lawyer as open_textured). The rule of DORA Article 16(1), first subparagraph, is the gate of every query: an entity it lists answers simplified_framework_entity. Out of scope: who those entities are and the simplified framework (DORA Art 16(1) second subparagraph, 16(2), 16(3), RTS Title III), the other articles of the RTS, DORA Articles 2 to 15, proportionality as a relief, and dates of application.
+The duties of ONE financial entity on ICT operations (Article 8) and on capacity and performance management (Article 9) of Commission Delegated Regulation (EU) 2024/1774 (the RTS on the ICT risk management framework), read with Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph, as the gate of every query: Articles 8 and 9 do not bind the entities it lists (answer simplified_framework_entity). Three questions are answered: which of the twenty-five duties apply (rts_ict_operations_and_capacity_duties_required), whether all of them are performed as the caller judges it (rts_ict_operations_and_capacity_duties_complete), and which are outstanding (rts_ict_operations_and_capacity_duties_outstanding). Each duty is a caller judgement (true, false or unsure; unsure is handed to a lawyer as needs_legal_review). One duty, Art 8(2), second subparagraph, third sentence, applies only when the entity develops or tests in the production environment. Out of scope: whether the entity is a financial entity within the scope of DORA, the simplified ICT risk management framework (DORA Art 16(1), second subparagraph, (2), (3); RTS Article 28), the other articles of the RTS and Articles ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity presupposed to be within the scope of DORA, which of th
 
 ## What was checked
 
-- 205 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 174 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

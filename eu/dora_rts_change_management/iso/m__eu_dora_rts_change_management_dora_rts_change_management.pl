@@ -1,506 +1,342 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_rts_change_management_dora_rts_change_management, [ict_change_management_duties_required/3, ict_change_management_duties_complete/3, ict_change_management_duties_outstanding/3, decide_dora_rts_change_management/2, dora_rts_change_management_status/2, dora_rts_change_management_checklist/2, dora_rts_change_management_decision_resolvable/1, dora_rts_change_management_status_values/1]).
+:- module(m__eu_dora_rts_change_management_dora_rts_change_management, [ict_change_management_duties_required/3, ict_change_management_duties_complete/3, ict_change_management_duties_outstanding/3, decide_dora_rts_change_management/2, dora_rts_change_management_status/2, dora_rts_change_management_checklist/2, dora_rts_change_management_decision_resolvable/1, dora_rts_change_management_status_values/1, complete/0, incomplete/0, none_outstanding/0, simplified_framework_entity/0]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [last/2]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
 :- use_module(m__eu_dora_rts_change_management_kernel, [dora_rts_change_management_input_problems/2]).
 :- use_module(m__eu_dora_rts_change_management_citations, [implements/1]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(library(reif), [memberd_t/3]).
+
+complete.
+
+incomplete.
+
+none_outstanding.
+
+simplified_framework_entity.
 
 dora_rts_change_management_status_values([complete, incomplete, simplified_framework_entity]).
 
+profile_key_order([financial_entity_is_article_16_1_entity, dora_entity_type, significant_changes_made_to_ict_systems, change_procedures_verify_whether_ict_security_requirements_met, change_procedures_ensure_independence_of_approving_functions, change_roles_described_for_specifying_and_planning, change_roles_described_for_designing_adequate_transition, change_roles_described_for_controlled_testing_and_finalisation, change_roles_described_for_effective_quality_assurance, change_purpose_and_scope_documented_and_communicated, change_implementation_timeline_documented_and_communicated, change_expected_outcomes_documented_and_communicated, change_fall_back_procedures_and_responsibilities_identified, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, change_impact_on_ict_security_measures_identified_and_assessed, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, clearing_members_clients_and_other_parties_involved_in_testing, users_service_providers_and_other_parties_involved_in_testing]).
+
+condition_key_order([dora_entity_type, significant_changes_made_to_ict_systems]).
+
+condition_key_values(dora_entity_type, [credit_institution, institution_exempted_pursuant_to_directive_2013_36, payment_institution, exempted_payment_institution, account_information_service_provider, electronic_money_institution, exempted_electronic_money_institution, investment_firm, crypto_asset_service_provider, issuer_of_asset_referenced_tokens, central_securities_depository, central_counterparty, trading_venue, trade_repository, manager_of_alternative_investment_funds, management_company, data_reporting_service_provider, insurance_undertaking, reinsurance_undertaking, insurance_intermediary, reinsurance_intermediary, ancillary_insurance_intermediary, institution_for_occupational_retirement_provision, credit_rating_agency, administrator_of_critical_benchmarks, crowdfunding_service_provider, securitisation_repository, ict_third_party_service_provider, none_of_the_listed_types]).
+condition_key_values(significant_changes_made_to_ict_systems, [true, false]).
+
 duty_order([verification_of_ict_security_requirements, independence_of_change_approval_functions, roles_for_specifying_and_planning_changes, roles_for_designing_the_transition, roles_for_controlled_testing_and_finalisation, roles_for_quality_assurance, documentation_of_purpose_and_scope_of_change, documentation_of_implementation_timeline, documentation_of_expected_outcomes, fall_back_procedures_and_responsibilities, management_of_emergency_changes, review_of_emergency_changes_after_implementation, impact_of_change_on_ict_security_measures, stringent_testing_after_significant_changes, central_counterparty_involvement_of_parties_in_testing, central_securities_depository_involvement_of_parties_in_testing]).
 
-duty(verification_of_ict_security_requirements, change_procedures_verify_whether_ict_security_requirements_met, cite(eu_reg_2024_1774_art_17_1), []).
-duty(independence_of_change_approval_functions, change_procedures_ensure_independence_of_approving_functions, cite(eu_reg_2024_1774_art_17_1), []).
-duty(roles_for_specifying_and_planning_changes, change_roles_described_for_specifying_and_planning, cite(eu_reg_2024_1774_art_17_1), []).
-duty(roles_for_designing_the_transition, change_roles_described_for_designing_adequate_transition, cite(eu_reg_2024_1774_art_17_1), []).
-duty(roles_for_controlled_testing_and_finalisation, change_roles_described_for_controlled_testing_and_finalisation, cite(eu_reg_2024_1774_art_17_1), []).
-duty(roles_for_quality_assurance, change_roles_described_for_effective_quality_assurance, cite(eu_reg_2024_1774_art_17_1), []).
-duty(documentation_of_purpose_and_scope_of_change, change_purpose_and_scope_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
-duty(documentation_of_implementation_timeline, change_implementation_timeline_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
-duty(documentation_of_expected_outcomes, change_expected_outcomes_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
-duty(fall_back_procedures_and_responsibilities, change_fall_back_procedures_and_responsibilities_identified, cite(eu_reg_2024_1774_art_17_1), []).
-duty(management_of_emergency_changes, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, cite(eu_reg_2024_1774_art_17_1), []).
-duty(review_of_emergency_changes_after_implementation, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, cite(eu_reg_2024_1774_art_17_1), []).
-duty(impact_of_change_on_ict_security_measures, change_impact_on_ict_security_measures_identified_and_assessed, cite(eu_reg_2024_1774_art_17_1), []).
-duty(stringent_testing_after_significant_changes, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_counterparty, central_securities_depository]), condition(significant_changes_made_to_ict_systems, [true])]).
-duty(central_counterparty_involvement_of_parties_in_testing, clearing_members_clients_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_counterparty]), condition(significant_changes_made_to_ict_systems, [true])]).
-duty(central_securities_depository_involvement_of_parties_in_testing, users_service_providers_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_securities_depository]), condition(significant_changes_made_to_ict_systems, [true])]).
+duty_row(verification_of_ict_security_requirements, change_procedures_verify_whether_ict_security_requirements_met, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(independence_of_change_approval_functions, change_procedures_ensure_independence_of_approving_functions, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(roles_for_specifying_and_planning_changes, change_roles_described_for_specifying_and_planning, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(roles_for_designing_the_transition, change_roles_described_for_designing_adequate_transition, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(roles_for_controlled_testing_and_finalisation, change_roles_described_for_controlled_testing_and_finalisation, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(roles_for_quality_assurance, change_roles_described_for_effective_quality_assurance, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(documentation_of_purpose_and_scope_of_change, change_purpose_and_scope_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(documentation_of_implementation_timeline, change_implementation_timeline_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(documentation_of_expected_outcomes, change_expected_outcomes_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(fall_back_procedures_and_responsibilities, change_fall_back_procedures_and_responsibilities_identified, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(management_of_emergency_changes, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(review_of_emergency_changes_after_implementation, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(impact_of_change_on_ict_security_measures, change_impact_on_ict_security_measures_identified_and_assessed, cite(eu_reg_2024_1774_art_17_1), []).
+duty_row(stringent_testing_after_significant_changes, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_counterparty, central_securities_depository]), condition(significant_changes_made_to_ict_systems, [true])]).
+duty_row(central_counterparty_involvement_of_parties_in_testing, clearing_members_clients_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_counterparty]), condition(significant_changes_made_to_ict_systems, [true])]).
+duty_row(central_securities_depository_involvement_of_parties_in_testing, users_service_providers_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2), [condition(dora_entity_type, [central_securities_depository]), condition(significant_changes_made_to_ict_systems, [true])]).
 
-referral(verification_of_ict_security_requirements_unclear, open_textured, change_procedures_verify_whether_ict_security_requirements_met, cite(eu_reg_2024_1774_art_17_1)).
-referral(independence_of_change_approval_functions_unclear, open_textured, change_procedures_ensure_independence_of_approving_functions, cite(eu_reg_2024_1774_art_17_1)).
-referral(roles_for_specifying_and_planning_changes_unclear, open_textured, change_roles_described_for_specifying_and_planning, cite(eu_reg_2024_1774_art_17_1)).
-referral(roles_for_designing_the_transition_unclear, open_textured, change_roles_described_for_designing_adequate_transition, cite(eu_reg_2024_1774_art_17_1)).
-referral(roles_for_controlled_testing_and_finalisation_unclear, open_textured, change_roles_described_for_controlled_testing_and_finalisation, cite(eu_reg_2024_1774_art_17_1)).
-referral(roles_for_quality_assurance_unclear, open_textured, change_roles_described_for_effective_quality_assurance, cite(eu_reg_2024_1774_art_17_1)).
-referral(documentation_of_purpose_and_scope_of_change_unclear, open_textured, change_purpose_and_scope_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1)).
-referral(documentation_of_implementation_timeline_unclear, open_textured, change_implementation_timeline_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1)).
-referral(documentation_of_expected_outcomes_unclear, open_textured, change_expected_outcomes_documented_and_communicated, cite(eu_reg_2024_1774_art_17_1)).
-referral(fall_back_procedures_and_responsibilities_unclear, open_textured, change_fall_back_procedures_and_responsibilities_identified, cite(eu_reg_2024_1774_art_17_1)).
-referral(management_of_emergency_changes_unclear, open_textured, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, cite(eu_reg_2024_1774_art_17_1)).
-referral(review_of_emergency_changes_after_implementation_unclear, open_textured, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, cite(eu_reg_2024_1774_art_17_1)).
-referral(impact_of_change_on_ict_security_measures_unclear, open_textured, change_impact_on_ict_security_measures_identified_and_assessed, cite(eu_reg_2024_1774_art_17_1)).
-referral(stringent_testing_after_significant_changes_unclear, open_textured, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, cite(eu_reg_2024_1774_art_17_2)).
-referral(central_counterparty_involvement_of_parties_in_testing_unclear, open_textured, clearing_members_clients_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2)).
-referral(central_securities_depository_involvement_of_parties_in_testing_unclear, open_textured, users_service_providers_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2)).
+fixed_citations([cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
 
-conditional_keys([dora_entity_type, significant_changes_made_to_ict_systems]).
+key_value(Profile, Key, Value) :-
+    profile_get(Profile, Key, Value).
+key_value(Profile, Key, absent) :-
+    profile_lacks(Profile, Key).
 
-key_domain(dora_entity_type, [credit_institution, institution_exempted_pursuant_to_directive_2013_36, payment_institution, exempted_payment_institution, account_information_service_provider, electronic_money_institution, exempted_electronic_money_institution, investment_firm, crypto_asset_service_provider, issuer_of_asset_referenced_tokens, central_securities_depository, central_counterparty, trading_venue, trade_repository, manager_of_alternative_investment_funds, management_company, data_reporting_service_provider, insurance_undertaking, reinsurance_undertaking, insurance_intermediary, reinsurance_intermediary, ancillary_insurance_intermediary, institution_for_occupational_retirement_provision, credit_rating_agency, administrator_of_critical_benchmarks, crowdfunding_service_provider, securitisation_repository, ict_third_party_service_provider, none_of_the_listed_types]).
-key_domain(significant_changes_made_to_ict_systems, [true, false]).
+condition_key_pair(Profile, Key, Key - Value) :-
+    key_value(Profile, Key, Value).
 
-duty_profile_key(DutyAtom, ProfileKey) :-
-    duty(DutyAtom, ProfileKey, _, _).
+present_pairs(Profile, Pairs) :-
+    profile_key_order(Keys),
+    findall(Key - Value, (member(Key, Keys), profile_get(Profile, Key, Value)), Pairs).
 
-duty_keys(DutyKeys) :-
-    duty_order(Duties),
-    maplist(duty_profile_key, Duties, DutyKeys).
-
-query_keys(QueryKeys) :-
-    conditional_keys(ConditionKeys),
-    duty_keys(DutyKeys),
-    append(ConditionKeys, DutyKeys, QueryKeys).
-
-root_keys([financial_entity_is_article_16_1_entity|QueryKeys]) :-
-    query_keys(QueryKeys).
-
-key_kind(ProfileKey, condition(ProfileKey)) :-
-    key_domain(ProfileKey, _).
-key_kind(ProfileKey, duty(DutyAtom)) :-
-    duty(DutyAtom, ProfileKey, _, _).
-
-key_value(Profile, ProfileKey, absent) :-
-    profile_lacks(Profile, ProfileKey).
-key_value(Profile, ProfileKey, given(Value)) :-
-    profile_get(Profile, ProfileKey, Value).
-
-found_absent_t(absent, true).
-found_absent_t(given(_), false).
-
-found_value_t(absent, _, false).
-found_value_t(given(Value), Wanted, Truth) :-
-    memberd_t(Value, [Wanted], Truth).
-
-found_not_true_t(Found, Truth) :-
-    found_value_t(Found, true, IsTrue),
-    truth_not(IsTrue, Truth).
-
-truth_and(true, Truth, Truth).
-truth_and(false, _, false).
-
-truth_or(true, _, true).
-truth_or(false, Truth, Truth).
+truth_of_list([], false).
+truth_of_list([_|_], true).
 
 truth_not(true, false).
 truth_not(false, true).
 
-different_t(Left, Right, Truth) :-
-    memberd_t(Left, [Right], IsSame),
-    truth_not(IsSame, Truth).
+open_reach(applies).
+open_reach(pending).
 
-some_t(_, [], false).
-some_t(TestGoal, [Element|Elements], Truth) :-
-    call(TestGoal, Element, FirstTruth),
-    some_t(TestGoal, Elements, LaterTruth),
-    truth_or(FirstTruth, LaterTruth, Truth).
+profile_state(Profile, state(ConditionValues, Views)) :-
+    condition_key_order(ConditionKeys),
+    maplist(condition_key_pair(Profile), ConditionKeys, ConditionValues),
+    duty_order(Duties),
+    maplist(duty_view(Profile, ConditionValues), Duties, Views).
 
-every_t(_, [], true).
-every_t(TestGoal, [Element|Elements], Truth) :-
-    call(TestGoal, Element, FirstTruth),
-    every_t(TestGoal, Elements, LaterTruth),
-    truth_and(FirstTruth, LaterTruth, Truth).
-
-keep_true(_, [], []).
-keep_true(TestGoal, [Element|Elements], KeptElements) :-
-    call(TestGoal, Element, Truth),
-    keep_true(TestGoal, Elements, LaterElements),
-    keep_if(Truth, Element, LaterElements, KeptElements).
-
-keep_if(true, Element, LaterElements, [Element|LaterElements]).
-keep_if(false, _, LaterElements, LaterElements).
-
-first_key([], _, none).
-first_key([ProfileKey|ProfileKeys], TestGoal, Selected) :-
-    call(TestGoal, ProfileKey, Truth),
-    first_key_after(Truth, ProfileKey, ProfileKeys, TestGoal, Selected).
-
-first_key_after(true, ProfileKey, _, _, key(ProfileKey)).
-first_key_after(false, _, ProfileKeys, TestGoal, Selected) :-
-    first_key(ProfileKeys, TestGoal, Selected).
-
-condition_state(Profile, condition(ConditionKey, Values), State) :-
-    implements(eu_reg_2024_1774_art_17_2),
-    key_value(Profile, ConditionKey, Found),
-    found_condition_state(Found, Values, State).
-
-found_condition_state(absent, _, open).
-found_condition_state(given(Value), Values, State) :-
-    memberd_t(Value, Values, Truth),
-    truth_condition_state(Truth, State).
-
-truth_condition_state(true, holds).
-truth_condition_state(false, fails).
-
-condition_holds_t(Profile, Condition, Truth) :-
-    condition_state(Profile, Condition, State),
-    state_holds_t(State, Truth).
-
-state_holds_t(holds, true).
-state_holds_t(open, false).
-state_holds_t(fails, false).
-
-condition_open_t(Profile, Condition, Truth) :-
-    condition_state(Profile, Condition, State),
-    state_open_condition_t(State, Truth).
-
-state_open_condition_t(holds, false).
-state_open_condition_t(open, true).
-state_open_condition_t(fails, false).
-
-conditions_state(_, [], applies).
-conditions_state(Profile, [Condition|Conditions], State) :-
-    implements(eu_reg_2024_1774_art_17_2),
-    condition_state(Profile, Condition, FirstState),
-    conditions_state(Profile, Conditions, LaterState),
-    combined_state(FirstState, LaterState, State).
-
-combined_state(holds, LaterState, LaterState).
-combined_state(open, applies, pending).
-combined_state(open, pending, pending).
-combined_state(open, fails, fails).
-combined_state(fails, _, fails).
-
-condition_on([], _, none).
-condition_on([condition(ConditionKey, Values)|Conditions], WantedKey, OnKey) :-
-    memberd_t(ConditionKey, [WantedKey], IsWanted),
-    condition_on_found(IsWanted, Values, Conditions, WantedKey, OnKey).
-
-condition_on_found(true, Values, _, _, values(Values)).
-condition_on_found(false, _, Conditions, WantedKey, OnKey) :-
-    condition_on(Conditions, WantedKey, OnKey).
-
-on_key_present_t(none, false).
-on_key_present_t(values(_), true).
-
-on_key_allows_t(none, _, true).
-on_key_allows_t(values(Values), OtherValue, Truth) :-
-    memberd_t(OtherValue, Values, Truth).
-
-other_conditions([], _, []).
-other_conditions([condition(ConditionKey, Values)|Conditions], ExcludedKey, Remaining) :-
-    memberd_t(ConditionKey, [ExcludedKey], IsExcluded),
-    other_conditions(Conditions, ExcludedKey, LaterConditions),
-    keep_condition(IsExcluded, condition(ConditionKey, Values), LaterConditions, Remaining).
-
-keep_condition(true, _, LaterConditions, LaterConditions).
-keep_condition(false, Condition, LaterConditions, [Condition|LaterConditions]).
-
-condition_key(condition(ConditionKey, _), ConditionKey).
-
-duty_state(Profile, DutyAtom, State) :-
+duty_view(Profile, ConditionValues, Duty, duty(Duty, Key, Citation, Conditions, Reach, KeyValue)) :-
     implements(eu_reg_2024_1774_art_17_1),
-    duty(DutyAtom, _, _, Conditions),
-    conditions_state(Profile, Conditions, State).
+    duty_row(Duty, Key, Citation, Conditions),
+    conditions_reach(Conditions, ConditionValues, Reach),
+    key_value(Profile, Key, KeyValue).
 
-state_applies_t(applies, true).
-state_applies_t(pending, false).
-state_applies_t(fails, false).
-
-state_open_t(applies, true).
-state_open_t(pending, true).
-state_open_t(fails, false).
-
-duty_applies_t(Profile, DutyAtom, Truth) :-
-    duty_state(Profile, DutyAtom, State),
-    state_applies_t(State, Truth).
-
-duty_open_t(Profile, DutyAtom, Truth) :-
-    duty_state(Profile, DutyAtom, State),
-    state_open_t(State, Truth).
-
-duty_found(Profile, DutyAtom, Found) :-
-    duty(DutyAtom, ProfileKey, _, _),
-    key_value(Profile, ProfileKey, Found).
-
-duty_key_false_t(Profile, DutyAtom, Truth) :-
-    duty_found(Profile, DutyAtom, Found),
-    found_value_t(Found, false, Truth).
-
-duty_key_not_true_t(Profile, DutyAtom, Truth) :-
-    duty_found(Profile, DutyAtom, Found),
-    found_not_true_t(Found, Truth).
-
-duty_fails_t(Profile, DutyAtom, Truth) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    duty_applies_t(Profile, DutyAtom, Applies),
-    duty_key_false_t(Profile, DutyAtom, IsFalse),
-    truth_and(Applies, IsFalse, Truth).
-
-duty_open_not_true_t(Profile, DutyAtom, Truth) :-
-    duty_open_t(Profile, DutyAtom, IsOpen),
-    duty_key_not_true_t(Profile, DutyAtom, NotTrue),
-    truth_and(IsOpen, NotTrue, Truth).
-
-duty_citation(DutyAtom, Citation) :-
-    duty(DutyAtom, _, Citation, _).
-
-duty_citations(DutyAtoms, Citations) :-
-    maplist(duty_citation, DutyAtoms, Cites),
-    sort(Cites, Citations).
-
-covered_t(Profile, DutyConditions, Condition, Truth) :-
-    condition_holds_t(Profile, Condition, Holds),
-    memberd_t(Condition, DutyConditions, Among),
-    truth_or(Holds, Among, Truth).
-
-blocks_t(Profile, DutyAtom, DutyConditions, OtherDuty, Truth) :-
-    different_t(OtherDuty, DutyAtom, Different),
-    duty_key_false_t(Profile, OtherDuty, OtherFalse),
-    duty(OtherDuty, _, _, OtherConditions),
-    every_t(covered_t(Profile, DutyConditions), OtherConditions, Covered),
-    truth_and(Different, OtherFalse, FirstPair),
-    truth_and(FirstPair, Covered, Truth).
-
-duty_key_can_change_t(Profile, DutyAtom, Truth) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    duty(DutyAtom, _, _, DutyConditions),
-    duty_open_t(Profile, DutyAtom, IsOpen),
-    duty_order(Duties),
-    some_t(blocks_t(Profile, DutyAtom, DutyConditions), Duties, Blocked),
-    truth_not(Blocked, Unblocked),
-    truth_and(IsOpen, Unblocked, Truth).
-
-condition_key_can_change_t(Profile, ConditionKey, Truth) :-
+conditions_reach([], _, applies).
+conditions_reach([Condition|Conditions], ConditionValues, Reach) :-
     implements(eu_reg_2024_1774_art_17_2),
-    duty_order(Duties),
-    some_t(drives_change_t(Profile, ConditionKey), Duties, Truth).
+    condition_status(Condition, ConditionValues, Status),
+    conditions_reach(Conditions, ConditionValues, LaterReach),
+    combine_reach(Status, LaterReach, Reach).
 
-drives_change_t(Profile, ConditionKey, DutyAtom, Truth) :-
-    duty(DutyAtom, _, _, Conditions),
-    condition_on(Conditions, ConditionKey, OnKey),
-    drives_on(OnKey, Profile, ConditionKey, DutyAtom, Conditions, Truth).
+combine_reach(holds, Reach, Reach).
+combine_reach(open, applies, pending).
+combine_reach(open, pending, pending).
+combine_reach(open, excluded, excluded).
+combine_reach(fails, _, excluded).
 
-drives_on(none, _, _, _, _, false).
-drives_on(values(Values), Profile, ConditionKey, DutyAtom, Conditions, Truth) :-
-    duty_open_not_true_t(Profile, DutyAtom, OpenNotTrue),
-    key_domain(ConditionKey, Domain),
-    some_t(unblocked_other_value_t(Profile, ConditionKey, DutyAtom, Conditions, Values), Domain, Witness),
-    truth_and(OpenNotTrue, Witness, Truth).
+condition_status(condition(Key, Atoms), ConditionValues, Status) :-
+    implements(eu_reg_2024_1774_art_17_2),
+    member(Key - Value, ConditionValues),
+    value_condition_status(Value, Atoms, Status).
 
-unblocked_other_value_t(Profile, ConditionKey, DutyAtom, Conditions, Values, OtherValue, Truth) :-
-    memberd_t(OtherValue, Values, Holds),
-    truth_not(Holds, NotHolds),
-    duty_order(Duties),
-    some_t(blocks_for_value_t(Profile, ConditionKey, OtherValue, DutyAtom, Conditions), Duties, Blocked),
-    truth_not(Blocked, Unblocked),
-    truth_and(NotHolds, Unblocked, Truth).
+value_condition_status(absent, _, open).
+value_condition_status(Value, Atoms, Status) :-
+    dif(Value, absent),
+    memberd_t(Value, Atoms, Holds),
+    holds_status(Holds, Status).
 
-blocks_for_value_t(Profile, ConditionKey, OtherValue, DutyAtom, DutyConditions, OtherDuty, Truth) :-
-    different_t(OtherDuty, DutyAtom, Different),
-    duty_key_false_t(Profile, OtherDuty, OtherFalse),
-    duty(OtherDuty, _, _, OtherConditions),
-    condition_on(OtherConditions, ConditionKey, OtherOnKey),
-    on_key_allows_t(OtherOnKey, OtherValue, Allows),
-    other_conditions(OtherConditions, ConditionKey, Remaining),
-    every_t(covered_t(Profile, DutyConditions), Remaining, Covered),
-    truth_and(Different, OtherFalse, FirstPair),
-    truth_and(Allows, Covered, SecondPair),
-    truth_and(FirstPair, SecondPair, Truth).
+holds_status(true, holds).
+holds_status(false, fails).
 
-can_change_t(Profile, ProfileKey, Truth) :-
-    key_kind(ProfileKey, KeyKind),
-    kind_can_change_t(KeyKind, Profile, Truth).
+failing_duties(state(_, Views), Duties) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Duty, member(duty(Duty, _, _, _, applies, false), Views), Duties).
 
-kind_can_change_t(duty(DutyAtom), Profile, Truth) :-
-    duty_key_can_change_t(Profile, DutyAtom, Truth).
-kind_can_change_t(condition(ConditionKey), Profile, Truth) :-
-    condition_key_can_change_t(Profile, ConditionKey, Truth).
+failing_citations(state(_, Views), Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Citation, member(duty(_, _, Citation, _, applies, false), Views), Found),
+    sort(Found, Citations).
 
-absent_can_change_t(Profile, ProfileKey, Truth) :-
-    key_value(Profile, ProfileKey, Found),
-    found_absent_t(Found, IsAbsent),
-    can_change_t(Profile, ProfileKey, Changes),
-    truth_and(IsAbsent, Changes, Truth).
+applying_duties(state(_, Views), Duties) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Duty, member(duty(Duty, _, _, _, applies, _), Views), Duties).
 
-decides_alone_t(Profile, ProfileKey, Truth) :-
-    key_kind(ProfileKey, KeyKind),
-    kind_decides_alone_t(KeyKind, Profile, Truth).
+applying_citations(state(_, Views), Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Citation, member(duty(_, _, Citation, _, applies, _), Views), Found),
+    sort(Found, Citations).
 
-kind_decides_alone_t(duty(DutyAtom), Profile, Truth) :-
-    duty_applies_t(Profile, DutyAtom, Truth).
-kind_decides_alone_t(condition(ConditionKey), Profile, Truth) :-
-    duty_order(Duties),
-    some_t(false_duty_on_key_t(Profile, ConditionKey), Duties, Truth).
+open_duties_not_true(state(_, Views), Duties) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Duty, (member(duty(Duty, _, _, _, Reach, KeyValue), Views), open_reach(Reach), dif(KeyValue, true)), Duties).
 
-false_duty_on_key_t(Profile, ConditionKey, OtherDuty, Truth) :-
-    duty_key_false_t(Profile, OtherDuty, OtherFalse),
-    duty(OtherDuty, _, _, OtherConditions),
-    condition_on(OtherConditions, ConditionKey, OnKey),
-    on_key_present_t(OnKey, HasCondition),
-    other_conditions(OtherConditions, ConditionKey, Remaining),
-    every_t(condition_holds_t(Profile), Remaining, RemainingHold),
-    truth_and(OtherFalse, HasCondition, FirstPair),
-    truth_and(FirstPair, RemainingHold, Truth).
-
-named_key([ProfileKey|_], _, key(ProfileKey)).
-named_key([], [ProfileKey|_], key(ProfileKey)).
-named_key([], [], none).
-
-unsure_referable_t(Profile, ProfileKey, Truth) :-
-    duty(DutyAtom, ProfileKey, _, _),
-    key_value(Profile, ProfileKey, Found),
-    found_value_t(Found, unsure, IsUnsure),
-    duty_key_can_change_t(Profile, DutyAtom, Changes),
-    truth_and(IsUnsure, Changes, Truth).
-
-present_pairs(_, [], []).
-present_pairs(Profile, [ProfileKey|ProfileKeys], Pairs) :-
-    key_value(Profile, ProfileKey, Found),
-    present_pairs(Profile, ProfileKeys, LaterPairs),
-    add_pair(Found, ProfileKey, LaterPairs, Pairs).
-
-add_pair(absent, _, Pairs, Pairs).
-add_pair(given(Value), ProfileKey, Pairs, [ProfileKey - Value|Pairs]).
-
-referral_answer(key(ProfileKey), Profile, needs_legal_review(open_textured(ProfileKey, Citation), [inputs_relied_on(Pairs)]), []) :-
-    referral(_, open_textured, ProfileKey, Citation),
-    root_keys(RootKeys),
-    present_pairs(Profile, RootKeys, Pairs).
+referral([Key|_], Profile, needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    duty_row(_, Key, Citation, _),
+    present_pairs(Profile, Pairs).
 
 ict_change_management_duties_required(Profile, Result, Citations) :-
     dora_rts_change_management_input_problems(Profile, Problems),
-    checked_answer(Problems, duties_required, Profile, Result, Citations).
+    required_after_check(Problems, Profile, Result, Citations).
+
+required_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
+required_after_check([], Profile, Result, Citations) :-
+    key_value(Profile, financial_entity_is_article_16_1_entity, GateValue),
+    required_after_gate(GateValue, Profile, Result, Citations).
+
+required_after_gate(true, _, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    implements(eu_reg_2024_1774_art_28_1).
+required_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []).
+required_after_gate(false, Profile, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    profile_state(Profile, State),
+    required_missing_keys(State, MissingKeys),
+    required_after_missing(MissingKeys, State, Result, Citations).
+
+required_after_missing([Key|_], _, indeterminate([Key]), []).
+required_after_missing([], State, required(Duties), Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    applying_duties(State, Duties),
+    applying_citations(State, Citations).
+
+required_missing_keys(state(ConditionValues, Views), MissingKeys) :-
+    implements(eu_reg_2024_1774_art_17_2),
+    condition_key_order(ConditionKeys),
+    findall(Key, (member(Key, ConditionKeys), member(Key - absent, ConditionValues), carries_condition_of_open_duty_t(Views, Key, true)), MissingKeys).
+
+carries_condition_of_open_duty_t(Views, Key, Truth) :-
+    findall(Duty, (member(duty(Duty, _, _, Conditions, Reach, _), Views), open_reach(Reach), member(condition(Key, _), Conditions)), Duties),
+    truth_of_list(Duties, Truth).
 
 ict_change_management_duties_complete(Profile, Result, Citations) :-
     dora_rts_change_management_input_problems(Profile, Problems),
-    checked_answer(Problems, duties_complete, Profile, Result, Citations).
+    complete_after_check(Problems, Profile, Result, Citations).
+
+complete_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
+complete_after_check([], Profile, Result, Citations) :-
+    key_value(Profile, financial_entity_is_article_16_1_entity, GateValue),
+    complete_after_gate(GateValue, Profile, Result, Citations).
+
+complete_after_gate(true, _, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    implements(eu_reg_2024_1774_art_28_1).
+complete_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []).
+complete_after_gate(false, Profile, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    profile_state(Profile, State),
+    failing_duties(State, Failing),
+    complete_after_failing(Failing, Profile, State, Result, Citations).
+
+complete_after_failing([_|_], _, _, incomplete, Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    fixed_citations(Citations).
+complete_after_failing([], Profile, State, Result, Citations) :-
+    open_duties_not_true(State, OpenDuties),
+    complete_after_open(OpenDuties, Profile, State, Result, Citations).
+
+complete_after_open([], _, _, complete, Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    fixed_citations(Citations).
+complete_after_open([_|_], Profile, State, Result, Citations) :-
+    complete_named_keys(State, NamedKeys),
+    complete_after_missing(NamedKeys, Profile, State, Result, Citations).
+
+complete_after_missing([Key|_], _, _, indeterminate([Key]), []).
+complete_after_missing([], Profile, State, Result, []) :-
+    complete_unsure_keys(State, UnsureKeys),
+    referral(UnsureKeys, Profile, Result).
+
+complete_named_keys(State, NamedKeys) :-
+    complete_candidates(State, Candidates),
+    findall(Key, member(Key - true, Candidates), Deciders),
+    findall(Key, member(Key - _, Candidates), Changeable),
+    name_from(Deciders, Changeable, NamedKeys).
+
+name_from([Key|_], _, [Key]).
+name_from([], Changeable, Changeable).
+
+complete_candidates(State, Candidates) :-
+    condition_candidates(State, ConditionCandidates),
+    duty_candidates(State, DutyCandidates),
+    append(ConditionCandidates, DutyCandidates, Candidates).
+
+condition_candidates(state(ConditionValues, Views), Candidates) :-
+    implements(eu_reg_2024_1774_art_17_2),
+    condition_key_order(Keys),
+    findall(Key - Decides, (member(Key, Keys), member(Key - absent, ConditionValues), condition_key_changeable_t(ConditionValues, Views, Key, true), condition_key_decides_alone_t(ConditionValues, Views, Key, Decides)), Candidates).
+
+duty_candidates(state(ConditionValues, Views), Candidates) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Key - Decides, (member(duty(Duty, Key, _, Conditions, Reach, absent), Views), open_reach(Reach), duty_key_changeable_t(Views, ConditionValues, Duty, Conditions, true), reach_decides_alone(Reach, Decides)), Candidates).
+
+reach_decides_alone(applies, true).
+reach_decides_alone(pending, false).
+
+duty_key_changeable_t(Views, ConditionValues, Duty, Conditions, Truth) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Other, (member(duty(Other, _, _, OtherConditions, _, false), Views), dif(Other, Duty), maplist(condition_covered(ConditionValues, Conditions), OtherConditions)), Blockers),
+    truth_of_list(Blockers, Blocked),
+    truth_not(Blocked, Truth).
+
+condition_covered(ConditionValues, DutyConditions, Condition) :-
+    condition_status(Condition, ConditionValues, Status),
+    memberd_t(Condition, DutyConditions, Among),
+    covered(Status, Among).
+
+covered(holds, _).
+covered(open, true).
+covered(fails, true).
+
+condition_key_changeable_t(ConditionValues, Views, Key, Truth) :-
+    implements(eu_reg_2024_1774_art_17_2),
+    condition_key_values(Key, Values),
+    findall(Duty - HoldingValue - FailingValue, (member(HoldingValue, Values), member(FailingValue, Values), member(duty(Duty, _, _, Conditions, Reach, KeyValue), Views), open_reach(Reach), dif(KeyValue, true), member(condition(Key, Atoms), Conditions), memberd_t(HoldingValue, Atoms, true), memberd_t(FailingValue, Atoms, false), unblocked_t(Views, ConditionValues, Duty, Conditions, Key, FailingValue, true)), Witnesses),
+    truth_of_list(Witnesses, Truth).
+
+unblocked_t(Views, ConditionValues, Duty, DutyConditions, Key, FailingValue, Truth) :-
+    findall(Other, (member(duty(Other, _, _, OtherConditions, _, false), Views), dif(Other, Duty), key_condition_allows(OtherConditions, Key, FailingValue), maplist(other_condition_covered(Key, ConditionValues, DutyConditions), OtherConditions)), Blockers),
+    truth_of_list(Blockers, Blocked),
+    truth_not(Blocked, Truth).
+
+key_condition_allows(Conditions, Key, Value) :-
+    findall(Atoms, member(condition(Key, Atoms), Conditions), Found),
+    found_condition_allows(Found, Value).
+
+found_condition_allows([], _).
+found_condition_allows([Atoms], Value) :-
+    memberd_t(Value, Atoms, true).
+
+other_condition_covered(Key, _, _, condition(Key, _)).
+other_condition_covered(Key, ConditionValues, DutyConditions, condition(OtherKey, Atoms)) :-
+    dif(OtherKey, Key),
+    condition_covered(ConditionValues, DutyConditions, condition(OtherKey, Atoms)).
+
+condition_key_decides_alone_t(ConditionValues, Views, Key, Truth) :-
+    implements(eu_reg_2024_1774_art_17_2),
+    findall(Duty, (member(duty(Duty, _, _, Conditions, _, false), Views), member(condition(Key, _), Conditions), maplist(other_condition_holds(Key, ConditionValues), Conditions)), Duties),
+    truth_of_list(Duties, Truth).
+
+other_condition_holds(Key, _, condition(Key, _)).
+other_condition_holds(Key, ConditionValues, condition(OtherKey, Atoms)) :-
+    dif(OtherKey, Key),
+    condition_status(condition(OtherKey, Atoms), ConditionValues, holds).
+
+complete_unsure_keys(state(ConditionValues, Views), Keys) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    findall(Key, (member(duty(Duty, Key, _, Conditions, Reach, unsure), Views), open_reach(Reach), duty_key_changeable_t(Views, ConditionValues, Duty, Conditions, true)), Keys).
 
 ict_change_management_duties_outstanding(Profile, Result, Citations) :-
     dora_rts_change_management_input_problems(Profile, Problems),
-    checked_answer(Problems, duties_outstanding, Profile, Result, Citations).
+    outstanding_after_check(Problems, Profile, Result, Citations).
 
-checked_answer([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
-checked_answer([], QueryName, Profile, Result, Citations) :-
-    key_value(Profile, financial_entity_is_article_16_1_entity, GateFound),
-    gated_answer(GateFound, QueryName, Profile, Result, Citations).
+outstanding_after_check([Problem|Problems], _, input_problems([Problem|Problems]), []).
+outstanding_after_check([], Profile, Result, Citations) :-
+    key_value(Profile, financial_entity_is_article_16_1_entity, GateValue),
+    outstanding_after_gate(GateValue, Profile, Result, Citations).
 
-gated_answer(given(true), _, _, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]) :-
-    implements(eu_reg_2022_2554_art_16_1).
-gated_answer(absent, _, _, indeterminate([financial_entity_is_article_16_1_entity]), []) :-
-    implements(eu_reg_2022_2554_art_16_1).
-gated_answer(given(false), QueryName, Profile, Result, Citations) :-
+outstanding_after_gate(true, _, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]) :-
     implements(eu_reg_2022_2554_art_16_1),
-    article_17_answer(QueryName, Profile, Result, Citations).
+    implements(eu_reg_2024_1774_art_28_1).
+outstanding_after_gate(absent, _, indeterminate([financial_entity_is_article_16_1_entity]), []).
+outstanding_after_gate(false, Profile, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_16_1),
+    profile_state(Profile, State),
+    outstanding_missing_keys(State, MissingKeys),
+    outstanding_after_missing(MissingKeys, Profile, State, Result, Citations).
 
-article_17_answer(duties_required, Profile, Result, Citations) :-
+outstanding_after_missing([Key|_], _, _, indeterminate([Key]), []).
+outstanding_after_missing([], Profile, State, Result, Citations) :-
+    outstanding_unsure_keys(State, UnsureKeys),
+    outstanding_after_unsure(UnsureKeys, Profile, State, Result, Citations).
+
+outstanding_after_unsure([Key|Keys], Profile, _, Result, []) :-
+    referral([Key|Keys], Profile, Result).
+outstanding_after_unsure([], _, State, Result, Citations) :-
+    failing_duties(State, Failing),
+    outstanding_final(Failing, State, Result, Citations).
+
+outstanding_final([], _, none_outstanding, Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    fixed_citations(Citations).
+outstanding_final([Duty|Duties], State, outstanding([Duty|Duties]), Citations) :-
+    implements(eu_reg_2024_1774_art_17_1),
+    failing_citations(State, Citations).
+
+outstanding_missing_keys(state(ConditionValues, Views), MissingKeys) :-
     implements(eu_reg_2024_1774_art_17_2),
-    conditional_keys(ConditionKeys),
-    first_key(ConditionKeys, required_missing_key_t(Profile), Selected),
-    required_selected(Selected, Profile, Result, Citations).
-article_17_answer(duties_complete, Profile, Result, Citations) :-
+    condition_key_order(ConditionKeys),
+    findall(Key, (member(Key, ConditionKeys), member(Key - absent, ConditionValues), carries_condition_of_open_untrue_duty_t(Views, Key, true)), ConditionMissing),
+    findall(Key, (member(duty(_, Key, _, _, Reach, absent), Views), open_reach(Reach)), DutyMissing),
+    append(ConditionMissing, DutyMissing, MissingKeys).
+
+carries_condition_of_open_untrue_duty_t(Views, Key, Truth) :-
+    findall(Duty, (member(duty(Duty, _, _, Conditions, Reach, KeyValue), Views), open_reach(Reach), dif(KeyValue, true), member(condition(Key, _), Conditions)), Duties),
+    truth_of_list(Duties, Truth).
+
+outstanding_unsure_keys(state(_, Views), Keys) :-
     implements(eu_reg_2024_1774_art_17_1),
-    duty_order(Duties),
-    some_t(duty_fails_t(Profile), Duties, AnyFails),
-    complete_after_failure(AnyFails, Profile, Result, Citations).
-article_17_answer(duties_outstanding, Profile, Result, Citations) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    query_keys(QueryKeys),
-    first_key(QueryKeys, list_missing_key_t(Profile), Selected),
-    outstanding_missing(Selected, Profile, Result, Citations).
-
-required_missing_key_t(Profile, ProfileKey, Truth) :-
-    key_value(Profile, ProfileKey, Found),
-    found_absent_t(Found, IsAbsent),
-    carries_open_condition_t(Profile, ProfileKey, Carries),
-    truth_and(IsAbsent, Carries, Truth).
-
-carries_open_condition_t(Profile, ConditionKey, Truth) :-
-    duty_order(Duties),
-    some_t(open_duty_on_key_t(Profile, ConditionKey), Duties, Truth).
-
-open_duty_on_key_t(Profile, ConditionKey, DutyAtom, Truth) :-
-    duty(DutyAtom, _, _, Conditions),
-    condition_on(Conditions, ConditionKey, OnKey),
-    on_key_present_t(OnKey, HasCondition),
-    duty_open_t(Profile, DutyAtom, IsOpen),
-    truth_and(HasCondition, IsOpen, Truth).
-
-required_selected(key(ProfileKey), _, indeterminate([ProfileKey]), []).
-required_selected(none, Profile, required(Applying), Citations) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    duty_order(Duties),
-    keep_true(duty_applies_t(Profile), Duties, Applying),
-    duty_citations(Applying, Citations).
-
-complete_after_failure(true, _, incomplete, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]) :-
-    implements(eu_reg_2024_1774_art_17_1).
-complete_after_failure(false, Profile, Result, Citations) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    duty_order(Duties),
-    some_t(duty_open_not_true_t(Profile), Duties, AnyOpenNotTrue),
-    complete_after_open(AnyOpenNotTrue, Profile, Result, Citations).
-
-complete_after_open(false, _, complete, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]) :-
-    implements(eu_reg_2024_1774_art_17_1).
-complete_after_open(true, Profile, Result, Citations) :-
-    query_keys(QueryKeys),
-    keep_true(absent_can_change_t(Profile), QueryKeys, Changers),
-    keep_true(decides_alone_t(Profile), Changers, Alone),
-    named_key(Alone, Changers, Named),
-    complete_missing(Named, Profile, Result, Citations).
-
-complete_missing(key(ProfileKey), _, indeterminate([ProfileKey]), []).
-complete_missing(none, Profile, Result, Citations) :-
-    duty_keys(DutyKeys),
-    first_key(DutyKeys, unsure_referable_t(Profile), Selected),
-    referral_answer(Selected, Profile, Result, Citations).
-
-list_missing_key_t(Profile, ProfileKey, Truth) :-
-    key_value(Profile, ProfileKey, Found),
-    found_absent_t(Found, IsAbsent),
-    key_kind(ProfileKey, KeyKind),
-    kind_changes_list_t(KeyKind, Profile, Changes),
-    truth_and(IsAbsent, Changes, Truth).
-
-kind_changes_list_t(duty(DutyAtom), Profile, Truth) :-
-    duty_open_t(Profile, DutyAtom, Truth).
-kind_changes_list_t(condition(ConditionKey), Profile, Truth) :-
-    duty_order(Duties),
-    some_t(open_duty_on_key_not_true_t(Profile, ConditionKey), Duties, Truth).
-
-open_duty_on_key_not_true_t(Profile, ConditionKey, DutyAtom, Truth) :-
-    open_duty_on_key_t(Profile, ConditionKey, DutyAtom, OpenOnKey),
-    duty_key_not_true_t(Profile, DutyAtom, NotTrue),
-    truth_and(OpenOnKey, NotTrue, Truth).
-
-unsure_open_t(Profile, ProfileKey, Truth) :-
-    duty(DutyAtom, ProfileKey, _, _),
-    key_value(Profile, ProfileKey, Found),
-    found_value_t(Found, unsure, IsUnsure),
-    duty_open_t(Profile, DutyAtom, IsOpen),
-    truth_and(IsUnsure, IsOpen, Truth).
-
-outstanding_missing(key(ProfileKey), _, indeterminate([ProfileKey]), []).
-outstanding_missing(none, Profile, Result, Citations) :-
-    duty_keys(DutyKeys),
-    first_key(DutyKeys, unsure_open_t(Profile), Selected),
-    outstanding_referral(Selected, Profile, Result, Citations).
-
-outstanding_referral(key(ProfileKey), Profile, Result, Citations) :-
-    referral_answer(key(ProfileKey), Profile, Result, Citations).
-outstanding_referral(none, Profile, Result, Citations) :-
-    implements(eu_reg_2024_1774_art_17_1),
-    duty_order(Duties),
-    keep_true(duty_fails_t(Profile), Duties, Failing),
-    outstanding_list(Failing, Result, Citations).
-
-outstanding_list([], none_outstanding, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
-outstanding_list([Failed|Failures], outstanding([Failed|Failures]), Citations) :-
-    duty_citations([Failed|Failures], Citations).
+    findall(Key, (member(duty(_, Key, _, _, Reach, unsure), Views), open_reach(Reach)), Keys).
 
 decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(Status, Citations)) :-
     ict_change_management_duties_complete(Profile, Status, Citations).
@@ -508,95 +344,107 @@ decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(St
 dora_rts_change_management_status(Profile, Status) :-
     decide_dora_rts_change_management(Profile, dora_rts_change_management_verdict(Status, _Citations)).
 
+dora_rts_change_management_checklist(Profile, Items) :-
+    dora_rts_change_management_input_problems(Profile, Problems),
+    checklist_after_check(Problems, Profile, Items).
+
+checklist_after_check([Problem|Problems], _, [item(profile, unmet(input_problems([Problem|Problems])), cite(eu_reg_2024_1774_art_17_1))]).
+checklist_after_check([], Profile, [GateItem|DutyItems]) :-
+    key_value(Profile, financial_entity_is_article_16_1_entity, GateValue),
+    gate_item(GateValue, GateItem),
+    profile_state(Profile, state(ConditionValues, Views)),
+    maplist(duty_item(ConditionValues), Views, DutyItems).
+
+gate_item(false, item(not_simplified_framework_entity, met, cite(eu_reg_2022_2554_art_16_1))) :-
+    implements(eu_reg_2022_2554_art_16_1).
+gate_item(true, item(not_simplified_framework_entity, unmet(simplified_framework_entity), cite(eu_reg_2022_2554_art_16_1))) :-
+    implements(eu_reg_2022_2554_art_16_1).
+gate_item(absent, item(not_simplified_framework_entity, unknown([financial_entity_is_article_16_1_entity]), cite(eu_reg_2022_2554_art_16_1))).
+
+duty_item(ConditionValues, duty(Duty, Key, Citation, Conditions, Reach, KeyValue), item(Duty, Status, Citation)) :-
+    duty_item_status(Reach, KeyValue, Key, Conditions, ConditionValues, Status).
+
+duty_item_status(excluded, _, _, _, _, inapplicable).
+duty_item_status(applies, true, _, _, _, met).
+duty_item_status(applies, false, Key, _, _, unmet(Key)).
+duty_item_status(applies, unsure, Key, _, _, unknown([Key])).
+duty_item_status(applies, absent, Key, _, _, unknown([Key])).
+duty_item_status(pending, _, _, Conditions, ConditionValues, unknown(OpenKeys)) :-
+    findall(ConditionKey, (member(condition(ConditionKey, _), Conditions), member(ConditionKey - absent, ConditionValues)), OpenKeys).
+
 dora_rts_change_management_decision_resolvable(Profile) :-
     decide_dora_rts_change_management(Profile, _Verdict).
 
-dora_rts_change_management_checklist(Profile, Items) :-
-    dora_rts_change_management_input_problems(Profile, Problems),
-    checklist_after_problems(Problems, Profile, Items).
-
-checklist_after_problems([Problem|Problems], _, [item(input_check, input_problems([Problem|Problems]), cite(eu_reg_2024_1774_art_17_1))]).
-checklist_after_problems([], Profile, Items) :-
-    key_value(Profile, financial_entity_is_article_16_1_entity, GateFound),
-    checklist_after_gate(GateFound, Profile, Items).
-
-checklist_after_gate(given(true), _, [item(article_16_1_entity, inapplicable, cite(eu_reg_2022_2554_art_16_1))]).
-checklist_after_gate(absent, _, [item(article_16_1_entity, unknown([financial_entity_is_article_16_1_entity]), cite(eu_reg_2022_2554_art_16_1))]).
-checklist_after_gate(given(false), Profile, Items) :-
+always_true_attributes(Attributes) :-
     duty_order(Duties),
-    maplist(duty_item(Profile), Duties, Items).
+    findall(attribute(Key, true), (member(Duty, Duties), duty_row(Duty, Key, _, [])), Attributes).
 
-duty_item(Profile, DutyAtom, item(DutyAtom, Status, Citation)) :-
-    duty(DutyAtom, ProfileKey, Citation, Conditions),
-    duty_state(Profile, DutyAtom, State),
-    key_value(Profile, ProfileKey, Found),
-    keep_true(condition_open_t(Profile), Conditions, OpenConditions),
-    maplist(condition_key, OpenConditions, OpenKeys),
-    item_status(State, Found, ProfileKey, OpenKeys, Status).
-
-item_status(fails, _, _, _, inapplicable).
-item_status(applies, given(true), _, _, met).
-item_status(applies, given(false), _, _, unmet(not_performed)).
-item_status(applies, given(unsure), ProfileKey, _, unknown([ProfileKey])).
-item_status(applies, absent, ProfileKey, _, unknown([ProfileKey])).
-item_status(pending, given(true), _, _, met).
-item_status(pending, given(false), _, OpenKeys, unknown(OpenKeys)).
-item_status(pending, given(unsure), _, OpenKeys, unknown(OpenKeys)).
-item_status(pending, absent, _, OpenKeys, unknown(OpenKeys)).
-
-performed_except_first(FirstValue, [attribute(change_procedures_verify_whether_ict_security_requirements_met, FirstValue)|Performed]) :-
-    findall(attribute(ProfileKey, true), (duty(_, ProfileKey, _, []), dif(ProfileKey, change_procedures_verify_whether_ict_security_requirements_met)), Performed).
-
-test(gate_true_is_a_simplified_framework_entity) :-
-    findall(Result - Citations, ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, true)], Result, Citations), Answers),
-    Answers == [simplified_framework_entity - [cite(eu_reg_2022_2554_art_16_1)]].
-test(gate_absent_is_asked_first) :-
-    findall(Result - Citations, ict_change_management_duties_required([], Result, Citations), Answers),
-    Answers == [indeterminate([financial_entity_is_article_16_1_entity]) - []].
-test(no_significant_changes_gives_thirteen_duties) :-
-    findall(Result - Citations, ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(significant_changes_made_to_ict_systems, false)], Result, Citations), [required(Duties) - Citations]),
+test(the_gate_true_answers_simplified_framework_entity) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+test(the_gate_absent_is_named_first) :-
+    ict_change_management_duties_complete([attribute(dora_entity_type, credit_institution)], indeterminate([financial_entity_is_article_16_1_entity]), []).
+test(the_type_is_asked_first_in_required) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], indeterminate([dora_entity_type]), []).
+test(a_credit_institution_has_thirteen_duties) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], required(Duties), Citations),
     length(Duties, 13),
     Citations == [cite(eu_reg_2024_1774_art_17_1)].
-test(central_counterparty_after_significant_changes_has_fifteen_duties) :-
-    findall(Result, ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty), attribute(significant_changes_made_to_ict_systems, true)], Result, _), [required(Duties)]),
-    length(Duties, 15),
-    last(Duties, central_counterparty_involvement_of_parties_in_testing).
-test(type_absent_is_named_while_trigger_absent) :-
-    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], Result, Citations),
-    Result == indeterminate([dora_entity_type]),
-    Citations == [].
-test(other_type_does_not_ask_for_the_trigger) :-
-    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, investment_firm)], required(Duties), _),
+test(no_significant_change_means_the_type_is_not_asked) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(significant_changes_made_to_ict_systems, false)], required(Duties), _),
     length(Duties, 13).
-test(all_performed_is_complete) :-
-    performed_except_first(true, Performed),
-    findall(Result, ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, investment_firm)|Performed], Result, _), Results),
-    Results == [complete].
-test(a_failing_duty_is_incomplete_whatever_is_absent) :-
-    findall(Result, ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(change_procedures_verify_whether_ict_security_requirements_met, false)], Result, _), Results),
-    Results == [incomplete].
-test(type_named_once_every_applying_key_is_present) :-
-    performed_except_first(true, Performed),
-    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false)|Performed], Result, _),
-    Result == indeterminate([dora_entity_type]).
-test(an_absent_applying_duty_key_decides_alone) :-
-    performed_except_first(true, [_|Performed]),
-    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false)|Performed], Result, _),
-    Result == indeterminate([change_procedures_verify_whether_ict_security_requirements_met]).
-test(an_unsure_judgement_goes_to_a_lawyer) :-
-    performed_except_first(unsure, Performed),
-    findall(Result, ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, investment_firm)|Performed], Result, _), [needs_legal_review(open_textured(change_procedures_verify_whether_ict_security_requirements_met, cite(eu_reg_2024_1774_art_17_1)), [inputs_relied_on([financial_entity_is_article_16_1_entity - false, dora_entity_type - investment_firm, change_procedures_verify_whether_ict_security_requirements_met - unsure|_])])]).
-test(outstanding_lists_the_failing_duty) :-
-    performed_except_first(false, Performed),
-    findall(Result - Citations, ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, investment_firm)|Performed], Result, Citations), Answers),
-    Answers == [outstanding([verification_of_ict_security_requirements]) - [cite(eu_reg_2024_1774_art_17_1)]].
-test(nothing_outstanding) :-
-    performed_except_first(true, Performed),
-    ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, investment_firm)|Performed], Result, _),
-    Result == none_outstanding.
-test(an_unknown_key_is_an_input_problem) :-
-    findall(Result - Citations, ict_change_management_duties_outstanding([attribute(colour, blue)], Result, Citations), Answers),
-    Answers == [input_problems([unknown_key(colour)]) - []].
+test(a_central_counterparty_is_asked_the_trigger) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty)], indeterminate([significant_changes_made_to_ict_systems]), []).
+test(a_central_counterparty_after_significant_changes_has_fifteen_duties) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty), attribute(significant_changes_made_to_ict_systems, true)], required(Duties), Citations),
+    length(Duties, 15),
+    append(_, [stringent_testing_after_significant_changes, central_counterparty_involvement_of_parties_in_testing], Duties),
+    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
+test(all_thirteen_performed_by_a_credit_institution_is_complete) :-
+    always_true_attributes(Duties),
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)|Duties], complete, Citations),
+    clausal_msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
+test(a_false_duty_decides_before_absent_keys) :-
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(change_roles_described_for_specifying_and_planning, false)], incomplete, _).
+test(the_first_applying_duty_key_is_named_before_the_type) :-
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false)], indeterminate([change_procedures_verify_whether_ict_security_requirements_met]), []).
+test(an_unsure_judgement_is_referred_with_every_present_pair) :-
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution), attribute(change_procedures_verify_whether_ict_security_requirements_met, unsure)], indeterminate([change_procedures_ensure_independence_of_approving_functions]), []).
+test(the_unsure_involvement_duty_goes_to_a_lawyer) :-
+    always_true_attributes(Duties),
+    Profile = [attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty), attribute(significant_changes_made_to_ict_systems, true), attribute(ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, true), attribute(clearing_members_clients_and_other_parties_involved_in_testing, unsure)|Duties],
+    ict_change_management_duties_complete(Profile, needs_legal_review(open_textured(clearing_members_clients_and_other_parties_involved_in_testing, cite(eu_reg_2024_1774_art_17_2)), [inputs_relied_on(Pairs)]), []),
+    length(Pairs, 18).
+test(a_false_testing_duty_with_the_type_absent_names_the_type) :-
+    always_true_attributes(Duties),
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(significant_changes_made_to_ict_systems, true), attribute(ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, false)|Duties], indeterminate([dora_entity_type]), []).
+test(outstanding_lists_failing_duties_in_duty_order) :-
+    always_true_attributes(Duties),
+    ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_securities_depository), attribute(significant_changes_made_to_ict_systems, true), attribute(ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, false), attribute(users_service_providers_and_other_parties_involved_in_testing, true)|Duties], outstanding([stringent_testing_after_significant_changes]), [cite(eu_reg_2024_1774_art_17_2)]).
+test(outstanding_with_everything_performed_is_none_outstanding) :-
+    always_true_attributes(Duties),
+    ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, trading_venue)|Duties], none_outstanding, _).
+test(a_false_key_does_not_end_the_outstanding_query) :-
+    ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution), attribute(change_procedures_verify_whether_ict_security_requirements_met, false)], indeterminate([change_procedures_ensure_independence_of_approving_functions]), []).
+test(input_problems_come_first) :-
+    ict_change_management_duties_outstanding([attribute(dora_entity_type, not_a_type)], input_problems([wrong_type(dora_entity_type)]), []).
+test(each_query_yields_exactly_one_solution) :-
+    findall(Result - Citations, ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty)], Result, Citations), Complete),
+    length(Complete, 1),
+    findall(Result - Citations, ict_change_management_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false)], Result, Citations), Outstanding),
+    length(Outstanding, 1),
+    findall(Result - Citations, ict_change_management_duties_required([], Result, Citations), Required),
+    length(Required, 1).
+test(the_checklist_carries_a_cite_per_row) :-
+    dora_rts_change_management_checklist([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], Items),
+    length(Items, 17),
+    member(item(stringent_testing_after_significant_changes, inapplicable, cite(eu_reg_2024_1774_art_17_2)), Items).
+test(the_verdict_mirrors_the_complete_query) :-
+    decide_dora_rts_change_management([attribute(financial_entity_is_article_16_1_entity, true)], dora_rts_change_management_verdict(simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)])).
 
-test(a_failing_duty_is_not_complete, fail) :-
-    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(change_procedures_verify_whether_ict_security_requirements_met, false)], complete, _).
+test(the_gate_true_gives_no_duty_list, fail) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], required(_), _).
+test(a_credit_institution_is_not_asked_the_trigger, fail) :-
+    ict_change_management_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)], indeterminate(_), _).
+test(all_thirteen_performed_is_not_incomplete, fail) :-
+    always_true_attributes(Duties),
+    ict_change_management_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, credit_institution)|Duties], incomplete, _).

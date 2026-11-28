@@ -1,0 +1,99 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for uk/uk_pecr_breach_notification.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% The declared query types are served by the slice's public queries:
+%   #2  eligibility          breach_notification_verdict/4 (with the cited
+%                            checklist uk_pecr_breach_notification_checklist/2)
+%   #14 obligation surfacing personal_data_breach_notification_status/3
+%                            (which notifications are due: the Commission,
+%                            or the Commission and the subscriber or user)
+%   #15 deadline             breach_notification_verdict/4, HOURS_ELAPSED
+%                            (a partial hour rounded UP) compared with the
+%                            72 hours of reg 5A(2) and reg 5A(3A); the
+%                            consequence of missing it is the reasons
+%                            requirement of reg 5A(3A)
+% This layer adds:
+%   uk_pecr_breach_notification_what_if/4 (#16 what-if): set one key of the
+%     attribute list, re-run the status query (which notifications are due)
+%   uk_pecr_breach_notification_profile_keys/1: the profile key schema
+%   uk_pecr_breach_notification_input_problems/2: re-exported input check
+%
+% The what-if rewrites an ATTRIBUTE LIST [attribute(Key, Value), ...], the
+% order's profile shape, so it replaces the item locally (list plumbing,
+% no statutory decision): every item with that key is dropped and one
+% attribute(Key, Value) is appended. The kit's override_key/4 works on a
+% dict, not on an attribute list, so it is not used here.
+% =====================================================================
+
+:- module(queries, [
+    uk_pecr_breach_notification_profile_keys/1,
+    uk_pecr_breach_notification_input_problems/2,
+    uk_pecr_breach_notification_what_if/4
+]).
+
+:- use_module(uk/uk_pecr_breach_notification/kernel, [uk_pecr_breach_notification_input_problems/2]).
+:- use_module(uk/uk_pecr_breach_notification/uk_pecr_breach_notification, [personal_data_breach_notification_status/3, breach_notification_verdict/4]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+uk_pecr_breach_notification_profile_keys([breach_provider_of_public_electronic_communications_service, personal_data_breach_occurred, authority_required_individual_notification, breach_likely_to_adversely_affect_subscriber_or_user, protection_measures_demonstrated_to_authority, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, delay_justified_by_reasons, notification_describes_nature_of_breach, notification_describes_consequences_of_breach, notification_describes_measures_taken_or_proposed, communication_made_without_undue_delay, communication_describes_nature_of_breach, communication_gives_contact_point, communication_recommends_mitigation_measures]).
+
+% #16 what-if: re-evaluate which notifications are due with one key set.
+uk_pecr_breach_notification_what_if(Profile, OverriddenKey, NewValue, NewResult) :-
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    personal_data_breach_notification_status(Hypothesis, NewResult, _Citations).
+
+% Attribute-list plumbing: drop every item of the key, append the new one.
+attribute_override(Profile, Key, Value, Hypothesis) :-
+    other_attributes(Profile, Key, Others),
+    append(Others, [attribute(Key, Value)], Hypothesis).
+
+other_attributes([], _, []).
+other_attributes([attribute(ElementKey, _)|Elements], Key, Others) :-
+    ElementKey == Key,
+    other_attributes(Elements, Key, Others).
+other_attributes([attribute(ElementKey, Value)|Elements], Key, [attribute(ElementKey, Value)|Others]) :-
+    ElementKey \== Key,
+    other_attributes(Elements, Key, Others).
+
+% #15 deadline probe: the verdict of one profile at a given hour count.
+verdict_at_hours(Profile, HoursElapsed, Verdict) :-
+    breach_notification_verdict(Profile, HoursElapsed, Verdict, _Cites).
+
+% ---- tests -----------------------------------------------------------
+test(the_schema_has_fifteen_keys) :-
+    uk_pecr_breach_notification_profile_keys(ProfileKeys),
+    length(ProfileKeys, 15).
+test(the_commission_only_baseline) :-
+    personal_data_breach_notification_status([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(authority_required_individual_notification, false), attribute(breach_likely_to_adversely_affect_subscriber_or_user, false)], Result, _),
+    Result == authority_notification_due.
+test(what_if_the_commission_requires_notification) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(authority_required_individual_notification, false), attribute(breach_likely_to_adversely_affect_subscriber_or_user, false)], authority_required_individual_notification, true, Result),
+    Result == authority_and_individual_notification_due.
+test(what_if_an_absent_key_is_added) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true)], personal_data_breach_occurred, false, Result),
+    Result == not_applicable.
+test(what_if_gives_one_answer) :-
+    findall(Result, uk_pecr_breach_notification_what_if([], breach_provider_of_public_electronic_communications_service, false, Result), Results),
+    Results == [not_applicable].
+test(what_if_replaces_a_duplicated_key) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(personal_data_breach_occurred, false)], personal_data_breach_occurred, false, Result),
+    Result == not_applicable.
+test(exactly_72_hours_is_in_time) :-
+    verdict_at_hours([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 72, Verdict),
+    Verdict == eligible.
+test(zero_hours_is_in_time) :-
+    verdict_at_hours([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(notification_made_without_undue_delay, true)], 0, Verdict),
+    Verdict == eligible.
+test(seventy_three_hours_without_reasons_is_late) :-
+    verdict_at_hours([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 73, Verdict),
+    Verdict == notification_requirement_not_met(reasons_for_delay).
+test(seventy_three_hours_without_reasons_is_not_eligible, fail) :-
+    verdict_at_hours([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 73, eligible).
+test(the_reexported_input_check_reads_the_profile) :-
+    uk_pecr_breach_notification_input_problems([attribute(stray, 1)], Problems),
+    Problems == [unknown_key(stray)].
+
+:- end_module(queries).

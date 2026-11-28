@@ -12,7 +12,7 @@ Usage:
     python run_iso_tests.py trealla /path/to/tpl eu/procurement/time_limits   # one domain
 
 Exit status 0 when every test passes and every test module runs to the end, 1 otherwise.
-Tested with Scryer Prolog v0.10.0-137-g9acba77a and Trealla Prolog v2.92.3.
+Tested with Scryer Prolog v0.10.0-137-g9acba77a and Trealla Prolog v3.15.20.
 """
 import re
 import subprocess

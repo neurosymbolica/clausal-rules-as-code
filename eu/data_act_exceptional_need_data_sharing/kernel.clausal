@@ -1,0 +1,318 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/data_act_exceptional_need_data_sharing (deontic family).
+%
+% Source: Regulation (EU) 2023/2854 of 13 December 2023 (the Data Act), as
+% published (CELEX 32023R2854), Chapter V, Articles 14 to 22 (making data
+% available to public sector bodies, the Commission, the European Central
+% Bank and Union bodies on the basis of an exceptional need), with the
+% Article 2 definitions they use (points (3), (4), (13), (26), (27), (28)
+% and (29)). The input check below reads the order's typed input contract
+% (INTERFACE - THE INPUT CHECK), not a statutory provision.
+%
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (data_act_exceptional_need_data_sharing.clausal),
+% so the only shared predicate is the order's input check, which the
+% scaffold writes here and every query calls first:
+%   data_act_exceptional_need_data_sharing_input_problems/2.
+% Everything else (the periods of Art 18(2), the limbs, the status
+% resolver, the citations of each RESULT, the checklist) lives in the
+% slice that uses it.
+%
+% Atoms and data terms need NO declaration and NO import. This comment
+% block only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS.
+% Each of the nine contract queries is QUERY(Profile, Result, Citations):
+%   Profile   -- the attribute list [attribute(Key, Value), ...] given;
+%   Result    -- ONE bare atom of that query's RESULT list, or ONE status
+%                compound, never wrapped:
+%                  exceptional_need_status: exceptional_need_public_emergency |
+%                    exceptional_need_other | no_exceptional_need | not_applicable
+%                  data_request_requirements_status: request_meets_requirements |
+%                    request_does_not_meet_requirements | not_applicable
+%                  data_holder_duty_status: data_must_be_made_available |
+%                    request_may_be_declined | no_duty | not_applicable
+%                  decline_period_status: decline_in_time | decline_out_of_time
+%                  personal_data_treatment_status: anonymise | pseudonymise |
+%                    not_applicable
+%                  compensation_status: free_of_charge | fair_compensation_due |
+%                    fair_compensation_due_if_claimed | no_compensation
+%                  received_data_act_status: use_permitted | use_not_permitted |
+%                    sharing_permitted_with_notice_to_data_holder |
+%                    sharing_not_permitted
+%                  received_data_erasure_status: erasure_and_notice_due |
+%                    erasure_not_due
+%                  cross_border_notification_status: prior_notification_required |
+%                    no_prior_notification_required | not_applicable
+%   Citations -- a flat list of cite(Key) terms, fixed per final RESULT,
+%                and [] for every status compound.
+% Status compounds (never written bare):
+%   indeterminate([Key])            -- the one absent key named;
+%   needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                      [inputs_relied_on(Pairs)])  -- Pairs Key-Value in
+%                      the query's decision order, an optional trailing
+%                      provenance(Clause, Citations) element;
+%   input_problems(Problems)        -- Problems from the input check below,
+%                      items duplicate_key(Key), wrong_type(Key), unknown_key(Key).
+% The slice's facade term:
+%   data_act_exceptional_need_data_sharing_verdict(Status, Citations)
+%   Status the RESULT of data_holder_duty_status/3, Citations its list.
+% The eligibility checklist (query type #2):
+%   assessment(Subject, Decision, Checklist), Decision eligible |
+%   ineligible | indeterminate, Checklist items item(Id, Status, cite(Key)).
+% =====================================================================
+
+:- module(kernel, [data_act_exceptional_need_data_sharing_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% data_act_exceptional_need_data_sharing_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+data_act_exceptional_need_data_sharing_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [requester_kind, request_serves_law_enforcement_customs_or_taxation, data_holder_is_legal_person_not_public_sector_body, need_limited_in_time_and_scope, public_emergency_exists, data_necessary_to_respond_to_public_emergency, data_not_obtainable_by_alternative_means_in_time, data_requested_include_personal_data, data_holder_is_micro_or_small_enterprise, specific_task_and_data_gap_identified, purchase_on_market_exhausted, task_is_official_statistics, purchase_not_allowed_by_national_law, other_means_exhausted, request_duly_reasoned, request_meets_article_17_requirements, data_holder_has_control_over_requested_data, earlier_similar_request_not_erased, request_made_under, request_specifies_data_and_metadata, request_demonstrates_exceptional_need, request_explains_purpose_use_and_duration, request_specifies_expected_erasure_if_possible, request_justifies_choice_of_data_holder, request_specifies_bodies_and_third_parties_to_share_with, request_specifies_personal_data_measures, request_states_legal_provision_allocating_task, request_specifies_both_deadlines, request_makes_best_efforts_against_data_holder_liability, request_in_writing_clear_and_plain, request_specific_and_within_data_holder_control, request_proportionate_and_duly_justified, request_respects_data_holder_legitimate_aims, non_personal_data_shown_insufficient, personal_data_requested_pseudonymised_with_measures, request_informs_of_penalties, request_transmitted_to_data_coordinator, request_made_available_online, request_notified_to_supervisory_authority, working_days_from_receipt_to_decline, decline_without_undue_delay, disclosure_of_personal_data_required, received_data_act_kind, act_serves_competing_product, use_compatible_with_request_purpose, exchange_for_article_15_tasks_and_specified_in_request, delegation_by_publicly_available_agreement, research_compatible_with_request_purpose, research_recipient_not_for_profit_or_public_interest_mission, research_recipient_under_significant_commercial_influence, data_no_longer_necessary_for_stated_purpose, archiving_required_by_public_access_law, data_holder_established_in_other_member_state],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(requester_kind, requester_kind).
+key_type(request_serves_law_enforcement_customs_or_taxation, judgement).
+key_type(data_holder_is_legal_person_not_public_sector_body, boolean).
+key_type(need_limited_in_time_and_scope, judgement).
+key_type(public_emergency_exists, judgement).
+key_type(data_necessary_to_respond_to_public_emergency, judgement).
+key_type(data_not_obtainable_by_alternative_means_in_time, judgement).
+key_type(data_requested_include_personal_data, boolean).
+key_type(data_holder_is_micro_or_small_enterprise, judgement).
+key_type(specific_task_and_data_gap_identified, judgement).
+key_type(purchase_on_market_exhausted, judgement).
+key_type(task_is_official_statistics, boolean).
+key_type(purchase_not_allowed_by_national_law, boolean).
+key_type(other_means_exhausted, judgement).
+key_type(request_duly_reasoned, judgement).
+key_type(request_meets_article_17_requirements, judgement).
+key_type(data_holder_has_control_over_requested_data, judgement).
+key_type(earlier_similar_request_not_erased, judgement).
+key_type(request_made_under, request_made_under).
+key_type(request_specifies_data_and_metadata, judgement).
+key_type(request_demonstrates_exceptional_need, judgement).
+key_type(request_explains_purpose_use_and_duration, judgement).
+key_type(request_specifies_expected_erasure_if_possible, judgement).
+key_type(request_justifies_choice_of_data_holder, judgement).
+key_type(request_specifies_bodies_and_third_parties_to_share_with, judgement).
+key_type(request_specifies_personal_data_measures, judgement).
+key_type(request_states_legal_provision_allocating_task, boolean).
+key_type(request_specifies_both_deadlines, boolean).
+key_type(request_makes_best_efforts_against_data_holder_liability, judgement).
+key_type(request_in_writing_clear_and_plain, judgement).
+key_type(request_specific_and_within_data_holder_control, judgement).
+key_type(request_proportionate_and_duly_justified, judgement).
+key_type(request_respects_data_holder_legitimate_aims, judgement).
+key_type(non_personal_data_shown_insufficient, judgement).
+key_type(personal_data_requested_pseudonymised_with_measures, judgement).
+key_type(request_informs_of_penalties, boolean).
+key_type(request_transmitted_to_data_coordinator, boolean).
+key_type(request_made_available_online, judgement).
+key_type(request_notified_to_supervisory_authority, judgement).
+key_type(working_days_from_receipt_to_decline, non_negative_integer).
+key_type(decline_without_undue_delay, judgement).
+key_type(disclosure_of_personal_data_required, judgement).
+key_type(received_data_act_kind, received_data_act_kind).
+key_type(act_serves_competing_product, judgement).
+key_type(use_compatible_with_request_purpose, judgement).
+key_type(exchange_for_article_15_tasks_and_specified_in_request, judgement).
+key_type(delegation_by_publicly_available_agreement, boolean).
+key_type(research_compatible_with_request_purpose, judgement).
+key_type(research_recipient_not_for_profit_or_public_interest_mission, judgement).
+key_type(research_recipient_under_significant_commercial_influence, judgement).
+key_type(data_no_longer_necessary_for_stated_purpose, judgement).
+key_type(archiving_required_by_public_access_law, boolean).
+key_type(data_holder_established_in_other_member_state, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(requester_kind, Value, T) :-
+    in_type_t(enum([public_sector_body, commission, european_central_bank, union_body, other_requester]), Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(request_made_under, Value, T) :-
+    in_type_t(enum([article_15_1_a, article_15_1_b]), Value, T).
+
+in_type_t(received_data_act_kind, Value, T) :-
+    in_type_t(enum([own_use, making_available_for_reuse, exchange_with_public_body, making_available_to_delegated_third_party, sharing_for_research, sharing_with_statistical_institute_or_eurostat, sharing_with_other_third_party]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(non_negative_integer, Value, T) :-
+    non_negative_integer_t(Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
+% float, an atom or a compound term.
+integer_t(Value, true) :-
+    integer(Value).
+integer_t(Value, false) :-
+    float(Value).
+integer_t(Value, false) :-
+    atom(Value).
+integer_t(Value, false) :-
+    compound(Value).
+
+% non_negative_integer_t(Value, T): for a ground Value, T is true when it is an integer of 0 or
+% more.
+non_negative_integer_t(Value, T) :-
+    integer_t(Value, IsInteger),
+    not_below_zero_t(IsInteger, Value, T).
+
+not_below_zero_t(false, _, false).
+not_below_zero_t(true, Value, true) :-
+    Value >= 0.
+not_below_zero_t(true, Value, false) :-
+    Value < 0.
+
+:- end_module(kernel).

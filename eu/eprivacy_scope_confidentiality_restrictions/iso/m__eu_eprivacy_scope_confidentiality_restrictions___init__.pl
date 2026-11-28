@@ -1,0 +1,50 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_eprivacy_scope_confidentiality_restrictions___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_eprivacy_scope_confidentiality_restrictions_kernel, [eprivacy_scope_confidentiality_restrictions_input_problems/2]).
+:- use_module(m__eu_eprivacy_scope_confidentiality_restrictions_citations, [citation/2, implements/1]).
+:- use_module(m__eu_eprivacy_scope_confidentiality_restrictions_eprivacy_scope_confidentiality_restrictions, [article_15_1_restriction_status/3, communication_confidentiality_status/3, decide_eprivacy_scope_confidentiality_restrictions/2, eprivacy_scope_confidentiality_restrictions_checklist/2, eprivacy_scope_confidentiality_restrictions_decision_resolvable/1, eprivacy_scope_confidentiality_restrictions_status/2, eprivacy_scope_confidentiality_restrictions_status_values/1, services_concerned_status/3]).
+:- use_module(m__eu_eprivacy_scope_confidentiality_restrictions_queries, [duplicate_key/1, eprivacy_scope_confidentiality_restrictions_eligibility/3, eprivacy_scope_confidentiality_restrictions_profile_keys/1, eprivacy_scope_confidentiality_restrictions_what_if/4, indeterminate/1, input_problems/1, inputs_relied_on/1, needs_legal_review/2, open_textured/2, provenance/2, wrong_type/1]).
+:- use_module(m__eu_eprivacy_scope_confidentiality_restrictions_fixtures, [eprivacy_scope_confidentiality_restrictions_assess/2, eprivacy_scope_confidentiality_restrictions_profile_for/2, eprivacy_scope_confidentiality_restrictions_subject/1]).
+
+root_export(article_5).
+root_export(article_6).
+root_export(article_8_1_to_4).
+root_export(article_9).
+root_export(confidentiality_act_by_user_concerned).
+root_export(confidentiality_act_kind).
+root_export(confidentiality_authorised_by_national_legislative_measure).
+root_export(confidentiality_communication_over_public_network_and_service).
+root_export(confidentiality_consent_of_all_users_concerned).
+root_export(confidentiality_measure_within_article_15_1).
+root_export(confidentiality_technical_storage_necessary_for_conveyance).
+root_export(criminal_offences).
+root_export(defence).
+root_export(listening).
+root_export(national_security).
+root_export(other_interception_or_surveillance).
+root_export(other_objective).
+root_export(other_provision).
+root_export(other_storage).
+root_export(public_security).
+root_export(recording).
+root_export(recording_in_lawful_business_practice_for_evidence).
+root_export(recording_legally_authorised).
+root_export(restricted_provision).
+root_export(restriction_by_legislative_measure).
+root_export(restriction_in_accordance_with_general_principles_of_community_law).
+root_export(restriction_necessary_appropriate_proportionate_in_democratic_society).
+root_export(restriction_objective).
+root_export(restriction_provides_for_data_retention).
+root_export(retention_for_limited_period_justified_on_these_grounds).
+root_export(scope_in_connection_with_publicly_available_electronic_communications_service).
+root_export(scope_in_public_communications_network).
+root_export(scope_network_in_the_community).
+root_export(scope_processing_of_personal_data).
+root_export(tapping).
+root_export(unauthorised_use_of_electronic_communication_system).
+root_export(unknown_key).
+root_export(unsure).

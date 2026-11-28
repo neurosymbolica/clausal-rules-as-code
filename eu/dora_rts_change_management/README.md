@@ -4,7 +4,7 @@
 
 ## Scope
 
-The financial entity's duties of ICT change management under Article 17(1) and (2) of Commission Delegated Regulation (EU) 2024/1774 (RTS on ICT risk management under Article 15 of Regulation (EU) 2022/2554, DORA), with the rule of DORA Article 16(1), first subparagraph, that Articles 5 to 15 of DORA do not apply to the entities it lists (answered simplified_framework_entity). For ONE financial entity it decides which of the sixteen duties apply (thirteen elements of Art 17(1), always; the stringent testing of Art 17(2) and the involvement of parties, for central counterparties and central securities depositories after significant changes), whether all are performed as the caller judges, and which are outstanding. Out of scope: whether the entity is a financial entity within DORA (presupposed), the simplified framework of DORA Art 16 and Title III, DORA Art 9(4)(e) itself, the other articles of the Delegated Regulation, and every open-textured judgement (adequate, effective, stringent, as appropriate), which is the caller's or, when unsure, a lawyer's.
+The ICT change management duties of ONE financial entity under Article 17 of Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management supplementing DORA): which of the sixteen duties apply (the thirteen elements of Art 17(1), and for a central counterparty or central securities depository that has made significant changes to its ICT systems the stringent testing of Art 17(2) and the involvement of the parties listed for its type), whether all are performed, and which are outstanding; with the rule of DORA Art 16(1), first subparagraph, that Articles 5 to 15 of DORA do not apply to the entities it lists (answered simplified_framework_entity). Out of scope: whether the entity is a financial entity within the scope of DORA, the duties of the simplified ICT risk management framework (DORA Art 16(1) second subparagraph, (2), (3); Art 28 of the Delegated Regulation, deferred), DORA Article 9(4)(e) itself, proportionality and every other article. Each duty is the caller's judgement (true, false or unsure); an unsure judgement that decides is handed to a lawyer. The drafter's reading, not a lawyer's.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The financial entity's duties of ICT change management under Article 17(1) and (
 
 ## What was checked
 
-- 178 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 175 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

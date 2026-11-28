@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity within the scope of DORA (presupposed, not decided): which of the duties on logging (Article 12), network security management (Article 13) and securing information in transit (Article 14) of Commission Delegated Regulation (EU) 2024/1774 apply to it, whether it has performed all of them, and which are outstanding, with the rule of Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph, that Articles 5 to 15 of DORA do not apply to the entities it lists (answered simplified_framework_entity). Each duty is the caller's judgement (true, false or unsure); an unsure judgement that decides goes to a lawyer as needs_legal_review. Out of scope: the simplified ICT risk management framework of DORA Article 16(1), second subparagraph, (2) and (3) (deferred); the other articles of the technical standards, DORA Articles 2 to 15, the proportionality principle, the standards of Regulation (EU) No 1025/2012 and the dates of application (excluded; sibling orders).
+For ONE financial entity presupposed to be within the scope of DORA: which of the duties on logging (Article 12), network security management (Article 13) and protecting information in transit (Article 14) of Commission Delegated Regulation (EU) 2024/1774 apply to it (rts_logging_and_network_security_duties_required), whether it has performed all of them as the caller judges each one (rts_logging_and_network_security_duties_complete), and which are outstanding (rts_logging_and_network_security_duties_outstanding); with the gate of DORA Article 16(1), first subparagraph, under which every query answers simplified_framework_entity. Each duty is a caller judgement (true, false or unsure); an unsure judgement that decides goes to a lawyer as needs_legal_review. Out of scope: the simplified ICT risk management framework of DORA Article 16(1), second subparagraph, (2) and (3) and RTS Article 28 (deferred); the other articles of the RTS and DORA Articles 4 to 15; whether the entity is a financial entity in scope of DORA; dates of application. Every reading is the drafter's reading, not a lawyer's.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity within the scope of DORA (presupposed, not decided): wh
 
 ## What was checked
 
-- 175 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 140 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

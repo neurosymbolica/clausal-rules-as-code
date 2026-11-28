@@ -1,0 +1,260 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/eprivacy_scope_confidentiality_restrictions
+% (deontic family). DAG root of the determination-slices layout.
+%
+% Source (the law this package formalises): Directive 2002/58/EC (the
+% ePrivacy Directive), consolidated text 02002L0058-20091219 (as amended by
+% Directive 2009/136/EC): Article 3 (services concerned), Article 5(1) and
+% (2) (confidentiality of the communications; legally authorised business
+% recording) and Article 15(1) (restrictions by national legislative
+% measures), with the Article 2 definitions in points (a), (b), (d) and (f).
+% A Directive binds the Member States: no answer reads any Member State's
+% transposing law. Every reading is the drafter's, not a lawyer's.
+%
+% WHAT LIVES HERE. Only the predicates two or more files CALL. This order
+% has ONE determination slice (eprivacy_scope_confidentiality_restrictions),
+% so no domain predicate is shared between slices. The one exception is the
+% order's INPUT CHECK, eprivacy_scope_confidentiality_restrictions_input_problems/2,
+% written here from the order's typed input contract (attribute_list) and
+% exported for the slice and queries.clausal to import by full path:
+%   :- use_module(eu/eprivacy_scope_confidentiality_restrictions/kernel,
+%                 [eprivacy_scope_confidentiality_restrictions_input_problems/2]).
+% It decides no statutory condition (it checks the shape of the PROFILE
+% only), so it carries no implements/1 marker.
+%
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms, so every file spells them alike.
+%
+% RESULT TERMS.
+% (1) Each contract query is QUERY(Profile, Result, Citations):
+%   services_concerned_status/3 (Art 3)
+%       Result: in_scope | out_of_scope
+%   communication_confidentiality_status/3 (Art 5(1) and (2), Art 15(1))
+%       Result: prohibited | not_prohibited | not_applicable
+%   article_15_1_restriction_status/3 (Art 15(1))
+%       Result: restriction_within_article_15_1 | restriction_outside_article_15_1
+%   Citations: a flat list of cite(Key) terms, fixed per final Result:
+%       in_scope, out_of_scope -> [cite(eu_dir_2002_58_art_3)]
+%       not_applicable -> [cite(eu_dir_2002_58_art_5_1)]
+%       prohibited, not_prohibited -> [cite(eu_dir_2002_58_art_5_1),
+%           cite(eu_dir_2002_58_art_5_2), cite(eu_dir_2002_58_art_15_1)]
+%       restriction_within_article_15_1, restriction_outside_article_15_1
+%           -> [cite(eu_dir_2002_58_art_15_1)]
+%   and [] for every status compound below.
+% (2) The status compounds (never written as bare atoms):
+%   indeterminate([Key])            -- the one first missing key that matters
+%   needs_legal_review(open_textured(Key, cite(Citation)),
+%                      [inputs_relied_on(Pairs)])
+%                                   -- Key the unsure judgement referred,
+%                                      Pairs the Key-Value pairs of the
+%                                      query's present keys in decision order;
+%                                      an optional provenance(Clause, Citations)
+%                                      may follow inputs_relied_on/1
+%   input_problems(Problems)        -- Problems from the input check below
+% (3) Input problem items: duplicate_key(Key), wrong_type(Key),
+%   unknown_key(Key) (Key as given), and wrong_type(profile).
+% (4) The slice's own verdict term (facade):
+%   eprivacy_scope_confidentiality_restrictions_verdict(Status, Citations)
+%   Status: the Result of communication_confidentiality_status/3;
+%   Citations: its Citations list.
+% (5) Eligibility labels of the checklist views: eligible | undetermined |
+%   ineligible (the bare atom indeterminate is never written).
+%
+% Spell every result and verdict atom exactly as the order pins it: an atom
+% spelled differently is a DIFFERENT atom, and nothing will warn you.
+% =====================================================================
+
+:- module(kernel, [eprivacy_scope_confidentiality_restrictions_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% eprivacy_scope_confidentiality_restrictions_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+eprivacy_scope_confidentiality_restrictions_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [scope_processing_of_personal_data, scope_in_connection_with_publicly_available_electronic_communications_service, scope_in_public_communications_network, scope_network_in_the_community, confidentiality_communication_over_public_network_and_service, confidentiality_act_by_user_concerned, confidentiality_consent_of_all_users_concerned, confidentiality_authorised_by_national_legislative_measure, confidentiality_measure_within_article_15_1, confidentiality_act_kind, confidentiality_technical_storage_necessary_for_conveyance, recording_legally_authorised, recording_in_lawful_business_practice_for_evidence, restriction_by_legislative_measure, restricted_provision, restriction_objective, restriction_necessary_appropriate_proportionate_in_democratic_society, restriction_in_accordance_with_general_principles_of_community_law, restriction_provides_for_data_retention, retention_for_limited_period_justified_on_these_grounds],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(scope_processing_of_personal_data, judgement).
+key_type(scope_in_connection_with_publicly_available_electronic_communications_service, judgement).
+key_type(scope_in_public_communications_network, judgement).
+key_type(scope_network_in_the_community, boolean).
+key_type(confidentiality_communication_over_public_network_and_service, judgement).
+key_type(confidentiality_act_by_user_concerned, judgement).
+key_type(confidentiality_consent_of_all_users_concerned, boolean).
+key_type(confidentiality_authorised_by_national_legislative_measure, boolean).
+key_type(confidentiality_measure_within_article_15_1, judgement).
+key_type(confidentiality_act_kind, confidentiality_act_kind).
+key_type(confidentiality_technical_storage_necessary_for_conveyance, judgement).
+key_type(recording_legally_authorised, judgement).
+key_type(recording_in_lawful_business_practice_for_evidence, judgement).
+key_type(restriction_by_legislative_measure, boolean).
+key_type(restricted_provision, restricted_provision).
+key_type(restriction_objective, restriction_objective).
+key_type(restriction_necessary_appropriate_proportionate_in_democratic_society, judgement).
+key_type(restriction_in_accordance_with_general_principles_of_community_law, judgement).
+key_type(restriction_provides_for_data_retention, boolean).
+key_type(retention_for_limited_period_justified_on_these_grounds, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(confidentiality_act_kind, Value, T) :-
+    in_type_t(enum([listening, tapping, recording, other_storage, other_interception_or_surveillance]), Value, T).
+
+in_type_t(restricted_provision, Value, T) :-
+    in_type_t(enum([article_5, article_6, article_8_1_to_4, article_9, other_provision]), Value, T).
+
+in_type_t(restriction_objective, Value, T) :-
+    in_type_t(enum([national_security, defence, public_security, criminal_offences, unauthorised_use_of_electronic_communication_system, other_objective]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

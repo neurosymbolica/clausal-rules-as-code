@@ -1,0 +1,289 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/procurement/selection_criteria_article_58 (deontic family).
+% Source: Directive 2014/24/EU of the European Parliament and of the Council
+% of 26 February 2014 on public procurement, Article 58 (Selection criteria),
+% paragraphs 1 to 5, as consolidated on 2026-01-01 (CELEX 02014L0024-20260101;
+% pinned Formex extract of Article 58, 9 units, sha256
+% 892d82d84fb6dfe4d43e2eed3a1607bf3a6b53536a31ae306b203c27cc635c04).
+%
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This order has ONE determination
+% slice (selection_criteria_article_58.clausal), so the only shared
+% predicate is the order's typed input check
+% selection_criteria_article_58_input_problems/2, which the scaffold writes
+% here from the order's input contract and which the slice and
+% queries.clausal both import:
+%   :- use_module(eu/procurement/selection_criteria_article_58/kernel, [selection_criteria_article_58_input_problems/2]).
+% The input check applies no provision of Article 58: it checks the form of
+% the caller's statements only (INTERFACE - THE INPUT CHECK).
+%
+% deontic family: STATUS is a modal vocabulary. The contracting authority is
+% PERMITTED or NOT PERMITTED to impose a requirement for participation
+% (Art 58(1) second subparagraph, Art 58(2) to (5)); the owner MAY BE
+% FOUND NOT TO MEET a paragraph 4 requirement (Art 58(4) third sentence).
+%
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS BUILT BY THE SLICE (selection_criteria_article_58.clausal):
+%
+% requirement_permission(Profile, Kind, Result, Basis, Citations)
+% requirement_fulfilment(Profile, Kind, Result, Basis, Citations)
+% requirement_standing(Profile, Kind, Result, Basis, Citations)
+%   Result    -- a bare result atom:
+%                  permission:  permitted | not_permitted
+%                  fulfilment:  met | not_met | may_be_found_not_met
+%                  standing:    not_permitted | not_met | may_be_found_not_met | met
+%                or a status compound (never the bare atom):
+%                  indeterminate([Key])            one missing profile key
+%                  needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                                     [inputs_relied_on(Pairs)])
+%                                                  Pairs: Key-Value of the
+%                                                  judgement keys read and
+%                                                  present, root_exports order
+%                  input_problems(Problems)        Problems from the input
+%                                                  check, then wrong_type(kind)
+%   Basis     -- [BasisAtom] for a final Result, [] otherwise. Basis atoms:
+%                  criterion_outside_paragraphs_2_to_4,
+%                  outside_services_authorisation_rule,
+%                  not_indicated_in_contract_notice_or_invitation,
+%                  not_appropriate_to_ensure_capacity,
+%                  not_related_and_proportionate_to_subject_matter,
+%                  turnover_excess_not_duly_justified,
+%                  turnover_main_reasons_not_indicated,
+%                  ratio_methods_and_criteria_not_specified,
+%                  ratio_methods_and_criteria_not_transparent_objective_non_discriminatory,
+%                  all_conditions_met,
+%                  requirement_found_not_met, conflicting_interests_found,
+%                  requirement_found_met
+%   Citations -- the kind citations, a set-like list of cite(Key) terms, for
+%                a final Result; [] otherwise.
+%
+% selection_permission_verdict(Requirements, Verdict, Deciding, Citations)
+% selection_qualification_verdict(Requirements, Verdict, Deciding, Citations)
+%   Requirements -- a proper list of requirement(Kind, Profile) terms.
+%   Verdict      -- permitted | not_permitted (permission);
+%                   qualified | not_qualified | may_be_found_not_qualified |
+%                   depends_on_requirement_not_permitted (qualification);
+%                   or a status compound as above, input_problems carrying
+%                   wrong_type(requirements) alone or
+%                   requirement_problems(N, InstanceProblems) items.
+%   Deciding     -- requirement_at(N, Kind), N 1-based, or no_requirement.
+%   Citations    -- the citations of the deciding instance, or [].
+%
+% selection_checklist(Requirements, Rows)
+%   Rows -- input_problems(Problems) alone, or a list, in list order, of
+%           row(N, Kind, answer(PR, PB, PC), answer(FR, FB, FC), answer(SR, SB, SC)),
+%           each answer/3 exactly what the three requirement queries give.
+%
+% Facade result term (scaffold):
+%   selection_criteria_article_58_verdict(Status, Citations)
+%   Status    -- the qualification verdict (the slice's
+%                selection_criteria_article_58_status_values/1 table),
+%   Citations -- a list of cite(Key) terms.
+% =====================================================================
+
+:- module(kernel, [selection_criteria_article_58_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% selection_criteria_article_58_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+selection_criteria_article_58_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [services_procurement_procedure, authorisation_or_membership_needed_in_country_of_origin, indicated_in_contract_notice_or_invitation, appropriate_to_ensure_capacity, related_and_proportionate_to_subject_matter, required_minimum_yearly_turnover_euro_cents, turnover_reference_value_euro_cents, turnover_excess_duly_justified, turnover_main_reasons_indicated, ratio_methods_and_criteria_specified, ratio_methods_and_criteria_transparent_objective_non_discriminatory, operator_meets_requirement, conflicting_interests_established],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(services_procurement_procedure, boolean).
+key_type(authorisation_or_membership_needed_in_country_of_origin, boolean).
+key_type(indicated_in_contract_notice_or_invitation, boolean).
+key_type(appropriate_to_ensure_capacity, judgement).
+key_type(related_and_proportionate_to_subject_matter, judgement).
+key_type(required_minimum_yearly_turnover_euro_cents, non_negative_integer).
+key_type(turnover_reference_value_euro_cents, non_negative_integer).
+key_type(turnover_excess_duly_justified, judgement).
+key_type(turnover_main_reasons_indicated, boolean).
+key_type(ratio_methods_and_criteria_specified, boolean).
+key_type(ratio_methods_and_criteria_transparent_objective_non_discriminatory, judgement).
+key_type(operator_meets_requirement, judgement).
+key_type(conflicting_interests_established, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(non_negative_integer, Value, T) :-
+    non_negative_integer_t(Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
+% float, an atom or a compound term.
+integer_t(Value, true) :-
+    integer(Value).
+integer_t(Value, false) :-
+    float(Value).
+integer_t(Value, false) :-
+    atom(Value).
+integer_t(Value, false) :-
+    compound(Value).
+
+% non_negative_integer_t(Value, T): for a ground Value, T is true when it is an integer of 0 or
+% more.
+non_negative_integer_t(Value, T) :-
+    integer_t(Value, IsInteger),
+    not_below_zero_t(IsInteger, Value, T).
+
+not_below_zero_t(false, _, false).
+not_below_zero_t(true, Value, true) :-
+    Value >= 0.
+not_below_zero_t(true, Value, false) :-
+    Value < 0.
+
+:- end_module(kernel).

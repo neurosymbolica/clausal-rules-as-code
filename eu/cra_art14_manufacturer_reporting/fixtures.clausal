@@ -1,21 +1,32 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for eu/cra_art14_manufacturer_reporting.
-% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicate it calls -- that is the whole import list. Profile keys and
-% subject ids are atoms and need no import.
+% A TOP-LAYER consumer: it imports only the slice PUBLIC predicate it calls.
+% Profile keys and subject ids are atoms and need no import.
 %
 % A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). The EVENT, AWARENESS_DATE, STEP and HOURS_ELAPSED
-% arguments are not profile keys: the public-interface tests pass them
-% beside these profiles, with the boundary pairs (dates 2026-09-10 /
-% 2026-09-11; hours 24 / 25 and 72 / 73).
-%
-% Every route has a positive case and a near-miss control one value away:
-%   severity S1 (each limb) against S4 (both limbs false);
-%   S2 (each missing key) against S3 (the same key given as unsure);
-%   S0 input problems against the well-formed profile they differ from;
-%   timeliness T2 for each undue-delay judgement (true / false / unsure).
+% typed input contract). Each route has a positive subject and a one-unit
+% near-miss control (one key changed by one value):
+%   severity (Art 14(5)):
+%     severe_by_limb_a           A true,  B false  -> severe
+%     not_severe_both_limbs      A false, B false  -> not_severe (control)
+%     severe_by_limb_b           A false, B true   -> severe
+%     severity_limb_b_missing    A unsure, B absent -> indeterminate([B])
+%     severity_limb_a_unsure     A unsure, B false -> needs_legal_review (control)
+%   role (Art 3(13), (16), (17), 21, 22(1)):
+%     manufacturer_role_absent / manufacturer_role_stated     -> the steps
+%     importer_not_bound (M false, O false)  vs importer_own_trademark (O true)
+%     distributor_not_bound (M false, O false) vs distributor_modifier (M true)
+%     other_person_not_bound (M false) vs other_person_modifier (M true)
+%     role_unsure_referral (M false, O false) vs role_unsure_modifier (M true)
+%   timeliness (Art 14(2)(a), (b), 14(4)(a), (b)):
+%     early_warning_without_delay (EW true) vs early_warning_with_delay (EW false)
+%     notification_without_delay (N true)   vs notification_unsure (N unsure)
+%   input check:
+%     malformed_profile: a duplicate contract key and an unknown key.
+% The hour and date boundaries (24/25, 72/73, 10/11 September 2026) are
+% arguments of the queries, not profile keys: the public interface tests
+% pair them on these profiles.
 % =====================================================================
 
 :- module(fixtures, [
@@ -27,89 +38,111 @@
 :- use_module(eu/cra_art14_manufacturer_reporting/cra_art14_manufacturer_reporting, [decide_cra_art14_manufacturer_reporting/2]).
 
 % ---- Subject registry ------------------------------------------------
-cra_art14_manufacturer_reporting_subject(severe_by_protection_limb).
-cra_art14_manufacturer_reporting_subject(severe_by_malicious_code_limb).
-cra_art14_manufacturer_reporting_subject(not_severe_both_limbs_false).
-cra_art14_manufacturer_reporting_subject(protection_limb_missing).
-cra_art14_manufacturer_reporting_subject(malicious_code_limb_missing).
-cra_art14_manufacturer_reporting_subject(protection_limb_unsure_referral).
-cra_art14_manufacturer_reporting_subject(malicious_code_limb_unsure_referral).
-cra_art14_manufacturer_reporting_subject(duplicate_key_problem).
-cra_art14_manufacturer_reporting_subject(wrong_type_problem).
-cra_art14_manufacturer_reporting_subject(unknown_key_problem).
-cra_art14_manufacturer_reporting_subject(early_warning_without_undue_delay_given).
-cra_art14_manufacturer_reporting_subject(early_warning_with_undue_delay).
-cra_art14_manufacturer_reporting_subject(early_warning_undue_delay_unsure).
-cra_art14_manufacturer_reporting_subject(notification_without_undue_delay_given).
-cra_art14_manufacturer_reporting_subject(notification_with_undue_delay).
-cra_art14_manufacturer_reporting_subject(notification_undue_delay_unsure).
+cra_art14_manufacturer_reporting_subject(severe_by_limb_a).
+cra_art14_manufacturer_reporting_subject(not_severe_both_limbs).
+cra_art14_manufacturer_reporting_subject(severe_by_limb_b).
+cra_art14_manufacturer_reporting_subject(severity_limb_b_missing).
+cra_art14_manufacturer_reporting_subject(severity_limb_a_unsure).
+cra_art14_manufacturer_reporting_subject(manufacturer_role_absent).
+cra_art14_manufacturer_reporting_subject(manufacturer_role_stated).
+cra_art14_manufacturer_reporting_subject(importer_not_bound).
+cra_art14_manufacturer_reporting_subject(importer_own_trademark).
+cra_art14_manufacturer_reporting_subject(distributor_not_bound).
+cra_art14_manufacturer_reporting_subject(distributor_modifier).
+cra_art14_manufacturer_reporting_subject(other_person_not_bound).
+cra_art14_manufacturer_reporting_subject(other_person_modifier).
+cra_art14_manufacturer_reporting_subject(role_unsure_referral).
+cra_art14_manufacturer_reporting_subject(role_unsure_modifier).
+cra_art14_manufacturer_reporting_subject(early_warning_without_delay).
+cra_art14_manufacturer_reporting_subject(early_warning_with_delay).
+cra_art14_manufacturer_reporting_subject(notification_without_delay).
+cra_art14_manufacturer_reporting_subject(notification_unsure).
+cra_art14_manufacturer_reporting_subject(malformed_profile).
 
-% ---- Profiles --------------------------------------------------------
-% S1 through limb (a); the other limb absent is never read.
-cra_art14_manufacturer_reporting_profile_for(severe_by_protection_limb, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, true)
+% ---- Profiles: severity ----------------------------------------------
+cra_art14_manufacturer_reporting_profile_for(severe_by_limb_a, [
+    attribute(affects_protection_of_sensitive_or_important_data_or_functions, true),
+    attribute(leads_to_malicious_code_in_product_or_user_systems, false)
 ]).
-% S1 through limb (b), limb (a) false.
-cra_art14_manufacturer_reporting_profile_for(severe_by_malicious_code_limb, [
+cra_art14_manufacturer_reporting_profile_for(not_severe_both_limbs, [
+    attribute(affects_protection_of_sensitive_or_important_data_or_functions, false),
+    attribute(leads_to_malicious_code_in_product_or_user_systems, false)
+]).
+cra_art14_manufacturer_reporting_profile_for(severe_by_limb_b, [
     attribute(affects_protection_of_sensitive_or_important_data_or_functions, false),
     attribute(leads_to_malicious_code_in_product_or_user_systems, true)
 ]).
-% S4: the near-miss control of both S1 cases (one limb flipped to false).
-cra_art14_manufacturer_reporting_profile_for(not_severe_both_limbs_false, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, false),
-    attribute(leads_to_malicious_code_in_product_or_user_systems, false)
-]).
-% S2 naming limb (a): limb (b) false, limb (a) absent.
-cra_art14_manufacturer_reporting_profile_for(protection_limb_missing, [
-    attribute(leads_to_malicious_code_in_product_or_user_systems, false)
-]).
-% S2 naming limb (b): limb (a) unsure, limb (b) absent.
-cra_art14_manufacturer_reporting_profile_for(malicious_code_limb_missing, [
+cra_art14_manufacturer_reporting_profile_for(severity_limb_b_missing, [
     attribute(affects_protection_of_sensitive_or_important_data_or_functions, unsure)
 ]).
-% S3 on limb (a): the control of malicious_code_limb_missing, limb (b) now given.
-cra_art14_manufacturer_reporting_profile_for(protection_limb_unsure_referral, [
+cra_art14_manufacturer_reporting_profile_for(severity_limb_a_unsure, [
     attribute(affects_protection_of_sensitive_or_important_data_or_functions, unsure),
     attribute(leads_to_malicious_code_in_product_or_user_systems, false)
 ]).
-% S3 on limb (b): one value away from not_severe_both_limbs_false.
-cra_art14_manufacturer_reporting_profile_for(malicious_code_limb_unsure_referral, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, false),
-    attribute(leads_to_malicious_code_in_product_or_user_systems, unsure)
+
+% ---- Profiles: the role of the person asking -------------------------
+cra_art14_manufacturer_reporting_profile_for(manufacturer_role_absent, []).
+cra_art14_manufacturer_reporting_profile_for(manufacturer_role_stated, [
+    attribute(economic_operator_role, manufacturer)
 ]).
-% S0: a duplicated key (its values are not read).
-cra_art14_manufacturer_reporting_profile_for(duplicate_key_problem, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, true),
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, true)
+cra_art14_manufacturer_reporting_profile_for(importer_not_bound, [
+    attribute(economic_operator_role, importer),
+    attribute(operator_carried_out_substantial_modification, false),
+    attribute(operator_places_product_under_own_name_or_trademark, false)
 ]).
-% S0: a value outside the judgement type.
-cra_art14_manufacturer_reporting_profile_for(wrong_type_problem, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, yes)
+cra_art14_manufacturer_reporting_profile_for(importer_own_trademark, [
+    attribute(economic_operator_role, importer),
+    attribute(operator_carried_out_substantial_modification, false),
+    attribute(operator_places_product_under_own_name_or_trademark, true)
 ]).
-% S0: a key outside the contract.
-cra_art14_manufacturer_reporting_profile_for(unknown_key_problem, [
-    attribute(affects_protection_of_sensitive_or_important_data_or_functions, true),
-    attribute(product_category, router)
+cra_art14_manufacturer_reporting_profile_for(distributor_not_bound, [
+    attribute(economic_operator_role, distributor),
+    attribute(operator_carried_out_substantial_modification, false),
+    attribute(operator_places_product_under_own_name_or_trademark, false)
 ]).
-% T2 for the early warning.
-cra_art14_manufacturer_reporting_profile_for(early_warning_without_undue_delay_given, [
+cra_art14_manufacturer_reporting_profile_for(distributor_modifier, [
+    attribute(economic_operator_role, distributor),
+    attribute(operator_carried_out_substantial_modification, true),
+    attribute(operator_places_product_under_own_name_or_trademark, false)
+]).
+cra_art14_manufacturer_reporting_profile_for(other_person_not_bound, [
+    attribute(economic_operator_role, other),
+    attribute(operator_carried_out_substantial_modification, false)
+]).
+cra_art14_manufacturer_reporting_profile_for(other_person_modifier, [
+    attribute(economic_operator_role, other),
+    attribute(operator_carried_out_substantial_modification, true)
+]).
+cra_art14_manufacturer_reporting_profile_for(role_unsure_referral, [
+    attribute(economic_operator_role, unsure),
+    attribute(operator_carried_out_substantial_modification, false),
+    attribute(operator_places_product_under_own_name_or_trademark, false)
+]).
+cra_art14_manufacturer_reporting_profile_for(role_unsure_modifier, [
+    attribute(economic_operator_role, unsure),
+    attribute(operator_carried_out_substantial_modification, true),
+    attribute(operator_places_product_under_own_name_or_trademark, false)
+]).
+
+% ---- Profiles: timeliness --------------------------------------------
+cra_art14_manufacturer_reporting_profile_for(early_warning_without_delay, [
     attribute(early_warning_without_undue_delay, true)
 ]).
-cra_art14_manufacturer_reporting_profile_for(early_warning_with_undue_delay, [
+cra_art14_manufacturer_reporting_profile_for(early_warning_with_delay, [
     attribute(early_warning_without_undue_delay, false)
 ]).
-cra_art14_manufacturer_reporting_profile_for(early_warning_undue_delay_unsure, [
-    attribute(early_warning_without_undue_delay, unsure)
-]).
-% T2 for the notification.
-cra_art14_manufacturer_reporting_profile_for(notification_without_undue_delay_given, [
+cra_art14_manufacturer_reporting_profile_for(notification_without_delay, [
     attribute(notification_without_undue_delay, true)
 ]).
-cra_art14_manufacturer_reporting_profile_for(notification_with_undue_delay, [
-    attribute(notification_without_undue_delay, false)
-]).
-cra_art14_manufacturer_reporting_profile_for(notification_undue_delay_unsure, [
+cra_art14_manufacturer_reporting_profile_for(notification_unsure, [
     attribute(notification_without_undue_delay, unsure)
+]).
+
+% ---- Profiles: the input check ---------------------------------------
+cra_art14_manufacturer_reporting_profile_for(malformed_profile, [
+    attribute(early_warning_without_undue_delay, true),
+    attribute(early_warning_without_undue_delay, true),
+    attribute(colour, red)
 ]).
 
 % ---- Convenience wrapper ---------------------------------------------

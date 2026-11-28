@@ -1,348 +1,278 @@
 # SIGNATURE — eu/dora_rts_physical_hr_identity_and_access
 
-## Public query surface
+This is the authoring plan the later phases execute. The package layout is unchanged:
 
-The package exposes the three contract queries and the input check. Around them sits the scaffold facade:
+`kernel -> citations -> parameters -> dora_rts_physical_hr_identity_and_access -> queries -> fixtures -> package facade`
 
+Every file name and module name stays as scaffolded. Shape family: deontic. Manifest: v2, seven test modes.
+
+## 1. Public query surface (summary)
+
+### Contract queries
+The contract predicate names are fixed by the order and are NOT renamed to the prefix:
+- `physical_hr_identity_and_access_duties_required/3`
+- `physical_hr_identity_and_access_duties_complete/3`
+- `physical_hr_identity_and_access_duties_outstanding/3`
+- `dora_rts_physical_hr_identity_and_access_input_problems/2`
+
+### Facade
+The facade predicates keep the scaffold names:
 - `decide_dora_rts_physical_hr_identity_and_access(Profile, dora_rts_physical_hr_identity_and_access_verdict(Status, Citations))`
 - `dora_rts_physical_hr_identity_and_access_status(Profile, Status)`
-- `dora_rts_physical_hr_identity_and_access_checklist(Profile, Checklist)`
+- `dora_rts_physical_hr_identity_and_access_checklist(Profile, Assessment)`
 - `dora_rts_physical_hr_identity_and_access_what_if(Profile, Key, Value, Result)`
-- `dora_rts_physical_hr_identity_and_access_compliance_check(Profile, Duty, Verdict)`
-- the fixtures
-
-`Status` is drawn from the verdict atoms below. Its default facade meaning is the answer of `physical_hr_identity_and_access_duties_complete`.
+- fixtures
 
 ### Totality and determinism
+Every public predicate yields EXACTLY ONE solution for every term, including ill-formed terms, never fails and never raises. Routes are disjoint clause heads, cut-free: no `!`, `->` or `*->`. Ground outputs are folded into heads (C17). Guarded `once/1` is used only to collapse an existence test, for example 'some duty is false' or the gate defeater.
 
-Every call of every public predicate on any term yields exactly ONE solution. The input check never fails and never raises.
+There are no statutory numeric figures. No values are imported from another domain.
 
-### Statutory figures
-
-There are no statutory figures.
-
-- The order has no thresholds, periods or amounts.
-- The six-month and one-year intervals of RTS Art 21(e)(iv) are content of a judgement (reading (8)), never computed.
-- `parameters.clausal` therefore declares no `constant_value/2`, and nothing is imported from another domain.
-
-## Verdict STATUS atoms (replace the scaffold placeholders)
-
-The scaffold placeholders `required / permitted / not_applicable` are replaced as follows.
+## 2. Verdict STATUS atoms (replace the placeholder `{ required, permitted, not_applicable }`)
 
 ### Final answers
+- `required(Duties)`: arity 1. Duties are all thirty-six duty atoms in duty order. Query: required.
+- `complete`, `incomplete`: query complete.
+- `none_outstanding`, `outstanding(Duties)`: query outstanding. Duties is a non-empty list in duty order.
+- `simplified_framework_entity`: all three queries.
 
-| Answer | Form |
-|---|---|
-| `required(Duties)` | compound of arity 1; `Duties` is all 36 duty atoms in duty order |
-| `complete` | atom |
-| `incomplete` | atom |
-| `none_outstanding` | atom |
-| `outstanding(Duties)` | compound of arity 1; `Duties` is a non-empty list in duty order |
-| `simplified_framework_entity` | atom |
+### Status compounds (never final; `Citations = []`)
+- `indeterminate([Key])`: exactly one bare key atom. The bare atom `indeterminate` is NEVER written anywhere: not as a label, not as a fact, not as a test atom.
+- `needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])`. An unscored `provenance(Clause, Citations)` may follow and is omitted by default.
+- `input_problems(Problems)`. Problems contains `duplicate_key(Key)`, `wrong_type(Key)`, `unknown_key(Key)` or `wrong_type(profile)`.
 
-### Status compounds (never final; `Citations` always `[]`)
+### Facade verdict
+`dora_rts_physical_hr_identity_and_access_verdict(Status, Citations)`. Status is exactly the Result of `physical_hr_identity_and_access_duties_complete`, which is the #13 compliance verdict. The facade adds no answer of its own.
 
-- `indeterminate([Key])`: exactly one bare key. The bare atom `indeterminate` is NEVER written.
-- `needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])`: an optional unscored `provenance(Clause, Citations)` may follow.
-- `input_problems(Problems)`.
+### Checklist decision labels
+These are for #2 eligibility via `assess/6`: `labels(complete, unresolved, incomplete)`. The middle label is deliberately not `indeterminate`, to avoid atom shadowing.
 
-### Problem terms
+### Result constructors
+The following are exported and never called as queries: `required/1`, `outstanding/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
 
-- `duplicate_key(Key)`
-- `wrong_type(Key)`
-- `unknown_key(Key)`
-- `wrong_type(profile)`
+The atoms `true` and `false` are never pinned in verdict_vocabulary or root_exports.
 
-### Result constructors (exported, never queried)
+## 3. Profile keys (root_exports order = input_contract order)
 
-`required/1`, `outstanding/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
+Profile: `[attribute(Key, Value), ...]`, read ONLY with `profile_get/3`, by presence first and then by value. There are no numeric, money or date keys: no key takes a number, and any number given as a value is `wrong_type`.
 
-### Facade verdict labels
+Type `fact`:
+1. `financial_entity_is_article_16_1_entity`: the atom `true` or `false`.
 
-These are the eligibility labels (query type #2), given to `assess/6` as `labels(complete, indeterminate, incomplete)`.
+Type `judgement` (keys 2 to 37): the atom `true`, `false` or `unsure`. Each key is listed below with its duty atom.
 
-### Compliance-check modality atoms
+2. `physical_and_environmental_security_policy_specified_documented_and_implemented`: physical_and_environmental_security_policy
+3. `physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile`: physical_security_policy_design_basis
+4. `physical_security_policy_refers_to_section_on_physical_access_controls`: reference_to_physical_access_controls_section
+5. `physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas`: protection_of_premises_data_centres_and_sensitive_areas
+6. `physical_security_policy_contains_measures_securing_ict_assets_within_and_outside_premises`: securing_of_ict_assets_within_and_outside_premises
+7. `physical_security_policy_contains_measures_of_appropriate_maintenance`: appropriate_maintenance_of_assets_and_access_control_devices
+8. `physical_security_policy_contains_clear_desk_policy_for_papers`: clear_desk_policy_for_papers
+9. `physical_security_policy_contains_clear_screen_policy_for_information_processing_facilities`: clear_screen_policy
+10. `physical_security_policy_contains_measures_protecting_unattended_ict_assets`: protection_of_unattended_ict_assets
+11. `human_resource_policy_identifies_and_assigns_ict_security_responsibilities`: ict_security_responsibilities
+12. `human_resource_policy_requires_staff_to_be_informed_of_and_adhere_to_ict_security_policies`: staff_informed_of_and_adhering_to_ict_security_policies
+13. `human_resource_policy_requires_staff_to_be_aware_of_reporting_channels`: staff_aware_of_reporting_channels
+14. `human_resource_policy_requires_staff_to_return_assets_upon_termination_of_employment`: return_of_assets_upon_termination_of_employment
+15. `identity_management_policies_and_procedures_developed_documented_and_implemented`: identity_management_policies_and_procedures
+16. `identity_management_assigns_unique_identity_corresponding_to_unique_user_account`: unique_identity_for_each_user_account
+17. `identity_management_contains_lifecycle_management_process_for_identities_and_accounts`: identity_and_account_lifecycle_management_process
+18. `records_of_all_identity_assignments_maintained_and_kept`: records_of_identity_assignments
+19. `automated_solutions_for_lifecycle_identity_management_deployed_where_feasible_and_appropriate`: automated_identity_lifecycle_solutions
+20. `access_control_policy_developed_documented_and_implemented`: access_control_policy
+21. `access_control_policy_assigns_access_rights_on_need_to_know_need_to_use_and_least_privilege`: need_to_know_and_least_privilege_access_rights
+22. `access_control_policy_contains_segregation_of_duties`: segregation_of_duties
+23. `access_control_policy_contains_provision_on_user_accountability`: user_accountability
+24. `access_control_policy_contains_provision_on_restrictions_of_access_to_ict_assets`: restrictions_of_access_to_ict_assets
+25. `account_management_procedures_assign_roles_for_granting_reviewing_and_revoking_access_rights`: roles_for_granting_reviewing_and_revoking_access
+26. `account_management_procedures_assign_privileged_emergency_and_administrator_access_on_need_to_use_or_ad_hoc_basis`: privileged_emergency_and_administrator_access
+27. `account_management_procedures_withdraw_access_rights_without_undue_delay`: withdrawal_of_access_rights
+28. `account_management_procedures_update_access_rights_where_necessary_and_at_the_required_intervals`: update_of_access_rights
+29. `access_control_policy_uses_authentication_methods_commensurate_to_classification_and_risk_profile`: authentication_methods_commensurate_to_classification_and_risk
+30. `access_control_policy_uses_strong_authentication_methods_where_required`: strong_authentication_methods
+31. `physical_access_controls_identify_and_log_persons_authorised_to_access_premises`: identification_and_logging_of_authorised_persons
+32. `physical_access_rights_to_critical_ict_assets_granted_to_authorised_persons_only`: physical_access_rights_to_critical_ict_assets
+33. `physical_access_to_premises_data_centres_and_sensitive_areas_monitored`: monitoring_of_physical_access
+34. `physical_access_rights_reviewed_and_unnecessary_rights_promptly_revoked`: review_of_physical_access_rights
+35. `retention_period_for_the_purposes_of_point_e_i_established`: retention_period_for_point_e_i
+36. `dedicated_accounts_used_for_administrative_tasks_where_possible`: dedicated_administrative_accounts
+37. `automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate`: automated_privileged_access_management
 
-These are used for query type #13 through `kit/compliance_lib`: `obligatory`, `satisfied`, `violated`, `indeterminate`.
+Duty atoms are result atoms only, never profile keys. The ruling 2 attested wrapper is NOT used.
 
-### Atoms never pinned
+## 4. Citation-key atoms (canonical lexicon scheme, `_lexicon/citations.yaml`)
 
-`true`, `false` and `unsure` are profile VALUES only. They are never pinned in `verdict_vocabulary` or `root_exports`.
-
-## Profile keys (input_contract order = root_exports order)
-
-`Profile` is `[attribute(Key, Value), ...]`. It is read ONLY with `profile_get/3`, by presence first, then by value. No key is numeric, and no key is a date.
-
-The value types are:
-
-- `fact`: the atom `true` or the atom `false` (typed `boolean`).
-- `judgement`: the atom `true`, the atom `false` or the atom `unsure` (typed `one_of boolean or unsure`).
-
-| # | Key | Type |
-|---|---|---|
-| 1 | `financial_entity_is_article_16_1_entity` | fact (the GATE) |
-| 2 | `physical_and_environmental_security_policy_specified_documented_and_implemented` | judgement |
-| 3 | `physical_security_policy_designed_in_light_of_threat_landscape_classification_and_risk_profile` | judgement |
-| 4 | `physical_security_policy_refers_to_section_on_physical_access_controls` | judgement |
-| 5 | `physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas` | judgement |
-| 6 | `physical_security_policy_contains_measures_securing_ict_assets_within_and_outside_premises` | judgement |
-| 7 | `physical_security_policy_contains_measures_of_appropriate_maintenance` | judgement |
-| 8 | `physical_security_policy_contains_clear_desk_policy_for_papers` | judgement |
-| 9 | `physical_security_policy_contains_clear_screen_policy_for_information_processing_facilities` | judgement |
-| 10 | `physical_security_policy_contains_measures_protecting_unattended_ict_assets` | judgement |
-| 11 | `human_resource_policy_identifies_and_assigns_ict_security_responsibilities` | judgement |
-| 12 | `human_resource_policy_requires_staff_to_be_informed_of_and_adhere_to_ict_security_policies` | judgement |
-| 13 | `human_resource_policy_requires_staff_to_be_aware_of_reporting_channels` | judgement |
-| 14 | `human_resource_policy_requires_staff_to_return_assets_upon_termination_of_employment` | judgement |
-| 15 | `identity_management_policies_and_procedures_developed_documented_and_implemented` | judgement |
-| 16 | `identity_management_assigns_unique_identity_corresponding_to_unique_user_account` | judgement |
-| 17 | `identity_management_contains_lifecycle_management_process_for_identities_and_accounts` | judgement |
-| 18 | `records_of_all_identity_assignments_maintained_and_kept` | judgement |
-| 19 | `automated_solutions_for_lifecycle_identity_management_deployed_where_feasible_and_appropriate` | judgement |
-| 20 | `access_control_policy_developed_documented_and_implemented` | judgement |
-| 21 | `access_control_policy_assigns_access_rights_on_need_to_know_need_to_use_and_least_privilege` | judgement |
-| 22 | `access_control_policy_contains_segregation_of_duties` | judgement |
-| 23 | `access_control_policy_contains_provision_on_user_accountability` | judgement |
-| 24 | `access_control_policy_contains_provision_on_restrictions_of_access_to_ict_assets` | judgement |
-| 25 | `account_management_procedures_assign_roles_for_granting_reviewing_and_revoking_access_rights` | judgement |
-| 26 | `account_management_procedures_assign_privileged_emergency_and_administrator_access_on_need_to_use_or_ad_hoc_basis` | judgement |
-| 27 | `account_management_procedures_withdraw_access_rights_without_undue_delay` | judgement |
-| 28 | `account_management_procedures_update_access_rights_where_necessary_and_at_the_required_intervals` | judgement |
-| 29 | `access_control_policy_uses_authentication_methods_commensurate_to_classification_and_risk_profile` | judgement |
-| 30 | `access_control_policy_uses_strong_authentication_methods_where_required` | judgement |
-| 31 | `physical_access_controls_identify_and_log_persons_authorised_to_access_premises` | judgement |
-| 32 | `physical_access_rights_to_critical_ict_assets_granted_to_authorised_persons_only` | judgement |
-| 33 | `physical_access_to_premises_data_centres_and_sensitive_areas_monitored` | judgement |
-| 34 | `physical_access_rights_reviewed_and_unnecessary_rights_promptly_revoked` | judgement |
-| 35 | `retention_period_for_the_purposes_of_point_e_i_established` | judgement |
-| 36 | `dedicated_accounts_used_for_administrative_tasks_where_possible` | judgement |
-| 37 | `automated_solutions_for_privileged_access_management_deployed_where_feasible_and_appropriate` | judgement |
-
-The segments `ict`, `eur` and `ad_hoc` are the statute's own terms, not abbreviations.
-
-## Citation-key atoms (canonical lexicon `_lexicon/citations.yaml`; never shortened)
-
-The `reg` and `art` segments are the canonical lexicon scheme, not local abbreviations. No other citation atom may be invented.
-
-### Paragraph-level keys (THE FIXED CITATIONS)
-
+### Paragraph-level keys (the FIXED SIX)
 - `eu_reg_2024_1774_art_18_1`
 - `eu_reg_2024_1774_art_18_2`
-- `eu_reg_2024_1774_art_19`
+- `eu_reg_2024_1774_art_19` (whole article: heading unit plus point units)
 - `eu_reg_2024_1774_art_20_1`
 - `eu_reg_2024_1774_art_20_2`
-- `eu_reg_2024_1774_art_21`
+- `eu_reg_2024_1774_art_21` (whole article: heading unit plus closing subparagraphs plus point units)
 
 ### Point keys
+- Art 18(2): `eu_reg_2024_1774_art_18_2_a`, `_18_2_b`, `_18_2_c`, `_18_2_d`, `_18_2_e_i`, `_18_2_e_ii`
+- Art 19: `eu_reg_2024_1774_art_19_a`, `_19_b_i`, `_19_b_ii`, `_19_b_iii`
+- Art 20(2): `eu_reg_2024_1774_art_20_2_a`, `_20_2_b`
+- Art 21: `eu_reg_2024_1774_art_21_a`, `_21_b`, `_21_c`, `_21_d`, `_21_e_i`, `_21_e_ii`, `_21_e_iii`, `_21_e_iv`, `_21_f_i`, `_21_f_ii`, `_21_g_i`, `_21_g_ii`, `_21_g_iii`, `_21_g_iv`
 
-- Article 18(2): `eu_reg_2024_1774_art_18_2_a`, `eu_reg_2024_1774_art_18_2_b`, `eu_reg_2024_1774_art_18_2_c`, `eu_reg_2024_1774_art_18_2_d`, `eu_reg_2024_1774_art_18_2_e_i`, `eu_reg_2024_1774_art_18_2_e_ii`
-- Article 19: `eu_reg_2024_1774_art_19_a`, `eu_reg_2024_1774_art_19_b_i`, `eu_reg_2024_1774_art_19_b_ii`, `eu_reg_2024_1774_art_19_b_iii`
-- Article 20(2): `eu_reg_2024_1774_art_20_2_a`, `eu_reg_2024_1774_art_20_2_b`
-- Article 21: `eu_reg_2024_1774_art_21_a`, `eu_reg_2024_1774_art_21_b`, `eu_reg_2024_1774_art_21_c`, `eu_reg_2024_1774_art_21_d`, `eu_reg_2024_1774_art_21_e_i`, `eu_reg_2024_1774_art_21_e_ii`, `eu_reg_2024_1774_art_21_e_iii`, `eu_reg_2024_1774_art_21_e_iv`, `eu_reg_2024_1774_art_21_f_i`, `eu_reg_2024_1774_art_21_f_ii`, `eu_reg_2024_1774_art_21_g_i`, `eu_reg_2024_1774_art_21_g_ii`, `eu_reg_2024_1774_art_21_g_iii`, `eu_reg_2024_1774_art_21_g_iv`
+Each shortened form in this list stands for the full atom with the `eu_reg_2024_1774_art` prefix. The code ALWAYS writes the full atom.
 
 ### Gate key
-
 - `eu_reg_2022_2554_art_16_1`
 
-### Where the keys are declared
+The lead units (`art_18_2_e`, `art_19_b`, `art_21_e`, `art_21_f`, `art_21_g`) get NO citation key, because they carry no duty (reading 4). No shortened citation atom is ever invented.
 
-`citations.clausal` declares every atom above, with its pinned unit ids. For example, `eu_reg_2024_1774_art_21` covers unit `32024R1774#art_021` together with its point units, and `eu_reg_2022_2554_art_16_1` covers `32022R2554#parag_016.001`.
+## 5. Public predicates (one line each)
 
-The deferred units carry no citation key: DORA Art 16(1)(a) to (h), Art 16(2), Art 16(3), and the headings.
+- `physical_hr_identity_and_access_duties_required(Profile, Result, Citations)`: Reads the gate only.
+  - Steps: R0 input problems, then R-G1 gate true gives `simplified_framework_entity` with `[cite(eu_reg_2022_2554_art_16_1)]`, then R-G2 gate absent gives `indeterminate([financial_entity_is_article_16_1_entity])`, otherwise R1 `required(AllThirtySixDuties)`.
+  - R1 citations: the FIXED SIX. RTS Art 18 to 21; DORA Art 16(1).
+- `physical_hr_identity_and_access_duties_complete(Profile, Result, Citations)`: #13 compliance_check.
+  - Steps: S0 input problems, then S-G1 or S-G2 gate, then S1 some duty `false` gives `incomplete`, then S2 all duties `true` gives `complete`, then S3 the first absent duty key gives `indeterminate([Key])`, then S4 the first unsure duty key gives `needs_legal_review(open_textured(Key, cite(Referral)), [inputs_relied_on(Pairs)])`.
+  - S1 and S2 citations: the FIXED SIX. RTS Art 18 to 21; DORA Art 16(1).
+- `physical_hr_identity_and_access_duties_outstanding(Profile, Result, Citations)`: Steps: M0 input problems, then M-G1 or M-G2 gate, then M1 the first absent duty key, then M2 the first unsure duty key gives needs_legal_review, then M3 `none_outstanding` (FIXED SIX) or `outstanding(FalseDutiesInDutyOrder)`.
+  - M3 `outstanding` citations: each duty's own citation key, deduplicated, order unscored. A false key does not end this query early. RTS Art 18 to 21.
+- `dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems)`: The typed input check of THE INPUT CHECK. It yields one solution, never fails and never raises. Problems are listed in this order:
+  - For each contract key in root_exports order: `duplicate_key(Key)`, or else `wrong_type(Key)`.
+  - Then `unknown_key(Key)` per non-contract key, at its first occurrence, with `==` identity. Unbound keys are reported as themselves.
+  - `wrong_type(profile)` alone is returned for a non-list, a partial list, an unbound term or an element that is not `attribute/2`.
+- `decide_dora_rts_physical_hr_identity_and_access(Profile, dora_rts_physical_hr_identity_and_access_verdict(Status, Citations))`: Facade over the complete query; Status and Citations are exactly its Result and Citations. RTS Art 18 to 21.
+- `dora_rts_physical_hr_identity_and_access_status(Profile, Status)`: #2 eligibility verdict. Status is the complete-query Result: complete, incomplete, simplified_framework_entity, or a status compound. RTS Art 18 to 21; DORA Art 16(1).
+- `dora_rts_physical_hr_identity_and_access_checklist(Profile, Assessment)`: #7 justification.
+  - When the gate is `false`: `assess(dora_rts_physical_hr_identity_and_access, DutyAtomsInOrder, Profile, dora_rts_physical_hr_identity_and_access_requirement, labels(complete, unresolved, incomplete), Assessment)`. Every item is `item(DutyAtom, Status, cite(CitationKey))`, met items included.
+  - When the gate is `true`, the gate defeats the rule: `assessment(dora_rts_physical_hr_identity_and_access, simplified_framework_entity, [item(financial_entity_is_article_16_1_entity, met, cite(eu_reg_2022_2554_art_16_1))])`.
+  - When the gate is absent: `assessment(dora_rts_physical_hr_identity_and_access, unresolved, [item(financial_entity_is_article_16_1_entity, unknown([financial_entity_is_article_16_1_entity]), cite(eu_reg_2022_2554_art_16_1))])`.
+  - When there are input problems: `assessment(dora_rts_physical_hr_identity_and_access, input_problems(Problems), [])`.
+  - This is explanatory only; the contract queries govern.
+- `dora_rts_physical_hr_identity_and_access_what_if(Profile, Key, Value, Result)`: Delegates to kit `what_if(Profile, Key, Value, dora_rts_physical_hr_identity_and_access_status, Result)`. Result is the status after overriding Key with Value, so input problems apply to the overridden profile.
+- fixtures: `dora_rts_physical_hr_identity_and_access_fixture(Name, Profile)` and `dora_rts_physical_hr_identity_and_access_fixture_expectation(Name, Query, Result, Citations)` (section 8).
 
-## Public predicates
+## 6. Planned reuse (manifest `uses:`)
 
-### Contract queries and input check
+### formalize_lib
+- `profile_get/3` and `profile_has/2`: the only profile access.
+- `check_tri/4`: the met / unmet / unknown status of each duty key for the checklist. It is not hand-rolled, because of lint C15. If `check_tri/4` gives `unsure` no met or unmet status, unsure falls into the unknown route; if the kit maps it otherwise, the requirement wrapper only adds the citation.
+- `assess/6`, `eval_requirements/4` and `decide_labeled/3`: the checklist engine. The domain requirement goal is injected as a closure. It is not hand-rolled, because of lint R1.
+- `not_defeated/3`: the gate as defeater of the Title II duty rule, wrapped in guarded `once/1`.
+- Term constructors: `item/3`, `assessment/3`, `labels/3`, `unknown/1`, `unmet/1`, `attribute/2`.
+- `memberd/2` and `not_member/2`: membership.
 
-- `physical_hr_identity_and_access_duties_required(Profile, Result, Citations)`: steps R0, R-G1, R-G2, R1. It returns `required(AllThirtySixDuties)` with THE FIXED CITATIONS, `simplified_framework_entity` with `[cite(eu_reg_2022_2554_art_16_1)]`, or a status. It reads the gate only and never refers. Citation: RTS Art 18 to 21; DORA Art 16(1).
-- `physical_hr_identity_and_access_duties_complete(Profile, Result, Citations)`: steps S0, S-G1, S-G2, then S1 (any false gives `incomplete`), S2 (all true gives `complete`, both with THE FIXED CITATIONS), S3 (first absent duty key gives `indeterminate([Key])`) and S4 (first unsure key gives `needs_legal_review`). Citation: RTS Art 18(1), 18(2), 19, 20(1), 20(2), 21; DORA Art 16(1).
-- `physical_hr_identity_and_access_duties_outstanding(Profile, Result, Citations)`: steps M0, M-G1, M-G2, M1 (first absent), M2 (first unsure) and M3. M3 gives `none_outstanding` with THE FIXED CITATIONS, or `outstanding(FailingDutiesInDutyOrder)` with the union of those duties' own citations, each written once. Citation: as above.
-- `dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems)`: THE INPUT CHECK. Citation: the input contract, which carries no statutory citation.
+### kit.query_combinators
+- `what_if/5` for the what_if facade.
+- `failing_ids/4`, optional, to cross-check the outstanding list in tests only.
 
-### Facade (scaffold names kept)
+### validate_props
+- `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3` and `bad_citation/1`: property tests over the fixtures.
 
-- `decide_dora_rts_physical_hr_identity_and_access(Profile, dora_rts_physical_hr_identity_and_access_verdict(Status, Citations))`: the eligibility verdict (query type #2), meaning the answer of the complete query packaged as a verdict. Citation: the fixed six keys, or DORA Art 16(1).
-- `dora_rts_physical_hr_identity_and_access_status(Profile, Status)`: `Status` alone, as above.
-- `dora_rts_physical_hr_identity_and_access_checklist(Profile, Checklist)`: the justification (query type #7). It is built with `assess/6` and `eval_requirements/4` over the 36 duty requirement ids in duty order.
-  - Each item is `item(Duty, ItemStatus, cite(PointKey))`. `ItemStatus` is `met`, `unmet(duty_not_performed)`, or `unknown([Key])` (for an absent or unsure key). Met items also carry their cite.
-  - When the gate is true, the checklist is `[item(article_16_1_gate, inapplicable, cite(eu_reg_2022_2554_art_16_1))]`.
-  - Input problems give `[]`.
-- `dora_rts_physical_hr_identity_and_access_what_if(Profile, Key, Value, Result)`: the status after `Key` is overridden with `Value`. It uses `what_if/5` from `kit/query_combinators` with the closure `dora_rts_physical_hr_identity_and_access_status`. The overridden profile passes through the input check, so a bad value gives `input_problems`.
-- `dora_rts_physical_hr_identity_and_access_compliance_check(Profile, Duty, Verdict)`: query type #13, asking whether the entity's current state meets the obligation `Duty`.
-  - Each duty is a norm `nm(Duty, obligatory)` whose bearer is the financial entity. The gate true is a defeater, so no norm applies.
-  - `Verdict` is one of `satisfied`, `violated`, `indeterminate([Key])`, `needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])`, `simplified_framework_entity`, or `input_problems(Problems)`.
-  - An unknown `Duty` atom gives `input_problems([unknown_key(Duty)])`. Citation: the duty's own keys.
+### Not used, and why
+- `compliance_lib`: its modality lattice adds nothing over one obligation per duty with no conflicting norms. The #13 answer is the complete query.
+- `deadline_lib`, `datetime`, `rolling_window`: no date is read (reading 17).
+- `currency_vocab`, `vat_category`, `country`: not relevant.
 
-### Fixtures
+### `_common` family backbone
+None required. The deontic shape is fully expressed by the slice.
 
-- `dora_rts_physical_hr_identity_and_access_fixture(Name, Profile)` together with `dora_rts_physical_hr_identity_and_access_fixture_expected(Name, Query, Result, Citations)`. Named cases include:
-  - `article_16_1_entity`
-  - `gate_absent`
-  - `all_duties_performed`
-  - `one_duty_false_others_absent` (complete gives `incomplete`; outstanding gives `indeterminate`)
-  - `first_absent_duty`
-  - `unsure_referral`
-  - `several_outstanding`
-  - `closing_subparagraph_duties_outstanding`
-  - `duplicate_and_wrong_type`
-  - `unknown_and_variable_keys`
-  - `not_an_attribute_list`
+## 7. Determination slices
 
-## Planned reuse (manifest `uses:`)
+### 7.0 kernel.clausal
+It stays the scaffold floor. This domain has ONE slice, so NO predicate needs sharing and nothing domain-specific moves into the kernel.
 
-- **`formalize_lib`:**
-  - profile reading: `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`;
-  - checks: `check_tri/4` for the per-duty checklist status (true gives met, false gives unmet, unsure or absent gives unknown; never hand-rolled, C15);
-  - checklist engine: `assess/6`, `eval_requirements/4`, `decide_labeled/3`, `summarize/3`, `has_unmet/1`, `has_unknown/1`, `labels/3`, `item/3`, `unmet/1`, `unknown/1`;
-  - defeaters: `not_defeated/3` for the gate defeater;
-  - lists: `memberd/2`, `not_member/2`;
-  - vocabulary: `met`, `applicable`, `inapplicable`.
-- **`kit/compliance_lib`:** `nm/2`, `compliance_check/7`, `applicable_norms/5` and `verdict/5`, for the compliance_check facade.
-- **`kit/query_combinators`:** `what_if/5` and `override_key/4` for the what_if facade; `failing_ids/4` for the outstanding list over the requirement closure.
-- **`validate_props`:** `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3` and `bad_citation/1` in the tests.
-- **Not used:** `kit/deadline_lib`, `kit/rolling_window`, `library(datetime)`, `currency_vocab`, `vat_category`, `country`. This order reads no date, amount, currency or country (readings (8) and (17)).
-- **Family backbone `_common` (deontic):** none is needed beyond the above. The ordered first-absent and first-unsure scans are local (see NOTES reuse notes).
+### 7.0a citations.clausal
+It declares the citation keys of section 4 as `citation_key/1` facts: the fixed six, the twenty-six point keys and the gate key. No other key is declared.
 
-## Idioms (hard rules for the later phases)
+### 7.0b parameters.clausal
+It has no statutory figures. 'Once a year' and '6 months' in Art 21(e)(iv) are part of the caller's judgement (reading 8), so no `constant_value` is declared. The file keeps the scaffold module with a comment saying so.
 
-- **Defeasible structure.** Each duty rule `duty_applies(Duty, Profile)` holds unless the Art 16(1) defeater fires. The defeater is the guarded `once(profile_get(Profile, financial_entity_is_article_16_1_entity, true))`, inside `not_defeated/3`.
-  - No `!`, `->` or `*->` is used anywhere.
-  - `once/1` appears only as the guard of a defeater.
-- **Single solutions.** Exactly one solution per call is achieved by mutually exclusive clause guards. These are:
-  - input problems non-empty or empty;
-  - gate true, absent, or false;
-  - some duty false, or none false;
-  - first absent found, or none absent;
-  - first unsure found, or none unsure.
-  - Each first-key scan walks the ordered duty table recursively with disjoint clauses for present and absent (or for unsure and not unsure). It never uses `findall` plus head selection over non-deterministic goals.
-- **Ground statuses in the clause head (C17).** One clause per disjoint route.
-- **Open-textured judgements are handed to the user, never given a crisp test.** Every judgement key is caller-supplied, and an unsure key that decides the answer becomes `needs_legal_review`.
-- **Pairs.** `Pairs` is every `Key-Value` attribute present in `Profile` whose key is one of the 37 contract keys, in root_exports order, with the value exactly as given. Each referral row's `inputs` are all 37 keys.
-- **Variables.** Full CamelCase words: `Profile`, `Duties`, `OutstandingDuties`, `CitationKey`, `ProblemList`.
+### 7.1 dora_rts_physical_hr_identity_and_access.clausal (the only slice)
 
-## Determination slice: dora_rts_physical_hr_identity_and_access.clausal
-
-This is the only slice. It is self-contained for the legal concept 'the physical, human resources, identity and access duties of RTS Articles 18 to 21 and their DORA Art 16(1) gate'.
-
-### Value facts owned (in this file, not in a shared constants file)
-
-There are no numeric statutory values. The slice owns the legal tables.
-
-**The duty table.** One fact per duty, in duty order: `duty_row(Position, Duty, ProfileKey, Citations, Paragraph)`.
-
-| Position | Duty | Citations | Paragraph |
-|---|---|---|---|
-| 1 | `physical_and_environmental_security_policy` | `[eu_reg_2024_1774_art_18_1]` | `eu_reg_2024_1774_art_18_1` |
-| 2 | `physical_security_policy_design_basis` | `[eu_reg_2024_1774_art_18_1]` | `eu_reg_2024_1774_art_18_1` |
-| 3 | `reference_to_physical_access_controls_section` | `[eu_reg_2024_1774_art_18_2_a]` | `eu_reg_2024_1774_art_18_2` |
-| 4 | `protection_of_premises_data_centres_and_sensitive_areas` | `[eu_reg_2024_1774_art_18_2_b]` | `eu_reg_2024_1774_art_18_2` |
-| 5 | `securing_of_ict_assets_within_and_outside_premises` | `[eu_reg_2024_1774_art_18_2_c]` | `eu_reg_2024_1774_art_18_2` |
-| 6 | `appropriate_maintenance_of_assets_and_access_control_devices` | `[eu_reg_2024_1774_art_18_2_d]` | `eu_reg_2024_1774_art_18_2` |
-| 7 | `clear_desk_policy_for_papers` | `[eu_reg_2024_1774_art_18_2_e_i]` | `eu_reg_2024_1774_art_18_2` |
-| 8 | `clear_screen_policy` | `[eu_reg_2024_1774_art_18_2_e_ii]` | `eu_reg_2024_1774_art_18_2` |
-| 9 | `protection_of_unattended_ict_assets` | `[eu_reg_2024_1774_art_18_2]` | `eu_reg_2024_1774_art_18_2` |
-| 10 | `ict_security_responsibilities` | `[eu_reg_2024_1774_art_19_a]` | `eu_reg_2024_1774_art_19` |
-| 11 | `staff_informed_of_and_adhering_to_ict_security_policies` | `[eu_reg_2024_1774_art_19_b_i]` | `eu_reg_2024_1774_art_19` |
-| 12 | `staff_aware_of_reporting_channels` | `[eu_reg_2024_1774_art_19_b_ii]` | `eu_reg_2024_1774_art_19` |
-| 13 | `return_of_assets_upon_termination_of_employment` | `[eu_reg_2024_1774_art_19_b_iii]` | `eu_reg_2024_1774_art_19` |
-| 14 | `identity_management_policies_and_procedures` | `[eu_reg_2024_1774_art_20_1]` | `eu_reg_2024_1774_art_20_1` |
-| 15 | `unique_identity_for_each_user_account` | `[eu_reg_2024_1774_art_20_2_a]` | `eu_reg_2024_1774_art_20_2` |
-| 16 | `identity_and_account_lifecycle_management_process` | `[eu_reg_2024_1774_art_20_2_b]` | `eu_reg_2024_1774_art_20_2` |
-| 17 | `records_of_identity_assignments` | `[eu_reg_2024_1774_art_20_2]` | `eu_reg_2024_1774_art_20_2` |
-| 18 | `automated_identity_lifecycle_solutions` | `[eu_reg_2024_1774_art_20_2]` | `eu_reg_2024_1774_art_20_2` |
-| 19 | `access_control_policy` | `[eu_reg_2024_1774_art_21]` | `eu_reg_2024_1774_art_21` |
-| 20 | `need_to_know_and_least_privilege_access_rights` | `[eu_reg_2024_1774_art_21_a]` | `eu_reg_2024_1774_art_21` |
-| 21 | `segregation_of_duties` | `[eu_reg_2024_1774_art_21_b]` | `eu_reg_2024_1774_art_21` |
-| 22 | `user_accountability` | `[eu_reg_2024_1774_art_21_c]` | `eu_reg_2024_1774_art_21` |
-| 23 | `restrictions_of_access_to_ict_assets` | `[eu_reg_2024_1774_art_21_d]` | `eu_reg_2024_1774_art_21` |
-| 24 | `roles_for_granting_reviewing_and_revoking_access` | `[eu_reg_2024_1774_art_21_e_i]` | `eu_reg_2024_1774_art_21` |
-| 25 | `privileged_emergency_and_administrator_access` | `[eu_reg_2024_1774_art_21_e_ii]` | `eu_reg_2024_1774_art_21` |
-| 26 | `withdrawal_of_access_rights` | `[eu_reg_2024_1774_art_21_e_iii]` | `eu_reg_2024_1774_art_21` |
-| 27 | `update_of_access_rights` | `[eu_reg_2024_1774_art_21_e_iv]` | `eu_reg_2024_1774_art_21` |
-| 28 | `authentication_methods_commensurate_to_classification_and_risk` | `[eu_reg_2024_1774_art_21_f_i]` | `eu_reg_2024_1774_art_21` |
-| 29 | `strong_authentication_methods` | `[eu_reg_2024_1774_art_21_f_ii]` | `eu_reg_2024_1774_art_21` |
-| 30 | `identification_and_logging_of_authorised_persons` | `[eu_reg_2024_1774_art_21_g_i]` | `eu_reg_2024_1774_art_21` |
-| 31 | `physical_access_rights_to_critical_ict_assets` | `[eu_reg_2024_1774_art_21_g_ii]` | `eu_reg_2024_1774_art_21` |
-| 32 | `monitoring_of_physical_access` | `[eu_reg_2024_1774_art_21_g_iii]` | `eu_reg_2024_1774_art_21` |
-| 33 | `review_of_physical_access_rights` | `[eu_reg_2024_1774_art_21_g_iv]` | `eu_reg_2024_1774_art_21` |
-| 34 | `retention_period_for_point_e_i` | `[eu_reg_2024_1774_art_21]` | `eu_reg_2024_1774_art_21` |
-| 35 | `dedicated_administrative_accounts` | `[eu_reg_2024_1774_art_21]` | `eu_reg_2024_1774_art_21` |
-| 36 | `automated_privileged_access_management` | `[eu_reg_2024_1774_art_21]` | `eu_reg_2024_1774_art_21` |
-
-The profile key of the duty at Position N is profile key N+1 of the key table. The duty atoms are result atoms only, never profile keys.
-
-**The referral table.** `referral_row(ProfileKey, cite(CitationKey), Inputs)` holds one row per judgement key. The citation is the one given in THE LIMBS:
-
-- a point key for a duty of a point;
-- `eu_reg_2024_1774_art_18_1` for both Art 18(1) duties;
-- `eu_reg_2024_1774_art_18_2` for the unattended-assets duty;
-- `eu_reg_2024_1774_art_20_1` for the Art 20(1) duty;
-- `eu_reg_2024_1774_art_20_2` for the two Art 20(2) closing duties;
-- `eu_reg_2024_1774_art_21` for the Art 21 lead duty and its three closing duties.
-
-`Inputs` is all 37 keys in root_exports order.
-
-**Other facts.**
-
+#### Value facts owned
+These facts live in this file only.
+- `contract_key(Position, Key, Type)`: thirty-seven rows. Type is `fact` for the gate and `judgement` for keys 2 to 37. Positions follow section 3, giving root_exports order.
+- `duty(Position, DutyAtom, ProfileKey, CitationKey, ParagraphKey)`: thirty-six rows in duty order, exactly the duty table of the order. Examples:
+  - `duty(4, protection_of_premises_data_centres_and_sensitive_areas, physical_security_policy_contains_measures_protecting_premises_data_centres_and_sensitive_areas, eu_reg_2024_1774_art_18_2_b, eu_reg_2024_1774_art_18_2)`
+  - `duty(34, retention_period_for_point_e_i, retention_period_for_the_purposes_of_point_e_i_established, eu_reg_2024_1774_art_21, eu_reg_2024_1774_art_21)`
+- `referral_citation(ProfileKey, CitationKey)`: thirty-six rows. The referral citation is equal to the duty's citation key, per THE LIMBS.
 - `fixed_citations([cite(eu_reg_2024_1774_art_18_1), cite(eu_reg_2024_1774_art_18_2), cite(eu_reg_2024_1774_art_19), cite(eu_reg_2024_1774_art_20_1), cite(eu_reg_2024_1774_art_20_2), cite(eu_reg_2024_1774_art_21)])`.
-- `gate_citation(cite(eu_reg_2022_2554_art_16_1))`.
+- `gate_citation(eu_reg_2022_2554_art_16_1)`.
 
-### Rules and requirements
+#### Rules
+Each rule is one predicate with disjoint, cut-free clauses.
+- **Typed values.** `judgement_value/1` holds for `true`, `false` and `unsure`. `fact_value/1` holds for `true` and `false`. Both are checked with `atom/1` first, so an unbound value or a number is `wrong_type`.
+- **Input check.**
+  - `well_formed_attribute_list/1` holds for a proper list whose every element is `attribute(_, _)`. It is tested without binding anything, so partial lists and unbound elements fail it.
+  - `contract_key_problem(Profile, Key, Type, Problem)` gives `duplicate_key` when the key occurs twice or more (counted by `==`), and `wrong_type` when it occurs once with a value outside its type. Values of a duplicate are not read.
+  - `unknown_keys_in_order/2` walks the profile and keeps the first occurrence by `==` for each key not identical to any contract key.
+  - The public check has two disjoint clauses: one for a profile that is not well formed, giving `[wrong_type(profile)]`, and one for a well-formed profile, giving the collected list, possibly `[]`.
+- **Gate as defeater (defeasible).**
+  - `title_two_duties_rule_applies(Profile)` holds when `once(profile_get(Profile, financial_entity_is_article_16_1_entity, false))` holds.
+  - `defeated(title_two_duties_rule, Profile)` holds when `once(profile_get(Profile, financial_entity_is_article_16_1_entity, true))` holds.
+  - Gate absent: `\+ profile_has(Profile, financial_entity_is_article_16_1_entity)`.
+  - Each query has one clause per gate route, each guarded by an empty Problems list.
+- **Duty state.** `duty_state(Profile, ProfileKey, State)` gives State in `{performed, failed, uncertain, absent}`, one clause each. It is safe to read once because duplicates are refused upstream.
+- **Completeness.**
+  - `some_duty_failed/1` is `once(...)` over `duty/5` with state failed.
+  - `every_duty_performed/1` is `\+` (a duty that is not performed).
+  - `first_absent_duty_key/2` and `first_uncertain_duty_key/2` return the lowest Position, found with a guarded `once/1` over `duty/5` facts listed in position order.
+- **Outstanding.**
+  - `outstanding_duties/2` is a `findall` over `duty/5` with state failed, which preserves duty order.
+  - `outstanding_citations/2` collects `cite(CitationKey)` for those duties and applies `sort/2` to remove duplicates.
+- **PAIRS.** `relied_on_pairs(Profile, Pairs)` is a `findall` of `Key-Value` over `contract_key/3` in position order where `profile_get` succeeds. The value is exactly as given, the unsure key is included, and the gate is included when present. This is always every present pair, because each referral row's inputs are all thirty-seven keys.
+- **Contract queries.** The three contract queries are defined here, one clause per step of THE LIMBS. Each clause carries the full negation of the earlier steps' guards, so exactly one clause fires. Ground results such as `complete`, `incomplete`, `none_outstanding` and `simplified_framework_entity` are folded into heads (C17).
+- **Checklist requirement.** `dora_rts_physical_hr_identity_and_access_requirement(DutyAtom, Profile, Status, cite(CitationKey))` takes RequirementId FIRST. It maps the duty to its profile key and calls `check_tri/4`. It has three exclusive clauses: met, unmet and unknown.
 
-- `article_16_1_defeater(Rule, Profile)`: the guarded `once/1` defeater on gate true.
-- `duty_applies(Duty, Profile)`: every duty, subject to the defeater. No other condition is read (reading (3)).
-- `requirement(Duty, Profile, Status, Citation)`: the kit requirement head, with `RequirementId` first. It delegates to `check_tri/4` on the duty's key, with `Citation` as `cite(FirstPointKey)`. It has three exclusive outcomes: met, unmet, or unknown.
-- The ordered scans:
-  - `first_false_duty/2` (existence only, used by S1);
-  - `first_absent_duty_key/2`;
-  - `first_unsure_duty_key/2`;
-  - `failing_duties/2` (in duty order);
-  - `none_false/1`, `none_absent/1`, `none_unsure/1`.
-  - Each is a deterministic recursion over `duty_row/5` positions, with disjoint clauses.
-- `inputs_relied_on_pairs(Profile, Pairs)`: the present contract keys in root_exports order, as `Key-Value`.
-- `outstanding_citations(Duties, Citations)`: each duty's citations, in duty order, each written once.
-- `required_citations(Citations)`: the paragraph of each of the 36 duties, each written once. This equals THE FIXED CITATIONS.
-- The three contract queries: the steps of THE LIMBS, one head clause per disjoint route, ground results in the head.
+#### Verdict atoms produced
+`required/1`, `complete`, `incomplete`, `none_outstanding`, `outstanding/1`, `simplified_framework_entity`, `indeterminate/1`, `needs_legal_review/2` with `open_textured/2` and `inputs_relied_on/1`, and `input_problems/1` with `duplicate_key/1`, `wrong_type/1` and `unknown_key/1`.
 
-### Verdict atoms of this slice
+#### Shared predicates
+None. Nothing goes to the kernel.
 
-- `required/1`, `complete`, `incomplete`, `none_outstanding`, `outstanding/1`, `simplified_framework_entity`;
-- the statuses `indeterminate/1`, `needs_legal_review/2` (with `open_textured/2` and `inputs_relied_on/1`) and `input_problems/1`;
-- the checklist statuses `met`, `unmet(duty_not_performed)`, `unknown([Key])` and `inapplicable`.
+#### Per-rule tests (in the slice's test file)
+- **Gate routes:**
+  - true, with every duty present and some false: `simplified_framework_entity` in all three queries.
+  - absent: indeterminate on the gate.
+  - `unsure`: `input_problems([wrong_type(financial_entity_is_article_16_1_entity)])`.
+- **Required:** all thirty-six atoms, an exact list in order, with the fixed six.
+- **Complete:**
+  - all true gives complete.
+  - duty 36 false and duty 2 unsure gives incomplete, because false is read first.
+  - duty 2 unsure and duty 30 absent gives `indeterminate([access_control_policy_uses_strong_authentication_methods_where_required])`, because absent is read before unsure.
+  - only duty 5 unsure gives needs_legal_review with `cite(eu_reg_2024_1774_art_18_2_b)` and the full PAIRS.
+- **Outstanding:**
+  - duty 4 false gives `outstanding([protection_of_premises_data_centres_and_sensitive_areas])` citing only `art_18_2_b`, not `art_18_2`.
+  - duties 19, 34, 35 and 36 false give four atoms in order with the single citation `cite(eu_reg_2024_1774_art_21)`.
+  - a false duty plus an absent duty gives indeterminate, because a false key does not end the query.
+  - all true gives none_outstanding with the fixed six.
+- **Input check:**
+  - a duplicate with equal values gives duplicate_key only.
+  - a judgement given `7` or `7.0` gives wrong_type.
+  - an unknown key repeated is reported once.
+  - two distinct unbound keys give two unknown_key problems, and the same variable twice gives one.
+  - an unbound value of a contract key gives wrong_type.
+  - a non-list, a partial list or an element `foo(a)` gives `[wrong_type(profile)]`.
+  - the order of problems is contract problems in key order, then unknown keys.
+- **Counting:** `findall` over every query gives a result list of length 1 for every fixture.
+- **Negative tests:** each is paired with a positive test over the same case.
 
-### Per-rule tests (tests/)
+#### Checklist (#7)
+One item per duty in duty order, each `item(DutyAtom, Status, cite(CitationKey))`.
 
-The tests cover the following:
+### 7.2 queries.clausal
+It re-exports the four contract predicates from the slice, unchanged. It adds no logic.
 
-- one test per duty: its false gives `incomplete` and `outstanding([Duty])` with that duty's own citations;
-- one test per duty: its unsure gives `needs_legal_review` with its referral citation;
-- gate true, gate absent, and gate given `unsure` (`wrong_type`);
-- a false duty with an absent earlier duty: complete gives `incomplete`, while outstanding gives `indeterminate([EarlierKey])`;
-- an absent key named before an unsure key;
-- the citation set of `outstanding` deduplicated (34, 35 and 36 all give `eu_reg_2024_1774_art_21` once);
-- the input-check matrix: duplicates, an unbound value, a variable key, the same variable twice, `7` and `7.0`, a non-attribute element, a partial list, an unbound profile;
-- every positive test paired with a negative test.
+### 7.3 fixtures.clausal
+Named cases, each with its expected Result and Citations for each query:
+- `all_duties_performed`
+- `article_16_1_entity`
+- `gate_absent`
+- `one_point_duty_failed`
+- `article_21_closing_duties_failed`
+- `failed_and_unsure` (complete gives incomplete; outstanding gives needs_legal_review)
+- `absent_before_unsure`
+- `single_unsure`
+- `duplicate_key_profile`
+- `unknown_key_profile`
+- `not_an_attribute_list`
 
-`validate_props` checks totality, determinism and citation completeness over the fixtures.
-
-### Predicates this slice must SHARE (and only these belong in kernel.clausal)
-
-The slice shares the following with the `queries` and `fixtures` modules and the package facade, so they live in `kernel.clausal`:
-
-- `contract_key(Position, Key, Type)`: the 37 keys in root_exports order. `Type` is `fact` or `judgement`.
-- `value_has_type(Type, Value)`: `fact` accepts the atoms `true` and `false`; `judgement` accepts the atoms `true`, `false` and `unsure`. An unbound variable or a number never has the type.
-- `dora_rts_physical_hr_identity_and_access_input_problems(Profile, Problems)`: THE INPUT CHECK.
-  - If the profile is not a proper list of `attribute(Key, Value)` elements (an unbound profile, a partial list, or an unbound or foreign element), the answer is `[wrong_type(profile)]`.
-  - Otherwise, for each contract key in order: `duplicate_key(Key)` if it occurs more than once (no value is read), else `wrong_type(Key)` if its value is outside its type.
-  - Then `unknown_key(Key)` for each non-contract key, at its first occurrence, with identity by `==`. Distinct variables are distinct keys; the same variable twice is one key, at its first occurrence. A non-atom key is reported as given, and its value is not checked.
-  - It never fails and never raises.
-
-Nothing else is shared. The duty table, referrals and citations stay in the slice.
-
-## Other modules (layout kept)
-
-- **`citations.clausal`:** the citation atoms above, each with its pinned unit ids and instrument (`32024R1774` or `32022R2554`).
-- **`parameters.clausal`:** intentionally empty of statutory figures. It carries a comment that no threshold or period exists (readings (8) and (17)).
-- **`queries.clausal`:** re-exports the three contract queries. It implements `decide_.../2`, `status/2`, `checklist/2`, `what_if/4` and `compliance_check/3` over the slice.
-- **`fixtures.clausal`:** the named fixtures and their expected results.
-- **Package facade:** exports exactly the public predicates and result constructors listed above.
+### 7.4 package facade
+It holds the scaffold facade names of section 5 and re-exports the contract queries and the result constructors. root_exports lists the thirty-seven profile keys in the order of section 3, the duty atoms, and the verdict atoms of section 2. It does not list `true`, `false` or the bare atom `indeterminate`.

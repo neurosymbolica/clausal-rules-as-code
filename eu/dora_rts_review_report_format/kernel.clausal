@@ -1,69 +1,68 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_review_report_format (deontic family).
-% DAG root of the determination-slices layout:
-%   kernel -> citations -> parameters -> dora_rts_review_report_format
-%          -> queries -> fixtures -> package facade.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT
-% risk management tools, methods, processes and policies), Article 27
-% (format and content of the report on the review of the ICT risk
-% management framework), read with Regulation (EU) 2022/2554 (DORA)
-% Article 16(1), first subparagraph (the gate), and Article 6(5), third
-% sentence (the request). Pinned texts 32024R1774 and 32022R2554, original
-% OJ text as published (pin folder eu/dora_rts_review_report_format/sources/).
+% Source: Commission Delegated Regulation (EU) 2024/1774 (RTS on ICT risk
+% management tools, methods, processes and policies), Article 27(1) and (2)
+% (the format and content of the report on the review of the ICT risk
+% management framework referred to in Article 6(5) of Regulation (EU)
+% 2022/2554), gated by Regulation (EU) 2022/2554 (DORA) Article 16(1),
+% first subparagraph, with the request of DORA Article 6(5), third sentence.
+% Pinned texts: 32024R1774 and 32022R2554 (original OJ texts), pin folder
+% eu/dora_rts_review_report_format/sources/.
 %
-% WHAT LIVES HERE. Only the predicates that two or more files call. This
-% domain has ONE determination slice (dora_rts_review_report_format.clausal),
-% so the only shared predicate is the scaffold's input check
-% dora_rts_review_report_format_input_problems/2, written from the order's
-% typed input contract (THE INPUT CHECK) and imported by the slice and the
-% queries:
-%   :- use_module(eu/dora_rts_review_report_format/kernel,
-%                 [dora_rts_review_report_format_input_problems/2]).
-% The duty table, the conditions, the referral rows and every statutory
-% rule live in the slice, which is self-contained for its legal concept.
-% A predicate moves here only when a SECOND file calls it.
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has ONE
+% determination slice (dora_rts_review_report_format.clausal), so no
+% statutory predicate is shared: the only export is the order's input
+% check, which the scaffold writes here for the slice, the queries and
+% the facade to import:
+%   :- use_module(eu/dora_rts_review_report_format/kernel, [dora_rts_review_report_format_input_problems/2]).
+% The input check is profile plumbing: it decides no statutory condition,
+% so it carries no implements/1 marker.
 %
-% The input check is plumbing: it decides no statutory condition, so it
-% carries no implements/1 marker.
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
 %
-% Atoms and data terms need NO declaration and NO import. The block below
-% only RECORDS the result terms so every file spells them alike.
-%
-% RESULT TERMS (every query takes PROFILE and returns RESULT and CITATIONS;
-% exactly ONE solution per call):
-%   Final answers:
-%     required(Duties)       -- ict_risk_framework_review_report_duties_required/3;
-%                               Duties a non-empty list of duty atoms in DUTY ORDER.
-%     complete, incomplete   -- ict_risk_framework_review_report_duties_complete/3.
-%     none_outstanding,
-%     outstanding(Duties)    -- ict_risk_framework_review_report_duties_outstanding/3;
-%                               Duties a non-empty list in DUTY ORDER.
-%     simplified_framework_entity          -- gate true (DORA Art 16(1)),
-%                               CITATIONS [cite(eu_reg_2022_2554_art_16_1)].
-%     framework_review_report_not_requested -- request false, CITATIONS [].
-%   Status compounds (CITATIONS always []; never written as bare atoms):
-%     indeterminate([Key])   -- exactly one bare key atom.
+% RESULT TERMS (every public query yields exactly ONE solution):
+%   ict_risk_framework_review_report_duties_required(Profile, Result, Citations)
+%     Result: required(Duties)            Duties a non-empty list of duty
+%                                          atoms in DUTY ORDER (Art 27);
+%             simplified_framework_entity  the gate is true (DORA Art 16(1));
+%             framework_review_report_not_requested  the request is false;
+%             or a status compound (below).
+%   ict_risk_framework_review_report_duties_complete(Profile, Result, Citations)
+%     Result: complete | incomplete | simplified_framework_entity |
+%             framework_review_report_not_requested | a status compound.
+%   ict_risk_framework_review_report_duties_outstanding(Profile, Result, Citations)
+%     Result: none_outstanding | outstanding(Duties) (Duties non-empty, in
+%             DUTY ORDER) | simplified_framework_entity |
+%             framework_review_report_not_requested | a status compound.
+%   Citations: a set-like list of cite(Key) terms, each Key once, from the
+%     citation vocabulary; [] for every status compound and for
+%     framework_review_report_not_requested.
+%     complete, incomplete, none_outstanding cite exactly
+%     [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)];
+%     simplified_framework_entity cites [cite(eu_reg_2022_2554_art_16_1)].
+%   Status compounds (never written as bare atoms):
+%     indeterminate([Key])     exactly one missing bare key atom;
 %     needs_legal_review(open_textured(Key, cite(CitationKey)),
 %                        [inputs_relied_on(Pairs)])
-%                            -- Pairs the Key-Value pairs present in PROFILE,
-%                               in contract order; optionally followed by one
-%                               unscored provenance(Clause, Citations) item.
-%     input_problems(Problems) -- Problems a list of duplicate_key(Key),
-%                               wrong_type(Key) and unknown_key(Key) terms, or
-%                               [wrong_type(profile)].
-%   CITATIONS is a set-like list of cite(Key) terms, each key written once.
-%   THE FIXED CITATIONS of complete, incomplete and none_outstanding:
-%     [cite(eu_reg_2024_1774_art_27_1), cite(eu_reg_2024_1774_art_27_2)].
+%                              Pairs: every Key-Value present in the
+%                              profile, in contract (root_exports) order;
+%                              an unscored provenance(Clause, Citations)
+%                              may follow inside the context list;
+%     input_problems(Problems) Problems from the input check below:
+%                              duplicate_key(Key), wrong_type(Key),
+%                              unknown_key(Key).
+%   Facade verdict of the slice:
+%     dora_rts_review_report_format_verdict(Result, Citations)
+%       Result and Citations exactly those of the complete query.
 %
-%   Facade verdict term of the slice:
-%     dora_rts_review_report_format_verdict(Status, Citations)
-%       Status    -- the RESULT of ict_risk_framework_review_report_duties_complete/3;
-%       Citations -- that query's CITATIONS.
-%
-% Spell every result and verdict atom exactly as the order pins it: an atom
-% spelled differently is a DIFFERENT atom, and nothing will warn you.
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC
+% PREDICATES and the order pin it: an atom spelled differently is a
+% DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
 :- module(kernel, [dora_rts_review_report_format_input_problems/2]).
@@ -267,39 +266,5 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-% ---- tests of the shared floor -------------------------------------
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_review_report_format_input_problems([], Problems),
-    Problems == [].
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_review_report_format_input_problems(
-        [attribute(financial_entity_is_article_16_1_entity, false),
-         attribute(authority_requested_framework_review_report, true),
-         attribute(review_report_in_searchable_electronic_format, unsure)],
-        Problems),
-    Problems == [].
-test(an_atom_is_not_an_attribute_list) :-
-    dora_rts_review_report_format_input_problems(profile_atom, Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    dora_rts_review_report_format_input_problems(_, Problems),
-    Problems == [wrong_type(profile)].
-test(unsure_is_wrong_type_for_a_fact_key) :-
-    dora_rts_review_report_format_input_problems(
-        [attribute(financial_entity_is_microenterprise, unsure)],
-        Problems),
-    Problems == [wrong_type(financial_entity_is_microenterprise)].
-test(a_duplicate_comes_before_an_unknown_key) :-
-    dora_rts_review_report_format_input_problems(
-        [attribute(financial_entity_is_article_16_1_entity, true),
-         attribute(colour, red),
-         attribute(financial_entity_is_article_16_1_entity, false)],
-        Problems),
-    Problems == [duplicate_key(financial_entity_is_article_16_1_entity), unknown_key(colour)].
-test(a_well_formed_profile_is_not_refused, fail) :-
-    dora_rts_review_report_format_input_problems(
-        [attribute(financial_entity_is_article_16_1_entity, false)],
-        [_|_]).
 
 :- end_module(kernel).

@@ -12,10 +12,13 @@ cra_art14_manufacturer_reporting_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [affects_protection_of_sensitive_or_important_data_or_functions, leads_to_malicious_code_in_product_or_user_systems, early_warning_without_undue_delay, notification_without_undue_delay],
+    Keys = [economic_operator_role, operator_carried_out_substantial_modification, operator_places_product_under_own_name_or_trademark, affects_protection_of_sensitive_or_important_data_or_functions, leads_to_malicious_code_in_product_or_user_systems, early_warning_without_undue_delay, notification_without_undue_delay],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
+key_type(economic_operator_role, role).
+key_type(operator_carried_out_substantial_modification, judgement).
+key_type(operator_places_product_under_own_name_or_trademark, judgement).
 key_type(affects_protection_of_sensitive_or_important_data_or_functions, judgement).
 key_type(leads_to_malicious_code_in_product_or_user_systems, judgement).
 key_type(early_warning_without_undue_delay, judgement).
@@ -109,6 +112,8 @@ ground_value_in_type_t([_|_], _, _, false).
 ground_value_in_type_t([], Type, Value, T) :-
     in_type_t(Type, Value, T).
 
+in_type_t(role, Value, T) :-
+    in_type_t(enum([manufacturer, importer, distributor, other, unsure]), Value, T).
 in_type_t(judgement, Value, T) :-
     in_type_t(one_of([boolean, enum([unsure])]), Value, T).
 in_type_t(boolean, Value, T) :-

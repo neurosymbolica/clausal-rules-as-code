@@ -1,0 +1,313 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative subjects for eu/procurement/selection_criteria_article_58.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls -- that is the whole import list. Profile keys and
+% subject ids are atoms and need no import.
+%
+% A subject is a REQUIREMENTS list [requirement(Kind, Profile), ...], each
+% Profile an attribute list [attribute(Key, Value), ...]. Every route of the
+% qualification verdict has a positive case, and each is paired with a
+% one-unit near-miss control:
+%   turnover ceiling: equal to two times the reference value (within) against
+%   one euro cent more (over, not duly justified); a required turnover of 0
+%   against 1 euro cent with a reference value of 0;
+%   every crisp condition: true against false; unsure against true; absent
+%   against true; a badly typed value against a well-typed one.
+% Expected qualification verdicts (asserted in tests/test_public_interface):
+%   register_met                          qualified
+%   register_not_met                      not_qualified
+%   register_notice_absent                indeterminate([indicated_in_contract_notice_or_invitation])
+%   register_not_indicated                depends_on_requirement_not_permitted
+%   register_appropriate_unsure           needs_legal_review(...)
+%   register_badly_typed                  input_problems(...)
+%   turnover_at_ceiling                   qualified
+%   turnover_one_cent_over_not_justified  depends_on_requirement_not_permitted
+%   turnover_over_justified_with_reasons  qualified
+%   turnover_over_reasons_not_indicated   depends_on_requirement_not_permitted
+%   turnover_zero                         qualified
+%   turnover_one_cent_over_zero_reference depends_on_requirement_not_permitted
+%   services_authorisation_needed         qualified
+%   services_authorisation_not_needed     depends_on_requirement_not_permitted
+%   ratio_methods_specified               qualified
+%   ratio_methods_not_specified           depends_on_requirement_not_permitted
+%   experience_conflict_established       may_be_found_not_qualified
+%   experience_no_conflict                qualified
+%   outside_paragraphs_criterion          depends_on_requirement_not_permitted
+%   no_requirements                       qualified
+%   ranked_not_met_first                  not_qualified
+%   ranked_conflict_over_not_permitted    may_be_found_not_qualified
+% =====================================================================
+
+:- module(fixtures, [
+    selection_criteria_article_58_subject/1,
+    selection_criteria_article_58_profile_for/2,
+    selection_criteria_article_58_assess/2
+]).
+
+:- use_module(eu/procurement/selection_criteria_article_58/selection_criteria_article_58, [decide_selection_criteria_article_58/2]).
+
+% ---- Subject registry ------------------------------------------------
+selection_criteria_article_58_subject(register_met).
+selection_criteria_article_58_subject(register_not_met).
+selection_criteria_article_58_subject(register_notice_absent).
+selection_criteria_article_58_subject(register_not_indicated).
+selection_criteria_article_58_subject(register_appropriate_unsure).
+selection_criteria_article_58_subject(register_badly_typed).
+selection_criteria_article_58_subject(turnover_at_ceiling).
+selection_criteria_article_58_subject(turnover_one_cent_over_not_justified).
+selection_criteria_article_58_subject(turnover_over_justified_with_reasons).
+selection_criteria_article_58_subject(turnover_over_reasons_not_indicated).
+selection_criteria_article_58_subject(turnover_zero).
+selection_criteria_article_58_subject(turnover_one_cent_over_zero_reference).
+selection_criteria_article_58_subject(services_authorisation_needed).
+selection_criteria_article_58_subject(services_authorisation_not_needed).
+selection_criteria_article_58_subject(ratio_methods_specified).
+selection_criteria_article_58_subject(ratio_methods_not_specified).
+selection_criteria_article_58_subject(experience_conflict_established).
+selection_criteria_article_58_subject(experience_no_conflict).
+selection_criteria_article_58_subject(outside_paragraphs_criterion).
+selection_criteria_article_58_subject(no_requirements).
+selection_criteria_article_58_subject(ranked_not_met_first).
+selection_criteria_article_58_subject(ranked_conflict_over_not_permitted).
+
+% ---- Requirements lists ----------------------------------------------
+% Professional register (Art 58(2) first sentence): every condition holds, met.
+selection_criteria_article_58_profile_for(register_met, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: the owner does not meet it.
+selection_criteria_article_58_profile_for(register_not_met, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, false)
+    ])
+]).
+% Near-miss: the notice fact is unknown (absent).
+selection_criteria_article_58_profile_for(register_notice_absent, [
+    requirement(professional_register, [
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: not indicated in the contract notice or invitation (Art 58(5)).
+selection_criteria_article_58_profile_for(register_not_indicated, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, false),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: appropriateness is unsure (Art 58(1)): referred.
+selection_criteria_article_58_profile_for(register_appropriate_unsure, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, unsure),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: a crisp key given a value outside its type.
+selection_criteria_article_58_profile_for(register_badly_typed, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, maybe),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Turnover ceiling (Art 58(3)): exactly two times the reference value is within.
+selection_criteria_article_58_profile_for(turnover_at_ceiling, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 20000000),
+        attribute(turnover_reference_value_euro_cents, 10000000),
+        attribute(turnover_excess_duly_justified, false),
+        attribute(turnover_main_reasons_indicated, false),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: one euro cent over the ceiling, not duly justified.
+selection_criteria_article_58_profile_for(turnover_one_cent_over_not_justified, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 20000001),
+        attribute(turnover_reference_value_euro_cents, 10000000),
+        attribute(turnover_excess_duly_justified, false),
+        attribute(turnover_main_reasons_indicated, false),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Over the ceiling, duly justified with the main reasons indicated.
+selection_criteria_article_58_profile_for(turnover_over_justified_with_reasons, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 20000001),
+        attribute(turnover_reference_value_euro_cents, 10000000),
+        attribute(turnover_excess_duly_justified, true),
+        attribute(turnover_main_reasons_indicated, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: the main reasons were not indicated.
+selection_criteria_article_58_profile_for(turnover_over_reasons_not_indicated, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 20000001),
+        attribute(turnover_reference_value_euro_cents, 10000000),
+        attribute(turnover_excess_duly_justified, true),
+        attribute(turnover_main_reasons_indicated, false),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% A required turnover of 0 is within the ceiling whatever the reference value.
+selection_criteria_article_58_profile_for(turnover_zero, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 0),
+        attribute(turnover_reference_value_euro_cents, 0),
+        attribute(turnover_excess_duly_justified, false),
+        attribute(turnover_main_reasons_indicated, false),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: 1 euro cent against a reference value of 0 is over the ceiling.
+selection_criteria_article_58_profile_for(turnover_one_cent_over_zero_reference, [
+    requirement(minimum_yearly_turnover, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(required_minimum_yearly_turnover_euro_cents, 1),
+        attribute(turnover_reference_value_euro_cents, 0),
+        attribute(turnover_excess_duly_justified, false),
+        attribute(turnover_main_reasons_indicated, false),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Services authorisation (Art 58(2) second sentence): needed at home.
+selection_criteria_article_58_profile_for(services_authorisation_needed, [
+    requirement(services_authorisation_or_membership, [
+        attribute(services_procurement_procedure, true),
+        attribute(authorisation_or_membership_needed_in_country_of_origin, true),
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: not needed in the owner's country of origin.
+selection_criteria_article_58_profile_for(services_authorisation_not_needed, [
+    requirement(services_authorisation_or_membership, [
+        attribute(services_procurement_procedure, true),
+        attribute(authorisation_or_membership_needed_in_country_of_origin, false),
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Financial ratio (Art 58(3) fourth subparagraph): methods specified and transparent.
+selection_criteria_article_58_profile_for(ratio_methods_specified, [
+    requirement(financial_ratio, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(ratio_methods_and_criteria_specified, true),
+        attribute(ratio_methods_and_criteria_transparent_objective_non_discriminatory, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Near-miss: methods and criteria not specified.
+selection_criteria_article_58_profile_for(ratio_methods_not_specified, [
+    requirement(financial_ratio, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(ratio_methods_and_criteria_specified, false),
+        attribute(ratio_methods_and_criteria_transparent_objective_non_discriminatory, true),
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% Experience references (Art 58(4) third sentence): conflict established.
+selection_criteria_article_58_profile_for(experience_conflict_established, [
+    requirement(experience_references, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true),
+        attribute(conflicting_interests_established, true)
+    ])
+]).
+% Near-miss: no conflict established.
+selection_criteria_article_58_profile_for(experience_no_conflict, [
+    requirement(experience_references, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true),
+        attribute(conflicting_interests_established, false)
+    ])
+]).
+% A criterion none of paragraphs 2, 3 and 4 refers to (Art 58(1)); register_met is its control.
+selection_criteria_article_58_profile_for(outside_paragraphs_criterion, [
+    requirement(outside_paragraphs_2_to_4, [
+        attribute(operator_meets_requirement, true)
+    ])
+]).
+% No declared requirement (Q15).
+selection_criteria_article_58_profile_for(no_requirements, []).
+% Ranking (Q9): not_met outranks may_be_found_not_met.
+selection_criteria_article_58_profile_for(ranked_not_met_first, [
+    requirement(professional_register, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, false)
+    ]),
+    requirement(experience_references, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true),
+        attribute(conflicting_interests_established, true)
+    ])
+]).
+% Ranking (Q9): may_be_found_not_met outranks not_permitted.
+selection_criteria_article_58_profile_for(ranked_conflict_over_not_permitted, [
+    requirement(outside_paragraphs_2_to_4, [
+        attribute(operator_meets_requirement, true)
+    ]),
+    requirement(experience_references, [
+        attribute(indicated_in_contract_notice_or_invitation, true),
+        attribute(appropriate_to_ensure_capacity, true),
+        attribute(related_and_proportionate_to_subject_matter, true),
+        attribute(operator_meets_requirement, true),
+        attribute(conflicting_interests_established, true)
+    ])
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+selection_criteria_article_58_assess(Subject, Result) :-
+    selection_criteria_article_58_profile_for(Subject, Requirements),
+    decide_selection_criteria_article_58(Requirements, Result).
+
+:- end_module(fixtures).

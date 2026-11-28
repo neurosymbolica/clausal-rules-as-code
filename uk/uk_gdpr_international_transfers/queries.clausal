@@ -1,0 +1,229 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for uk/uk_gdpr_international_transfers.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Query types this domain serves:
+%   #3 status_determination: uk_gdpr_international_transfers_status/2
+%      (the slice; the RESULT of uk_transfer_permitted/3, Art 44A(1)).
+%   #7 justification: uk_gdpr_international_transfers_checklist/2
+%      (the slice; one item per question, each with its cite(...) list).
+%   #16 what-if: uk_gdpr_international_transfers_what_if/4 (here):
+%      override one key of the attribute list, then re-run the input
+%      check and THE STATUS RULE on the hypothetical profile.
+%
+% uk_gdpr_international_transfers_profile_keys/1: the nine keys of the
+%   typed input contract, in root_exports order.
+% uk_gdpr_international_transfers_input_problems/2: re-exported from the
+%   kernel as the scaffold wrote it ([] = no problem).
+%
+% ROOT EXPORTS: the nine profile key atoms, the thirteen enumeration
+% atoms, the judgement value unsure and the ten result atoms are read by
+% the scorer as package-root attributes, so each is declared here as a
+% fact and exported. The result constructors are DATA terms: each is
+% exported with a guarded recogniser clause (below) that holds only for
+% a well-formed term of that constructor, so a caller can check the
+% shape of a status compound. They decide nothing. (They are not also
+% declared by a constructors directive: a name/arity is either a
+% declared constructor or defined by clauses, never both.)
+%
+% Nothing here decides a statutory condition, so no clause carries an
+% implements/1 marker: the slice carries them.
+% =====================================================================
+
+:- module(queries, [
+    uk_gdpr_international_transfers_profile_keys/1,
+    uk_gdpr_international_transfers_input_problems/2,
+    uk_gdpr_international_transfers_what_if/4,
+    transfer_approved_by_regulations_in_force/0,
+    safeguard_mechanism/0,
+    commission_clauses_document_status/0,
+    controller_or_processor_considers_test_met/0,
+    public_body_parties_consider_test_met/0,
+    derogation_for_specific_situation_relied_on/0,
+    transfer_breaches_article_49a_restriction/0,
+    transfer_complies_with_other_provisions/0,
+    secretary_of_state_considers_test_met/0,
+    public_body_instrument/0,
+    binding_corporate_rules/0,
+    secretary_of_state_standard_clauses/0,
+    commission_standard_clauses/0,
+    code_of_conduct_with_commitments/0,
+    certification_with_commitments/0,
+    authorised_contractual_clauses/0,
+    authorised_administrative_arrangement/0,
+    article_47a_4_regulations/0,
+    no_safeguards/0,
+    in_force_at_transfer/0,
+    not_in_force_at_transfer/0,
+    treated_as_not_issued/0,
+    unsure/0,
+    subject_to_appropriate_safeguards/0,
+    not_subject_to_appropriate_safeguards/0,
+    condition_met_by_approval_regulations/0,
+    condition_met_by_appropriate_safeguards/0,
+    condition_met_by_derogation/0,
+    condition_not_met/0,
+    transfer_permitted/0,
+    transfer_not_permitted/0,
+    approval_regulations_may_be_made/0,
+    approval_regulations_may_not_be_made/0,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1
+]).
+
+:- use_module(uk/uk_gdpr_international_transfers/kernel, [uk_gdpr_international_transfers_input_problems/2]).
+:- use_module(uk/uk_gdpr_international_transfers/citations, [citation/2]).
+:- use_module(uk/uk_gdpr_international_transfers/uk_gdpr_international_transfers, [uk_gdpr_international_transfers_status/2]).
+:- use_module(formalize_lib, [not_member/2]).
+
+% ---- recognisers of the result constructors ---------------------------
+% Each holds only for a well-formed term of its constructor.
+
+% indeterminate([Key]): exactly one contract key named as missing.
+indeterminate([Key]) :-
+    uk_gdpr_international_transfers_profile_keys(Keys),
+    member(Key, Keys).
+
+% needs_legal_review(open_textured(Key, cite(Cite)), [inputs_relied_on(Pairs)]):
+% Key a judgement key and Cite the citation of its referral row.
+needs_legal_review(open_textured(Key, cite(Cite)), [inputs_relied_on(Pairs)]) :-
+    referral_row(Key, Cite),
+    is_list(Pairs).
+
+% open_textured(Key, cite(Cite)): Key a judgement key, Cite its referral row.
+open_textured(Key, cite(Cite)) :-
+    referral_row(Key, Cite).
+
+% inputs_relied_on(Pairs): Pairs a list of Key-Value terms.
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+
+% The referral rows of the order (THE STATUSES).
+referral_row(controller_or_processor_considers_test_met, uk_gdpr_art_46_1a_a_ii).
+referral_row(public_body_parties_consider_test_met, uk_gdpr_art_46_1a_b_ii).
+referral_row(transfer_complies_with_other_provisions, uk_gdpr_art_44a_1_b).
+referral_row(secretary_of_state_considers_test_met, uk_gdpr_art_45a_2).
+
+% provenance(cite(Key), Record): the citation record of a recorded key.
+provenance(cite(Key), Record) :-
+    citation(Key, Record).
+
+% input_problems(Problems): a non-empty list of problem terms.
+input_problems([Problem|Problems]) :-
+    maplist(problem_term, [Problem|Problems]).
+
+problem_term(unknown_key(Key)) :-
+    unknown_key(Key).
+problem_term(wrong_type(Key)) :-
+    wrong_type(Key).
+problem_term(duplicate_key(Key)) :-
+    duplicate_key(Key).
+
+% unknown_key(Key): Key is not one of the nine contract keys.
+unknown_key(Key) :-
+    uk_gdpr_international_transfers_profile_keys(Keys),
+    not_member(Key, Keys).
+
+% wrong_type(Key): Key is profile or one of the nine contract keys.
+wrong_type(Key) :-
+    uk_gdpr_international_transfers_profile_keys(Keys),
+    member(Key, [profile|Keys]).
+
+% duplicate_key(Key): Key is one of the nine contract keys.
+duplicate_key(Key) :-
+    uk_gdpr_international_transfers_profile_keys(Keys),
+    member(Key, Keys).
+
+% schema of top-level profile keys: the keys of the order's typed input
+% contract, in its order (root_exports order)
+uk_gdpr_international_transfers_profile_keys([
+    transfer_approved_by_regulations_in_force,
+    safeguard_mechanism,
+    commission_clauses_document_status,
+    controller_or_processor_considers_test_met,
+    public_body_parties_consider_test_met,
+    derogation_for_specific_situation_relied_on,
+    transfer_breaches_article_49a_restriction,
+    transfer_complies_with_other_provisions,
+    secretary_of_state_considers_test_met
+]).
+
+% #16 what-if: re-evaluate the facade status (Art 44A(1)) with one key
+% hypothetically set; every earlier attribute of that key is dropped and
+% the new one is added, and the input check runs again on the new profile.
+uk_gdpr_international_transfers_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    profile_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    uk_gdpr_international_transfers_status(Hypothesis, NewStatus).
+
+profile_override(Profile, Key, Value, [attribute(Key, Value)|Others]) :-
+    without_key(Profile, Key, Others).
+
+without_key([], _, []).
+without_key([attribute(ElementKey, _)|Elements], Key, Others) :-
+    ElementKey == Key,
+    without_key(Elements, Key, Others).
+without_key([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Others]) :-
+    ElementKey \== Key,
+    without_key(Elements, Key, Others).
+
+% ---- root exports: profile key atoms ----------------------------------
+transfer_approved_by_regulations_in_force.
+safeguard_mechanism.
+commission_clauses_document_status.
+controller_or_processor_considers_test_met.
+public_body_parties_consider_test_met.
+derogation_for_specific_situation_relied_on.
+transfer_breaches_article_49a_restriction.
+transfer_complies_with_other_provisions.
+secretary_of_state_considers_test_met.
+
+% ---- root exports: enumeration atoms ----------------------------------
+public_body_instrument.
+binding_corporate_rules.
+secretary_of_state_standard_clauses.
+commission_standard_clauses.
+code_of_conduct_with_commitments.
+certification_with_commitments.
+authorised_contractual_clauses.
+authorised_administrative_arrangement.
+article_47a_4_regulations.
+no_safeguards.
+in_force_at_transfer.
+not_in_force_at_transfer.
+treated_as_not_issued.
+
+% ---- root exports: the judgement value besides true and false ---------
+unsure.
+
+% ---- root exports: result atoms ---------------------------------------
+subject_to_appropriate_safeguards.
+not_subject_to_appropriate_safeguards.
+condition_met_by_approval_regulations.
+condition_met_by_appropriate_safeguards.
+condition_met_by_derogation.
+condition_not_met.
+transfer_permitted.
+transfer_not_permitted.
+approval_regulations_may_be_made.
+approval_regulations_may_not_be_made.
+
+test(recognisers_accept_well_formed_status_terms) :-
+    indeterminate([safeguard_mechanism]),
+    needs_legal_review(open_textured(secretary_of_state_considers_test_met, cite(uk_gdpr_art_45a_2)), [inputs_relied_on([secretary_of_state_considers_test_met-unsure])]),
+    input_problems([unknown_key(colour), wrong_type(profile), duplicate_key(safeguard_mechanism)]),
+    provenance(cite(uk_gdpr_art_44a_1), _Record).
+test(an_unknown_key_is_not_a_duplicate_key, fail) :-
+    duplicate_key(colour).
+test(a_contract_key_is_not_an_unknown_key, fail) :-
+    unknown_key(safeguard_mechanism).
+
+:- end_module(queries).

@@ -1,0 +1,94 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for uk/uk_gdpr_arts_33_34_breach_notification.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Source: UK GDPR Arts 33 and 34 (text valid from 30 September 2026, pinned
+% unit text uk-eur-2016-679-revised-2026-09-30), with Art 4(1)(A2A).
+%
+% The four scored queries of the order (breach_notification_verdict/4,
+% notification_obligation/2, authority_notification_content_check/2 and
+% data_subject_communication_check/2) live in the slice
+% breach_notification_verdict.clausal; the input check lives in the kernel
+% and is re-exported here as the order's input-check query.
+%
+% Query types served by the package:
+%   #2  eligibility          -- breach_notification_verdict/4 (slice), with the
+%                               cited checklist breach_notification_verdict_checklist/2;
+%   #14 obligation_surfacing -- notification_obligation/2 (slice);
+%   #15 deadline             -- breach_notification_verdict/4 compares HOURS_ELAPSED
+%                               with the 72 hours of Art 33(1); the what-if below
+%                               moves HOURS_ELAPSED across the boundary (72 in time,
+%                               73 the first hour after it);
+%   #16 what-if              -- uk_gdpr_arts_33_34_breach_notification_what_if/4.
+%
+% uk_gdpr_arts_33_34_breach_notification_what_if/4      (#16 what-if): override one key -> re-evaluate
+% uk_gdpr_arts_33_34_breach_notification_profile_keys/1: top-level profile key schema
+% uk_gdpr_arts_33_34_breach_notification_input_problems/2: the problems a profile has ([] = none)
+%
+% ROOT EXPORTS: the twenty-five profile key atoms, the seven enumeration
+% atoms and the judgement value unsure are listed under root_atoms in
+% manifest.yaml (an export list holds only name/arity entries), so the
+% generated package facade carries them on the package root. The atoms
+% true and false are never listed.
+%
+% The what-if takes the REQUEST term Profile-HoursElapsed of the slice's facade.
+% The key hours_elapsed (the name of the HOURS_ELAPSED argument, not a profile
+% key) replaces the argument; any other key replaces every attribute of that key
+% in the attribute list (or adds it). The PROFILE is an attribute list, not a
+% dict, so the override is a local list rewrite rather than override_key/4.
+% =====================================================================
+
+:- module(queries, [
+    uk_gdpr_arts_33_34_breach_notification_profile_keys/1,
+    uk_gdpr_arts_33_34_breach_notification_input_problems/2,
+    uk_gdpr_arts_33_34_breach_notification_what_if/4
+]).
+
+:- use_module(uk/uk_gdpr_arts_33_34_breach_notification/kernel, [uk_gdpr_arts_33_34_breach_notification_input_problems/2]).
+:- use_module(uk/uk_gdpr_arts_33_34_breach_notification/breach_notification_verdict, [breach_notification_verdict_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+uk_gdpr_arts_33_34_breach_notification_profile_keys([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, delay_justified_by_reasons, party_role, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, supervisory_authority_decision_on_communication, appropriate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort, notification_describes_nature_of_breach, notification_gives_categories_and_approximate_numbers, categories_and_approximate_numbers_possible, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_describes_mitigation_measures, mitigation_measures_appropriate, information_not_possible_to_provide_at_the_same_time, communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language, communication_gives_contact_point, communication_describes_likely_consequences, communication_describes_measures_taken_or_proposed, communication_describes_mitigation_measures]).
+
+% #16 what-if: re-evaluate the verdict with one key hypothetically overridden.
+uk_gdpr_arts_33_34_breach_notification_what_if(Profile-HoursElapsed, OverriddenKey, NewValue, NewStatus) :-
+    hypothesis(OverriddenKey, NewValue, Profile, HoursElapsed, Hypothesis),
+    breach_notification_verdict_status(Hypothesis, NewStatus).
+
+% The HOURS_ELAPSED argument is replaced (the deadline what-if).
+hypothesis(OverriddenKey, NewValue, Profile, _, Profile-NewValue) :-
+    OverriddenKey == hours_elapsed.
+% A profile key: every attribute of that key is dropped and the new one appended.
+hypothesis(OverriddenKey, NewValue, Profile, HoursElapsed, HypotheticalProfile-HoursElapsed) :-
+    OverriddenKey \== hours_elapsed,
+    exclude(attribute_with_key(OverriddenKey), Profile, OtherAttributes),
+    append(OtherAttributes, [attribute(OverriddenKey, NewValue)], HypotheticalProfile).
+
+attribute_with_key(Key, attribute(ElementKey, _)) :-
+    ElementKey == Key.
+
+% ---- tests ----------------------------------------------------------
+test(the_key_schema_has_twenty_five_keys) :-
+    uk_gdpr_arts_33_34_breach_notification_profile_keys(ProfileKeys),
+    length(ProfileKeys, 25).
+test(the_input_check_is_re_exported) :-
+    uk_gdpr_arts_33_34_breach_notification_input_problems([attribute(party_role, controller)], Problems),
+    Problems == [].
+test(what_if_one_hour_later_crosses_the_seventy_two_hours) :-
+    uk_gdpr_arts_33_34_breach_notification_what_if([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)]-72, hours_elapsed, 73, Status),
+    Status == notification_requirement_not_met(reasons_for_delay).
+test(what_if_at_the_boundary_stays_in_time) :-
+    uk_gdpr_arts_33_34_breach_notification_what_if([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)]-10, hours_elapsed, 72, Status),
+    Status == eligible.
+test(what_if_replaces_a_present_key) :-
+    findall(Status, uk_gdpr_arts_33_34_breach_notification_what_if([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)]-24, notification_made_without_undue_delay, false, Status), Statuses),
+    Statuses == [notification_requirement_not_met(without_undue_delay)].
+test(what_if_adds_an_absent_key) :-
+    uk_gdpr_arts_33_34_breach_notification_what_if([attribute(notification_made_without_undue_delay, true)]-24, breach_unlikely_to_result_in_risk, true, Status),
+    Status == ineligible.
+test(what_if_a_replaced_key_is_not_a_duplicate, fail) :-
+    uk_gdpr_arts_33_34_breach_notification_what_if([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)]-24, notification_made_without_undue_delay, false, input_problems(_)).
+
+:- end_module(queries).

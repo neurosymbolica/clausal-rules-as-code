@@ -2,55 +2,50 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_simplified_policies_and_controls (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
+% PREDICATES that two or more files CALL. This domain has ONE determination
+% slice (dora_rts_simplified_policies_and_controls.clausal), so no domain
+% predicate is shared and none lives here.
+% Exception: the scaffold writes the order's input check
+% dora_rts_simplified_policies_and_controls_input_problems/2 here, exported,
+% for the slice and queries.clausal to import:
+%   :- use_module(eu/dora_rts_simplified_policies_and_controls/kernel, [dora_rts_simplified_policies_and_controls_input_problems/2]).
+% deontic family: the duties of the simplified ICT risk management framework.
 %
-% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS),
-% Title III, Articles 28 to 35 (the simplified ICT risk management
-% framework: governance and organisation, information security policy
-% and measures, classification, ICT risk management, physical and
-% environmental security, access control, ICT operations security, data,
-% system and network security), gated by Regulation (EU) 2022/2554
-% (DORA), Article 16(1), first subparagraph. Pinned original OJ texts of
-% 32024R1774 and 32022R2554 (pin folder
-% eu/dora_rts_simplified_policies_and_controls/sources/).
+% Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS), Title III,
+% Articles 28 to 35 (OJ text as published, CELEX 32024R1774), with
+% Regulation (EU) 2022/2554 (DORA), Article 16(1), first subparagraph, as the
+% gate (OJ L 333, 27.12.2022, p. 1, CELEX 32022R2554). The input check below
+% implements the order's typed input contract (INTERFACE - THE INPUT CHECK),
+% which is plumbing and decides no statutory condition.
 %
-% The one shared predicate is the order's INPUT CHECK,
-% dora_rts_simplified_policies_and_controls_input_problems/2, written by
-% the scaffold from the typed input contract and imported by the slice
-% and by queries.clausal:
-%   :- use_module(eu/dora_rts_simplified_policies_and_controls/kernel,
-%                 [dora_rts_simplified_policies_and_controls_input_problems/2]).
-% It is a contract check, not a statutory rule, so it carries no
-% implements/1 marker. Nothing single-caller lives here: the duty table,
-% the referral rows, the gate reading and the fixed citations belong to
-% the determination slice dora_rts_simplified_policies_and_controls.clausal.
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
 %
-% deontic family: STATUS is a modal vocabulary of duties applying and
-% performed. Atoms and data terms need NO declaration and NO import.
-%
-% Result terms the slice builds (spell them exactly so):
-%   dora_rts_simplified_policies_and_controls_verdict(Status, Citations)
-%     Status    -- the RESULT of simplified_policies_and_controls_duties_complete/3:
-%                  complete | incomplete | not_article_16_1_entity |
-%                  indeterminate([Key]) |
-%                  needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                                     [inputs_relied_on(Pairs)]) |
-%                  input_problems(Problems)
-%     Citations -- a list of cite(Key) terms (THE FIXED CITATIONS for
-%                  complete and incomplete, [cite(eu_reg_2022_2554_art_16_1)]
-%                  for not_article_16_1_entity, [] for every status compound).
-%   The three contract queries return RESULT and CITATIONS directly:
-%     required(Duties)      -- all fifty-one duty atoms, in DUTY ORDER;
-%     outstanding(Duties)   -- the failing duty atoms, in DUTY ORDER;
-%     complete, incomplete, none_outstanding, not_article_16_1_entity -- bare atoms;
-%     indeterminate([Key])  -- exactly one bare key atom (the bare atom
-%                              indeterminate is NEVER written);
-%     needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])
-%                           -- Pairs a list of Key-Value in root_exports order;
-%     input_problems(Problems) -- Problems a list of duplicate_key(Key),
-%                              wrong_type(Key) and unknown_key(Key) terms.
-%   Checklist items: item(DutyAtom, Status, cite(CitationKey)).
-% Profile values true, false and unsure are atoms, never strings.
+% RESULT TERMS (the order's contract; every query yields exactly ONE solution):
+%   simplified_policies_and_controls_duties_required(Profile, Result, Citations)
+%     Result: required(Duties)          Duties = all fifty-one duty atoms, duty order
+%           | not_article_16_1_entity   Citations = [cite(eu_reg_2022_2554_art_16_1)]
+%           | a status compound          Citations = []
+%   simplified_policies_and_controls_duties_complete(Profile, Result, Citations)
+%     Result: complete | incomplete     Citations = THE FIXED CITATIONS (twenty)
+%           | not_article_16_1_entity | a status compound
+%   simplified_policies_and_controls_duties_outstanding(Profile, Result, Citations)
+%     Result: none_outstanding          Citations = THE FIXED CITATIONS
+%           | outstanding(Duties)       Duties = failing duty atoms, duty order;
+%                                       Citations = their citation keys, each once
+%           | not_article_16_1_entity | a status compound
+%   Status compounds (never written bare; Citations always []):
+%     indeterminate([Key])              Key = the one missing key the limbs name
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                                       Key = the unsure judgement key; Pairs =
+%                                       every present Key-Value, contract order
+%     input_problems(Problems)          Problems = duplicate_key(Key),
+%                                       wrong_type(Key), unknown_key(Key) terms
+%   Scaffold facade verdict of the one slice:
+%     dora_rts_simplified_policies_and_controls_verdict(Status, Citations)
+%       Status, Citations exactly those of the complete query.
+%   Checklist item (formalize_lib): item(DutyAtom, ItemStatus, cite(Key)).
 % =====================================================================
 
 :- module(kernel, [dora_rts_simplified_policies_and_controls_input_problems/2]).

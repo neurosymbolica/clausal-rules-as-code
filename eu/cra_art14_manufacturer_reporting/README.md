@@ -4,7 +4,7 @@
 
 ## Scope
 
-Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation (EU) 2024/2847 (Cyber Resilience Act), with the Article 3 definitions that Article 14 uses (read as the caller's classification) and the date of application of Article 14 in Article 71(2) (11 September 2026). Decided here: whether an incident having an impact on the security of a product with digital elements is severe (Art 14(5), either limb); which reporting steps are due, with their limits, for an actively exploited vulnerability (Art 14(2)) or a severe incident (Art 14(4)), with the intermediate report on request (Art 14(6)); and whether an early warning or a notification was submitted within its 24-hour or 72-hour limit (a partial hour rounded up) and without undue delay. Out of scope (deferred or excluded sets): who is a manufacturer and which product or event is covered, product scope and transitional provisions, the recipient CSIRT and the single reporting platform (Art 14(7), Art 16), the content of each report and the clause on information already provided, informing users (Art 14(8)), the Commission's acts (Art 14(9) and (10)), computing the end of the 14-day and one-month calendar periods, ...
+Regulation (EU) 2024/2847 (Cyber Resilience Act), Article 14 (reporting obligations of manufacturers), with the definitions of Article 3 that Article 14 uses, Article 3(13), (16) and (17) with Articles 21 and 22 for the optional role of the person asking, and Article 71(2) for the date from which Article 14 applies (11 September 2026). Decided here: whether an incident having an impact on the security of a product with digital elements is severe (Art 14(5)); which reporting steps are due, with their limits, for an actively exploited vulnerability (Art 14(1), (2)) or a severe incident (Art 14(3), (4)), with the intermediate report on request (Art 14(6)); whether an early warning or a notification was submitted in time (the 24-hour and 72-hour limits and without undue delay); and, where the caller gives the role, that an importer, a distributor or another person that Arts 21 and 22 do not treat as the manufacturer is not a reporting manufacturer (pointing to Art 19 or Art 20). Out of scope (deferred and excluded sets): whether the product is in scope, the recipient CSIRT and the channel, the content of reports and the words unless the relevant information has already been provided, ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Reporting obligations of manufacturers under Article 14(1) to (6) of Regulation 
 
 ## What was checked
 
-- 200 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 193 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

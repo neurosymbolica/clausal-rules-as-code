@@ -2,7 +2,7 @@
 
 NIS2 Directive (EU) 2022/2555
 
-8 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+9 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -12,5 +12,6 @@ NIS2 Directive (EU) 2022/2555
 | [`eu/nis2_information_sharing_voluntary_notification`](../../eu/nis2_information_sharing_voluntary_notification/) | 29, 30 |
 | [`eu/nis2_jurisdiction_registration`](../../eu/nis2_jurisdiction_registration/) | 3, 26, 27 |
 | [`eu/nis2_lex_specialis_and_definitions`](../../eu/nis2_lex_specialis_and_definitions/) | 4 |
+| [`eu/nis2_mutual_assistance_and_supervision_cooperation`](../../eu/nis2_mutual_assistance_and_supervision_cooperation/) | 31, 37 |
 | [`eu/nis2_scope_entity_class`](../../eu/nis2_scope_entity_class/) | 2, 3 |
 | [`eu/nis2_supervision_fines`](../../eu/nis2_supervision_fines/) | 32, 33, 34, 35 |

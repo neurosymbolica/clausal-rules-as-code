@@ -1,0 +1,125 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of cn/pipl_lawful_bases_consent
+% loads, the result terms the order pins build and destructure, the
+% result atoms are distinct, the input check answers once, and a real
+% citation record resolves.
+% Self-contained: it imports only from the kernel and the citations
+% module; the determination slice is not referenced here.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      cn/pipl_lawful_bases_consent/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(cn/pipl_lawful_bases_consent/kernel, [pipl_lawful_bases_consent_input_problems/2]).
+:- use_module(cn/pipl_lawful_bases_consent/citations, [citation/2, implements/1]).
+
+% ---- result terms build and destructure ------------------------------
+
+test(the_indeterminate_status_names_one_key) :-
+    Result = indeterminate([pinned_text_in_force_at_processing]),
+    Result = indeterminate([MissingKey]),
+    MissingKey == pinned_text_in_force_at_processing.
+
+test(the_legal_review_status_carries_reason_and_context) :-
+    Result = needs_legal_review(
+        open_textured(separate_consent_obtained, cite(cn_pipl_art_29_p1)),
+        [inputs_relied_on([separate_consent_obtained-unsure])]
+    ),
+    Result = needs_legal_review(open_textured(Input, Citation), [inputs_relied_on(Pairs)]),
+    Input == separate_consent_obtained,
+    Citation == cite(cn_pipl_art_29_p1),
+    Pairs == [separate_consent_obtained-unsure].
+
+test(the_input_problems_status_carries_its_list) :-
+    Result = input_problems([wrong_type(consent_obtained), wrong_type(item)]),
+    Result = input_problems(Problems),
+    Problems == [wrong_type(consent_obtained), wrong_type(item)].
+
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = pipl_lawful_bases_consent_verdict(checklist_satisfied, [cite(cn_pipl_art_31_p2)]),
+    Verdict = pipl_lawful_bases_consent_verdict(Status, Citations),
+    Status == checklist_satisfied,
+    Citations == [cite(cn_pipl_art_31_p2)].
+
+% ---- result atoms are distinct ---------------------------------------
+
+test(the_lawful_basis_atoms_are_distinct) :-
+    dif(basis_met, basis_not_met),
+    dif(basis_met, pinned_text_not_applicable),
+    dif(basis_not_met, pinned_text_not_applicable).
+
+test(the_consent_atoms_are_distinct) :-
+    dif(consent_valid, consent_not_valid),
+    dif(consent_valid, renewed_consent_required),
+    dif(consent_not_valid, renewed_consent_required),
+    dif(not_required, consent_valid).
+
+test(the_requirement_atoms_are_distinct) :-
+    dif(requirement_met, requirement_not_met),
+    dif(requirement_met, not_required),
+    dif(requirement_not_met, not_required).
+
+test(the_refusal_atoms_are_distinct) :-
+    dif(no_refusal, refusal_permitted),
+    dif(no_refusal, refusal_prohibited),
+    dif(refusal_permitted, refusal_prohibited).
+
+test(the_notice_and_sensitivity_atoms_are_distinct) :-
+    dif(notice_not_required, notice_after_emergency_ends),
+    dif(not_sensitive, conditions_met),
+    dif(conditions_met, conditions_not_met),
+    dif(not_sensitive, conditions_not_met).
+
+% ---- the input check answers once ------------------------------------
+
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems, pipl_lawful_bases_consent_input_problems([], Problems), Answers),
+    Answers == [[]].
+
+test(a_well_formed_profile_has_no_problem) :-
+    pipl_lawful_bases_consent_input_problems(
+        [attribute(pinned_text_in_force_at_processing, true),
+         attribute(separate_consent_obtained, unsure)],
+        []
+    ).
+
+test(a_term_that_is_not_a_list_is_a_wrong_profile) :-
+    pipl_lawful_bases_consent_input_problems(not_a_profile, [wrong_type(profile)]).
+
+test(a_crisp_key_given_unsure_is_a_wrong_type) :-
+    pipl_lawful_bases_consent_input_problems(
+        [attribute(consent_obtained, unsure)],
+        [wrong_type(consent_obtained)]
+    ).
+
+test(a_key_outside_the_contract_is_unknown) :-
+    pipl_lawful_bases_consent_input_problems(
+        [attribute(favourite_colour, red)],
+        [unknown_key(favourite_colour)]
+    ).
+
+test(a_repeated_key_is_a_duplicate) :-
+    pipl_lawful_bases_consent_input_problems(
+        [attribute(individual_under_fourteen, true),
+         attribute(individual_under_fourteen, true)],
+        [duplicate_key(individual_under_fourteen)]
+    ).
+
+test(a_wrong_type_profile_has_some_problem, fail) :-
+    pipl_lawful_bases_consent_input_problems(
+        [attribute(consent_obtained, unsure)],
+        []
+    ).
+
+% ---- a real citation record resolves ---------------------------------
+
+test(the_separate_consent_citation_is_recorded) :-
+    citation(cn_pipl_art_29_p1, _Record).
+
+test(the_lawful_basis_lead_in_is_implemented) :-
+    implements(cn_pipl_art_13_p1).
+
+test(a_shortened_citation_is_not_recorded, fail) :-
+    citation(pipl_art_29, _Record).
+
+:- end_module(test_load).

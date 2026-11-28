@@ -1,0 +1,280 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for
+% eu/dora_ict_third_party_contract_policy_assessment_and_exit.
+% A TOP-LAYER consumer: it imports only the facade verdict it calls.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...]. Every route
+% of THE LIMBS has a positive subject and a one-unit near-miss control:
+%   exemption true          / the same entity outside the exemption
+%   exemption key absent    / absent but the other exemption true
+%   one duty false          / the same duty true
+%   triggered duty false    / the trigger false (the duty drops out)
+%   triggered duty absent   / trigger true vs trigger false
+%   unsure alone            / unsure beside a false (incomplete wins in
+%                             complete) / unsure beside an absent
+%         when the intra-group duty is false
+%   input problems          / the same keys well typed
+%
+% dora_ict_third_party_contract_policy_assessment_and_exit_expected(Subject,
+%   Query, Result): the one RESULT each query must give (Query: required,
+%   complete or outstanding).
+% =====================================================================
+
+:- module(fixtures, [
+    dora_ict_third_party_contract_policy_assessment_and_exit_subject/1,
+    dora_ict_third_party_contract_policy_assessment_and_exit_profile_for/2,
+    dora_ict_third_party_contract_policy_assessment_and_exit_assess/2,
+    dora_ict_third_party_contract_policy_assessment_and_exit_expected/3
+]).
+
+:- use_module(eu/dora_ict_third_party_contract_policy_assessment_and_exit/dora_ict_third_party_contract_policy_assessment_and_exit, [decide_dora_ict_third_party_contract_policy_assessment_and_exit/2]).
+
+% ---- Subject registry ------------------------------------------------
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(exempt_article_16_1_entity).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(exempt_microenterprise).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(both_exemptions_true).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(article_16_1_absent_microenterprise_true).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(article_16_1_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(microenterprise_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(empty_profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(all_performed_with_intra_group).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(all_performed_without_intra_group).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(renewal_process_not_performed).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(one_duty_false_others_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(one_duty_true_others_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(trigger_absent_all_performed).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(intra_group_duty_false_trigger_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(intra_group_duty_true_trigger_absent_renewal_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(intra_group_duty_absent_trigger_true).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(intra_group_duty_absent_trigger_false).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(trigger_and_intra_group_duty_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(trigger_behind_absent_renewal).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(unsure_exit_plan_circumstances).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(unsure_beside_false).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(unsure_beside_absent).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(unsure_point_duty).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(several_outstanding).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(intra_group_duty_false_trigger_false).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(malformed_profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(microenterprise_unsure_is_wrong_type).
+dora_ict_third_party_contract_policy_assessment_and_exit_subject(not_an_attribute_list).
+
+% ---- Profiles --------------------------------------------------------
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(exempt_article_16_1_entity, Profile) :-
+    build_profile(true, false, true, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(exempt_microenterprise, Profile) :-
+    build_profile(false, true, true, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(both_exemptions_true, Profile) :-
+    build_profile(true, true, absent, absent, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(article_16_1_absent_microenterprise_true, Profile) :-
+    build_profile(absent, true, absent, absent, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(article_16_1_absent, Profile) :-
+    build_profile(absent, false, true, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(microenterprise_absent, Profile) :-
+    build_profile(false, absent, true, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(empty_profile, []).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(all_performed_with_intra_group, Profile) :-
+    build_profile(false, false, true, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(all_performed_without_intra_group, Profile) :-
+    build_profile(false, false, false, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(renewal_process_not_performed, Profile) :-
+    build_profile(false, false, false, true, [policy_specifies_renewal_process-false], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(one_duty_false_others_absent, Profile) :-
+    build_profile(false, false, true, absent, [policy_specifies_renewal_process-false], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(one_duty_true_others_absent, Profile) :-
+    build_profile(false, false, true, absent, [policy_specifies_renewal_process-true], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(trigger_absent_all_performed, Profile) :-
+    build_profile(false, false, absent, true, [], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(intra_group_duty_false_trigger_absent, Profile) :-
+    build_profile(false, false, absent, true, [policy_specifies_objective_decisions_on_intra_group_conditions-false, policy_specifies_renewal_process-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(intra_group_duty_true_trigger_absent_renewal_absent, Profile) :-
+    build_profile(false, false, absent, true, [policy_specifies_renewal_process-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(intra_group_duty_absent_trigger_true, Profile) :-
+    build_profile(false, false, true, true, [policy_specifies_objective_decisions_on_intra_group_conditions-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(intra_group_duty_absent_trigger_false, Profile) :-
+    build_profile(false, false, false, true, [policy_specifies_objective_decisions_on_intra_group_conditions-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(trigger_and_intra_group_duty_absent, Profile) :-
+    build_profile(false, false, absent, true, [policy_specifies_objective_decisions_on_intra_group_conditions-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(trigger_behind_absent_renewal, Profile) :-
+    build_profile(false, false, absent, true, [policy_specifies_objective_decisions_on_intra_group_conditions-absent, policy_specifies_renewal_process-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(unsure_exit_plan_circumstances, Profile) :-
+    build_profile(false, false, false, true, [exit_plan_takes_into_account_listed_circumstances-unsure], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(unsure_beside_false, Profile) :-
+    build_profile(false, false, false, true, [exit_plan_takes_into_account_listed_circumstances-unsure, policy_specifies_renewal_process-false], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(unsure_beside_absent, Profile) :-
+    build_profile(false, false, false, true, [exit_plan_takes_into_account_listed_circumstances-unsure, policy_specifies_renewal_process-absent], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(unsure_point_duty, Profile) :-
+    build_profile(false, false, false, true, [policy_ensures_provider_reports-unsure], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(several_outstanding, Profile) :-
+    build_profile(false, false, true, true, [policy_specifies_objective_decisions_on_intra_group_conditions-false, policy_specifies_renewal_process-false, policy_ensures_provider_reports-false], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(intra_group_duty_false_trigger_false, Profile) :-
+    build_profile(false, false, false, true, [policy_specifies_objective_decisions_on_intra_group_conditions-false], Profile).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(malformed_profile, [
+    attribute(financial_entity_is_article_16_1_entity, false),
+    attribute(financial_entity_is_article_16_1_entity, true),
+    attribute(financial_entity_is_microenterprise, unsure),
+    attribute(policy_specifies_renewal_process, 7),
+    attribute(dora_entity_type, bank)
+]).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(microenterprise_unsure_is_wrong_type, [
+    attribute(financial_entity_is_article_16_1_entity, false),
+    attribute(financial_entity_is_microenterprise, unsure)
+]).
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(not_an_attribute_list, no_profile_given).
+
+% ---- Expected results ------------------------------------------------
+% Subjects whose three queries give the same RESULT.
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(Subject, Query, Result) :-
+    uniform_expectation(Subject, Result),
+    query_name(Query).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_with_intra_group, required, required(Duties)) :-
+    every_duty(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_with_intra_group, complete, complete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_with_intra_group, outstanding, none_outstanding).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_without_intra_group, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_without_intra_group, complete, complete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(all_performed_without_intra_group, outstanding, none_outstanding).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(renewal_process_not_performed, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(renewal_process_not_performed, complete, incomplete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(renewal_process_not_performed, outstanding, outstanding([renewal_process])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_false_others_absent, required, required(Duties)) :-
+    every_duty(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_false_others_absent, complete, incomplete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_false_others_absent, outstanding, indeterminate([policy_requires_business_needs_defined_before_arrangement])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_true_others_absent, required, required(Duties)) :-
+    every_duty(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_true_others_absent, complete, indeterminate([policy_requires_business_needs_defined_before_arrangement])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(one_duty_true_others_absent, outstanding, indeterminate([policy_requires_business_needs_defined_before_arrangement])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_absent_all_performed, required, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_absent_all_performed, complete, complete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_absent_all_performed, outstanding, none_outstanding).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_true_trigger_absent_renewal_absent, required, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_true_trigger_absent_renewal_absent, complete, indeterminate([policy_specifies_renewal_process])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_true_trigger_absent_renewal_absent, outstanding, indeterminate([policy_specifies_renewal_process])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_true, required, required(Duties)) :-
+    every_duty(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_true, complete, indeterminate([policy_specifies_objective_decisions_on_intra_group_conditions])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_true, outstanding, indeterminate([policy_specifies_objective_decisions_on_intra_group_conditions])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_false, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_false, complete, complete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_absent_trigger_false, outstanding, none_outstanding).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_behind_absent_renewal, required, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_behind_absent_renewal, complete, indeterminate([policy_specifies_renewal_process])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(trigger_behind_absent_renewal, outstanding, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_exit_plan_circumstances, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_exit_plan_circumstances, complete, Referral) :-
+    referral_for(unsure_exit_plan_circumstances, exit_plan_takes_into_account_listed_circumstances, cite(eu_reg_2024_1773_art_10), Referral).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_exit_plan_circumstances, outstanding, Referral) :-
+    referral_for(unsure_exit_plan_circumstances, exit_plan_takes_into_account_listed_circumstances, cite(eu_reg_2024_1773_art_10), Referral).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_false, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_false, complete, incomplete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_false, outstanding, Referral) :-
+    referral_for(unsure_beside_false, exit_plan_takes_into_account_listed_circumstances, cite(eu_reg_2024_1773_art_10), Referral).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_absent, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_absent, complete, indeterminate([policy_specifies_renewal_process])).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_beside_absent, outstanding, indeterminate([policy_specifies_renewal_process])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_point_duty, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_point_duty, complete, Referral) :-
+    referral_for(unsure_point_duty, policy_ensures_provider_reports, cite(eu_reg_2024_1773_art_9_2_a), Referral).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(unsure_point_duty, outstanding, Referral) :-
+    referral_for(unsure_point_duty, policy_ensures_provider_reports, cite(eu_reg_2024_1773_art_9_2_a), Referral).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(several_outstanding, required, required(Duties)) :-
+    every_duty(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(several_outstanding, complete, incomplete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(several_outstanding, outstanding, outstanding([objective_intra_group_conditions, renewal_process, provider_reports])).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_false_trigger_false, required, required(Duties)) :-
+    duties_without_intra_group(Duties).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_false_trigger_false, complete, complete).
+dora_ict_third_party_contract_policy_assessment_and_exit_expected(intra_group_duty_false_trigger_false, outstanding, none_outstanding).
+
+uniform_expectation(exempt_article_16_1_entity, policy_not_required).
+uniform_expectation(exempt_microenterprise, policy_not_required).
+uniform_expectation(both_exemptions_true, policy_not_required).
+uniform_expectation(article_16_1_absent_microenterprise_true, policy_not_required).
+uniform_expectation(article_16_1_absent, indeterminate([financial_entity_is_article_16_1_entity])).
+uniform_expectation(microenterprise_absent, indeterminate([financial_entity_is_microenterprise])).
+uniform_expectation(empty_profile, indeterminate([financial_entity_is_article_16_1_entity])).
+uniform_expectation(intra_group_duty_false_trigger_absent, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+uniform_expectation(trigger_and_intra_group_duty_absent, indeterminate([ict_services_provided_by_intra_group_service_providers])).
+uniform_expectation(malformed_profile, input_problems([duplicate_key(financial_entity_is_article_16_1_entity), wrong_type(financial_entity_is_microenterprise), wrong_type(policy_specifies_renewal_process), unknown_key(dora_entity_type)])).
+uniform_expectation(microenterprise_unsure_is_wrong_type, input_problems([wrong_type(financial_entity_is_microenterprise)])).
+uniform_expectation(not_an_attribute_list, input_problems([wrong_type(profile)])).
+
+query_name(required).
+query_name(complete).
+query_name(outstanding).
+
+% The referral of an unsure judgement: PAIRS is every present Key-Value, in
+% root_exports order (the fixture profiles are built in that order).
+referral_for(Subject, JudgementKey, Citation, needs_legal_review(open_textured(JudgementKey, Citation), [inputs_relied_on(Pairs)])) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(Subject, Profile),
+    maplist(attribute_pair, Profile, Pairs).
+
+attribute_pair(attribute(ProfileKey, Value), ProfileKey-Value).
+
+% ---- Profile builder -------------------------------------------------
+% build_profile(Article16, Microenterprise, Trigger, Default, Overrides, Profile):
+% each value is an atom, or absent (the key is left out). Every duty key
+% takes Default unless Overrides gives it another value.
+build_profile(Article16, Microenterprise, Trigger, Default, Overrides, Profile) :-
+    duty_keys(DutyKeys),
+    maplist(duty_entry(Default, Overrides), DutyKeys, DutyEntries),
+    entries_profile([financial_entity_is_article_16_1_entity-Article16, financial_entity_is_microenterprise-Microenterprise, ict_services_provided_by_intra_group_service_providers-Trigger|DutyEntries], Profile).
+
+duty_entry(Default, Overrides, DutyKey, DutyKey-Value) :-
+    override_value(Overrides, Default, DutyKey, Value).
+
+override_value([], Default, _, Default).
+override_value([DutyKey-Value|_], _, DutyKey, Value).
+override_value([OtherKey-_|Overrides], Default, DutyKey, Value) :-
+    dif(OtherKey, DutyKey),
+    override_value(Overrides, Default, DutyKey, Value).
+
+entries_profile([], []).
+entries_profile([_-absent|Entries], Profile) :-
+    entries_profile(Entries, Profile).
+entries_profile([ProfileKey-Value|Entries], [attribute(ProfileKey, Value)|Profile]) :-
+    dif(Value, absent),
+    entries_profile(Entries, Profile).
+
+duty_keys([policy_requires_business_needs_defined_before_arrangement, policy_requires_risk_assessment_before_arrangement, policy_sets_out_process_for_selecting_and_assessing_providers, policy_requires_assessment_of_provider_reputation_abilities_and_resources, policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices, policy_requires_assessment_of_provider_use_of_ict_subcontractors, policy_requires_assessment_of_provider_third_country_location_and_its_risks, policy_requires_assessment_of_provider_consent_to_effective_audits, policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct, policy_specifies_required_level_of_assurance_on_provider_risk_management, policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures, policy_determines_due_diligence_process_and_assurance_elements, entity_ensures_appropriate_level_of_assurance_on_provider_performance, policy_specifies_measures_on_conflicts_of_interest_before_arrangements, policy_provides_for_ongoing_monitoring_of_conflicts_of_interest, policy_specifies_objective_decisions_on_intra_group_conditions, policy_specifies_written_form_and_article_30_elements, policy_includes_elements_on_article_1_1_a_requirements_and_other_law, policy_specifies_rights_to_access_inspect_audit_and_test, policy_requires_use_of_own_or_appointed_third_party_audit, policy_requires_use_of_pooled_audits_and_testing, policy_requires_use_of_third_party_certifications, policy_requires_use_of_provider_audit_reports, entity_does_not_rely_solely_on_certifications_or_audit_reports, policy_permits_certifications_and_audit_reports_only_under_conditions, policy_ensures_material_changes_in_dated_signed_written_document, policy_specifies_renewal_process, policy_requires_arrangements_to_specify_monitoring_measures_and_indicators, policy_specifies_measures_when_service_levels_not_met, policy_specifies_how_provider_performance_and_quality_are_assessed, policy_ensures_provider_reports, policy_ensures_performance_assessed_with_indicators_audits_and_reviews, policy_ensures_other_relevant_information_received, policy_ensures_notification_of_incidents, policy_ensures_independent_review_and_compliance_audits, policy_specifies_assessment_documented_and_used_to_update_risk_assessment, policy_establishes_measures_for_provider_shortcomings, policy_specifies_monitoring_of_measures_within_defined_timeframe, policy_requires_documented_exit_plan_for_each_arrangement, policy_requires_periodic_review_and_testing_of_exit_plan, exit_plan_takes_into_account_listed_circumstances, exit_plan_realistic_feasible_and_schedule_compatible]).
+
+% The forty-two duty atoms in DUTY ORDER (expected data).
+every_duty([business_needs_defined_before_arrangement, ex_ante_risk_assessment, provider_selection_and_assessment_process, assessment_of_provider_reputation_abilities_and_resources, assessment_of_provider_ability_to_follow_technological_developments, assessment_of_provider_use_of_ict_subcontractors, assessment_of_provider_third_country_location, assessment_of_provider_consent_to_audits, assessment_of_provider_ethical_conduct, required_level_of_assurance, due_diligence_on_risk_mitigation_and_continuity_measures, due_diligence_process_and_assurance_elements, appropriate_level_of_assurance_ensured, conflict_of_interest_measures, ongoing_monitoring_of_conflicts_of_interest, objective_intra_group_conditions, written_form_and_mandatory_contract_elements, elements_on_other_requirements_and_law, access_inspection_audit_and_testing_rights, own_or_appointed_third_party_audit, pooled_audits_and_testing, third_party_certifications, provider_audit_reports, no_sole_reliance_on_certifications_or_reports, conditions_for_certifications_and_reports, material_changes_in_signed_document, renewal_process, monitoring_measures_and_indicators, measures_when_service_levels_not_met, assessment_of_provider_performance_and_quality, provider_reports, performance_indicators_audits_and_reviews, other_relevant_information, notification_of_incidents, independent_review_and_compliance_audits, documented_assessment_updating_risk_assessment, measures_for_provider_shortcomings, monitoring_of_remedial_measures, documented_exit_plan, review_and_testing_of_exit_plan, exit_plan_circumstances, realistic_and_feasible_exit_plan]).
+
+duties_without_intra_group(Duties) :-
+    every_duty(AllDuties),
+    exclude(intra_group_duty, AllDuties, Duties).
+
+intra_group_duty(objective_intra_group_conditions).
+
+% ---- Convenience wrapper ---------------------------------------------
+dora_ict_third_party_contract_policy_assessment_and_exit_assess(Subject, Result) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_profile_for(Subject, Profile),
+    decide_dora_ict_third_party_contract_policy_assessment_and_exit(Profile, Result).
+
+:- end_module(fixtures).

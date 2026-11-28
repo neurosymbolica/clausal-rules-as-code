@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity referred to in Article 16(1), first subparagraph, of Regulation (EU) 2022/2554 (DORA) -- the gate, stated by the caller -- which of the duties of the simplified ICT risk management framework in Title III, Articles 36 to 41, of Commission Delegated Regulation (EU) 2024/1774 (ICT security testing; ICT systems acquisition, development and maintenance; ICT project and change management; the components of the ICT business continuity plans; the testing of those plans; the format and content of the report on the review of the framework, owed only on the competent authority's request, DORA Art 16(2), third sentence) apply to it, whether it has performed all of them, and which are outstanding. Each duty is the caller's judgement true, false or unsure; an unsure judgement that decides is referred for legal review. Out of scope: whether the entity is within DORA or is an Article 16(1) entity (DORA order on scope and on proportionality), Articles 28 to 35 of the RTS (sibling order on the simplified framework's policies and controls), Article 16(1), second subparagraph, and the first two sentences of Article 16(2) of DORA, Title II of the RTS, and any date.
+For ONE financial entity: which duties of the simplified ICT risk management framework in Commission Delegated Regulation (EU) 2024/1774, Title III, Articles 36 to 41 (ICT security testing; ICT systems acquisition, development and maintenance; ICT project and change management; the components of the ICT business continuity plans; the testing of those plans; the format and content of the report on the review of the framework) apply to it, whether it has performed all of them, and which are outstanding. The gate is Regulation (EU) 2022/2554 (DORA) Art 16(1), first subparagraph, stated by the caller; the duties of Article 41 apply only upon the competent authority's request for the report (DORA Art 16(2), third sentence), points (c)(i) and (c)(ii) of Art 41(2) only on their own reason for the review. Each duty is the caller's judgement (true, false or unsure); unsure is referred to a lawyer as open_textured. Out of scope: whether the entity is within DORA or is an Article 16(1) entity (caller states it), DORA Articles 2 to 15 and the duties of Article 16(1)(a) to (h) and 16(2) themselves, RTS Articles 1 to 35 and 42, any date or frequency.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity referred to in Article 16(1), first subparagraph, of Re
 
 ## What was checked
 
-- 153 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 190 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

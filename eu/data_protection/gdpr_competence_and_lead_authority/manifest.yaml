@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/data_protection/gdpr_competence_and_lead_authority
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "gdpr_competence_and_lead_authority"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+public_interface:
+  # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal, listed there)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- gdpr_competence_and_lead_authority.clausal --
+  - "lead_authority_check/3"
+  - "case_handling_check/3"
+  - "interlocutor_check/3"
+  - "gdpr_does_not_apply/0"
+  - "article_55_2_applies/0"
+  - "no_lead_processing_not_cross_border/0"
+  - "no_lead_main_or_single_establishment_not_identified/0"
+  - "lead_authority_of_the_main_or_single_establishment/0"
+  - "seized_authority_is_the_lead/0"
+  - "not_a_local_case_lead_authority_handles/0"
+  - "local_case_handled_by_the_lead_under_article_60/0"
+  - "local_case_handled_by_the_informing_authority/0"
+  - "local_case_awaiting_the_lead_decision/0"
+  - "is_the_sole_interlocutor/0"
+  - "is_not_the_sole_interlocutor/0"
+  - "no_authority_named/0"
+  - "competence_result/2"
+  - "supervisory_authority_of/1"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  - "decide_gdpr_competence_and_lead_authority/2"
+  - "gdpr_competence_and_lead_authority_status/2"
+  - "gdpr_competence_and_lead_authority_checklist/2"
+  - "gdpr_competence_and_lead_authority_decision_resolvable/1"
+  - "gdpr_competence_and_lead_authority_status_values/1"
+  # -- queries.clausal --
+  - "gdpr_competence_and_lead_authority_profile_keys/1"
+  - "gdpr_competence_and_lead_authority_input_problems/2"
+  - "gdpr_competence_and_lead_authority_what_if/4"
+  # -- fixtures.clausal --
+  - "gdpr_competence_and_lead_authority_subject/1"
+  - "gdpr_competence_and_lead_authority_profile_for/2"
+  - "gdpr_competence_and_lead_authority_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: this domain imports no shared backbone package.
+uses: []
+
+scope: >-
+  Which supervisory authority Regulation (EU) 2016/679 (GDPR) Article 55(1),
+  Article 55(2) and Article 56(1) to (6) state to be competent for one processing
+  by one controller or processor, on facts the caller states for one moment.
+  Three questions are answered: the lead supervisory authority for the
+  cross-border processing, or why none is named (lead_authority_check, Art 56(1)
+  with Art 55); the authority that handles one complaint or possible infringement
+  before the authority of a stated Member State, including the local case and the
+  lead's decision (case_handling_check, Art 56(2) to (5) with Art 55); and whether
+  the authority of a stated Member State is the sole interlocutor
+  (interlocutor_check, Art 56(6)). Whether the Regulation applies, whether the
+  processing is cross-border, the Member State of the main or single
+  establishment and the Article 6(1) basis are stated keys answered by sibling
+  orders and never recomputed. The two Article 56(2) judgements are handed to a
+  lawyer (needs_legal_review) when unsure. Article 55(3) is deferred; Articles 57
+  and 58, the procedures of Articles 60 to 66, Article 77 and Regulation (EU)
+  2025/2518 are excluded. Drafter's reading, not lawyer-reviewed, not legal
+  advice.
+
+sources:
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, consolidated text 02016R0679-20160504, Article 55(1) (parag_055.001)"
+  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 55(2) (parag_055.002)"
+  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 55(3) (parag_055.003), quoted only, deferred"
+  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 56(1) to (6) (parag_056.001 to parag_056.006)"
+
+query_interface:
+  3: "lead_authority_check/3"                                   # status_determination: the lead, or why none
+  13: "case_handling_check/3"                                   # compliance_check: who handles the case
+  7: "gdpr_competence_and_lead_authority_checklist/2"           # justification: per-role items with cite(...)
+  16: "gdpr_competence_and_lead_authority_what_if/4"            # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_headings
+  units:
+  - 02016R0679-20160504#art_055
+  - 02016R0679-20160504#art_056
+  reason: 'The titles of Articles 55 and 56 carry no rule: document structure. Deferred
+    so every unit of the pinned extracts is accounted for.'
+  consequence: 'None for a caller: a title carries no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- debt: true
+  what: art_55_3_courts_in_their_judicial_capacity
+  units:
+  - 02016R0679-20160504#parag_055.003
+  reason: 'Art 55(3) says that supervisory authorities are not competent to supervise
+    processing operations of courts acting in their judicial capacity. It is quoted
+    above with the marker for reading (16) and open question (Q13) only. It is not
+    formalised on the brief''s word: whether a court acts ''in its judicial capacity''
+    is a judgement about the court''s function, and the answer the paragraph gives
+    (no supervisory authority is competent) points to a supervision that the pinned
+    text does not set up. The order assumes the processing asked about is not such
+    an operation (reading (16)).'
+  consequence: 'A caller whose processing is an operation of a court acting in its
+    judicial capacity must not use this order: its answers assume the opposite.'
+  declaration: not_an_exception
+  open: formalisable as one judgement key and one outcome if the owner asks (Q13);
+    the deferral stands for this run.
+
+excluded_set:
+- what: territorial_and_material_scope
+  instrument: Regulation (EU) 2016/679 Arts 2 and 3
+  cites:
+  - 02016R0679-20160504#art_002
+  - 02016R0679-20160504#art_003
+  reason: Whether the Regulation applies is formalised in gdpr-territorial-material-scope.
+    Articles 2 and 3 are not pinned here; this order reads that answer only as the
+    stated key gdpr_applies (reading (3)).
+  consequence: The order does not decide whether the Regulation applies; the caller
+    states the scope answer.
+- what: definitions_of_main_establishment_and_cross_border_processing
+  instrument: Regulation (EU) 2016/679 Art 4(16) and 4(23)
+  cites:
+  - 02016R0679-20160504#point_004_16
+  - 02016R0679-20160504#point_004_16_a
+  - 02016R0679-20160504#point_004_16_b
+  - 02016R0679-20160504#point_004_23
+  - 02016R0679-20160504#point_004_23_a
+  - 02016R0679-20160504#point_004_23_b
+  reason: Where the main establishment is and whether processing is cross-border are
+    formalised in gdpr-common-definitions-roles-and-establishments (main_establishment/2,
+    cross_border_processing/2). Those units are pinned in that order's package, not
+    here; this order reads them only through the stated keys cross_border_processing
+    and main_or_single_establishment_member_state (readings (5) and (6)).
+  consequence: The order does not decide which establishment is the main one or whether
+    processing is cross-border; the caller states those answers.
+- what: lawful_basis_legal_obligation_and_public_task
+  instrument: Regulation (EU) 2016/679 Art 6(1)(c) and (e)
+  cites:
+  - 02016R0679-20160504#point_006.001_c
+  - 02016R0679-20160504#point_006.001_e
+  reason: Art 55(2) turns on processing by public authorities or private bodies acting
+    on the basis of point (c) or (e) of Article 6(1). Which basis applies is formalised
+    in gdpr-art6-lawful-basis; Article 6 is not pinned here. This order reads only
+    the stated key processing_by_body_acting_on_article_6_1_c_or_e (reading (4)).
+  consequence: The order does not decide the lawful basis; the caller states whether
+    the processing is carried out on point (c) or (e).
+- what: tasks_and_powers_of_the_supervisory_authorities
+  instrument: Regulation (EU) 2016/679 Arts 57 and 58
+  cites:
+  - 02016R0679-20160504#art_057
+  - 02016R0679-20160504#art_058
+  reason: Art 55(1) speaks of the tasks and powers conferred on each authority. What
+    those tasks and powers are is institutional and is not an allocation rule; Art
+    58(2) is formalised in gdpr-corrective-powers-named. Articles 57 and 58 are not
+    pinned here.
+  consequence: The order says which authority is competent, never what it may do.
+- what: cooperation_and_consistency_procedures
+  instrument: Regulation (EU) 2016/679 Arts 60 to 66; Regulation (EU) 2025/2518
+  cites:
+  - 02016R0679-20160504#art_060
+  - 02016R0679-20160504#art_061
+  - 02016R0679-20160504#art_062
+  - 02016R0679-20160504#art_063
+  - 02016R0679-20160504#art_064
+  - 02016R0679-20160504#art_065
+  - 02016R0679-20160504#art_066
+  reason: Art 56(1), (3), (4) and (5) name the procedure of Article 60 and Articles
+    61 and 62; the dispute resolution of Article 65 and the urgency procedure of Article
+    66 can change which authority acts. These are procedures between authorities,
+    not the allocation Arts 55 and 56 state; they are not pinned here. Additional
+    procedural rules for cross-border cases are in Regulation (EU) 2025/2518, formalised
+    in gdpr-procedural-regulation.
+  consequence: An OUTCOME naming the procedure of Article 60 or Articles 61 and 62
+    says only which authority handles the case under Art 56; it does not run or decide
+    that procedure (reading (10)).
+- what: right_to_lodge_a_complaint
+  instrument: Regulation (EU) 2016/679 Art 77
+  cites:
+  - 02016R0679-20160504#art_077
+  reason: Art 56(2) speaks of a complaint lodged with an authority; where a data subject
+    may lodge one is Article 77, formalised in gdpr-complaints-and-judicial-remedies
+    and not pinned here. The seized authority is the caller's statement (reading (8)).
+  consequence: The order does not decide where a complaint may be lodged.

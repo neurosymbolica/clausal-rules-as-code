@@ -1,0 +1,220 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for ae/uae_pdpl_data_subject_rights.
+% A TOP-LAYER consumer: it imports the slice's PUBLIC predicate it calls.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...]; dates are
+% date(Y, M, D) terms. Most subjects are built from one BASE profile in which
+% every right of Arts 14 to 18 is settled as not available and the Art 13(3)
+% first ground is established (so the facade verdict is ineligible); each
+% subject then overrides the few keys of one route. Every route has a
+% positive case and a one-key near-miss control with the opposite verdict:
+%   Art 31        2022-01-02 (in force) / 2022-01-01 (not_in_force)
+%   Art 13(1)/(3) no ground / the last ground (third-party privacy)
+%   Art 14(1)     automated means / not by automated means
+%   Art 14(2)     feasible / base (not feasible); unsure and missing
+%   Art 15(1)     inaccurate / accurate and complete
+%   Art 15(2)/(3) consent withdrawn / with the item c exception
+%   Art 16(1)/(3) accuracy contested / storage-only continuation
+%   Art 16(2)     necessary for claims / not necessary
+%   Art 17        direct marketing; surveys not for / for the public interest
+%   Art 18        no bar / prior consent
+%   Art 13(2)     all items given / cross-border item not given
+% The scaffold's baseline subject (todo_baseline_subject, read by the
+% scaffold's load and input-mode tests) is the base on the commencement day.
+% Fixtures carry no provenance marker (they decide nothing).
+% =====================================================================
+
+:- module(fixtures, [
+    uae_pdpl_data_subject_rights_subject/1,
+    uae_pdpl_data_subject_rights_profile_for/2,
+    uae_pdpl_data_subject_rights_assess/2
+]).
+
+:- use_module(ae/uae_pdpl_data_subject_rights/uae_pdpl_data_subject_rights, [decide_uae_pdpl_data_subject_rights/2]).
+
+% ---- the base: every right settled as not available ---------------------
+base_attributes([
+    attribute(request_unrelated_to_listed_information, true),
+    attribute(data_provided_to_controller_by_data_subject, false),
+    attribute(transfer_technically_feasible, false),
+    attribute(personal_data_held_by_controller, false),
+    attribute(data_subject_contests_accuracy, false),
+    attribute(objection_to_processing_against_agreed_purposes, false),
+    attribute(processing_in_violation_of_decree_law_or_legislation, false),
+    attribute(processing_purposes_completed, false),
+    attribute(processing_for_direct_marketing, false),
+    attribute(processing_in_violation_of_article_5, false),
+    attribute(processing_for_statistical_surveys, false),
+    attribute(decision_results_from_automated_processing, false)
+]).
+
+% fixture_definition(Subject, RequestDate, Overrides)
+fixture_definition(todo_baseline_subject, date(2022, 1, 2), []).
+fixture_definition(all_rights_refused_on_commencement_day, date(2022, 1, 2), []).
+fixture_definition(information_right_on_commencement_day, date(2022, 1, 2), [
+    attribute(request_unrelated_to_listed_information, false),
+    attribute(request_excessively_repetitive, false),
+    attribute(request_conflicts_with_judicial_procedures_or_investigations, false),
+    attribute(request_may_harm_information_security_efforts, false),
+    attribute(request_affects_privacy_of_third_parties, false)
+]).
+fixture_definition(information_right_day_before_commencement, date(2022, 1, 1), [
+    attribute(request_unrelated_to_listed_information, false),
+    attribute(request_excessively_repetitive, false),
+    attribute(request_conflicts_with_judicial_procedures_or_investigations, false),
+    attribute(request_may_harm_information_security_efforts, false),
+    attribute(request_affects_privacy_of_third_parties, false)
+]).
+fixture_definition(information_rejected_for_third_party_privacy, date(2023, 5, 1), [
+    attribute(request_unrelated_to_listed_information, false),
+    attribute(request_excessively_repetitive, false),
+    attribute(request_conflicts_with_judicial_procedures_or_investigations, false),
+    attribute(request_may_harm_information_security_efforts, false),
+    attribute(request_affects_privacy_of_third_parties, true)
+]).
+fixture_definition(portability_right_by_automated_means, date(2023, 5, 1), [
+    attribute(data_provided_to_controller_by_data_subject, true),
+    attribute(processing_based_on_consent, true),
+    attribute(processing_by_automated_means, true)
+]).
+fixture_definition(portability_not_by_automated_means, date(2023, 5, 1), [
+    attribute(data_provided_to_controller_by_data_subject, true),
+    attribute(processing_based_on_consent, true),
+    attribute(processing_by_automated_means, false)
+]).
+fixture_definition(transfer_technically_feasible_request, date(2024, 2, 29), [
+    attribute(transfer_technically_feasible, true)
+]).
+fixture_definition(transfer_feasibility_unsure, date(2024, 2, 29), [
+    attribute(transfer_technically_feasible, unsure)
+]).
+fixture_definition(correction_inaccurate_data_held, date(2023, 5, 1), [
+    attribute(personal_data_held_by_controller, true),
+    attribute(personal_data_inaccurate_or_incomplete, true),
+    attribute(erasure_prejudices_legislation_or_public_interest, true)
+]).
+fixture_definition(correction_data_accurate_and_complete, date(2023, 5, 1), [
+    attribute(personal_data_held_by_controller, true),
+    attribute(personal_data_inaccurate_or_incomplete, false),
+    attribute(erasure_prejudices_legislation_or_public_interest, true)
+]).
+fixture_definition(erasure_after_consent_withdrawn, date(2023, 5, 1), [
+    attribute(personal_data_held_by_controller, true),
+    attribute(personal_data_inaccurate_or_incomplete, false),
+    attribute(erasure_prejudices_legislation_or_public_interest, false),
+    attribute(consent_for_processing_withdrawn, true),
+    attribute(erasure_request_concerns_public_health_data_in_private_facilities, false),
+    attribute(erasure_request_affects_investigation_or_rights_claims, false),
+    attribute(erasure_request_contradicts_legislation_controller_subject_to, false)
+]).
+fixture_definition(erasure_contradicts_legislation, date(2023, 5, 1), [
+    attribute(personal_data_held_by_controller, true),
+    attribute(personal_data_inaccurate_or_incomplete, false),
+    attribute(erasure_prejudices_legislation_or_public_interest, false),
+    attribute(consent_for_processing_withdrawn, true),
+    attribute(erasure_request_concerns_public_health_data_in_private_facilities, false),
+    attribute(erasure_request_affects_investigation_or_rights_claims, false),
+    attribute(erasure_request_contradicts_legislation_controller_subject_to, true)
+]).
+fixture_definition(restriction_while_accuracy_contested, date(2023, 5, 1), [
+    attribute(data_subject_contests_accuracy, true),
+    attribute(processing_limited_to_storage, false),
+    attribute(processing_necessary_for_claims_or_judicial_proceedings, false),
+    attribute(processing_necessary_to_protect_third_party_rights, false),
+    attribute(processing_necessary_to_protect_public_interest, false)
+]).
+fixture_definition(restriction_overridden_by_storage_only, date(2023, 5, 1), [
+    attribute(data_subject_contests_accuracy, true),
+    attribute(processing_limited_to_storage, true),
+    attribute(processing_necessary_for_claims_or_judicial_proceedings, false),
+    attribute(processing_necessary_to_protect_third_party_rights, false),
+    attribute(processing_necessary_to_protect_public_interest, false)
+]).
+fixture_definition(retention_needed_for_claims, date(2023, 5, 1), [
+    attribute(processing_purposes_completed, true),
+    attribute(data_necessary_for_claims_or_defence_of_rights, true)
+]).
+fixture_definition(retention_not_necessary_for_claims, date(2023, 5, 1), [
+    attribute(processing_purposes_completed, true),
+    attribute(data_necessary_for_claims_or_defence_of_rights, false)
+]).
+fixture_definition(objection_to_direct_marketing, date(2023, 5, 1), [
+    attribute(processing_for_direct_marketing, true)
+]).
+fixture_definition(objection_to_statistical_surveys, date(2023, 5, 1), [
+    attribute(processing_for_statistical_surveys, true),
+    attribute(statistical_processing_necessary_for_public_interest, false)
+]).
+fixture_definition(objection_statistics_necessary_for_public_interest, date(2023, 5, 1), [
+    attribute(processing_for_statistical_surveys, true),
+    attribute(statistical_processing_necessary_for_public_interest, true)
+]).
+fixture_definition(automated_decision_without_bar, date(2023, 5, 1), [
+    attribute(decision_results_from_automated_processing, true),
+    attribute(automated_processing_agreed_in_contract, false),
+    attribute(automated_processing_required_by_other_legislation, false),
+    attribute(prior_consent_to_automated_processing, false)
+]).
+fixture_definition(automated_decision_with_prior_consent, date(2023, 5, 1), [
+    attribute(decision_results_from_automated_processing, true),
+    attribute(automated_processing_agreed_in_contract, false),
+    attribute(automated_processing_required_by_other_legislation, false),
+    attribute(prior_consent_to_automated_processing, true)
+]).
+
+% ---- subjects with a profile written out ---------------------------------
+% The base with the transfer key removed: the first missing key that matters.
+explicit_profile(transfer_feasibility_missing, Profile) :-
+    base_attributes(Base),
+    attributes_without_key(Base, transfer_technically_feasible, Kept),
+    Profile = [attribute(request_date, date(2023, 5, 1))|Kept].
+% Art 13(2): the processing start date only (no request date).
+explicit_profile(prior_information_all_given, [
+    attribute(processing_start_date, date(2023, 3, 1)),
+    attribute(purposes_information_given_before_processing, true),
+    attribute(sharing_information_given_before_processing, true),
+    attribute(cross_border_protection_information_given_before_processing, true)
+]).
+explicit_profile(prior_information_cross_border_not_given, [
+    attribute(processing_start_date, date(2023, 3, 1)),
+    attribute(purposes_information_given_before_processing, true),
+    attribute(sharing_information_given_before_processing, true),
+    attribute(cross_border_protection_information_given_before_processing, false)
+]).
+
+% ---- Subject registry ------------------------------------------------
+uae_pdpl_data_subject_rights_subject(Subject) :-
+    fixture_definition(Subject, _, _).
+uae_pdpl_data_subject_rights_subject(Subject) :-
+    explicit_profile(Subject, _).
+
+% ---- Profiles --------------------------------------------------------
+uae_pdpl_data_subject_rights_profile_for(Subject, Profile) :-
+    fixture_definition(Subject, RequestDate, Overrides),
+    base_attributes(Base),
+    with_attributes([attribute(request_date, RequestDate)|Base], Overrides, Profile).
+uae_pdpl_data_subject_rights_profile_for(Subject, Profile) :-
+    explicit_profile(Subject, Profile).
+
+% ---- profile plumbing (no statutory content) -------------------------
+with_attributes(Profile, [], Profile).
+with_attributes(Profile, [attribute(Key, Value)|Overrides], Result) :-
+    attributes_without_key(Profile, Key, Kept),
+    append(Kept, [attribute(Key, Value)], Updated),
+    with_attributes(Updated, Overrides, Result).
+
+attributes_without_key([], _, []).
+attributes_without_key([attribute(Key, _)|Elements], Wanted, Kept) :-
+    Key == Wanted,
+    attributes_without_key(Elements, Wanted, Kept).
+attributes_without_key([attribute(Key, Value)|Elements], Wanted, [attribute(Key, Value)|Kept]) :-
+    Key \== Wanted,
+    attributes_without_key(Elements, Wanted, Kept).
+
+% ---- Convenience wrapper ---------------------------------------------
+uae_pdpl_data_subject_rights_assess(Subject, Result) :-
+    uae_pdpl_data_subject_rights_profile_for(Subject, Profile),
+    decide_uae_pdpl_data_subject_rights(Profile, Result).
+
+:- end_module(fixtures).

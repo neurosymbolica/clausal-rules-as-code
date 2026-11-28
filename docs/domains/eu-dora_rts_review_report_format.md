@@ -1,4 +1,4 @@
-# What a financial entity's report on the review of its ICT risk management framework must be and contain under Article 27 of Commission Delegated Regulation (EU) ...
+# What a financial entity's report on the review of its ICT risk management framework must be and contain under Article 27(1) and (2) of Commission Delegated Regulation ...
 
 `eu/dora_rts_review_report_format`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 205/205 | none (no provision-tracking ledger) | pass | pass | pass |
+| 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-What a financial entity's report on the review of its ICT risk management framework must be and contain under Article 27 of Commission Delegated Regulation (EU) 2024/1774 (the RTS on ICT risk management tools, methods, processes and policies): the searchable electronic format of Article 27(1) and the items of Article 27(2), points (a) to (l), with the sentences of its second subparagraph for points (c) and (f). The report is the one of DORA Article 6(5), submitted to the competent authority upon its request (third sentence, the request key); the entities of DORA Article 16(1), first subparagraph, are outside Title II (the gate). Three questions about one financial entity and its report: which duties apply (ict_risk_framework_review_report_duties_required), whether the report meets all of them (ict_risk_framework_review_report_duties_complete), and which are outstanding (ict_risk_framework_review_report_duties_outstanding). Each item is a caller judgement (true, false or unsure); unsure goes to a lawyer as an open-textured question. Out of scope: whether the entity is a financial entity within DORA (Article 2), the review itself, the request and the duty to submit (DORA Article 6), ...
+What a financial entity's report on the review of its ICT risk management framework must be and contain under Article 27(1) and (2) of Commission Delegated Regulation (EU) 2024/1774 (the format: a searchable electronic format; the content: points (a) to (l) and the three sentences of the second subparagraph for points (c) and (f)), for ONE financial entity and its report. Three queries: which duties apply (ict_risk_framework_review_report_duties_required), whether the report meets all of them (ict_risk_framework_review_report_duties_complete) and which are outstanding (ict_risk_framework_review_report_duties_outstanding). Gated by Regulation (EU) 2022/2554 (DORA) Article 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists: simplified_framework_entity), read with the addressee words of RTS Article 28(1), and by the request of DORA Article 6(5), third sentence (no request: framework_review_report_not_requested). Every item of the report is a caller judgement (true, false or unsure); an unsure judgement that decides goes to a lawyer. Out of scope: whether the entity is a financial entity within DORA (presupposed), the review itself, the request and the ...
 
 ## Pinned sources
 
@@ -20,6 +20,7 @@ What a financial entity's report on the review of its ICT risk management framew
 | CELEX 32022R2554 | as pinned | 2026-11-23 | `b92e332ba25e5ead...` |
 | CELEX 32022R2554 | as pinned | 2026-11-20 | `a4af16b4c89bc0d4...` |
 | CELEX 32024R1774 | as pinned | 2026-11-20 | `0c7b02812c8b28e7...` |
+| CELEX 32024R1774 | as pinned | 2026-11-25 | `fa02972d7e2dc22d...` |
 | CELEX 32024R1774 | as pinned | 2026-11-20 | `8481b2d953c04926...` |
 
 [Source on GitHub](https://github.com/neurosymbolica/clausal-rules-as-code/blob/main/eu/dora_rts_review_report_format){ .md-button }
@@ -28,7 +29,7 @@ What a financial entity's report on the review of its ICT risk management framew
 
 ??? info "report_on_review_upon_request"
 
-    **Why:** DORA Art 6(5), third sentence (a report on the review of the ICT risk management framework is submitted to the competent authority upon its request), is the ground of the request key and of step (G4) of every query (reading (3)); the key is read with the key and meaning of the DORA order on ICT risk governance and framework. Not formalised here: the first two sentences, the documentation and review of the framework and its occasions, and its continuous improvement.
+    **Why:** DORA Art 6(5), third sentence (a report on the review of the ICT risk management framework is submitted to the competent authority upon its request), is the ground of the request key and of step (G4) of every query (reading (3)); the key is this order's own caller key, its meaning stated in reading (3). Not formalised here: the first two sentences, the documentation and review of the framework and its occasions, and its continuous improvement.
 
     **Consequence for a user:** The answers do not say whether or when the framework was reviewed, or whether the report was submitted; they say what Article 27 requires of the report the authority requested.
 
@@ -40,9 +41,21 @@ What a financial entity's report on the review of its ICT risk management framew
 
 ??? info "simplified_framework_duties"
 
-    **Why:** DORA Art 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists), is formalised as the gate of every query (reading (2)). Not formalised: who those entities are, which the caller states, and the lead words of the second subparagraph, which introduce the duties of the simplified ICT risk management framework; those are the subject of the order on proportionality and the simplified framework.
+    **Why:** DORA Art 16(1), first subparagraph (Articles 5 to 15 do not apply to the entities it lists), is formalised as the gate of every query (reading (2)). Not formalised: who those entities are, which the caller states, and the lead words of the second subparagraph, which introduce the duties of the simplified ICT risk management framework, which are not formalised in this order.
 
     **Consequence for a user:** simplified_framework_entity says only that Article 27 does not apply; it gives none of the duties the entity has instead.
+
+??? info "simplified_framework_addressees"
+
+    **Why:** RTS Art 28(1) is quoted for its words 'The financial entities referred to in Article 16(1) of Regulation (EU) 2022/2554', which reading (2) reads beside DORA Art 16(1) and RTS Art 27(1); no limb reads it and no answer turns on it. Not formalised: the internal governance and control framework it requires of those entities.
+
+    **Consequence for a user:** simplified_framework_entity says only that Article 27 does not apply; it does not check the framework of Art 28(1).
+
+??? info "simplified_framework_governance"
+
+    **Why:** RTS Art 28(2) to (6), with the points of paragraph 2, set duties of the financial entities referred to in Art 28(1) within their simplified ICT risk management framework: the management body, the outsourcing of compliance verification, the segregation of control functions and the internal audit. They bind only those entities, for which every query answers simplified_framework_entity.
+
+    **Consequence for a user:** The order does not check them.
 
 ??? info "simplified_framework_duty_list"
 

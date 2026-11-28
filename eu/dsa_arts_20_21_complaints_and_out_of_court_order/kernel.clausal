@@ -1,0 +1,302 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/dsa_arts_20_21_complaints_and_out_of_court_order (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. In this order that is one
+% predicate: the scaffold's input check
+% dsa_arts_20_21_complaints_and_out_of_court_order_input_problems/2, which
+% every query of the slice calls first (THE LIMBS step 0) and which
+% queries.clausal re-exports.
+%
+% Source: Regulation (EU) 2022/2065 (Digital Services Act), Chapter III
+% Section 3 ('Additional provisions applicable to providers of online
+% platforms', Articles 19 to 28): Art 19(1) and 19(2) (scope of the
+% Section), Art 20(1) with points (a) to (d), 20(2), 20(3), 20(4), 20(5)
+% and 20(6) (internal complaint-handling system), Art 21(1), 21(2) and
+% 21(5) (out-of-court dispute settlement). Pinned original act, OJ L 277,
+% 27.10.2022, English text; source xhtml sha256
+% 11b119a7d45f3a10cd41714061f9d907839ef5d1634e41774490f00b95856bbf.
+% The input check rests on the order's typed input contract (INTERFACE -
+% THE INPUT CHECK); it decides no statutory condition, so it carries no
+% implements/1 marker.
+%
+% deontic family: STATUS is a modal vocabulary (compliant / not compliant /
+% not required), cf. eu/procurement/exclusion_grounds.
+%
+% Atoms and data terms need NO declaration and NO import: the slice writes
+% them directly. The block below only RECORDS the result terms so every
+% file spells them alike.
+%
+% RESULT TERMS (the one determination slice,
+% dsa_arts_20_21_complaints_and_out_of_court_order.clausal):
+%
+%   The seven contract queries, each Query(Profile, Result, Basis, Citations):
+%     section_3_application_status/4
+%       Result: section_3_applies | section_3_not_applicable
+%     art_20_1_complaint_access_status/4
+%       Result: art_20_1_complaint_access_compliant
+%             | art_20_1_complaint_access_not_compliant
+%             | art_20_1_complaint_access_not_required
+%     art_20_4_complaint_handling_status/4
+%       Result: art_20_4_complaint_handling_compliant
+%             | art_20_4_complaint_handling_not_compliant
+%             | art_20_4_complaint_handling_not_required
+%     art_20_5_6_complaint_decision_status/4
+%       Result: art_20_5_6_complaint_decision_compliant
+%             | art_20_5_6_complaint_decision_not_compliant
+%             | art_20_5_6_complaint_decision_not_required
+%     art_21_1_out_of_court_information_status/4
+%       Result: art_21_1_out_of_court_information_compliant
+%             | art_21_1_out_of_court_information_not_compliant
+%             | art_21_1_out_of_court_information_not_required
+%     art_21_2_out_of_court_engagement_status/4
+%       Result: art_21_2_engagement_compliant
+%             | art_21_2_engagement_not_compliant
+%             | art_21_2_engagement_not_required
+%     art_21_5_out_of_court_fees_status/4
+%       Result: art_21_5_provider_bears_fees_and_reimburses_expenses
+%             | art_21_5_recipient_not_required_to_reimburse
+%             | art_21_5_reimbursement_exemption_not_available
+%             | art_21_5_fee_rule_not_applicable
+%   Argument 2 (Result) is ONE bare atom above, or, when the answer is not
+%   final, ONE status compound itself (never in a list):
+%     input_problems(Problems)       Problems the bare list of this check
+%     indeterminate([Key])           exactly one bare missing key atom
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%     needs_legal_review(cross_reference_unresolved(cite(CitationKey), cite(TargetKey)),
+%                        [resolution(cite(TargetKey), not_attempted),
+%                         inputs_relied_on(Pairs)])
+%   Pairs is a flat list of Key-Value terms (Value true, false or unsure,
+%   or the atom absent for the absent outside fact referred on).
+%   Argument 3 (Basis) is [] or [outside_fact(Key, Attested)], Attested the
+%   attested(Value, attestation(By, At, Reason, Evidence)) term exactly as
+%   supplied: the one fixed BASIS set of the final Result, [] when not final.
+%   Argument 4 (Citations) is a flat set-like list of cite(Key) terms: the
+%   one fixed CITATIONS set of the final Result, [] when not final.
+%
+%   The package facade verdict term:
+%     dsa_arts_20_21_complaints_and_out_of_court_order_verdict(Status, Citations)
+%   Status one of provider_compliant | provider_not_compliant |
+%   no_provider_duty_applies | compliance_undetermined | profile_rejected
+%   (the slice's ..._status_values/1 table); Citations a list of cite(Key).
+%   Checklist rows are item(RowId, Result, Citations) (formalize_lib item/3).
+%
+% NOTHING SINGLE-CALLER LIVES HERE. A predicate only ONE file calls is
+% defined in THAT file. This order has no date key and no as_of_date.
+% =====================================================================
+
+:- module(kernel, [dsa_arts_20_21_complaints_and_out_of_court_order_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [person_concerned_is_recipient_or_notice_submitter, decision_is_notice_decision_or_listed_decision_on_illegality_or_terms_grounds, complaint_lodged_within_six_months_after_person_informed, complaint_can_be_lodged_electronically_and_free_of_charge, complaint_system_effective, complaint_system_easy_to_access_user_friendly_and_enables_substantiated_complaints, complaint_submitted_through_system, complaint_handled_timely_non_discriminatory_diligent_and_non_arbitrary, complaint_contains_sufficient_grounds_for_reversal, decision_reversed_without_undue_delay, complainant_informed_of_reasoned_decision_without_undue_delay, complainant_informed_of_out_of_court_settlement_and_other_redress, complaint_decision_supervised_by_appropriately_qualified_staff, complaint_decision_not_solely_automated, out_of_court_settlement_information_easily_accessible_clear_and_user_friendly, out_of_court_body_selected_by_person_concerned, same_dispute_already_resolved, provider_engaged_in_good_faith_with_out_of_court_body, out_of_court_decision_outcome, out_of_court_body_found_recipient_manifestly_acted_in_bad_faith, provider_qualifies_as_micro_or_small_enterprise, provider_within_12_months_after_losing_micro_or_small_status, selected_out_of_court_body_certified, designated_as_very_large_online_platform],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(person_concerned_is_recipient_or_notice_submitter, boolean).
+key_type(decision_is_notice_decision_or_listed_decision_on_illegality_or_terms_grounds, boolean).
+key_type(complaint_lodged_within_six_months_after_person_informed, boolean).
+key_type(complaint_can_be_lodged_electronically_and_free_of_charge, boolean).
+key_type(complaint_system_effective, judgement).
+key_type(complaint_system_easy_to_access_user_friendly_and_enables_substantiated_complaints, judgement).
+key_type(complaint_submitted_through_system, boolean).
+key_type(complaint_handled_timely_non_discriminatory_diligent_and_non_arbitrary, judgement).
+key_type(complaint_contains_sufficient_grounds_for_reversal, judgement).
+key_type(decision_reversed_without_undue_delay, judgement).
+key_type(complainant_informed_of_reasoned_decision_without_undue_delay, judgement).
+key_type(complainant_informed_of_out_of_court_settlement_and_other_redress, boolean).
+key_type(complaint_decision_supervised_by_appropriately_qualified_staff, judgement).
+key_type(complaint_decision_not_solely_automated, boolean).
+key_type(out_of_court_settlement_information_easily_accessible_clear_and_user_friendly, judgement).
+key_type(out_of_court_body_selected_by_person_concerned, boolean).
+key_type(same_dispute_already_resolved, boolean).
+key_type(provider_engaged_in_good_faith_with_out_of_court_body, judgement).
+key_type(out_of_court_decision_outcome, out_of_court_outcome).
+key_type(out_of_court_body_found_recipient_manifestly_acted_in_bad_faith, boolean).
+key_type(provider_qualifies_as_micro_or_small_enterprise, boolean).
+key_type(provider_within_12_months_after_losing_micro_or_small_status, boolean).
+key_type(selected_out_of_court_body_certified, outside_fact).
+key_type(designated_as_very_large_online_platform, outside_fact).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(out_of_court_outcome, Value, T) :-
+    in_type_t(enum([decided_in_favour_of_recipient, decided_in_favour_of_provider, not_decided_in_favour_of_either]), Value, T).
+
+in_type_t(outside_fact, Value, T) :-
+    in_type_t(attested(boolean), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(attested(Type), Value, T) :-
+    attested_t(Value, Type, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% attested_t(Value, Type, T): T is true when Value is
+% attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
+% By, At, Reason and Evidence come from the host and are not checked.
+attested_t(attested(AttestedValue, Attestation), Type, T) :-
+    attestation_t(Attestation, IsAttestation),
+    attested_value_t(IsAttestation, Type, AttestedValue, T).
+attested_t(Value, _, false) :-
+    Value \= attested(_, _).
+
+attestation_t(attestation(_, _, _, _), true).
+attestation_t(Value, false) :-
+    Value \= attestation(_, _, _, _).
+
+attested_value_t(false, _, _, false).
+attested_value_t(true, Type, AttestedValue, T) :-
+    in_type_t(Type, AttestedValue, T).
+
+:- end_module(kernel).

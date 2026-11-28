@@ -4,7 +4,7 @@
 
 ## Scope
 
-For ONE financial entity: which of the twenty-three duties of Articles 25 (testing of the ICT business continuity plans) and 26 (ICT response and recovery plans) of Commission Delegated Regulation (EU) 2024/1774 apply to it, whether it has performed all of them as the caller judges each, and which are outstanding; gated by Article 16(1), first subparagraph, of Regulation (EU) 2022/2554 (DORA), under which those articles do not bind the entities it lists (answered simplified_framework_entity). Conditions read: the microenterprise size class (Art 25(2)(c)), the entity type central counterparty or central securities depository (Art 25(3), 25(4)) and the use of ICT third-party service providers (Art 25(2)(b), 26(4)). Each duty is one caller judgement (true, false, unsure); an unsure judgement that decides is referred to a lawyer (needs_legal_review). Out of scope: whether the entity is a financial entity within DORA (Art 2, 3), DORA Article 11 itself, the other articles of the RTS, the simplified ICT risk management framework (DORA Art 16(1) second subparagraph, 16(2), 16(3); RTS Title III) and dates of application.
+For ONE financial entity presupposed to be within the scope of DORA, the duties of Commission Delegated Regulation (EU) 2024/1774 Article 25 (testing of the ICT business continuity plans, paragraphs 1 to 5) and Article 26 (ICT response and recovery plans, paragraphs 1 to 4), gated by Regulation (EU) 2022/2554 Article 16(1), first subparagraph (Articles 5 to 15 of DORA do not apply to the entities it lists, answered simplified_framework_entity). Three queries: which of the twenty-three duties apply (required), whether all of them are performed (complete or incomplete), and which are outstanding. Each duty is a caller judgement (true, false or unsure); an unsure judgement that decides goes to a lawyer (needs_legal_review, open_textured). Out of scope: whether the entity is a financial entity in scope of DORA, who the Article 16(1) entities are and their simplified ICT risk management framework (DORA Art 16(1) second subparagraph, (2), (3); RTS Art 28 to 41), DORA Articles 11 and 14, RTS Articles 1 to 24 and 27, and every date.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For ONE financial entity: which of the twenty-three duties of Articles 25 (testi
 
 ## What was checked
 
-- 191 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 156 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

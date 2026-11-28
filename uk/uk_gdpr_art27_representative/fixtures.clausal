@@ -1,0 +1,315 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for uk/uk_gdpr_art27_representative.
+% A TOP-LAYER consumer: import the determination slice's PUBLIC predicates
+% it calls -- that is the whole import list. Profile keys and subject ids
+% are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
+% typed input contract). The law sets no figure, so there are no numeric
+% boundaries: each route has a positive subject and a near-miss control
+% that changes ONE key and gets another answer.
+%
+% Routes and their pairs (expected answers asserted in
+% tests/test_public_interface.clausal):
+%   A.1 uk_established_controller
+%       / uk_established_processing_outside_establishment_context
+%   A.2 non_uk_online_retailer_targeting
+%       / non_uk_retailer_without_uk_data_subjects
+%   A.3 embassy_controller_public_international_law
+%       / non_uk_processor_no_ground (party_role processor)
+%   B.2 non_uk_public_body_targeting / non_uk_private_body_targeting
+%   B.3 non_uk_occasional_low_risk_processor
+%       / non_uk_occasional_large_scale_special_data_processor
+%   R9  non_uk_processor_public_authority_unstated (absent key asked for)
+%   C.2 designation_fully_compliant / designation_not_in_writing,
+%       designation_oral_offshore_partial_mandate
+%   C.1 no_designation_made
+%   statuses: empty_profile; unsure_monitoring_only_ground
+%       / confirmed_monitoring_only_ground;
+%       malformed_duplicate_and_unknown / well_formed_single_party_role
+% =====================================================================
+
+:- module(fixtures, [
+    uk_gdpr_art27_representative_subject/1,
+    uk_gdpr_art27_representative_profile_for/2,
+    uk_gdpr_art27_representative_assess/2
+]).
+
+:- use_module(uk/uk_gdpr_art27_representative/uk_gdpr_art27_representative, [decide_uk_gdpr_art27_representative/2]).
+
+% ---- Subject registry ------------------------------------------------
+uk_gdpr_art27_representative_subject(uk_established_controller).
+uk_gdpr_art27_representative_subject(uk_established_processing_outside_establishment_context).
+uk_gdpr_art27_representative_subject(non_uk_online_retailer_targeting).
+uk_gdpr_art27_representative_subject(non_uk_retailer_without_uk_data_subjects).
+uk_gdpr_art27_representative_subject(non_uk_public_body_targeting).
+uk_gdpr_art27_representative_subject(non_uk_private_body_targeting).
+uk_gdpr_art27_representative_subject(non_uk_occasional_low_risk_processor).
+uk_gdpr_art27_representative_subject(non_uk_occasional_large_scale_special_data_processor).
+uk_gdpr_art27_representative_subject(non_uk_processor_public_authority_unstated).
+uk_gdpr_art27_representative_subject(embassy_controller_public_international_law).
+uk_gdpr_art27_representative_subject(non_uk_processor_no_ground).
+uk_gdpr_art27_representative_subject(designation_fully_compliant).
+uk_gdpr_art27_representative_subject(designation_not_in_writing).
+uk_gdpr_art27_representative_subject(designation_oral_offshore_partial_mandate).
+uk_gdpr_art27_representative_subject(no_designation_made).
+uk_gdpr_art27_representative_subject(empty_profile).
+uk_gdpr_art27_representative_subject(unsure_monitoring_only_ground).
+uk_gdpr_art27_representative_subject(confirmed_monitoring_only_ground).
+uk_gdpr_art27_representative_subject(malformed_duplicate_and_unknown).
+uk_gdpr_art27_representative_subject(well_formed_single_party_role).
+
+% ---- Profiles --------------------------------------------------------
+% A.1: a UK establishment, processing in the context of its activities.
+uk_gdpr_art27_representative_profile_for(uk_established_controller, [
+    attribute(established_in_united_kingdom, true),
+    attribute(processing_in_context_of_establishment_activities, true),
+    attribute(party_role, controller)
+]).
+% Near miss of A.1: the processing is outside the establishment's activities.
+uk_gdpr_art27_representative_profile_for(uk_established_processing_outside_establishment_context, [
+    attribute(established_in_united_kingdom, true),
+    attribute(processing_in_context_of_establishment_activities, false),
+    attribute(party_role, controller)
+]).
+% A.2 and B.4: offering goods or services to data subjects in the UK.
+uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% Near miss of A.2: the data subjects are not in the UK.
+uk_gdpr_art27_representative_profile_for(non_uk_retailer_without_uk_data_subjects, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, false),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% B.2: a public authority or body reached by monitoring.
+uk_gdpr_art27_representative_profile_for(non_uk_public_body_targeting, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, true),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, true),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% Near miss of B.2: not a public authority or body.
+uk_gdpr_art27_representative_profile_for(non_uk_private_body_targeting, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, true),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% B.3: occasional, no large-scale special or criminal data, unlikely risk.
+uk_gdpr_art27_representative_profile_for(non_uk_occasional_low_risk_processor, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, true),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, true)
+]).
+% Near miss of B.3: large-scale special-category data defeats exemption (a).
+uk_gdpr_art27_representative_profile_for(non_uk_occasional_large_scale_special_data_processor, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, true),
+    attribute(special_or_criminal_data_on_large_scale, true),
+    attribute(unlikely_to_result_in_risk, true)
+]).
+% Reading (9): exemption (a) met, public_authority_or_body absent: asked for.
+uk_gdpr_art27_representative_profile_for(non_uk_processor_public_authority_unstated, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(occasional_processing, true),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, true)
+]).
+% A.3: a controller in a place where domestic law applies by virtue of
+% public international law, no Article 3(2) ground.
+uk_gdpr_art27_representative_profile_for(embassy_controller_public_international_law, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, false),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, true),
+    attribute(public_authority_or_body, false)
+]).
+% Near miss of A.3: a processor is never within Article 3(3).
+uk_gdpr_art27_representative_profile_for(non_uk_processor_no_ground, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, false),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, true),
+    attribute(public_authority_or_body, false)
+]).
+% C.2: every requirement on the designation met.
+uk_gdpr_art27_representative_profile_for(designation_fully_compliant, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false),
+    attribute(representative_designated, true),
+    attribute(representative_designated_in_writing, true),
+    attribute(representative_in_united_kingdom, true),
+    attribute(representative_mandated_to_be_addressed_by_commission_and_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true)
+]).
+% Near miss of C.2: the designation is not in writing.
+uk_gdpr_art27_representative_profile_for(designation_not_in_writing, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false),
+    attribute(representative_designated, true),
+    attribute(representative_designated_in_writing, false),
+    attribute(representative_in_united_kingdom, true),
+    attribute(representative_mandated_to_be_addressed_by_commission_and_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true)
+]).
+% C.2: three requirements not met, listed in the order of THE LIMBS.
+uk_gdpr_art27_representative_profile_for(designation_oral_offshore_partial_mandate, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false),
+    attribute(representative_designated, true),
+    attribute(representative_designated_in_writing, false),
+    attribute(representative_in_united_kingdom, false),
+    attribute(representative_mandated_to_be_addressed_by_commission_and_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, false)
+]).
+% C.1: no representative designated although one is required.
+uk_gdpr_art27_representative_profile_for(no_designation_made, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, true),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, false),
+    attribute(party_role, controller),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false),
+    attribute(representative_designated, false)
+]).
+% Status indeterminate: nothing is known.
+uk_gdpr_art27_representative_profile_for(empty_profile, []).
+% Status needs_legal_review: the only ground left turns on an unsure
+% monitoring judgement.
+uk_gdpr_art27_representative_profile_for(unsure_monitoring_only_ground, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, unsure),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% Near miss of the referral: the monitoring judgement is stated.
+uk_gdpr_art27_representative_profile_for(confirmed_monitoring_only_ground, [
+    attribute(established_in_united_kingdom, false),
+    attribute(relevant_processing_of_personal_data, true),
+    attribute(data_subjects_in_united_kingdom, true),
+    attribute(offering_goods_or_services_to_data_subjects_in_united_kingdom, false),
+    attribute(monitoring_behaviour_of_data_subjects_in_united_kingdom, true),
+    attribute(party_role, processor),
+    attribute(domestic_law_applies_by_public_international_law, false),
+    attribute(public_authority_or_body, false),
+    attribute(occasional_processing, false),
+    attribute(special_or_criminal_data_on_large_scale, false),
+    attribute(unlikely_to_result_in_risk, false)
+]).
+% Status input_problems: a duplicate contract key and a key outside the contract.
+uk_gdpr_art27_representative_profile_for(malformed_duplicate_and_unknown, [
+    attribute(party_role, controller),
+    attribute(party_role, processor),
+    attribute(colour, blue)
+]).
+% Near miss of the input problems: one well-formed key.
+uk_gdpr_art27_representative_profile_for(well_formed_single_party_role, [
+    attribute(party_role, controller)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+uk_gdpr_art27_representative_assess(Subject, Result) :-
+    uk_gdpr_art27_representative_profile_for(Subject, Profile),
+    decide_uk_gdpr_art27_representative(Profile, Result).
+
+:- end_module(fixtures).

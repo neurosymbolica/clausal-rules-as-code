@@ -1,0 +1,98 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- tests for the query layer: every predicate
+% queries.clausal exports (profile keys, the re-exported input check,
+% what-if (#16), eligibility (#2) and the result constructors).
+% Run: python -m clausal.testing eu/eprivacy_scope_confidentiality_restrictions/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(eu/eprivacy_scope_confidentiality_restrictions/queries, [
+    eprivacy_scope_confidentiality_restrictions_profile_keys/1,
+    eprivacy_scope_confidentiality_restrictions_input_problems/2,
+    eprivacy_scope_confidentiality_restrictions_what_if/4,
+    eprivacy_scope_confidentiality_restrictions_eligibility/3,
+    input_problems/1,
+    wrong_type/1,
+    duplicate_key/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2
+]).
+:- use_module(eu/eprivacy_scope_confidentiality_restrictions/fixtures, [eprivacy_scope_confidentiality_restrictions_profile_for/2]).
+
+test(profile_keys_are_the_contract_keys) :-
+    eprivacy_scope_confidentiality_restrictions_profile_keys(ProfileKeys),
+    ProfileKeys == [scope_processing_of_personal_data, scope_in_connection_with_publicly_available_electronic_communications_service, scope_in_public_communications_network, scope_network_in_the_community, confidentiality_communication_over_public_network_and_service, confidentiality_act_by_user_concerned, confidentiality_consent_of_all_users_concerned, confidentiality_authorised_by_national_legislative_measure, confidentiality_measure_within_article_15_1, confidentiality_act_kind, confidentiality_technical_storage_necessary_for_conveyance, recording_legally_authorised, recording_in_lawful_business_practice_for_evidence, restriction_by_legislative_measure, restricted_provision, restriction_objective, restriction_necessary_appropriate_proportionate_in_democratic_society, restriction_in_accordance_with_general_principles_of_community_law, restriction_provides_for_data_retention, retention_for_limited_period_justified_on_these_grounds].
+
+% ---- the re-exported input check --------------------------------------
+test(reexported_input_check_accepts_a_good_profile) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(restriction_within, Profile),
+    eprivacy_scope_confidentiality_restrictions_input_problems(Profile, []).
+test(reexported_input_check_names_problems) :-
+    eprivacy_scope_confidentiality_restrictions_input_problems([attribute(restricted_provision, article_99)], [wrong_type(restricted_provision)]).
+test(reexported_input_check_names_an_unknown_key) :-
+    eprivacy_scope_confidentiality_restrictions_input_problems([attribute(42, true)], [unknown_key(42)]).
+
+% ---- #16 what-if --------------------------------------------------------
+test(what_if_consent_lifts_prohibition) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_listening_prohibited, Profile),
+    eprivacy_scope_confidentiality_restrictions_what_if(Profile, confidentiality_consent_of_all_users_concerned, true, not_prohibited).
+test(what_if_consent_does_not_keep_prohibition, fail) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_listening_prohibited, Profile),
+    eprivacy_scope_confidentiality_restrictions_what_if(Profile, confidentiality_consent_of_all_users_concerned, true, prohibited).
+test(what_if_other_storage_asks_technical_storage) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_listening_prohibited, Profile),
+    eprivacy_scope_confidentiality_restrictions_what_if(Profile, confidentiality_act_kind, other_storage, indeterminate([confidentiality_technical_storage_necessary_for_conveyance])).
+test(what_if_replaces_every_item_of_the_key) :-
+    eprivacy_scope_confidentiality_restrictions_what_if([attribute(confidentiality_communication_over_public_network_and_service, true), attribute(confidentiality_communication_over_public_network_and_service, true)], confidentiality_communication_over_public_network_and_service, false, not_applicable).
+test(what_if_bad_value_is_an_input_problem) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_listening_prohibited, Profile),
+    eprivacy_scope_confidentiality_restrictions_what_if(Profile, confidentiality_act_kind, banana, input_problems([wrong_type(confidentiality_act_kind)])).
+test(what_if_yields_one_answer) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_technical_storage, Profile),
+    findall(Status, eprivacy_scope_confidentiality_restrictions_what_if(Profile, confidentiality_technical_storage_necessary_for_conveyance, false, Status), [prohibited]).
+
+% ---- #2 eligibility -----------------------------------------------------
+test(prohibited_profile_is_eligible) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_listening_prohibited, Profile),
+    eprivacy_scope_confidentiality_restrictions_eligibility(Profile, eligible, Items),
+    length(Items, 6).
+test(user_concerned_profile_is_ineligible) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_act_by_user_concerned, Profile),
+    eprivacy_scope_confidentiality_restrictions_eligibility(Profile, ineligible, _Items).
+test(user_concerned_profile_is_not_eligible, fail) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_act_by_user_concerned, Profile),
+    eprivacy_scope_confidentiality_restrictions_eligibility(Profile, eligible, _Items).
+test(empty_profile_is_undetermined) :-
+    eprivacy_scope_confidentiality_restrictions_eligibility([], undetermined, _Items).
+test(every_checklist_item_is_cited) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_business_recording, Profile),
+    eprivacy_scope_confidentiality_restrictions_eligibility(Profile, ineligible, Items),
+    findall(Identifier, member(item(Identifier, _Status, cite(_Citation)), Items), Cited),
+    length(Items, Count),
+    length(Cited, Count).
+test(eligibility_yields_one_label) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(confidentiality_storage_not_technical, Profile),
+    findall(Label, eprivacy_scope_confidentiality_restrictions_eligibility(Profile, Label, _Items), [eligible]).
+test(good_profile_gets_a_label) :-
+    eprivacy_scope_confidentiality_restrictions_eligibility([attribute(confidentiality_act_kind, listening)], undetermined, _Items).
+test(input_problem_profile_gets_no_label, fail) :-
+    eprivacy_scope_confidentiality_restrictions_profile_for(input_problems_ordered, Profile),
+    eprivacy_scope_confidentiality_restrictions_eligibility(Profile, _Label, _Items).
+
+% ---- result constructors -----------------------------------------------
+test(constructors_hold_for_their_shapes) :-
+    input_problems([unknown_key(colour)]),
+    wrong_type(profile),
+    duplicate_key(confidentiality_act_kind),
+    indeterminate([restriction_objective]),
+    needs_legal_review(open_textured(restriction_in_accordance_with_general_principles_of_community_law, cite(eu_dir_2002_58_art_15_1)), [inputs_relied_on([])]),
+    open_textured(confidentiality_act_by_user_concerned, cite(eu_dir_2002_58_art_5_1)),
+    inputs_relied_on([confidentiality_act_by_user_concerned-unsure]),
+    provenance(limb_b_2, [cite(eu_dir_2002_58_art_5_1)]).
+test(indeterminate_needs_a_list, fail) :-
+    indeterminate(confidentiality_act_kind).
+
+:- end_module(test_queries).

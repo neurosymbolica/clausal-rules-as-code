@@ -47,7 +47,9 @@
 % gives L = [1/[3-b]] with pair(X-_) :- two(X), two(1), two(2). Hence the
 % if-then-else. include/3, max_by/3 and min_by/3
 % ARE here because the class-(c) hand-lift (step B-3) leaves those five sites
-% passing a BARE PREDICATE NAME to them -- kit/query_combinators.clausal -- so each has a real consumer in the staged tree.
+% passing a BARE PREDICATE NAME to them -- kit/query_combinators.clausal:165
+% and :224 (include/3), :393 (max_by/3).clausal:110 and
+% :143 (min_by/3) -- so each has a real consumer in the staged tree.
 %
 % call_goal/8 is defined although the kit stops at /7. The engine registers
 % call_goal/1..8 (higher_order.py:44, `for _n in range(0, 8)`) and ISO

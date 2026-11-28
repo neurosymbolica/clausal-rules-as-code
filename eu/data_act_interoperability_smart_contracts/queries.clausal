@@ -1,0 +1,68 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/data_act_interoperability_smart_contracts.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Query-type coverage of this domain:
+%   #2 eligibility: served by the facade verdict
+%      decide_data_act_interoperability_smart_contracts/2 (eligible / ineligible /
+%      not_applicable / status compound) with its cited checklist
+%      data_act_interoperability_smart_contracts_checklist/2, both owned by the
+%      determination slice (a mapping of smart_contract_essential_requirements_status/3).
+%      The three contract queries of the order (Art 33(1), (3), (8); Art 36(1), (4),
+%      (9); Art 36(2), (3)) are owned and exported by the slice.
+%   #16 what-if: data_act_interoperability_smart_contracts_what_if/4 below: override
+%      one key and re-evaluate the facade status.
+%   Input schema: data_act_interoperability_smart_contracts_profile_keys/1 (the thirty
+%      contract keys in root_exports order) and the re-exported input check
+%      data_act_interoperability_smart_contracts_input_problems/2 (owned by kernel).
+%
+% ROOT EXPORTS. The thirty profile key atoms and the judgement value unsure are read
+% by callers as package-root attributes. An export list holds only name/arity
+% entries, so the atoms are listed under root_atoms in manifest.yaml (the package
+% facade publishes them), not in the module list below.
+%
+% The PROFILE is an ATTRIBUTE LIST [attribute(Key, Value), ...], not a dict, so the
+% override is done here on the attribute list (every item with the key is dropped and
+% one attribute(Key, Value) is put first). A profile with input problems is not
+% overridden: its own status (input_problems(...)) is returned, so the predicate gives
+% exactly one answer for every term. This is list plumbing, not a statutory
+% condition, so it carries no implements/1 marker.
+% =====================================================================
+
+:- module(queries, [
+    data_act_interoperability_smart_contracts_profile_keys/1,
+    data_act_interoperability_smart_contracts_input_problems/2,
+    data_act_interoperability_smart_contracts_what_if/4
+]).
+
+:- use_module(eu/data_act_interoperability_smart_contracts/kernel, [data_act_interoperability_smart_contracts_input_problems/2]).
+:- use_module(eu/data_act_interoperability_smart_contracts/data_act_interoperability_smart_contracts, [data_act_interoperability_smart_contracts_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+data_act_interoperability_smart_contracts_profile_keys([participant_in_data_space, participant_offers_data_or_data_services_to_other_participants, dataset_sufficiently_described, dataset_description_presumed_in_conformity, data_structures_description_publicly_available, data_structures_description_consistent, data_structures_description_presumed_in_conformity, access_means_sufficiently_described, access_means_description_presumed_in_conformity, participant_uses_automated_agreement_execution_tools, automated_execution_interoperability_means_provided, automated_execution_interoperability_presumed_in_conformity, program_is_smart_contract, smart_contract_used_to_execute_agreement_to_make_data_available, responsible_person_identified, conformity_assessment_performed, access_control_mechanisms_designed, very_high_degree_of_robustness, robustness_and_access_control_presumed_in_conformity, termination_mechanism_exists, internal_reset_stop_or_interrupt_functions_included, termination_and_interruption_safe, safe_termination_presumed_in_conformity, archiving_of_transactional_data_logic_and_code_possible, data_archiving_presumed_in_conformity, access_control_rigorous_at_governance_and_contract_layers, rigorous_access_control_presumed_in_conformity, consistent_with_data_sharing_agreement_terms, consistency_presumed_in_conformity, eu_declaration_of_conformity_issued]).
+
+% #16 what-if: re-evaluate with one key hypothetically overridden.
+data_act_interoperability_smart_contracts_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    data_act_interoperability_smart_contracts_input_problems(Profile, Problems),
+    what_if_for(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+% A badly formed profile is not overridden: its own status answers.
+what_if_for([_|_], Profile, _, _, NewStatus) :-
+    data_act_interoperability_smart_contracts_status(Profile, NewStatus).
+what_if_for([], Profile, OverriddenKey, NewValue, NewStatus) :-
+    attributes_without(Profile, OverriddenKey, Remaining),
+    data_act_interoperability_smart_contracts_status([attribute(OverriddenKey, NewValue)|Remaining], NewStatus).
+
+% attributes_without(Elements, OverriddenKey, Remaining): every item whose key is
+% identical (==) to OverriddenKey is dropped; the others keep their order.
+attributes_without([], _, []).
+attributes_without([attribute(ElementKey, _)|Elements], OverriddenKey, Remaining) :-
+    ElementKey == OverriddenKey,
+    attributes_without(Elements, OverriddenKey, Remaining).
+attributes_without([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, [attribute(ElementKey, ElementValue)|Remaining]) :-
+    ElementKey \== OverriddenKey,
+    attributes_without(Elements, OverriddenKey, Remaining).
+
+:- end_module(queries).

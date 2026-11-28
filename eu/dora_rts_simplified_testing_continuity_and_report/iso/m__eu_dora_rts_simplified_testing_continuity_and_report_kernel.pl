@@ -169,19 +169,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(an_empty_profile_has_no_problem) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([], []).
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(ict_security_testing_plan_established_and_implemented, unsure)], []).
-test(an_unsure_gate_is_wrong_type) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(a_duplicate_gate_is_named_once) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, unsure)], [duplicate_key(financial_entity_is_article_16_1_entity)]).
-test(the_microenterprise_key_is_unknown) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_microenterprise, true)], [unknown_key(financial_entity_is_microenterprise)]).
-test(a_non_list_is_not_a_profile) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems(profile, [wrong_type(profile)]).
-
-test(a_well_formed_profile_is_not_refused, fail) :-
-    dora_rts_simplified_testing_continuity_and_report_input_problems([attribute(financial_entity_is_article_16_1_entity, true)], [_|_]).

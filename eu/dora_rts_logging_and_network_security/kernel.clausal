@@ -2,66 +2,73 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_rts_logging_and_network_security (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. There is one determination
-% slice (dora_rts_logging_and_network_security.clausal), so no statutory
-% predicate is shared and none lives here.
-% Exception: the scaffold writes the order's input check
-% dora_rts_logging_and_network_security_input_problems/2 here, exported,
-% for every slice (and queries.clausal) to import:
-%   :- use_module(eu/dora_rts_logging_and_network_security/kernel, [dora_rts_logging_and_network_security_input_problems/2]).
-% deontic family: every norm of this order is an OBLIGATION of the
-% financial entity; STATUS records whether the obligations are performed.
+% PREDICATES that two or more files CALL.
 %
 % Source: Commission Delegated Regulation (EU) 2024/1774 (the RTS on the
-% ICT risk management framework under Regulation (EU) 2022/2554), Articles
-% 12 (logging), 13 (network security management) and 14 (securing
-% information in transit), pinned base act 32024R1774; and Regulation (EU)
-% 2022/2554 (DORA) Article 16(1), first subparagraph (the entities to which
-% Articles 5 to 15 of DORA do not apply), pinned OJ text 32022R2554.
-% The input check below follows the order's INTERFACE - THE INPUT CHECK
-% and decides no statutory condition, so it carries no provenance marker.
+% ICT risk management framework under Regulation (EU) 2022/2554, DORA),
+% Articles 12 (logging), 13 (network security management) and 14
+% (securing information in transit), pinned from 32024R1774 (base act as
+% published); and Regulation (EU) 2022/2554 (DORA) Article 16(1), first
+% subparagraph (the gate), pinned from 32022R2554 (OJ L 333, 27.12.2022).
+% Every reading is the drafter's reading, not a lawyer's.
 %
-% Atoms and data terms need NO declaration and NO import. The comment
-% block below only RECORDS the result terms so every file spells them
-% alike.
+% Exception to the shared-only rule: the scaffold writes the order's input
+% check dora_rts_logging_and_network_security_input_problems/2 here,
+% exported, for every file to import. It is kept as the scaffold wrote it.
 %
-% RESULT TERMS (each query is QUERY(Profile, Result, Citations)):
-%   rts_logging_and_network_security_duties_required/3 Result:
-%     required(Duties)            -- final; Duties a non-empty list of duty
-%                                    atoms in DUTY ORDER (positions 1..35);
-%     simplified_framework_entity -- final; the DORA Art 16(1) gate is true.
-%   rts_logging_and_network_security_duties_complete/3 Result:
-%     complete | incomplete | simplified_framework_entity -- final atoms.
-%   rts_logging_and_network_security_duties_outstanding/3 Result:
-%     none_outstanding            -- final atom;
-%     outstanding(Duties)         -- final; Duties a non-empty list of the
-%                                    failing duty atoms in DUTY ORDER;
-%     simplified_framework_entity -- final atom.
-%   Status compounds of every query (Citations always []):
-%     indeterminate([Key])        -- exactly one absent key; the bare
-%                                    atom indeterminate is NEVER written;
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+% Shared predicates (called by the slice AND by queries.clausal):
+%   dora_rts_logging_and_network_security_contract_key(Key, Type)
+%       the thirty-eight contract keys, in root_exports / input_contract
+%       order (solution order IS that order); Type is fact or judgement.
+%   dora_rts_logging_and_network_security_pairs(Profile, Pairs)
+%       every Key-Value present in Profile, in root_exports order, the
+%       value exactly as given: the PAIRS of inputs_relied_on(PAIRS), since
+%       every referral row lists all thirty-eight keys.
+%
+% deontic family: STATUS is a modal / duty vocabulary.
+%
+% Result terms (atoms and data terms need no declaration; recorded here so
+% every file spells them alike):
+%   dora_rts_logging_and_network_security_verdict(Status, Citations)
+%       the facade's verdict: Status is the RESULT of
+%       rts_logging_and_network_security_duties_complete/3, Citations its
+%       list of cite(Key) terms.
+%   Query RESULTS (each query: RESULT and CITATIONS, one solution):
+%     required(Duties)              final; Duties the duty atoms that apply,
+%                                   in DUTY ORDER (never empty).
+%     complete | incomplete         final atoms of the completeness query.
+%     none_outstanding              final atom of the outstanding query.
+%     outstanding(Duties)           final; Duties the failing duty atoms,
+%                                   in DUTY ORDER (never empty).
+%     simplified_framework_entity   final atom of every query (gate true),
+%                                   citing [cite(eu_reg_2022_2554_art_16_1)].
+%   Status compounds (never final; CITATIONS always []):
+%     indeterminate([Key])          exactly one bare key atom; the
+%                                   bare atom indeterminate is NEVER written.
+%     needs_legal_review(open_textured(Key, cite(Citation)),
 %                        [inputs_relied_on(Pairs)])
-%                                 -- Key the unsure judgement key, CitationKey
-%                                    its referral citation, Pairs every
-%                                    Key-Value present in the profile, in
-%                                    root_exports order;
-%     input_problems(Problems)    -- Problems the non-empty list derived by
-%                                    the input check below.
-%   Citations of a final answer: a set-like list of cite(Key) terms
-%   (each written once; order not scored).
-%   The facade verdict of the single slice:
-%     dora_rts_logging_and_network_security_verdict(Status, Citations)
-%   Status and Citations exactly as the completeness query gives them.
+%                                   an unsure judgement that decides;
+%                                   optionally followed by one unscored
+%                                   provenance(Clause, Citations).
+%     input_problems(Problems)      Problems a list of duplicate_key(Key),
+%                                   wrong_type(Key) and unknown_key(Key),
+%                                   or [wrong_type(profile)].
+%   Checklist item: item(DutyAtom, ItemStatus, cite(Key)), ItemStatus one
+%   of met, unmet(duty_not_performed), unknown([Key]), inapplicable.
 %
 % Spell every result and verdict atom exactly as REQUIRED PUBLIC
 % PREDICATES and the order pin it: an atom spelled differently is a
 % DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
-:- module(kernel, [dora_rts_logging_and_network_security_input_problems/2]).
+:- module(kernel, [
+    dora_rts_logging_and_network_security_input_problems/2,
+    dora_rts_logging_and_network_security_contract_key/2,
+    dora_rts_logging_and_network_security_pairs/2
+]).
 
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2]).
 
 % ---- input checks: the problems a profile has, if any -----------
 % dora_rts_logging_and_network_security_input_problems(Profile, Problems): Problems = [] means the profile can be
@@ -263,21 +270,70 @@ in_some_type_t([Type|Types], Value, T) :-
 truth_or(true, _, true).
 truth_or(false, T, T).
 
+% ---- shared floor: the contract key order and the referral PAIRS ----
+% dora_rts_logging_and_network_security_contract_key(Key, Type): the thirty-eight
+% contract keys; solutions come in root_exports / input_contract order. Plumbing:
+% the order of keys, not a statutory condition, so no provenance marker.
+dora_rts_logging_and_network_security_contract_key(Key, Type) :-
+    key_type(Key, Type).
+
+% dora_rts_logging_and_network_security_pairs(Profile, Pairs): every contract
+% Key-Value present in a well-formed Profile, in root_exports order, the value
+% exactly as given. Called only after the input check gives [], so each key
+% occurs at most once. Read with profile_has/2 then profile_get/3 (presence
+% first, then value).
+dora_rts_logging_and_network_security_pairs(Profile, Pairs) :-
+    findall(Key-Value,
+            present_contract_value(Profile, Key, Value),
+            Pairs).
+
+present_contract_value(Profile, Key, Value) :-
+    key_type(Key, _),
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value).
+
+% ---- tests ----------------------------------------------------------
 test(an_empty_profile_has_no_problem) :-
-    dora_rts_logging_and_network_security_input_problems([], []).
-test(a_good_profile_has_no_problem) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(network_connections_encrypted, unsure)], []).
+    dora_rts_logging_and_network_security_input_problems([], Problems),
+    Problems == [].
 test(unsure_is_wrong_type_for_a_fact) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(financial_entity_is_microenterprise, unsure)], [wrong_type(financial_entity_is_microenterprise)]).
-test(unsure_is_not_a_problem_for_a_judgement, fail) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, unsure)], [wrong_type(network_connections_encrypted)]).
-test(a_duplicate_key_is_not_also_wrong_type) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(network_connections_encrypted, 7), attribute(network_connections_encrypted, true)], [duplicate_key(network_connections_encrypted)]).
-test(an_unknown_key_comes_after_contract_problems) :-
-    dora_rts_logging_and_network_security_input_problems([attribute(colour, blue), attribute(financial_entity_is_microenterprise, 1)], [wrong_type(financial_entity_is_microenterprise), unknown_key(colour)]).
-test(a_non_list_profile) :-
-    dora_rts_logging_and_network_security_input_problems(profile, [wrong_type(profile)]).
-test(an_unbound_profile) :-
-    dora_rts_logging_and_network_security_input_problems(_, [wrong_type(profile)]).
+    dora_rts_logging_and_network_security_input_problems(
+        [attribute(financial_entity_is_microenterprise, unsure)],
+        Problems),
+    Problems == [wrong_type(financial_entity_is_microenterprise)].
+test(unsure_is_in_type_for_a_judgement) :-
+    dora_rts_logging_and_network_security_input_problems(
+        [attribute(network_connections_encrypted, unsure)],
+        Problems),
+    Problems == [].
+test(a_duplicate_key_is_named_once_and_not_typed) :-
+    dora_rts_logging_and_network_security_input_problems(
+        [attribute(network_connections_encrypted, 7),
+         attribute(network_connections_encrypted, true)],
+        Problems),
+    Problems == [duplicate_key(network_connections_encrypted)].
+test(an_unknown_key_follows_the_contract_problems) :-
+    dora_rts_logging_and_network_security_input_problems(
+        [attribute(made_up_key, 1),
+         attribute(financial_entity_is_article_16_1_entity, 1)],
+        Problems),
+    Problems == [wrong_type(financial_entity_is_article_16_1_entity), unknown_key(made_up_key)].
+test(a_non_attribute_element_is_not_a_profile) :-
+    dora_rts_logging_and_network_security_input_problems([foo], Problems),
+    Problems == [wrong_type(profile)].
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_rts_logging_and_network_security_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(the_first_contract_key_is_the_gate) :-
+    findall(Key, dora_rts_logging_and_network_security_contract_key(Key, _), Keys),
+    length(Keys, 38),
+    list_item(0, Keys, First),
+    First == financial_entity_is_article_16_1_entity.
+test(pairs_follow_the_contract_order) :-
+    dora_rts_logging_and_network_security_pairs(
+        [attribute(financial_entity_is_microenterprise, true),
+         attribute(financial_entity_is_article_16_1_entity, false)],
+        Pairs),
+    Pairs == [financial_entity_is_article_16_1_entity-false, financial_entity_is_microenterprise-true].
 
 :- end_module(kernel).

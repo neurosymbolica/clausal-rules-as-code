@@ -1,0 +1,269 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_competence_and_lead_authority (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This order has ONE determination
+% slice (gdpr_competence_and_lead_authority.clausal), so no domain predicate
+% is shared and none lives here.
+% Exception: the scaffold writes the order's input check
+% gdpr_competence_and_lead_authority_input_problems/2 here, exported, for every
+% slice to import:
+%   :- use_module(eu/data_protection/gdpr_competence_and_lead_authority/kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
+% deontic family: the answer is an ALLOCATION of competence (which
+% supervisory authority 'shall be competent'), read as the text states it.
+%
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text of 4 May 2016
+% (02016R0679-20160504), Article 55(1) and (2) (competence) and Article 56(1)
+% to (6) (competence of the lead supervisory authority). Art 55(3) is deferred.
+% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+%
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS built by the slice (every query: lead_authority_check/3,
+% case_handling_check/3, interlocutor_check/3, each (PROFILE, RESULT, CITATIONS)):
+%   competence_result(Outcome, Authority)
+%       the final answer. Outcome is the bare atom of the rule that decided:
+%         lead_authority_check: gdpr_does_not_apply | article_55_2_applies |
+%           no_lead_processing_not_cross_border |
+%           no_lead_main_or_single_establishment_not_identified |
+%           lead_authority_of_the_main_or_single_establishment
+%         case_handling_check: gdpr_does_not_apply | article_55_2_applies |
+%           no_lead_processing_not_cross_border |
+%           no_lead_main_or_single_establishment_not_identified |
+%           seized_authority_is_the_lead | not_a_local_case_lead_authority_handles |
+%           local_case_handled_by_the_lead_under_article_60 |
+%           local_case_handled_by_the_informing_authority |
+%           local_case_awaiting_the_lead_decision
+%         interlocutor_check: gdpr_does_not_apply | article_55_2_applies |
+%           no_lead_processing_not_cross_border |
+%           no_lead_main_or_single_establishment_not_identified |
+%           is_the_sole_interlocutor | is_not_the_sole_interlocutor
+%       Authority is the bare atom no_authority_named, or the compound
+%       supervisory_authority_of(MemberState), MemberState one of the
+%       twenty-seven Member State atoms (austria ... sweden).
+%   indeterminate([Key])
+%       not final: the ONE first missing key the ladder names. The bare
+%       atom indeterminate is never written.
+%   needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_56_2)),
+%                      [inputs_relied_on(Pairs)])
+%       not final: an unsure Art 56(2) judgement Key decides; Pairs is a list of
+%       Key-Value terms for each present key the query reads, in root_exports order.
+%   input_problems(Problems)
+%       not final: Problems is the non-empty list from the input check below,
+%       items duplicate_key(Key), wrong_type(Key), unknown_key(Key), or the one
+%       item wrong_type(profile).
+% CITATIONS is a list of cite(Key) terms: the fixed FINAL CITATIONS of the
+% Outcome for that query, and [] for every non-final RESULT and for
+% gdpr_does_not_apply.
+% Facade verdict of the slice:
+%   gdpr_competence_and_lead_authority_verdict(Status, Citations)
+%   Status the Outcome atom of lead_authority_check, or its status compound.
+% =====================================================================
+
+:- module(kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% gdpr_competence_and_lead_authority_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _), or an item whose Key is a compound holding an unbound variable
+%   (INTERFACE - THE INPUT CHECK);
+% - a Key that is not an atom (a number, a string, a ground compound term, an unbound
+%   variable) is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+gdpr_competence_and_lead_authority_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [gdpr_applies, processing_by_body_acting_on_article_6_1_c_or_e, member_state_concerned, cross_border_processing, main_or_single_establishment_member_state, seized_authority_member_state, subject_matter_relates_only_to_establishment_in_seized_member_state, substantially_affects_data_subjects_only_in_seized_member_state, lead_authority_decision, interlocutor_member_state],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(gdpr_applies, scope_answer).
+key_type(processing_by_body_acting_on_article_6_1_c_or_e, boolean).
+key_type(member_state_concerned, member_state).
+key_type(cross_border_processing, cross_border_answer).
+key_type(main_or_single_establishment_member_state, establishment_state).
+key_type(seized_authority_member_state, member_state).
+key_type(subject_matter_relates_only_to_establishment_in_seized_member_state, judgement).
+key_type(substantially_affects_data_subjects_only_in_seized_member_state, judgement).
+key_type(lead_authority_decision, lead_decision).
+key_type(interlocutor_member_state, member_state).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, each Key well-shaped; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, T) :-
+    nonvar(Element),
+    Element = attribute(Key, _),
+    key_shape_t(Key, T).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% key_shape_t(Key, T): the order's rule on KEY shapes. An unbound variable, an atomic
+% term or a ground compound is a well-shaped key (a key outside the ten is then
+% unknown_key(Key)); a compound holding an unbound variable makes the PROFILE not an
+% attribute list, [wrong_type(profile)].
+key_shape_t(Key, true) :-
+    var(Key).
+key_shape_t(Key, true) :-
+    atomic(Key).
+key_shape_t(Key, true) :-
+    compound(Key),
+    ground(Key).
+key_shape_t(Key, false) :-
+    compound(Key),
+    term_variables(Key, [_|_]).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(scope_answer, Value, T) :-
+    in_type_t(enum([applies, does_not_apply]), Value, T).
+
+in_type_t(member_state, Value, T) :-
+    in_type_t(enum([austria, belgium, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, ireland, italy, latvia, lithuania, luxembourg, malta, netherlands, poland, portugal, romania, slovakia, slovenia, spain, sweden]), Value, T).
+
+in_type_t(cross_border_answer, Value, T) :-
+    in_type_t(enum([met, not_met]), Value, T).
+
+in_type_t(establishment_state, Value, T) :-
+    in_type_t(enum([austria, belgium, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, ireland, italy, latvia, lithuania, luxembourg, malta, netherlands, poland, portugal, romania, slovakia, slovenia, spain, sweden, no_main_or_single_establishment_identified]), Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(lead_decision, Value, T) :-
+    in_type_t(enum([decided_to_handle, decided_not_to_handle, not_yet_decided]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

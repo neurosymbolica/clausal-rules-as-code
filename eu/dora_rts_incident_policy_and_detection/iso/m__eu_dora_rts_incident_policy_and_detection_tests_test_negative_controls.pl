@@ -4,121 +4,136 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_dora_rts_incident_policy_and_detection_dora_rts_incident_policy_and_detection, [rts_incident_policy_and_detection_duties_required/3, rts_incident_policy_and_detection_duties_complete/3, rts_incident_policy_and_detection_duties_outstanding/3, dora_rts_incident_policy_and_detection_status/2, dora_rts_incident_policy_and_detection_status_values/1]).
+:- use_module(library(reif), [(=)/3]).
+:- use_module(library(reif), [if_/3]).
+:- use_module(m__eu_dora_rts_incident_policy_and_detection_dora_rts_incident_policy_and_detection, [dora_rts_incident_policy_and_detection_status/2, dora_rts_incident_policy_and_detection_status_values/1, rts_incident_policy_and_detection_duties_required/3, rts_incident_policy_and_detection_duties_complete/3, rts_incident_policy_and_detection_duties_outstanding/3]).
+:- use_module(m__eu_dora_rts_incident_policy_and_detection_kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
 :- use_module(m__eu_dora_rts_incident_policy_and_detection_fixtures, [dora_rts_incident_policy_and_detection_profile_for/2]).
 
-test(the_status_table_names_every_route) :-
+replace_attribute(Key, NewValue, attribute(AttributeKey, OldValue), attribute(AttributeKey, Value)) :-
+    if_(AttributeKey = Key, Value = NewValue, Value = OldValue).
+
+set_key(Profile, Key, Value, NewProfile) :-
+    maplist(replace_attribute(Key, Value), Profile, NewProfile).
+
+profile_with(Subject, Key, Value, Profile) :-
+    dora_rts_incident_policy_and_detection_profile_for(Subject, Original),
+    set_key(Original, Key, Value, Profile).
+
+test(the_status_table_holds_the_final_atoms) :-
     dora_rts_incident_policy_and_detection_status_values(StatusValues),
-    member(complete, StatusValues),
-    member(incomplete, StatusValues),
-    member(simplified_framework_entity, StatusValues),
-    member(indeterminate, StatusValues),
-    member(needs_legal_review, StatusValues),
-    member(input_problems, StatusValues).
-test(complete_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
-test(simplified_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(simplified_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(simplified_beats_failing_duties) :-
-    dora_rts_incident_policy_and_detection_profile_for(simplified_entity_with_failures, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, simplified_framework_entity, _).
-test(gate_absent_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(gate_not_stated_with_failures, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(incomplete_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(secure_retention_not_performed, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
-test(false_beats_absent_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(failure_beside_unanswered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
-test(absent_duty_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(retention_not_answered, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([incident_evidence_retained_for_a_period_no_longer_than_necessary]), []).
-test(absent_beats_unsure_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(unsure_beside_unanswered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([criticality_of_affected_services_considered]), []).
-test(referral_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_unsure, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_)]), []).
-test(referral_in_outstanding_beside_a_failure) :-
-    dora_rts_incident_policy_and_detection_profile_for(unsure_beside_failure, Profile),
-    findall(Result - Citations, rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations), Answers),
-    Answers = [needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_)]) - []].
-test(input_problems_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(unknown_key_present, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, input_problems([unknown_key(financial_entity_is_microenterprise)]), []).
-test(gate_unsure_is_refused) :-
-    dora_rts_incident_policy_and_detection_profile_for(gate_unsure, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, input_problems([wrong_type(financial_entity_is_article_16_1_entity)]), []).
-test(outstanding_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([prioritisation_of_alerts]), [cite(eu_reg_2024_1774_art_23_2_c)]).
-test(none_outstanding_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, _).
-test(required_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, required([ict_related_incident_policy|_]), _).
-test(status_positive) :-
-    dora_rts_incident_policy_and_detection_profile_for(two_duties_unsure, Profile),
-    dora_rts_incident_policy_and_detection_status(Profile, needs_legal_review).
-
-test(complete_near_miss_one_duty_false, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
-test(simplified_near_miss_gate_false, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, _).
-test(simplified_with_failures_is_not_outstanding, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(simplified_entity_with_failures, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(_), _).
-test(gate_absent_near_miss_gate_stated, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate(_), _).
-test(gate_absent_is_not_incomplete, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(gate_not_stated_with_failures, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
-test(incomplete_near_miss_every_duty_true, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
-test(false_beats_absent_near_miss_no_failure, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(retention_not_answered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
-test(absent_duty_near_miss_key_given, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate(_), _).
-test(absent_beats_unsure_is_not_referred, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(unsure_beside_unanswered, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(_, _), _).
-test(referral_near_miss_judgement_true, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(_, _), _).
-test(referral_beside_a_failure_is_not_a_list, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(unsure_beside_failure, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(_), _).
-test(input_problems_near_miss_clean_profile, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, input_problems(_), _).
-test(gate_unsure_is_not_simplified, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(gate_unsure, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, _).
-test(outstanding_near_miss_every_duty_true, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(_), _).
-test(none_outstanding_near_miss_one_duty_false, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, _).
-test(required_near_miss_gate_true, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(simplified_entity, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, required(_), _).
-test(status_near_miss_is_not_complete, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(two_duties_unsure, Profile),
+    StatusValues == [complete, incomplete, simplified_framework_entity].
+test(gate_true_is_simplified_framework_entity) :-
+    dora_rts_incident_policy_and_detection_profile_for(simplified_framework_entity_case, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, simplified_framework_entity).
+test(gate_false_near_miss_is_incomplete) :-
+    profile_with(simplified_framework_entity_case, financial_entity_is_article_16_1_entity, false, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(gate_absent_is_indeterminate) :-
+    dora_rts_incident_policy_and_detection_profile_for(gate_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
+test(gate_present_near_miss_is_none_outstanding) :-
+    dora_rts_incident_policy_and_detection_profile_for(gate_absent_case, Duties),
+    rts_incident_policy_and_detection_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false)|Duties], none_outstanding, _).
+test(gate_false_is_required) :-
+    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, false)], required([_|_]), _).
+test(gate_true_near_miss_is_simplified_for_required) :-
+    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], simplified_framework_entity, _).
+test(every_duty_true_is_complete) :-
+    dora_rts_incident_policy_and_detection_profile_for(fully_performed_case, Profile),
     dora_rts_incident_policy_and_detection_status(Profile, complete).
+test(one_false_near_miss_is_incomplete) :-
+    profile_with(fully_performed_case, list_of_relevant_internal_and_external_contacts_established, false, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(a_failed_duty_is_incomplete) :-
+    dora_rts_incident_policy_and_detection_profile_for(one_duty_failed_case, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(flipping_the_failed_duty_is_complete) :-
+    profile_with(one_duty_failed_case, criticality_of_affected_services_considered, true, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, complete).
+test(false_with_absent_is_incomplete) :-
+    dora_rts_incident_policy_and_detection_profile_for(false_and_absent_case, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(absent_alone_near_miss_names_the_key) :-
+    profile_with(false_and_absent_case, list_of_relevant_internal_and_external_contacts_established, true, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, indeterminate([information_on_anomalous_activities_recorded_analysed_and_evaluated])).
+test(false_with_unsure_is_incomplete) :-
+    profile_with(one_duty_failed_case, ict_related_incident_policy_developed_documented_and_implemented, unsure, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(an_absent_duty_is_named) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_duty_case, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, indeterminate([criticality_of_affected_services_considered])).
+test(the_present_duty_near_miss_is_complete) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_duty_case, Profile),
+    dora_rts_incident_policy_and_detection_status([attribute(criticality_of_affected_services_considered, true)|Profile], complete).
+test(absent_is_named_before_unsure) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_before_unsure_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([alerting_tools_include_automated_alerts_on_data_source_and_log_integrity]), []).
+test(answering_the_absent_key_refers_the_unsure_one) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_before_unsure_case, Profile),
+    rts_incident_policy_and_detection_duties_complete([attribute(alerting_tools_include_automated_alerts_on_data_source_and_log_integrity, true)|Profile], needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), _), []).
+test(an_unsure_judgement_is_referred) :-
+    dora_rts_incident_policy_and_detection_profile_for(unsure_referral_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_)]), []).
+test(the_judged_near_miss_is_outstanding) :-
+    profile_with(unsure_referral_case, alerts_prioritised_within_expected_resolution_time, false, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([prioritisation_of_alerts]), [cite(eu_reg_2024_1774_art_23_2_c)]).
+test(outstanding_lists_both_failing_duties) :-
+    dora_rts_incident_policy_and_detection_profile_for(policy_and_secure_retention_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([ict_related_incident_policy, secure_retention_of_incident_evidence]), _).
+test(one_flipped_near_miss_lists_one_duty) :-
+    profile_with(policy_and_secure_retention_failed_case, ict_related_incident_policy_developed_documented_and_implemented, true, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([secure_retention_of_incident_evidence]), [cite(eu_reg_2024_1774_art_22)]).
+test(every_duty_true_is_none_outstanding) :-
+    dora_rts_incident_policy_and_detection_profile_for(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, _).
+test(an_ill_formed_profile_is_refused) :-
+    dora_rts_incident_policy_and_detection_profile_for(ill_formed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, input_problems([_|_]), []).
+test(a_well_formed_near_miss_has_no_problem) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(ict_related_incident_policy_developed_documented_and_implemented, true)], []).
+test(an_unknown_key_value_gives_unknown_only) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(colour, 1.5)], [unknown_key(colour)]).
 
-cp_test_names([the_status_table_names_every_route, complete_positive, simplified_positive, simplified_beats_failing_duties, gate_absent_positive, incomplete_positive, false_beats_absent_positive, absent_duty_positive, absent_beats_unsure_positive, referral_positive, referral_in_outstanding_beside_a_failure, input_problems_positive, gate_unsure_is_refused, outstanding_positive, none_outstanding_positive, required_positive, status_positive]).
-cp_test_fail_names([complete_near_miss_one_duty_false, simplified_near_miss_gate_false, simplified_with_failures_is_not_outstanding, gate_absent_near_miss_gate_stated, gate_absent_is_not_incomplete, incomplete_near_miss_every_duty_true, false_beats_absent_near_miss_no_failure, absent_duty_near_miss_key_given, absent_beats_unsure_is_not_referred, referral_near_miss_judgement_true, referral_beside_a_failure_is_not_a_list, input_problems_near_miss_clean_profile, gate_unsure_is_not_simplified, outstanding_near_miss_every_duty_true, none_outstanding_near_miss_one_duty_false, required_near_miss_gate_true, status_near_miss_is_not_complete]).
+test(gate_false_near_miss_is_not_simplified_framework_entity, fail) :-
+    profile_with(simplified_framework_entity_case, financial_entity_is_article_16_1_entity, false, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, simplified_framework_entity).
+test(gate_present_near_miss_is_not_indeterminate, fail) :-
+    dora_rts_incident_policy_and_detection_profile_for(gate_absent_case, Duties),
+    rts_incident_policy_and_detection_duties_outstanding([attribute(financial_entity_is_article_16_1_entity, false)|Duties], indeterminate(_), _).
+test(gate_true_near_miss_is_not_required, fail) :-
+    rts_incident_policy_and_detection_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], required(_), _).
+test(one_false_near_miss_is_not_complete, fail) :-
+    profile_with(fully_performed_case, list_of_relevant_internal_and_external_contacts_established, false, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, complete).
+test(flipping_the_failed_duty_is_not_incomplete, fail) :-
+    profile_with(one_duty_failed_case, criticality_of_affected_services_considered, true, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(absent_alone_near_miss_is_not_incomplete, fail) :-
+    profile_with(false_and_absent_case, list_of_relevant_internal_and_external_contacts_established, true, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete).
+test(the_present_duty_near_miss_is_not_indeterminate, fail) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_duty_case, Profile),
+    dora_rts_incident_policy_and_detection_status([attribute(criticality_of_affected_services_considered, true)|Profile], indeterminate(_)).
+test(answering_the_absent_key_is_not_indeterminate, fail) :-
+    dora_rts_incident_policy_and_detection_profile_for(absent_before_unsure_case, Profile),
+    rts_incident_policy_and_detection_duties_complete([attribute(alerting_tools_include_automated_alerts_on_data_source_and_log_integrity, true)|Profile], indeterminate(_), _).
+test(the_judged_near_miss_is_not_referred, fail) :-
+    profile_with(unsure_referral_case, alerts_prioritised_within_expected_resolution_time, false, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, needs_legal_review(_, _), _).
+test(one_flipped_near_miss_does_not_list_both, fail) :-
+    profile_with(policy_and_secure_retention_failed_case, ict_related_incident_policy_developed_documented_and_implemented, true, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([ict_related_incident_policy, secure_retention_of_incident_evidence]), _).
+test(a_failed_duty_is_not_none_outstanding, fail) :-
+    dora_rts_incident_policy_and_detection_profile_for(one_duty_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, _).
+test(a_well_formed_near_miss_is_not_refused, fail) :-
+    rts_incident_policy_and_detection_duties_complete([attribute(financial_entity_is_article_16_1_entity, false), attribute(ict_related_incident_policy_developed_documented_and_implemented, true)], input_problems(_), _).
+test(an_unknown_key_value_is_never_checked, fail) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(colour, 1.5)], [unknown_key(colour), wrong_type(colour)]).
+
+cp_test_names([the_status_table_holds_the_final_atoms, gate_true_is_simplified_framework_entity, gate_false_near_miss_is_incomplete, gate_absent_is_indeterminate, gate_present_near_miss_is_none_outstanding, gate_false_is_required, gate_true_near_miss_is_simplified_for_required, every_duty_true_is_complete, one_false_near_miss_is_incomplete, a_failed_duty_is_incomplete, flipping_the_failed_duty_is_complete, false_with_absent_is_incomplete, absent_alone_near_miss_names_the_key, false_with_unsure_is_incomplete, an_absent_duty_is_named, the_present_duty_near_miss_is_complete, absent_is_named_before_unsure, answering_the_absent_key_refers_the_unsure_one, an_unsure_judgement_is_referred, the_judged_near_miss_is_outstanding, outstanding_lists_both_failing_duties, one_flipped_near_miss_lists_one_duty, every_duty_true_is_none_outstanding, an_ill_formed_profile_is_refused, a_well_formed_near_miss_has_no_problem, an_unknown_key_value_gives_unknown_only]).
+cp_test_fail_names([gate_false_near_miss_is_not_simplified_framework_entity, gate_present_near_miss_is_not_indeterminate, gate_true_near_miss_is_not_required, one_false_near_miss_is_not_complete, flipping_the_failed_duty_is_not_incomplete, absent_alone_near_miss_is_not_incomplete, the_present_duty_near_miss_is_not_indeterminate, answering_the_absent_key_is_not_indeterminate, the_judged_near_miss_is_not_referred, one_flipped_near_miss_does_not_list_both, a_failed_duty_is_not_none_outstanding, a_well_formed_near_miss_is_not_refused, an_unknown_key_value_is_never_checked]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

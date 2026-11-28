@@ -1,0 +1,139 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% eu/dsa_arts_20_21_complaints_and_out_of_court_order loads (kernel and
+% citations), the input check gives exactly one answer, the result terms
+% the order pins build and destructure, the verdict atoms are distinct,
+% and the real citation records resolve.
+% Self-contained: the determination slice is not referenced here.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      eu/dsa_arts_20_21_complaints_and_out_of_court_order/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(eu/dsa_arts_20_21_complaints_and_out_of_court_order/kernel, [dsa_arts_20_21_complaints_and_out_of_court_order_input_problems/2]).
+:- use_module(eu/dsa_arts_20_21_complaints_and_out_of_court_order/citations, [citation/2, implements/1]).
+
+% ---- the input check: exactly one answer per profile ----------------
+
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems([], Problems),
+            Answers),
+    Answers == [[]].
+
+test(a_well_formed_profile_has_no_problem) :-
+    Profile = [attribute(person_concerned_is_recipient_or_notice_submitter, true),
+               attribute(complaint_system_effective, unsure),
+               attribute(out_of_court_decision_outcome, decided_in_favour_of_provider),
+               attribute(selected_out_of_court_body_certified,
+                         attested(true, attestation(host, moment, reason, none)))],
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(Profile, Problems),
+            Answers),
+    Answers == [[]].
+
+test(a_term_that_is_not_an_attribute_list_is_wrong_type_profile) :-
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(nonsense, Problems),
+            Answers),
+    Answers == [[wrong_type(profile)]].
+
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(
+                [attribute(person_concerned_is_recipient_or_notice_submitter, unsure)],
+                Problems),
+            Answers),
+    Answers == [[wrong_type(person_concerned_is_recipient_or_notice_submitter)]].
+
+test(a_repeated_contract_key_is_duplicate_key) :-
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(
+                [attribute(complaint_submitted_through_system, true),
+                 attribute(complaint_submitted_through_system, true)],
+                Problems),
+            Answers),
+    Answers == [[duplicate_key(complaint_submitted_through_system)]].
+
+test(a_key_outside_the_contract_is_unknown_key) :-
+    findall(Problems,
+            dsa_arts_20_21_complaints_and_out_of_court_order_input_problems(
+                [attribute(stray_key, true)],
+                Problems),
+            Answers),
+    Answers == [[unknown_key(stray_key)]].
+
+test(a_well_formed_profile_is_not_wrong_type_profile, fail) :-
+    dsa_arts_20_21_complaints_and_out_of_court_order_input_problems([], [wrong_type(profile)]).
+
+% ---- the result terms build and destructure -------------------------
+
+test(the_open_textured_review_term_destructures) :-
+    Result = needs_legal_review(open_textured(complaint_system_effective,
+                                              cite(eu_reg_2022_2065_art_20_1)),
+                                [inputs_relied_on([complaint_system_effective-unsure])]),
+    Result = needs_legal_review(open_textured(Key, cite(CitationKey)),
+                                [inputs_relied_on(Pairs)]),
+    Key == complaint_system_effective,
+    CitationKey == eu_reg_2022_2065_art_20_1,
+    Pairs == [complaint_system_effective-unsure].
+
+test(the_cross_reference_review_term_destructures) :-
+    Result = needs_legal_review(cross_reference_unresolved(cite(eu_reg_2022_2065_art_19_2),
+                                                           cite(commission_vlop_designation_decision)),
+                                [resolution(cite(commission_vlop_designation_decision), not_attempted),
+                                 inputs_relied_on([designated_as_very_large_online_platform-absent])]),
+    Result = needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+                                [resolution(cite(Target), Status), inputs_relied_on(Pairs)]),
+    Citation == eu_reg_2022_2065_art_19_2,
+    Target == commission_vlop_designation_decision,
+    Status == not_attempted,
+    Pairs == [designated_as_very_large_online_platform-absent].
+
+test(the_basis_term_carries_the_attested_value) :-
+    Attested = attested(false, attestation(host, moment, reason, none)),
+    Basis = [outside_fact(designated_as_very_large_online_platform, Attested)],
+    Basis = [outside_fact(Key, attested(Value, attestation(_, _, _, Evidence)))],
+    Key == designated_as_very_large_online_platform,
+    Value == false,
+    Evidence == none.
+
+test(the_indeterminate_term_names_one_key) :-
+    Result = indeterminate([complaint_submitted_through_system]),
+    Result = indeterminate([Key]),
+    Key == complaint_submitted_through_system.
+
+% ---- the verdict atoms are distinct ---------------------------------
+
+test(the_section_3_atoms_are_distinct) :-
+    dif(section_3_applies, section_3_not_applicable).
+
+test(the_access_atoms_are_distinct) :-
+    dif(art_20_1_complaint_access_compliant, art_20_1_complaint_access_not_compliant),
+    dif(art_20_1_complaint_access_compliant, art_20_1_complaint_access_not_required),
+    dif(art_20_1_complaint_access_not_compliant, art_20_1_complaint_access_not_required).
+
+test(the_fee_atoms_are_distinct) :-
+    dif(art_21_5_provider_bears_fees_and_reimburses_expenses, art_21_5_recipient_not_required_to_reimburse),
+    dif(art_21_5_recipient_not_required_to_reimburse, art_21_5_reimbursement_exemption_not_available),
+    dif(art_21_5_reimbursement_exemption_not_available, art_21_5_fee_rule_not_applicable).
+
+% ---- the real citation records resolve ------------------------------
+
+test(the_art_20_1_citation_is_recorded) :-
+    citation(eu_reg_2022_2065_art_20_1, Record),
+    member(label-_, Record).
+
+test(the_art_19_2_citation_is_recorded) :-
+    citation(eu_reg_2022_2065_art_19_2, _).
+
+test(the_designation_target_is_recorded) :-
+    citation(commission_vlop_designation_decision, _).
+
+test(the_marker_holds_for_a_recorded_key) :-
+    implements(eu_reg_2022_2065_art_21_5).
+
+test(the_marker_fails_for_an_unrecorded_key, fail) :-
+    implements(eu_todo_primary_source).
+
+:- end_module(test_load).

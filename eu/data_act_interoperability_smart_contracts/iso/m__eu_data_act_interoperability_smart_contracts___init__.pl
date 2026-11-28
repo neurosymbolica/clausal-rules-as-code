@@ -1,0 +1,52 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_data_act_interoperability_smart_contracts___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_data_act_interoperability_smart_contracts_kernel, [data_act_interoperability_smart_contracts_input_problems/2]).
+:- use_module(m__eu_data_act_interoperability_smart_contracts_citations, [citation/2, implements/1]).
+:- use_module(m__eu_data_act_interoperability_smart_contracts_data_act_interoperability_smart_contracts, [data_act_interoperability_smart_contracts_checklist/2, data_act_interoperability_smart_contracts_decision_resolvable/1, data_act_interoperability_smart_contracts_status/2, data_act_interoperability_smart_contracts_status_values/1, data_space_participant_requirements_status/3, decide_data_act_interoperability_smart_contracts/2, smart_contract_conformity_duties_status/3, smart_contract_essential_requirements_status/3]).
+:- use_module(m__eu_data_act_interoperability_smart_contracts_queries, [data_act_interoperability_smart_contracts_profile_keys/1, data_act_interoperability_smart_contracts_what_if/4]).
+:- use_module(m__eu_data_act_interoperability_smart_contracts_fixtures, [data_act_interoperability_smart_contracts_assess/2, data_act_interoperability_smart_contracts_profile_for/2, data_act_interoperability_smart_contracts_subject/1]).
+
+root_export(access_control_mechanisms_designed).
+root_export(access_control_rigorous_at_governance_and_contract_layers).
+root_export(access_means_description_presumed_in_conformity).
+root_export(access_means_sufficiently_described).
+root_export(archiving_of_transactional_data_logic_and_code_possible).
+root_export(automated_execution_interoperability_means_provided).
+root_export(automated_execution_interoperability_presumed_in_conformity).
+root_export(conformity_assessment_performed).
+root_export(consistency_presumed_in_conformity).
+root_export(consistent_with_data_sharing_agreement_terms).
+root_export(data_archiving_presumed_in_conformity).
+root_export(data_structures_description_consistent).
+root_export(data_structures_description_presumed_in_conformity).
+root_export(data_structures_description_publicly_available).
+root_export(dataset_description_presumed_in_conformity).
+root_export(dataset_sufficiently_described).
+root_export(duplicate_key).
+root_export(eu_declaration_of_conformity_issued).
+root_export(indeterminate).
+root_export(input_problems).
+root_export(inputs_relied_on).
+root_export(internal_reset_stop_or_interrupt_functions_included).
+root_export(needs_legal_review).
+root_export(open_textured).
+root_export(participant_in_data_space).
+root_export(participant_offers_data_or_data_services_to_other_participants).
+root_export(participant_uses_automated_agreement_execution_tools).
+root_export(program_is_smart_contract).
+root_export(provenance).
+root_export(responsible_person_identified).
+root_export(rigorous_access_control_presumed_in_conformity).
+root_export(robustness_and_access_control_presumed_in_conformity).
+root_export(safe_termination_presumed_in_conformity).
+root_export(smart_contract_used_to_execute_agreement_to_make_data_available).
+root_export(termination_and_interruption_safe).
+root_export(termination_mechanism_exists).
+root_export(unknown_key).
+root_export(unsure).
+root_export(very_high_degree_of_robustness).
+root_export(wrong_type).

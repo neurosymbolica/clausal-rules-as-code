@@ -1,0 +1,69 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- tests for the query layer: one per query-taxonomy
+% predicate registered in manifest.yaml query_interface, plus the
+% re-exported input check and the profile key schema.
+% Run: python -m clausal.testing uk/uk_gdpr_art27_representative/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(uk/uk_gdpr_art27_representative/queries, [
+    uk_gdpr_art27_representative_profile_keys/1,
+    uk_gdpr_art27_representative_input_problems/2,
+    uk_gdpr_art27_representative_what_if/4
+]).
+:- use_module(uk/uk_gdpr_art27_representative/uk_gdpr_art27_representative, [
+    uk_gdpr_territorial_scope/3,
+    representative_designation_duty/3,
+    representative_designation_check/3
+]).
+:- use_module(uk/uk_gdpr_art27_representative/fixtures, [uk_gdpr_art27_representative_profile_for/2]).
+
+test(profile_keys_are_the_contract_keys) :-
+    uk_gdpr_art27_representative_profile_keys(ProfileKeys),
+    ProfileKeys == [established_in_united_kingdom, processing_in_context_of_establishment_activities, relevant_processing_of_personal_data, data_subjects_in_united_kingdom, offering_goods_or_services_to_data_subjects_in_united_kingdom, monitoring_behaviour_of_data_subjects_in_united_kingdom, party_role, domestic_law_applies_by_public_international_law, public_authority_or_body, occasional_processing, special_or_criminal_data_on_large_scale, unlikely_to_result_in_risk, representative_designated, representative_designated_in_writing, representative_in_united_kingdom, representative_mandated_to_be_addressed_by_commission_and_data_subjects, mandate_covers_all_issues_related_to_processing].
+
+% #3 status determination
+test(status_determination_names_the_ground) :-
+    uk_gdpr_art27_representative_profile_for(embassy_controller_public_international_law, Profile),
+    findall(Result-Citations, uk_gdpr_territorial_scope(Profile, Result, Citations), Answers),
+    Answers == [applies_by_public_international_law-[cite(uk_gdpr_art_3_3)]].
+
+% #14 obligation surfacing
+test(obligation_surfacing_names_the_duty) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, Profile),
+    findall(Result-Citations, representative_designation_duty(Profile, Result, Citations), Answers),
+    Answers == [required-[cite(uk_gdpr_art_27_1)]].
+
+% #2 eligibility with a cited checklist
+test(eligibility_lists_the_unmet_requirements) :-
+    uk_gdpr_art27_representative_profile_for(designation_oral_offshore_partial_mandate, Profile),
+    findall(Result-Citations, representative_designation_check(Profile, Result, Citations), Answers),
+    Answers == [requirements_not_met([designation_in_writing, representative_in_united_kingdom, mandate_on_all_issues_related_to_processing])-[cite(uk_gdpr_art_27_1), cite(uk_gdpr_art_27_4)]].
+
+% #16 what-if
+test(what_if_a_public_body_flips_required_to_exempt) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_private_body_targeting, Profile),
+    uk_gdpr_art27_representative_what_if(Profile, public_authority_or_body, true, exempt_art27_2_b).
+test(what_if_a_public_body_is_not_required, fail) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_private_body_targeting, Profile),
+    uk_gdpr_art27_representative_what_if(Profile, public_authority_or_body, true, required).
+test(what_if_a_key_the_duty_does_not_read_changes_nothing) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_private_body_targeting, Profile),
+    uk_gdpr_art27_representative_what_if(Profile, party_role, processor, required).
+test(what_if_data_subjects_outside_the_united_kingdom) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_online_retailer_targeting, Profile),
+    uk_gdpr_art27_representative_what_if(Profile, data_subjects_in_united_kingdom, false, not_applicable).
+test(what_if_answers_once) :-
+    uk_gdpr_art27_representative_profile_for(non_uk_private_body_targeting, Profile),
+    findall(Status, uk_gdpr_art27_representative_what_if(Profile, public_authority_or_body, true, Status), Statuses),
+    Statuses == [exempt_art27_2_b].
+
+% the re-exported input check
+test(the_input_check_reports_problems) :-
+    uk_gdpr_art27_representative_profile_for(malformed_duplicate_and_unknown, Profile),
+    uk_gdpr_art27_representative_input_problems(Profile, [duplicate_key(party_role), unknown_key(colour)]).
+test(the_input_check_accepts_a_fixture) :-
+    uk_gdpr_art27_representative_profile_for(designation_fully_compliant, Profile),
+    uk_gdpr_art27_representative_input_problems(Profile, []).
+
+:- end_module(test_queries).

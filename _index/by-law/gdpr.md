@@ -2,7 +2,7 @@
 
 General Data Protection Regulation (EU) 2016/679
 
-53 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+54 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -28,6 +28,7 @@ General Data Protection Regulation (EU) 2016/679
 | [`eu/data_protection/gdpr_common_definitions_data_and_processing`](../../eu/data_protection/gdpr_common_definitions_data_and_processing/) | 4 |
 | [`eu/data_protection/gdpr_common_definitions_roles_and_establishments`](../../eu/data_protection/gdpr_common_definitions_roles_and_establishments/) | 4 |
 | [`eu/data_protection/gdpr_compensation_and_liability`](../../eu/data_protection/gdpr_compensation_and_liability/) | 82 |
+| [`eu/data_protection/gdpr_competence_and_lead_authority`](../../eu/data_protection/gdpr_competence_and_lead_authority/) | 55, 56 |
 | [`eu/data_protection/gdpr_complaints_and_judicial_remedies`](../../eu/data_protection/gdpr_complaints_and_judicial_remedies/) | 77, 78, 79 |
 | [`eu/data_protection/gdpr_consent_conditions`](../../eu/data_protection/gdpr_consent_conditions/) | 7, 11 |
 | [`eu/data_protection/gdpr_cooperation_with_the_supervisory_authority`](../../eu/data_protection/gdpr_cooperation_with_the_supervisory_authority/) | 31 |

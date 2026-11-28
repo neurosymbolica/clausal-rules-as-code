@@ -1,0 +1,295 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dora_ict_third_party_contract_policy_assessment_and_exit_queries, [dora_ict_third_party_contract_policy_assessment_and_exit_profile_keys/1, dora_ict_third_party_contract_policy_assessment_and_exit_what_if/4, dora_ict_third_party_contract_policy_assessment_and_exit_compliance_check/3, dora_ict_third_party_contract_policy_assessment_and_exit_eligibility/2, complete/0, incomplete/0, none_outstanding/0, policy_not_required/0, unsure/0, financial_entity_is_article_16_1_entity/0, financial_entity_is_microenterprise/0, ict_services_provided_by_intra_group_service_providers/0, policy_requires_business_needs_defined_before_arrangement/0, policy_requires_risk_assessment_before_arrangement/0, policy_sets_out_process_for_selecting_and_assessing_providers/0, policy_requires_assessment_of_provider_reputation_abilities_and_resources/0, policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices/0, policy_requires_assessment_of_provider_use_of_ict_subcontractors/0, policy_requires_assessment_of_provider_third_country_location_and_its_risks/0, policy_requires_assessment_of_provider_consent_to_effective_audits/0, policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct/0, policy_specifies_required_level_of_assurance_on_provider_risk_management/0, policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures/0, policy_determines_due_diligence_process_and_assurance_elements/0, entity_ensures_appropriate_level_of_assurance_on_provider_performance/0, policy_specifies_measures_on_conflicts_of_interest_before_arrangements/0, policy_provides_for_ongoing_monitoring_of_conflicts_of_interest/0, policy_specifies_objective_decisions_on_intra_group_conditions/0, policy_specifies_written_form_and_article_30_elements/0, policy_includes_elements_on_article_1_1_a_requirements_and_other_law/0, policy_specifies_rights_to_access_inspect_audit_and_test/0, policy_requires_use_of_own_or_appointed_third_party_audit/0, policy_requires_use_of_pooled_audits_and_testing/0, policy_requires_use_of_third_party_certifications/0, policy_requires_use_of_provider_audit_reports/0, entity_does_not_rely_solely_on_certifications_or_audit_reports/0, policy_permits_certifications_and_audit_reports_only_under_conditions/0, policy_ensures_material_changes_in_dated_signed_written_document/0, policy_specifies_renewal_process/0, policy_requires_arrangements_to_specify_monitoring_measures_and_indicators/0, policy_specifies_measures_when_service_levels_not_met/0, policy_specifies_how_provider_performance_and_quality_are_assessed/0, policy_ensures_provider_reports/0, policy_ensures_performance_assessed_with_indicators_audits_and_reviews/0, policy_ensures_other_relevant_information_received/0, policy_ensures_notification_of_incidents/0, policy_ensures_independent_review_and_compliance_audits/0, policy_specifies_assessment_documented_and_used_to_update_risk_assessment/0, policy_establishes_measures_for_provider_shortcomings/0, policy_specifies_monitoring_of_measures_within_defined_timeframe/0, policy_requires_documented_exit_plan_for_each_arrangement/0, policy_requires_periodic_review_and_testing_of_exit_plan/0, exit_plan_takes_into_account_listed_circumstances/0, exit_plan_realistic_feasible_and_schedule_compatible/0, business_needs_defined_before_arrangement/0, ex_ante_risk_assessment/0, provider_selection_and_assessment_process/0, assessment_of_provider_reputation_abilities_and_resources/0, assessment_of_provider_ability_to_follow_technological_developments/0, assessment_of_provider_use_of_ict_subcontractors/0, assessment_of_provider_third_country_location/0, assessment_of_provider_consent_to_audits/0, assessment_of_provider_ethical_conduct/0, required_level_of_assurance/0, due_diligence_on_risk_mitigation_and_continuity_measures/0, due_diligence_process_and_assurance_elements/0, appropriate_level_of_assurance_ensured/0, conflict_of_interest_measures/0, ongoing_monitoring_of_conflicts_of_interest/0, objective_intra_group_conditions/0, written_form_and_mandatory_contract_elements/0, elements_on_other_requirements_and_law/0, access_inspection_audit_and_testing_rights/0, own_or_appointed_third_party_audit/0, pooled_audits_and_testing/0, third_party_certifications/0, provider_audit_reports/0, no_sole_reliance_on_certifications_or_reports/0, conditions_for_certifications_and_reports/0, material_changes_in_signed_document/0, renewal_process/0, monitoring_measures_and_indicators/0, measures_when_service_levels_not_met/0, assessment_of_provider_performance_and_quality/0, provider_reports/0, performance_indicators_audits_and_reviews/0, other_relevant_information/0, notification_of_incidents/0, independent_review_and_compliance_audits/0, documented_assessment_updating_risk_assessment/0, measures_for_provider_shortcomings/0, monitoring_of_remedial_measures/0, documented_exit_plan/0, review_and_testing_of_exit_plan/0, exit_plan_circumstances/0, realistic_and_feasible_exit_plan/0]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(clausal_hof, [exclude/3]).
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(m__eu_dora_ict_third_party_contract_policy_assessment_and_exit_kernel, [dora_ict_third_party_contract_policy_assessment_and_exit_input_problems/2]).
+:- use_module(m__eu_dora_ict_third_party_contract_policy_assessment_and_exit_citations, [implements/1]).
+:- use_module(m__eu_dora_ict_third_party_contract_policy_assessment_and_exit_dora_ict_third_party_contract_policy_assessment_and_exit, [ict_third_party_contract_policy_assessment_and_exit_duties_required/3, dora_ict_third_party_contract_policy_assessment_and_exit_status/2, dora_ict_third_party_contract_policy_assessment_and_exit_checklist/2]).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_profile_keys([financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, ict_services_provided_by_intra_group_service_providers, policy_requires_business_needs_defined_before_arrangement, policy_requires_risk_assessment_before_arrangement, policy_sets_out_process_for_selecting_and_assessing_providers, policy_requires_assessment_of_provider_reputation_abilities_and_resources, policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices, policy_requires_assessment_of_provider_use_of_ict_subcontractors, policy_requires_assessment_of_provider_third_country_location_and_its_risks, policy_requires_assessment_of_provider_consent_to_effective_audits, policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct, policy_specifies_required_level_of_assurance_on_provider_risk_management, policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures, policy_determines_due_diligence_process_and_assurance_elements, entity_ensures_appropriate_level_of_assurance_on_provider_performance, policy_specifies_measures_on_conflicts_of_interest_before_arrangements, policy_provides_for_ongoing_monitoring_of_conflicts_of_interest, policy_specifies_objective_decisions_on_intra_group_conditions, policy_specifies_written_form_and_article_30_elements, policy_includes_elements_on_article_1_1_a_requirements_and_other_law, policy_specifies_rights_to_access_inspect_audit_and_test, policy_requires_use_of_own_or_appointed_third_party_audit, policy_requires_use_of_pooled_audits_and_testing, policy_requires_use_of_third_party_certifications, policy_requires_use_of_provider_audit_reports, entity_does_not_rely_solely_on_certifications_or_audit_reports, policy_permits_certifications_and_audit_reports_only_under_conditions, policy_ensures_material_changes_in_dated_signed_written_document, policy_specifies_renewal_process, policy_requires_arrangements_to_specify_monitoring_measures_and_indicators, policy_specifies_measures_when_service_levels_not_met, policy_specifies_how_provider_performance_and_quality_are_assessed, policy_ensures_provider_reports, policy_ensures_performance_assessed_with_indicators_audits_and_reviews, policy_ensures_other_relevant_information_received, policy_ensures_notification_of_incidents, policy_ensures_independent_review_and_compliance_audits, policy_specifies_assessment_documented_and_used_to_update_risk_assessment, policy_establishes_measures_for_provider_shortcomings, policy_specifies_monitoring_of_measures_within_defined_timeframe, policy_requires_documented_exit_plan_for_each_arrangement, policy_requires_periodic_review_and_testing_of_exit_plan, exit_plan_takes_into_account_listed_circumstances, exit_plan_realistic_feasible_and_schedule_compatible]).
+
+complete.
+
+incomplete.
+
+none_outstanding.
+
+policy_not_required.
+
+unsure.
+
+financial_entity_is_article_16_1_entity.
+
+financial_entity_is_microenterprise.
+
+ict_services_provided_by_intra_group_service_providers.
+
+policy_requires_business_needs_defined_before_arrangement.
+
+policy_requires_risk_assessment_before_arrangement.
+
+policy_sets_out_process_for_selecting_and_assessing_providers.
+
+policy_requires_assessment_of_provider_reputation_abilities_and_resources.
+
+policy_requires_assessment_of_provider_ability_to_monitor_technological_developments_and_security_practices.
+
+policy_requires_assessment_of_provider_use_of_ict_subcontractors.
+
+policy_requires_assessment_of_provider_third_country_location_and_its_risks.
+
+policy_requires_assessment_of_provider_consent_to_effective_audits.
+
+policy_requires_assessment_of_provider_ethical_and_socially_responsible_conduct.
+
+policy_specifies_required_level_of_assurance_on_provider_risk_management.
+
+policy_requires_due_diligence_to_assess_risk_mitigation_and_continuity_measures.
+
+policy_determines_due_diligence_process_and_assurance_elements.
+
+entity_ensures_appropriate_level_of_assurance_on_provider_performance.
+
+policy_specifies_measures_on_conflicts_of_interest_before_arrangements.
+
+policy_provides_for_ongoing_monitoring_of_conflicts_of_interest.
+
+policy_specifies_objective_decisions_on_intra_group_conditions.
+
+policy_specifies_written_form_and_article_30_elements.
+
+policy_includes_elements_on_article_1_1_a_requirements_and_other_law.
+
+policy_specifies_rights_to_access_inspect_audit_and_test.
+
+policy_requires_use_of_own_or_appointed_third_party_audit.
+
+policy_requires_use_of_pooled_audits_and_testing.
+
+policy_requires_use_of_third_party_certifications.
+
+policy_requires_use_of_provider_audit_reports.
+
+entity_does_not_rely_solely_on_certifications_or_audit_reports.
+
+policy_permits_certifications_and_audit_reports_only_under_conditions.
+
+policy_ensures_material_changes_in_dated_signed_written_document.
+
+policy_specifies_renewal_process.
+
+policy_requires_arrangements_to_specify_monitoring_measures_and_indicators.
+
+policy_specifies_measures_when_service_levels_not_met.
+
+policy_specifies_how_provider_performance_and_quality_are_assessed.
+
+policy_ensures_provider_reports.
+
+policy_ensures_performance_assessed_with_indicators_audits_and_reviews.
+
+policy_ensures_other_relevant_information_received.
+
+policy_ensures_notification_of_incidents.
+
+policy_ensures_independent_review_and_compliance_audits.
+
+policy_specifies_assessment_documented_and_used_to_update_risk_assessment.
+
+policy_establishes_measures_for_provider_shortcomings.
+
+policy_specifies_monitoring_of_measures_within_defined_timeframe.
+
+policy_requires_documented_exit_plan_for_each_arrangement.
+
+policy_requires_periodic_review_and_testing_of_exit_plan.
+
+exit_plan_takes_into_account_listed_circumstances.
+
+exit_plan_realistic_feasible_and_schedule_compatible.
+
+business_needs_defined_before_arrangement.
+
+ex_ante_risk_assessment.
+
+provider_selection_and_assessment_process.
+
+assessment_of_provider_reputation_abilities_and_resources.
+
+assessment_of_provider_ability_to_follow_technological_developments.
+
+assessment_of_provider_use_of_ict_subcontractors.
+
+assessment_of_provider_third_country_location.
+
+assessment_of_provider_consent_to_audits.
+
+assessment_of_provider_ethical_conduct.
+
+required_level_of_assurance.
+
+due_diligence_on_risk_mitigation_and_continuity_measures.
+
+due_diligence_process_and_assurance_elements.
+
+appropriate_level_of_assurance_ensured.
+
+conflict_of_interest_measures.
+
+ongoing_monitoring_of_conflicts_of_interest.
+
+objective_intra_group_conditions.
+
+written_form_and_mandatory_contract_elements.
+
+elements_on_other_requirements_and_law.
+
+access_inspection_audit_and_testing_rights.
+
+own_or_appointed_third_party_audit.
+
+pooled_audits_and_testing.
+
+third_party_certifications.
+
+provider_audit_reports.
+
+no_sole_reliance_on_certifications_or_reports.
+
+conditions_for_certifications_and_reports.
+
+material_changes_in_signed_document.
+
+renewal_process.
+
+monitoring_measures_and_indicators.
+
+measures_when_service_levels_not_met.
+
+assessment_of_provider_performance_and_quality.
+
+provider_reports.
+
+performance_indicators_audits_and_reviews.
+
+other_relevant_information.
+
+notification_of_incidents.
+
+independent_review_and_compliance_audits.
+
+documented_assessment_updating_risk_assessment.
+
+measures_for_provider_shortcomings.
+
+monitoring_of_remedial_measures.
+
+documented_exit_plan.
+
+review_and_testing_of_exit_plan.
+
+exit_plan_circumstances.
+
+realistic_and_feasible_exit_plan.
+
+dora_ict_third_party_contract_policy_assessment_and_exit_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    hypothesis(Profile, OverriddenKey, NewValue, Hypothesis),
+    dora_ict_third_party_contract_policy_assessment_and_exit_status(Hypothesis, NewStatus).
+
+hypothesis(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    exclude(attribute_with_key(OverriddenKey), Profile, OtherAttributes),
+    append(OtherAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+attribute_with_key(WantedKey, attribute(GivenKey, _)) :-
+    GivenKey == WantedKey.
+
+dora_ict_third_party_contract_policy_assessment_and_exit_compliance_check(Profile, Action, Verdict) :-
+    ict_third_party_contract_policy_assessment_and_exit_duties_required(Profile, Result, _),
+    compliance_from_result(Result, Action, Verdict).
+
+compliance_from_result(input_problems(Problems), _, input_problems(Problems)).
+compliance_from_result(indeterminate(MissingKeys), Action, indeterminate(MissingKeys)) :-
+    known_action(Action).
+compliance_from_result(policy_not_required, Action, not_required) :-
+    implements(eu_reg_2022_2554_art_28_2),
+    known_action(Action).
+compliance_from_result(required(_), adopt_policy, required) :-
+    implements(eu_reg_2022_2554_art_28_2).
+compliance_from_result(required(Duties), Action, Verdict) :-
+    implements(eu_reg_2024_1773_art_1),
+    dif(Action, adopt_policy),
+    known_duty(Action),
+    memberd_t(Action, Duties, IsListed),
+    listed_verdict(IsListed, Verdict).
+
+listed_verdict(true, required).
+listed_verdict(false, not_required).
+
+known_action(adopt_policy).
+known_action(Duty) :-
+    known_duty(Duty).
+
+known_duty(Duty) :-
+    ict_third_party_contract_policy_assessment_and_exit_duties_required([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(ict_services_provided_by_intra_group_service_providers, true)], required(Duties), _),
+    member(Duty, Duties).
+
+dora_ict_third_party_contract_policy_assessment_and_exit_eligibility(Profile, Decision) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_input_problems(Profile, Problems),
+    eligibility_after_check(Problems, Profile, Decision).
+
+eligibility_after_check([Problem|Problems], _, input_problems([Problem|Problems])).
+eligibility_after_check([], Profile, Decision) :-
+    ict_third_party_contract_policy_assessment_and_exit_duties_required(Profile, Result, _),
+    eligibility_after_required(Result, Profile, Decision).
+
+eligibility_after_required(policy_not_required, _, policy_not_required) :-
+    implements(eu_reg_2022_2554_art_28_2).
+eligibility_after_required(required(_), Profile, Decision) :-
+    checklist_decision(Profile, Decision).
+eligibility_after_required(indeterminate(_), Profile, Decision) :-
+    checklist_decision(Profile, Decision).
+
+checklist_decision(Profile, Decision) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_checklist(Profile, Items),
+    findall(Class, item_class(Items, Class), Classes),
+    memberd_t(unmet, Classes, HasUnmet),
+    memberd_t(unknown, Classes, HasUnknown),
+    classified_decision(HasUnmet, HasUnknown, Decision).
+
+item_class(Items, Class) :-
+    member(item(_, ItemStatus, _), Items),
+    status_class(ItemStatus, Class).
+
+status_class(met, met).
+status_class(unmet(_), unmet).
+status_class(unknown(_), unknown).
+status_class(inapplicable, inapplicable).
+
+classified_decision(true, _, incomplete).
+classified_decision(false, true, undetermined).
+classified_decision(false, false, complete).
+
+test(the_schema_has_forty_five_keys) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_profile_keys(ProfileKeys),
+    length(ProfileKeys, 45).
+test(the_result_atoms_are_declared) :-
+    complete,
+    incomplete,
+    none_outstanding,
+    policy_not_required,
+    unsure.
+test(an_exempt_entity_need_not_adopt_the_policy) :-
+    findall(Verdict, dora_ict_third_party_contract_policy_assessment_and_exit_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], adopt_policy, Verdict), Verdicts),
+    Verdicts == [not_required].
+test(an_empty_profile_is_undetermined) :-
+    findall(Decision, dora_ict_third_party_contract_policy_assessment_and_exit_eligibility([], Decision), Decisions),
+    Decisions == [undetermined].
+test(a_non_list_is_refused) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_eligibility(no_profile_given, input_problems([wrong_type(profile)])).
+
+test(an_unknown_action_has_no_verdict, fail) :-
+    dora_ict_third_party_contract_policy_assessment_and_exit_compliance_check([attribute(financial_entity_is_article_16_1_entity, true)], eat_lunch, _).

@@ -1,10 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
-% through the generated package facade (what an external caller sees): the
-% verdict, status, checklist and fixtures through the facade; the three
-% called-contract queries and the input check through the modules that
-% define them; the what-if through the query layer.
+% through the generated package facade (what an external caller sees).
+% Each fixture subject resolves to its EXPECTED answer in each contract
+% query; near-miss controls get the opposite answer; every query yields
+% exactly one solution.
 % Run: python -m clausal.testing eu/dora_rts_incident_policy_and_detection/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
@@ -16,301 +16,308 @@
     dora_rts_incident_policy_and_detection_status_values/1,
     dora_rts_incident_policy_and_detection_subject/1,
     dora_rts_incident_policy_and_detection_profile_for/2,
-    dora_rts_incident_policy_and_detection_assess/2
-]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/dora_rts_incident_policy_and_detection, [
+    dora_rts_incident_policy_and_detection_assess/2,
     rts_incident_policy_and_detection_duties_required/3,
     rts_incident_policy_and_detection_duties_complete/3,
-    rts_incident_policy_and_detection_duties_outstanding/3
-]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/kernel, [dora_rts_incident_policy_and_detection_input_problems/2]).
-:- use_module(eu/dora_rts_incident_policy_and_detection/queries, [dora_rts_incident_policy_and_detection_what_if/4]).
-
-% ---- expectations (test data) ------------------------------------------
-expected_status(complete_entity, complete).
-expected_status(simplified_entity, simplified_framework_entity).
-expected_status(simplified_entity_with_failures, simplified_framework_entity).
-expected_status(gate_not_stated, indeterminate).
-expected_status(gate_not_stated_with_failures, indeterminate).
-expected_status(prioritisation_not_performed, incomplete).
-expected_status(secure_retention_not_performed, incomplete).
-expected_status(automated_alerts_not_performed, incomplete).
-expected_status(several_duties_not_performed, incomplete).
-expected_status(retention_not_answered, indeterminate).
-expected_status(failure_beside_unanswered, incomplete).
-expected_status(prioritisation_unsure, needs_legal_review).
-expected_status(unsure_beside_unanswered, indeterminate).
-expected_status(unsure_beside_failure, incomplete).
-expected_status(two_duties_unsure, needs_legal_review).
-expected_status(unknown_key_present, input_problems).
-expected_status(gate_unsure, input_problems).
-expected_status(duplicate_duty_key, input_problems).
-expected_status(numeric_judgement_value, input_problems).
-expected_status(several_input_problems, input_problems).
-expected_status(not_an_attribute_list, input_problems).
-
-fixed_citations_sorted(SortedCitations) :-
-    msort([
-        cite(eu_reg_2024_1774_art_22),
-        cite(eu_reg_2024_1774_art_23_1),
-        cite(eu_reg_2024_1774_art_23_2),
-        cite(eu_reg_2024_1774_art_23_3),
-        cite(eu_reg_2024_1774_art_23_4),
-        cite(eu_reg_2024_1774_art_23_5),
-        cite(eu_reg_2024_1774_art_23_6)
-    ], SortedCitations).
-
-all_duties([
-    ict_related_incident_policy,
-    documentation_of_incident_management_process,
-    list_of_relevant_contacts,
-    incident_management_mechanisms,
-    retention_of_incident_evidence,
-    analysis_of_significant_or_recurring_incidents,
-    secure_retention_of_incident_evidence,
-    detection_and_response_roles_and_responsibilities,
-    collection_monitoring_and_analysis,
-    identification_of_anomalies_and_alerting_tools,
-    prioritisation_of_alerts,
-    recording_and_evaluation_of_anomalous_activities,
-    automated_alerts_on_data_source_and_log_integrity,
-    protection_of_records_of_anomalous_activities,
-    logging_of_detected_anomalous_activities,
-    consideration_of_incident_detection_criteria,
-    consideration_of_criticality_of_affected_services
+    rts_incident_policy_and_detection_duties_outstanding/3,
+    dora_rts_incident_policy_and_detection_input_problems/2,
+    dora_rts_incident_policy_and_detection_what_if/4
 ]).
 
-% ---- helpers (plumbing) --------------------------------------------------
-subject_status(Subject, Status) :-
-    dora_rts_incident_policy_and_detection_assess(Subject, dora_rts_incident_policy_and_detection_verdict(Status, _Citations)).
+fixed_citations([
+    cite(eu_reg_2024_1774_art_22),
+    cite(eu_reg_2024_1774_art_23_1),
+    cite(eu_reg_2024_1774_art_23_2),
+    cite(eu_reg_2024_1774_art_23_3),
+    cite(eu_reg_2024_1774_art_23_4),
+    cite(eu_reg_2024_1774_art_23_5),
+    cite(eu_reg_2024_1774_art_23_6)
+]).
 
-single_verdict(Subject) :-
-    findall(Verdict, dora_rts_incident_policy_and_detection_assess(Subject, Verdict), Verdicts),
-    length(Verdicts, 1).
+same_set(Left, Right) :-
+    msort(Left, Sorted),
+    msort(Right, Sorted).
 
-single_answer_per_query(Subject) :-
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    findall(Result-Citations, rts_incident_policy_and_detection_duties_required(Profile, Result, Citations), RequiredAnswers),
-    length(RequiredAnswers, 1),
-    findall(Result-Citations, rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations), CompleteAnswers),
-    length(CompleteAnswers, 1),
-    findall(Result-Citations, rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations), OutstandingAnswers),
-    length(OutstandingAnswers, 1),
-    findall(Problems, dora_rts_incident_policy_and_detection_input_problems(Profile, Problems), ProblemAnswers),
-    length(ProblemAnswers, 1).
+profile(Subject, Profile) :-
+    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile).
+
+% ---- the expected answer of the complete query, per subject ------------
+expected_complete(simplified_framework_entity_case, simplified_framework_entity).
+expected_complete(gate_absent_case, indeterminate([financial_entity_is_article_16_1_entity])).
+expected_complete(fully_performed_case, complete).
+expected_complete(one_duty_failed_case, incomplete).
+expected_complete(two_duties_failed_case, incomplete).
+expected_complete(policy_and_secure_retention_failed_case, incomplete).
+expected_complete(false_and_absent_case, incomplete).
+expected_complete(absent_duty_case, indeterminate([criticality_of_affected_services_considered])).
+expected_complete(absent_before_unsure_case, indeterminate([alerting_tools_include_automated_alerts_on_data_source_and_log_integrity])).
+expected_complete(unsure_referral_case, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_Pairs)])).
+expected_complete(ill_formed_case, input_problems([wrong_type(financial_entity_is_article_16_1_entity), duplicate_key(ict_related_incident_policy_developed_documented_and_implemented), unknown_key(microenterprise)])).
+expected_complete(not_attribute_list_case, input_problems([wrong_type(profile)])).
+
+check_expected(Subject) :-
+    expected_complete(Subject, Expected),
+    dora_rts_incident_policy_and_detection_assess(Subject, dora_rts_incident_policy_and_detection_verdict(Status, _Citations)),
+    Status = Expected.
+
+one_answer_each(Subject) :-
+    profile(Subject, Profile),
+    findall(Result-Citations, rts_incident_policy_and_detection_duties_required(Profile, Result, Citations), Required),
+    length(Required, 1),
+    findall(Result-Citations, rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations), Complete),
+    length(Complete, 1),
+    findall(Result-Citations, rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations), Outstanding),
+    length(Outstanding, 1),
+    findall(Problems, dora_rts_incident_policy_and_detection_input_problems(Profile, Problems), Checks),
+    length(Checks, 1).
+
+well_formed_subjects([
+    simplified_framework_entity_case,
+    gate_absent_case,
+    fully_performed_case,
+    one_duty_failed_case,
+    two_duties_failed_case,
+    policy_and_secure_retention_failed_case,
+    false_and_absent_case,
+    absent_duty_case,
+    absent_before_unsure_case,
+    unsure_referral_case
+]).
 
 non_empty_checklist(Subject) :-
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    dora_rts_incident_policy_and_detection_checklist(Profile, [_FirstItem|_OtherItems]).
+    profile(Subject, Profile),
+    dora_rts_incident_policy_and_detection_decision_resolvable(Profile),
+    dora_rts_incident_policy_and_detection_checklist(Profile, [item(_, _, cite(_))|_]).
 
-cited_item(item(_, _, cite(_))).
+% The CONTEXT of needs_legal_review: the scored inputs_relied_on item,
+% optionally followed by one unscored provenance(Clause, Citations) item.
+scored_context([], []).
+scored_context([provenance(_, _)|Items], Scored) :-
+    scored_context(Items, Scored).
+scored_context([inputs_relied_on(Pairs)|Items], [inputs_relied_on(Pairs)|Scored]) :-
+    scored_context(Items, Scored).
 
-% The CONTEXT of a referral: [inputs_relied_on(PAIRS)], optionally followed by
-% one unscored provenance(CLAUSE, CITATIONS) item.
-referral_context([inputs_relied_on(_)]).
-referral_context([inputs_relied_on(_), provenance(_, _)]).
+optional_provenance([]).
+optional_provenance([provenance(_, _)]).
 
-duty_complete(Subject, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    rts_incident_policy_and_detection_duties_complete(Profile, Result, Citations).
-
-duty_outstanding(Subject, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    rts_incident_policy_and_detection_duties_outstanding(Profile, Result, Citations).
-
-duty_required(Subject, Result, Citations) :-
-    dora_rts_incident_policy_and_detection_profile_for(Subject, Profile),
-    rts_incident_policy_and_detection_duties_required(Profile, Result, Citations).
-
-% ---- every subject: its expected status, once, with a checklist -----------
-test(each_subject_gets_its_expected_status) :-
-    findall(Subject-Status, ( dora_rts_incident_policy_and_detection_subject(Subject), subject_status(Subject, Status) ), Obtained),
-    findall(Subject-Status, ( dora_rts_incident_policy_and_detection_subject(Subject), expected_status(Subject, Status) ), Expected),
-    Obtained == Expected.
-test(each_subject_has_exactly_one_verdict) :-
+% ---- every subject, its expected answer, once ----------------------------
+test(every_subject_has_an_expected_answer) :-
     findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
-    maplist(single_verdict, Subjects).
-test(each_query_answers_exactly_once_for_each_subject) :-
+    length(Subjects, 12),
+    maplist(check_expected, Subjects).
+
+test(every_query_answers_each_subject_exactly_once) :-
     findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
-    maplist(single_answer_per_query, Subjects).
-test(each_subject_has_a_non_empty_checklist) :-
-    findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
+    maplist(one_answer_each, Subjects).
+
+test(every_well_formed_subject_has_a_cited_checklist) :-
+    well_formed_subjects(Subjects),
     maplist(non_empty_checklist, Subjects).
-test(each_status_is_in_the_status_vocabulary) :-
-    dora_rts_incident_policy_and_detection_status_values(StatusValues),
-    findall(Status, ( dora_rts_incident_policy_and_detection_subject(Subject), subject_status(Subject, Status) ), Statuses),
-    sort(Statuses, DistinctStatuses),
-    msort(StatusValues, SortedValues),
-    DistinctStatuses == SortedValues.
-test(each_subject_is_resolvable) :-
-    findall(Subject, dora_rts_incident_policy_and_detection_subject(Subject), Subjects),
-    maplist(dora_rts_incident_policy_and_detection_profile_for, Subjects, Profiles),
-    maplist(dora_rts_incident_policy_and_detection_decision_resolvable, Profiles).
 
-% ---- complete (S4) and its near misses -------------------------------------
-test(complete_entity_is_complete) :-
-    subject_status(complete_entity, complete).
-test(complete_entity_cites_the_fixed_citations) :-
-    dora_rts_incident_policy_and_detection_assess(complete_entity, dora_rts_incident_policy_and_detection_verdict(complete, Citations)),
-    msort(Citations, SortedCitations),
-    fixed_citations_sorted(SortedCitations).
-test(complete_entity_is_not_incomplete, fail) :-
-    subject_status(complete_entity, incomplete).
-test(complete_entity_has_none_outstanding) :-
-    duty_outstanding(complete_entity, none_outstanding, Citations),
-    msort(Citations, SortedCitations),
-    fixed_citations_sorted(SortedCitations).
-test(complete_entity_is_required_every_duty_in_duty_order) :-
-    duty_required(complete_entity, required(Duties), Citations),
-    all_duties(Duties),
-    msort(Citations, SortedCitations),
-    fixed_citations_sorted(SortedCitations).
-test(complete_entity_checklist_cites_every_item) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    dora_rts_incident_policy_and_detection_checklist(Profile, Items),
-    length(Items, 18),
-    maplist(cited_item, Items),
-    member(item(consideration_of_criticality_of_affected_services, met, cite(eu_reg_2024_1774_art_23_6)), Items).
-test(complete_entity_has_no_input_problems) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
+test(ill_formed_profile_gets_no_checklist, fail) :-
+    profile(ill_formed_case, Profile),
+    dora_rts_incident_policy_and_detection_checklist(Profile, _).
+
+test(final_statuses_are_in_the_status_values) :-
+    dora_rts_incident_policy_and_detection_status_values(StatusValues),
+    dora_rts_incident_policy_and_detection_assess(fully_performed_case, dora_rts_incident_policy_and_detection_verdict(Complete, _)),
+    member(Complete, StatusValues),
+    dora_rts_incident_policy_and_detection_assess(one_duty_failed_case, dora_rts_incident_policy_and_detection_verdict(Incomplete, _)),
+    member(Incomplete, StatusValues),
+    dora_rts_incident_policy_and_detection_assess(simplified_framework_entity_case, dora_rts_incident_policy_and_detection_verdict(Simplified, _)),
+    member(Simplified, StatusValues).
+
+% ---- fully performed, and its near-miss control --------------------------
+test(fully_performed_is_complete_with_the_fixed_citations) :-
+    profile(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, complete, Citations),
+    fixed_citations(Fixed),
+    same_set(Citations, Fixed).
+
+test(fully_performed_is_not_incomplete, fail) :-
+    profile(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
+
+test(one_duty_failed_is_incomplete) :-
+    profile(one_duty_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, Citations),
+    fixed_citations(Fixed),
+    same_set(Citations, Fixed).
+
+test(one_duty_failed_is_not_complete, fail) :-
+    profile(one_duty_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
+
+test(fully_performed_has_none_outstanding) :-
+    profile(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, none_outstanding, Citations),
+    fixed_citations(Fixed),
+    same_set(Citations, Fixed).
+
+test(one_duty_failed_lists_that_duty) :-
+    profile(one_duty_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding([consideration_of_criticality_of_affected_services]), [cite(eu_reg_2024_1774_art_23_6)]).
+
+test(fully_performed_requires_all_seventeen_duties) :-
+    profile(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, required(Duties), Citations),
+    Duties == [ict_related_incident_policy, documentation_of_incident_management_process, list_of_relevant_contacts, incident_management_mechanisms, retention_of_incident_evidence, analysis_of_significant_or_recurring_incidents, secure_retention_of_incident_evidence, detection_and_response_roles_and_responsibilities, collection_monitoring_and_analysis, identification_of_anomalies_and_alerting_tools, prioritisation_of_alerts, recording_and_evaluation_of_anomalous_activities, automated_alerts_on_data_source_and_log_integrity, protection_of_records_of_anomalous_activities, logging_of_detected_anomalous_activities, consideration_of_incident_detection_criteria, consideration_of_criticality_of_affected_services],
+    fixed_citations(Fixed),
+    same_set(Citations, Fixed).
+
+% ---- the gate, and its near-miss control ----------------------------------
+test(gate_true_is_simplified_framework_entity_in_every_query) :-
+    profile(simplified_framework_entity_case, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]),
+    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
+
+test(gate_true_is_not_incomplete_despite_false_duties, fail) :-
+    profile(simplified_framework_entity_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
+
+test(gate_false_control_is_not_simplified, fail) :-
+    profile(fully_performed_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, simplified_framework_entity, _).
+
+test(gate_absent_is_asked_first_in_every_query) :-
+    profile(gate_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []),
+    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
+
+test(gate_absent_is_not_complete, fail) :-
+    profile(gate_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
+
+% ---- failing duties and their citations -----------------------------------
+test(two_failed_duties_are_listed_in_duty_order) :-
+    profile(two_duties_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(Duties), Citations),
+    Duties == [retention_of_incident_evidence, consideration_of_incident_detection_criteria],
+    same_set(Citations, [cite(eu_reg_2024_1774_art_22_d), cite(eu_reg_2024_1774_art_23_5)]).
+
+test(policy_and_secure_retention_cite_article_22_once) :-
+    profile(policy_and_secure_retention_failed_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(Duties), Citations),
+    Duties == [ict_related_incident_policy, secure_retention_of_incident_evidence],
+    Citations == [cite(eu_reg_2024_1774_art_22)].
+
+test(false_decides_before_absent_in_complete) :-
+    profile(false_and_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, incomplete, _).
+
+test(false_does_not_end_the_outstanding_query) :-
+    profile(false_and_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([information_on_anomalous_activities_recorded_analysed_and_evaluated]), []).
+
+test(false_and_absent_has_no_outstanding_list, fail) :-
+    profile(false_and_absent_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, outstanding(_), _).
+
+% ---- absent and unsure ------------------------------------------------------
+test(absent_duty_is_asked) :-
+    profile(absent_duty_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([criticality_of_affected_services_considered]), []),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([criticality_of_affected_services_considered]), []).
+
+test(absent_duty_still_lists_the_required_duties) :-
+    profile(absent_duty_case, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, required(Duties), _),
+    length(Duties, 17).
+
+test(absent_is_named_before_unsure) :-
+    profile(absent_before_unsure_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, indeterminate([alerting_tools_include_automated_alerts_on_data_source_and_log_integrity]), []),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, indeterminate([alerting_tools_include_automated_alerts_on_data_source_and_log_integrity]), []).
+
+test(absent_before_unsure_is_not_referred, fail) :-
+    profile(absent_before_unsure_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(_, _), _).
+
+test(unsure_judgement_is_referred_with_all_pairs) :-
+    profile(unsure_referral_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(Pairs)]), []),
+    length(Pairs, 18),
+    Pairs = [financial_entity_is_article_16_1_entity-false, ict_related_incident_policy_developed_documented_and_implemented-true|_],
+    member(alerts_prioritised_within_expected_resolution_time-unsure, Pairs),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(Pairs)]), []).
+
+test(unsure_judgement_is_not_complete, fail) :-
+    profile(unsure_referral_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, complete, _).
+
+% ---- the optional, unscored provenance item of a referral CONTEXT ----------
+test(referral_context_holds_the_scored_item_and_at_most_one_provenance) :-
+    profile(unsure_referral_case, Profile),
+    rts_incident_policy_and_detection_duties_complete(Profile, needs_legal_review(open_textured(Key, cite(CitationKey)), Context), []),
+    Key == alerts_prioritised_within_expected_resolution_time,
+    CitationKey == eu_reg_2024_1774_art_23_2_c,
+    Context = [inputs_relied_on(Pairs)|Optional],
+    optional_provenance(Optional),
+    scored_context(Context, Scored),
+    Scored == [inputs_relied_on(Pairs)].
+
+test(a_provenance_item_is_never_scored) :-
+    profile(unsure_referral_case, Profile),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, needs_legal_review(_, [inputs_relied_on(Pairs)|_]), []),
+    scored_context([inputs_relied_on(Pairs), provenance(outstanding_route, [cite(eu_reg_2024_1774_art_23_2_c)])], Scored),
+    Scored == [inputs_relied_on(Pairs)].
+
+test(two_provenance_items_are_not_an_allowed_context, fail) :-
+    optional_provenance([provenance(complete_route, []), provenance(outstanding_route, [])]).
+
+% ---- input problems ---------------------------------------------------------
+test(ill_formed_profile_problems_in_order) :-
+    profile(ill_formed_case, Profile),
+    dora_rts_incident_policy_and_detection_input_problems(Profile, [wrong_type(financial_entity_is_article_16_1_entity), duplicate_key(ict_related_incident_policy_developed_documented_and_implemented), unknown_key(microenterprise)]),
+    rts_incident_policy_and_detection_duties_required(Profile, input_problems(_), []),
+    rts_incident_policy_and_detection_duties_outstanding(Profile, input_problems(_), []).
+
+test(ill_formed_profile_gets_no_required_list, fail) :-
+    profile(ill_formed_case, Profile),
+    rts_incident_policy_and_detection_duties_required(Profile, required(_), _).
+
+test(not_an_attribute_list_is_wrong_type_profile) :-
+    profile(not_attribute_list_case, Profile),
+    dora_rts_incident_policy_and_detection_input_problems(Profile, [wrong_type(profile)]).
+
+test(well_formed_profile_has_no_problem) :-
+    profile(fully_performed_case, Profile),
     dora_rts_incident_policy_and_detection_input_problems(Profile, []).
 
-% ---- the gate: DORA Art 16(1) ------------------------------------------
-test(simplified_entity_is_simplified_framework_entity) :-
-    duty_complete(simplified_entity, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(simplified_entity_is_not_complete, fail) :-
-    subject_status(simplified_entity, complete).
-test(simplified_entity_with_failures_is_still_simplified) :-
-    duty_outstanding(simplified_entity_with_failures, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]),
-    duty_required(simplified_entity_with_failures, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(simplified_entity_with_failures_is_not_incomplete, fail) :-
-    subject_status(simplified_entity_with_failures, incomplete).
-test(gate_not_stated_is_asked_first) :-
-    duty_complete(gate_not_stated, indeterminate([financial_entity_is_article_16_1_entity]), []),
-    duty_required(gate_not_stated, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(gate_not_stated_with_failures_asks_the_gate) :-
-    duty_outstanding(gate_not_stated_with_failures, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(gate_not_stated_with_failures_is_not_incomplete, fail) :-
-    subject_status(gate_not_stated_with_failures, incomplete).
+test(unbound_profile_is_wrong_type_profile) :-
+    dora_rts_incident_policy_and_detection_input_problems(_, [wrong_type(profile)]).
 
-% ---- incomplete (S1) and the outstanding list (M3) --------------------------
-test(prioritisation_not_performed_is_incomplete) :-
-    duty_complete(prioritisation_not_performed, incomplete, Citations),
-    msort(Citations, SortedCitations),
-    fixed_citations_sorted(SortedCitations).
-test(prioritisation_not_performed_is_not_complete, fail) :-
-    subject_status(prioritisation_not_performed, complete).
-test(prioritisation_not_performed_is_outstanding) :-
-    duty_outstanding(prioritisation_not_performed, outstanding([prioritisation_of_alerts]), [cite(eu_reg_2024_1774_art_23_2_c)]).
-test(prioritisation_not_performed_checklist_marks_the_duty) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
+test(two_distinct_unbound_keys_are_two_unknown_keys) :-
+    dora_rts_incident_policy_and_detection_input_problems([attribute(First, true), attribute(Second, true)], Problems),
+    Problems = [unknown_key(KeyOne), unknown_key(KeyTwo)],
+    KeyOne == First,
+    KeyTwo == Second.
+
+% ---- facade views -------------------------------------------------------------
+test(status_matches_the_complete_query) :-
+    profile(one_duty_failed_case, Profile),
+    dora_rts_incident_policy_and_detection_status(Profile, incomplete),
+    decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(incomplete, _)).
+
+test(checklist_marks_the_failed_duty_with_its_citation) :-
+    profile(one_duty_failed_case, Profile),
     dora_rts_incident_policy_and_detection_checklist(Profile, Items),
-    member(item(prioritisation_of_alerts, unmet(not_performed), cite(eu_reg_2024_1774_art_23_2_c)), Items).
-test(secure_retention_is_cited_by_article_22) :-
-    duty_outstanding(secure_retention_not_performed, outstanding([secure_retention_of_incident_evidence]), [cite(eu_reg_2024_1774_art_22)]).
-test(automated_alerts_are_cited_by_article_23_2) :-
-    duty_outstanding(automated_alerts_not_performed, outstanding([automated_alerts_on_data_source_and_log_integrity]), [cite(eu_reg_2024_1774_art_23_2)]).
-test(several_duties_are_outstanding_in_duty_order) :-
-    duty_outstanding(several_duties_not_performed, outstanding(Duties), Citations),
-    Duties == [ict_related_incident_policy, secure_retention_of_incident_evidence, consideration_of_criticality_of_affected_services],
-    msort(Citations, SortedCitations),
-    SortedCitations == [cite(eu_reg_2024_1774_art_22), cite(eu_reg_2024_1774_art_23_6)].
-test(several_duties_not_performed_is_incomplete) :-
-    duty_complete(several_duties_not_performed, incomplete, _).
+    length(Items, 17),
+    member(item(consideration_of_criticality_of_affected_services, unmet(not_performed), cite(eu_reg_2024_1774_art_23_6)), Items),
+    member(item(ict_related_incident_policy, met, cite(eu_reg_2024_1774_art_22)), Items).
 
-% ---- absent keys (S2, M1) ----------------------------------------------
-test(retention_not_answered_names_the_key) :-
-    duty_complete(retention_not_answered, indeterminate([incident_evidence_retained_for_a_period_no_longer_than_necessary]), []),
-    duty_outstanding(retention_not_answered, indeterminate([incident_evidence_retained_for_a_period_no_longer_than_necessary]), []).
-test(retention_not_answered_is_not_complete, fail) :-
-    subject_status(retention_not_answered, complete).
-test(retention_not_answered_is_still_required_everything) :-
-    duty_required(retention_not_answered, required(Duties), _),
-    all_duties(Duties).
-test(a_failure_decides_before_an_absent_key_in_complete) :-
-    duty_complete(failure_beside_unanswered, incomplete, _).
-test(a_failure_does_not_end_the_outstanding_query) :-
-    duty_outstanding(failure_beside_unanswered, indeterminate([incident_evidence_retained_for_a_period_no_longer_than_necessary]), []).
-test(failure_beside_unanswered_is_not_indeterminate, fail) :-
-    subject_status(failure_beside_unanswered, indeterminate).
+test(what_if_repairs_the_failed_duty) :-
+    profile(one_duty_failed_case, Profile),
+    dora_rts_incident_policy_and_detection_what_if(Profile, criticality_of_affected_services_considered, true, complete).
 
-% ---- unsure judgements (S3, M2) ------------------------------------------
-test(prioritisation_unsure_is_referred_with_every_pair) :-
-    duty_complete(prioritisation_unsure, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(Pairs)]), []),
-    length(Pairs, 18),
-    Pairs = [financial_entity_is_article_16_1_entity-false|_],
-    member(alerts_prioritised_within_expected_resolution_time-unsure, Pairs).
-test(prioritisation_unsure_is_not_complete, fail) :-
-    subject_status(prioritisation_unsure, complete).
-test(prioritisation_unsure_is_referred_by_outstanding) :-
-    duty_outstanding(prioritisation_unsure, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_)]), []).
-% (b) THE TEST IS WRONG: the rule returns the order's referral shape; the test now binds the REASON as the passing tests do and names the context ReferralContext.
-test(the_referral_context_is_inputs_relied_on_with_an_optional_provenance) :-
-    duty_complete(prioritisation_unsure, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), ReferralContext), []),
-    referral_context(ReferralContext).
-test(the_referral_context_carries_at_most_one_provenance, fail) :-
-    duty_complete(prioritisation_unsure, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), ReferralContext), []),
-    ReferralContext = [inputs_relied_on(_), provenance(_, _), provenance(_, _)|_].
-test(an_absent_key_is_named_before_an_unsure_one) :-
-    duty_complete(unsure_beside_unanswered, indeterminate([criticality_of_affected_services_considered]), []),
-    duty_outstanding(unsure_beside_unanswered, indeterminate([criticality_of_affected_services_considered]), []).
-test(unsure_beside_unanswered_is_not_referred, fail) :-
-    subject_status(unsure_beside_unanswered, needs_legal_review).
-test(a_failure_decides_before_an_unsure_key_in_complete) :-
-    duty_complete(unsure_beside_failure, incomplete, _).
-test(an_unsure_key_is_referred_before_the_outstanding_list) :-
-    duty_outstanding(unsure_beside_failure, needs_legal_review(open_textured(alerts_prioritised_within_expected_resolution_time, cite(eu_reg_2024_1774_art_23_2_c)), [inputs_relied_on(_)]), []).
-test(the_first_unsure_key_in_key_order_is_referred) :-
-    duty_complete(two_duties_unsure, needs_legal_review(open_textured(ict_related_incident_policy_developed_documented_and_implemented, cite(eu_reg_2024_1774_art_22)), [inputs_relied_on(_)]), []).
-test(the_later_unsure_key_is_not_referred, fail) :-
-    duty_complete(two_duties_unsure, needs_legal_review(open_textured(clear_roles_and_responsibilities_for_detection_and_response_set, _), _), _).
+test(what_if_breaks_a_performed_duty) :-
+    profile(fully_performed_case, Profile),
+    dora_rts_incident_policy_and_detection_what_if(Profile, criticality_of_affected_services_considered, false, incomplete).
 
-% ---- input problems (R0, S0, M0) ---------------------------------------
-test(an_unknown_key_is_refused) :-
-    duty_complete(unknown_key_present, input_problems([unknown_key(financial_entity_is_microenterprise)]), []).
-test(an_unknown_key_is_not_complete, fail) :-
-    subject_status(unknown_key_present, complete).
-test(an_unsure_gate_is_wrong_type) :-
-    duty_required(gate_unsure, input_problems([wrong_type(financial_entity_is_article_16_1_entity)]), []).
-test(an_unsure_gate_is_not_simplified, fail) :-
-    subject_status(gate_unsure, simplified_framework_entity).
-test(a_duplicate_key_is_only_duplicate_key) :-
-    duty_outstanding(duplicate_duty_key, input_problems([duplicate_key(alerts_prioritised_within_expected_resolution_time)]), []).
-test(a_duplicate_key_is_not_incomplete, fail) :-
-    subject_status(duplicate_duty_key, incomplete).
-test(a_number_is_not_a_judgement) :-
-    duty_complete(numeric_judgement_value, input_problems([wrong_type(criticality_of_affected_services_considered)]), []).
-test(several_problems_come_in_the_check_order) :-
-    dora_rts_incident_policy_and_detection_profile_for(several_input_problems, Profile),
-    dora_rts_incident_policy_and_detection_input_problems(Profile, Problems),
-    Problems == [wrong_type(financial_entity_is_article_16_1_entity), duplicate_key(alerts_prioritised_within_expected_resolution_time), unknown_key(financial_entity_is_microenterprise)].
-test(a_list_of_other_terms_is_not_a_profile) :-
-    duty_complete(not_an_attribute_list, input_problems([wrong_type(profile)]), []).
-test(an_unbound_profile_is_not_a_profile) :-
-    rts_incident_policy_and_detection_duties_required(_UnboundProfile, input_problems([wrong_type(profile)]), []).
-test(an_unbound_key_is_unknown_as_given) :-
-    dora_rts_incident_policy_and_detection_input_problems([attribute(UnboundKey, true)], Problems),
-    Problems = [unknown_key(ReportedKey)],
-    ReportedKey == UnboundKey.
-
-% ---- what-if (#16) through the query layer ------------------------------
-test(what_if_one_duty_fails) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    dora_rts_incident_policy_and_detection_what_if(Profile, alerts_prioritised_within_expected_resolution_time, false, incomplete).
-test(what_if_the_failing_duty_is_performed) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
-    dora_rts_incident_policy_and_detection_what_if(Profile, alerts_prioritised_within_expected_resolution_time, true, complete).
-test(what_if_the_entity_is_an_article_16_1_entity) :-
-    dora_rts_incident_policy_and_detection_profile_for(complete_entity, Profile),
-    dora_rts_incident_policy_and_detection_what_if(Profile, financial_entity_is_article_16_1_entity, true, simplified_framework_entity).
-test(what_if_the_failing_duty_is_performed_is_not_incomplete, fail) :-
-    dora_rts_incident_policy_and_detection_profile_for(prioritisation_not_performed, Profile),
-    dora_rts_incident_policy_and_detection_what_if(Profile, alerts_prioritised_within_expected_resolution_time, true, incomplete).
-
-% ---- facade status equals the verdict's status ---------------------------
-test(facade_status_matches_the_verdict) :-
-    dora_rts_incident_policy_and_detection_profile_for(two_duties_unsure, Profile),
-    dora_rts_incident_policy_and_detection_status(Profile, needs_legal_review),
-    decide_dora_rts_incident_policy_and_detection(Profile, dora_rts_incident_policy_and_detection_verdict(needs_legal_review, [])).
+test(what_if_supplies_the_absent_gate) :-
+    profile(gate_absent_case, Profile),
+    dora_rts_incident_policy_and_detection_what_if(Profile, financial_entity_is_article_16_1_entity, false, complete).
 
 :- end_module(test_public_interface).

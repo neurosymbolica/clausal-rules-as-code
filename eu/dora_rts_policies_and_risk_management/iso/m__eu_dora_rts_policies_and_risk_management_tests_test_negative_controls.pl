@@ -4,115 +4,94 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(reif), [(=)/3]).
 :- use_module(m__eu_dora_rts_policies_and_risk_management_dora_rts_policies_and_risk_management, [dora_rts_policies_and_risk_management_status/2, dora_rts_policies_and_risk_management_status_values/1, rts_policies_and_risk_management_duties_required/3, rts_policies_and_risk_management_duties_complete/3, rts_policies_and_risk_management_duties_outstanding/3]).
 :- use_module(m__eu_dora_rts_policies_and_risk_management_fixtures, [dora_rts_policies_and_risk_management_profile_for/2]).
-:- use_module(library(reif), [if_/3]).
 
-with_value(Profile, ProfileKey, Value, NewProfile) :-
-    maplist(replaced_attribute(ProfileKey, Value), Profile, NewProfile).
+complete_result(Subject, Result) :-
+    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
+    rts_policies_and_risk_management_duties_complete(Profile, Result, _Citations).
 
-replaced_attribute(ProfileKey, Value, attribute(OtherKey, OldValue), attribute(OtherKey, NewValue)) :-
-    if_(OtherKey = ProfileKey, NewValue = Value, NewValue = OldValue).
+outstanding_result(Subject, Result) :-
+    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
+    rts_policies_and_risk_management_duties_outstanding(Profile, Result, _Citations).
 
-test(the_status_table_holds_the_near_miss_atoms) :-
+required_result(Subject, Result) :-
+    dora_rts_policies_and_risk_management_profile_for(Subject, Profile),
+    rts_policies_and_risk_management_duties_required(Profile, Result, _Citations).
+
+test(the_status_table_has_a_near_miss_atom) :-
     dora_rts_policies_and_risk_management_status_values(StatusValues),
-    member(complete, StatusValues),
-    member(incomplete, StatusValues),
-    member(simplified_framework_entity, StatusValues).
-test(every_duty_performed_is_complete) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    dora_rts_policies_and_risk_management_status(Profile, complete).
-test(one_duty_not_performed_is_incomplete) :-
-    dora_rts_policies_and_risk_management_profile_for(one_duty_not_performed, Profile),
-    dora_rts_policies_and_risk_management_status(Profile, incomplete).
-test(an_article_16_1_entity_is_simplified_framework_entity) :-
-    dora_rts_policies_and_risk_management_profile_for(simplified_framework_entity_with_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, simplified_framework_entity, [cite(eu_reg_2022_2554_art_16_1)]).
-test(the_gate_absent_is_asked) :-
-    dora_rts_policies_and_risk_management_profile_for(gate_unanswered, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(the_gate_false_requires_the_duties) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_required(Profile, required([_|_]), _Citations).
-test(an_absent_duty_key_is_asked) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_unanswered, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, indeterminate([security_policies_contain_safeguards_against_intrusions_and_data_misuse]), []).
-test(an_unsure_duty_is_referred) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_judgement_unsure, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, needs_legal_review(open_textured(security_policies_contain_indicators_and_measures_for_implementation_and_exceptions, cite(eu_reg_2024_1774_art_2_2_c)), _Context), []).
-test(the_same_duty_false_is_incomplete) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_judgement_unsure, Profile),
-    with_value(Profile, security_policies_contain_indicators_and_measures_for_implementation_and_exceptions, false, FalseProfile),
-    rts_policies_and_risk_management_duties_complete(FalseProfile, incomplete, _Citations).
-test(complete_is_settled_by_the_false_duty) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_not_performed_and_another_unanswered, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, incomplete, _Citations).
-test(outstanding_still_asks_the_absent_key) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_not_performed_and_another_unanswered, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, indeterminate([size_risk_profile_and_complexity_taken_into_account]), []).
-test(a_failing_duty_is_outstanding) :-
-    dora_rts_policies_and_risk_management_profile_for(one_duty_not_performed, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, outstanding([network_security]), [cite(eu_reg_2024_1774_art_2_1_a)]).
-test(every_duty_performed_is_none_outstanding) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, none_outstanding, _Citations).
-test(an_unknown_key_is_an_input_problem) :-
-    dora_rts_policies_and_risk_management_profile_for(unknown_key_present, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, input_problems([unknown_key(colour)]), []).
+    StatusValues == [complete, incomplete, simplified_framework_entity].
+test(all_performed_is_complete) :-
+    complete_result(all_performed, complete).
+test(one_failing_duty_is_incomplete) :-
+    complete_result(one_failing_network_security, incomplete).
+test(article_16_1_entity_is_simplified_framework_entity) :-
+    required_result(article_16_1_entity, simplified_framework_entity).
+test(gate_false_requires_the_duties) :-
+    required_result(all_performed, required([_|_])).
+test(gate_true_with_failing_duty_is_simplified_framework_entity) :-
+    complete_result(gate_true_with_failing_duty, simplified_framework_entity).
+test(gate_absent_is_asked_first) :-
+    outstanding_result(gate_absent, indeterminate([financial_entity_is_article_16_1_entity])).
+test(one_duty_absent_is_indeterminate) :-
+    complete_result(one_duty_absent, indeterminate([risk_treatment_procedure_ensures_assessment_of_corrective_actions])).
+test(unsure_review_is_referred) :-
+    complete_result(unsure_review, needs_legal_review(open_textured(security_policies_reviewed_in_accordance_with_article_6_5, cite(eu_reg_2024_1774_art_2_2_j)), _Context)).
+test(absent_before_unsure_names_the_absent_key) :-
+    complete_result(absent_before_unsure, indeterminate([risk_treatment_procedure_ensures_assessment_of_corrective_actions])).
+test(failing_and_absent_is_incomplete) :-
+    complete_result(failing_and_absent, incomplete).
+test(failing_and_absent_outstanding_asks_the_absent_key) :-
+    outstanding_result(failing_and_absent, indeterminate([size_risk_profile_and_complexity_taken_into_account])).
+test(second_paragraph_failing_is_outstanding) :-
+    outstanding_result(second_paragraph_failing, outstanding([assessment_of_corrective_actions])).
+test(all_performed_is_none_outstanding) :-
+    outstanding_result(all_performed, none_outstanding).
+test(unsure_gate_is_an_input_problem) :-
+    complete_result(unsure_gate, input_problems([wrong_type(financial_entity_is_article_16_1_entity)])).
+test(duplicate_and_unknown_keys_are_input_problems) :-
+    required_result(duplicate_and_unknown_keys, input_problems([duplicate_key(security_policies_ensure_security_of_networks), unknown_key(entity_type)])).
 
-test(one_duty_not_performed_is_not_complete, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(one_duty_not_performed, Profile),
-    dora_rts_policies_and_risk_management_status(Profile, complete).
-test(every_duty_performed_is_not_incomplete, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    dora_rts_policies_and_risk_management_status(Profile, incomplete).
-test(the_gate_false_is_not_simplified_framework_entity, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, simplified_framework_entity, _Citations).
-test(an_article_16_1_entity_is_not_complete, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(simplified_framework_entity_with_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, complete, _Citations).
-test(the_gate_given_is_not_asked, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, indeterminate(_), _Citations).
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    dora_rts_policies_and_risk_management_profile_for(all_performed, Profile),
+    dora_rts_policies_and_risk_management_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, complete),
+    dora_rts_policies_and_risk_management_status(Profile, Other).
+test(one_failing_duty_is_not_complete, fail) :-
+    complete_result(one_failing_network_security, complete).
+test(all_performed_is_not_incomplete, fail) :-
+    complete_result(all_performed, incomplete).
+test(gate_false_is_not_simplified_framework_entity, fail) :-
+    required_result(all_performed, simplified_framework_entity).
 test(the_gate_true_requires_no_duty, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(simplified_framework_entity_with_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_required(Profile, required(_), _Citations).
-test(an_absent_duty_key_is_not_complete, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_unanswered, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, complete, _Citations).
-test(every_key_present_is_not_indeterminate, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, indeterminate(_), _Citations).
-test(the_same_duty_false_is_not_referred, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_judgement_unsure, Profile),
-    with_value(Profile, security_policies_contain_indicators_and_measures_for_implementation_and_exceptions, false, FalseProfile),
-    rts_policies_and_risk_management_duties_complete(FalseProfile, needs_legal_review(_, _), _Citations).
-test(an_unsure_duty_is_not_outstanding_yet, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_judgement_unsure, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, outstanding(_), _Citations).
-test(outstanding_does_not_list_before_the_absent_key_is_answered, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_not_performed_and_another_unanswered, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, outstanding(_), _Citations).
-test(complete_does_not_ask_the_absent_key, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(duty_not_performed_and_another_unanswered, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, indeterminate(_), _Citations).
-test(every_duty_performed_has_nothing_outstanding, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, outstanding(_), _Citations).
-test(a_failing_duty_is_not_none_outstanding, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(one_duty_not_performed, Profile),
-    rts_policies_and_risk_management_duties_outstanding(Profile, none_outstanding, _Citations).
-test(an_unknown_key_gets_no_final_answer, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(unknown_key_present, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, complete, _Citations).
-test(a_clean_profile_has_no_input_problem, fail) :-
-    dora_rts_policies_and_risk_management_profile_for(all_duties_performed, Profile),
-    rts_policies_and_risk_management_duties_complete(Profile, input_problems(_), _Citations).
+    required_result(article_16_1_entity, required(_)).
+test(gate_true_with_failing_duty_is_not_incomplete, fail) :-
+    complete_result(gate_true_with_failing_duty, incomplete).
+test(gate_given_is_not_asked, fail) :-
+    outstanding_result(all_performed, indeterminate(_)).
+test(one_duty_absent_is_not_complete, fail) :-
+    complete_result(one_duty_absent, complete).
+test(all_performed_is_not_referred, fail) :-
+    complete_result(all_performed, needs_legal_review(_, _)).
+test(absent_before_unsure_is_not_referred, fail) :-
+    complete_result(absent_before_unsure, needs_legal_review(_, _)).
+test(failing_and_absent_is_not_indeterminate_in_complete, fail) :-
+    complete_result(failing_and_absent, indeterminate(_)).
+test(failing_and_absent_outstanding_gives_no_list, fail) :-
+    outstanding_result(failing_and_absent, outstanding(_)).
+test(second_paragraph_failing_is_not_none_outstanding, fail) :-
+    outstanding_result(second_paragraph_failing, none_outstanding).
+test(all_performed_has_no_outstanding_list, fail) :-
+    outstanding_result(all_performed, outstanding(_)).
+test(a_well_formed_profile_has_no_input_problem, fail) :-
+    complete_result(all_performed, input_problems(_)).
+test(duplicate_key_is_not_also_wrong_type, fail) :-
+    required_result(duplicate_and_unknown_keys, input_problems([wrong_type(security_policies_ensure_security_of_networks)|_])).
 
-cp_test_names([the_status_table_holds_the_near_miss_atoms, every_duty_performed_is_complete, one_duty_not_performed_is_incomplete, an_article_16_1_entity_is_simplified_framework_entity, the_gate_absent_is_asked, the_gate_false_requires_the_duties, an_absent_duty_key_is_asked, an_unsure_duty_is_referred, the_same_duty_false_is_incomplete, complete_is_settled_by_the_false_duty, outstanding_still_asks_the_absent_key, a_failing_duty_is_outstanding, every_duty_performed_is_none_outstanding, an_unknown_key_is_an_input_problem]).
-cp_test_fail_names([one_duty_not_performed_is_not_complete, every_duty_performed_is_not_incomplete, the_gate_false_is_not_simplified_framework_entity, an_article_16_1_entity_is_not_complete, the_gate_given_is_not_asked, the_gate_true_requires_no_duty, an_absent_duty_key_is_not_complete, every_key_present_is_not_indeterminate, the_same_duty_false_is_not_referred, an_unsure_duty_is_not_outstanding_yet, outstanding_does_not_list_before_the_absent_key_is_answered, complete_does_not_ask_the_absent_key, every_duty_performed_has_nothing_outstanding, a_failing_duty_is_not_none_outstanding, an_unknown_key_gets_no_final_answer, a_clean_profile_has_no_input_problem]).
+cp_test_names([the_status_table_has_a_near_miss_atom, all_performed_is_complete, one_failing_duty_is_incomplete, article_16_1_entity_is_simplified_framework_entity, gate_false_requires_the_duties, gate_true_with_failing_duty_is_simplified_framework_entity, gate_absent_is_asked_first, one_duty_absent_is_indeterminate, unsure_review_is_referred, absent_before_unsure_names_the_absent_key, failing_and_absent_is_incomplete, failing_and_absent_outstanding_asks_the_absent_key, second_paragraph_failing_is_outstanding, all_performed_is_none_outstanding, unsure_gate_is_an_input_problem, duplicate_and_unknown_keys_are_input_problems]).
+cp_test_fail_names([the_baseline_profile_yields_no_other_table_status, one_failing_duty_is_not_complete, all_performed_is_not_incomplete, gate_false_is_not_simplified_framework_entity, the_gate_true_requires_no_duty, gate_true_with_failing_duty_is_not_incomplete, gate_given_is_not_asked, one_duty_absent_is_not_complete, all_performed_is_not_referred, absent_before_unsure_is_not_referred, failing_and_absent_is_not_indeterminate_in_complete, failing_and_absent_outstanding_gives_no_list, second_paragraph_failing_is_not_none_outstanding, all_performed_has_no_outstanding_list, a_well_formed_profile_has_no_input_problem, duplicate_key_is_not_also_wrong_type]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

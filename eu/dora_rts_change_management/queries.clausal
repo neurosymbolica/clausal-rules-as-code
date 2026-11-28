@@ -2,46 +2,40 @@
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_rts_change_management.
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, and nothing else.
+% predicates it calls, and nothing else (plus the provenance marker).
 %
-% dora_rts_change_management_what_if/4      (#16 what-if): override one key -> re-evaluate
-% dora_rts_change_management_profile_keys/1: top-level profile key schema
-% dora_rts_change_management_input_problems/2: the problems a profile has ([] = none)
+% dora_rts_change_management_profile_keys/1   : top-level profile key schema
+% dora_rts_change_management_input_problems/2 : the problems a profile has ([] = none),
+%                                               re-exported from the kernel as written
+% dora_rts_change_management_what_if/4        (#16 what-if): override one key -> re-decide
+%     The profile is an ATTRIBUTE LIST, not a dict, so the override is done
+%     here on the list (every attribute of the key dropped, the new one added);
+%     query_combinators' override_key/4 works on dicts only.
+% dora_rts_change_management_compliance_check/3 (#13 compliance_check): is a proposed
+%     action allowed in the current state? The modality is read from the
+%     answer of ict_change_management_duties_complete/3 (THE LIMBS):
+%       complete                    -> permitted  (both paragraphs of Art 17 checked)
+%       simplified_framework_entity -> permitted  (DORA Art 16(1): Art 17 gives no duty)
+%       incomplete                  -> forbidden  (a duty of Art 17 that applies fails)
+%       a status compound           -> undetermined(Status), no citation
 %
-% The declared query types are served by the slice's public predicates,
-% which the package facade re-exports:
-%   #13 compliance_check: ict_change_management_duties_complete/3 (are the
-%       duties of Article 17 of Delegated Regulation (EU) 2024/1774
-%       performed, as the caller judges them);
-%   #2 eligibility: dora_rts_change_management_status/2 (complete |
-%       incomplete | simplified_framework_entity, or a status compound);
-%   #7 justification: dora_rts_change_management_checklist/2 (one
-%       item(Duty, Status, cite(Key)) per duty, every item cited).
-% This layer adds the what-if combinator, the key schema, and the
-% RESULT CONSTRUCTORS and root atoms the order requires to be exported.
-% The result constructors with arguments are data: they are declared
-% with constructors/1 and have no clauses.
+% The eligibility verdict (#2) is decide_dora_rts_change_management/2 and the
+% cited checklist (#7 justification) is dora_rts_change_management_checklist/2,
+% both owned by the determination slice and re-exported by the facade.
+%
+% ROOT EXPORTS: the scorer reads the nineteen profile key atoms, the sixteen
+% duty atoms, the entity type atoms central_counterparty and
+% central_securities_depository and the judgement value unsure as
+% package-root attributes. Each is served below as a 0-arity fact (data
+% only, no statutory content), as the slice serves complete/0 and the
+% other result atoms.
 % =====================================================================
 
 :- module(queries, [
     dora_rts_change_management_profile_keys/1,
     dora_rts_change_management_input_problems/2,
     dora_rts_change_management_what_if/4,
-    complete/0,
-    incomplete/0,
-    none_outstanding/0,
-    simplified_framework_entity/0,
-    required/1,
-    outstanding/1,
-    indeterminate/1,
-    needs_legal_review/2,
-    open_textured/2,
-    inputs_relied_on/1,
-    provenance/2,
-    input_problems/1,
-    unknown_key/1,
-    wrong_type/1,
-    duplicate_key/1,
+    dora_rts_change_management_compliance_check/3,
     financial_entity_is_article_16_1_entity/0,
     dora_entity_type/0,
     significant_changes_made_to_ict_systems/0,
@@ -83,42 +77,14 @@
 ]).
 
 :- use_module(eu/dora_rts_change_management/kernel, [dora_rts_change_management_input_problems/2]).
-:- use_module(eu/dora_rts_change_management/dora_rts_change_management, [dora_rts_change_management_status/2]).
+:- use_module(eu/dora_rts_change_management/citations, [implements/1]).
+:- use_module(eu/dora_rts_change_management/dora_rts_change_management, [
+    dora_rts_change_management_status/2,
+    ict_change_management_duties_complete/3
+]).
 
-:- constructors([required(duties), outstanding(duties), indeterminate(missing_keys), needs_legal_review(reason, context), open_textured(key, citation), inputs_relied_on(pairs), provenance(clause, citations), input_problems(problems), unknown_key(key), wrong_type(key), duplicate_key(key)]).
-
-% schema of top-level profile keys: the keys of the order's typed input contract, in its order
-dora_rts_change_management_profile_keys([financial_entity_is_article_16_1_entity, dora_entity_type, significant_changes_made_to_ict_systems, change_procedures_verify_whether_ict_security_requirements_met, change_procedures_ensure_independence_of_approving_functions, change_roles_described_for_specifying_and_planning, change_roles_described_for_designing_adequate_transition, change_roles_described_for_controlled_testing_and_finalisation, change_roles_described_for_effective_quality_assurance, change_purpose_and_scope_documented_and_communicated, change_implementation_timeline_documented_and_communicated, change_expected_outcomes_documented_and_communicated, change_fall_back_procedures_and_responsibilities_identified, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, change_impact_on_ict_security_measures_identified_and_assessed, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, clearing_members_clients_and_other_parties_involved_in_testing, users_service_providers_and_other_parties_involved_in_testing]).
-
-% #16 what-if: re-evaluate with one key hypothetically overridden.
-% Fix side (a) THE LOGIC: the profile of this order is an ATTRIBUTE LIST, and
-% query_combinators' override_key/4 works on dicts only (it raised
-% type_error(dict, ...)), so the override is done on the attribute list here.
-dora_rts_change_management_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
-    dora_rts_change_management_status(Hypothesis, NewStatus).
-
-% attribute_override(Profile, Key, Value, Hypothesis): every attribute of Key
-% is dropped and attribute(Key, Value) is added once at the end.
-attribute_override(Profile, OverriddenKey, NewValue, Hypothesis) :-
-    attributes_without_key(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
-
-attributes_without_key([], _, []).
-attributes_without_key([attribute(ElementKey, _)|Elements], OverriddenKey, KeptAttributes) :-
-    ElementKey == OverriddenKey,
-    attributes_without_key(Elements, OverriddenKey, KeptAttributes).
-attributes_without_key([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, [attribute(ElementKey, ElementValue)|KeptAttributes]) :-
-    ElementKey \== OverriddenKey,
-    attributes_without_key(Elements, OverriddenKey, KeptAttributes).
-
-% ---- result atoms (exported, never called as queries) ------------------
-complete.
-incomplete.
-none_outstanding.
-simplified_framework_entity.
-
-% ---- root atoms: the nineteen profile keys, in root_exports order -----
+% ---- root-export atoms (data only, never called as queries) -----------
+% The nineteen profile keys, in root_exports order.
 financial_entity_is_article_16_1_entity.
 dora_entity_type.
 significant_changes_made_to_ict_systems.
@@ -138,8 +104,7 @@ change_impact_on_ict_security_measures_identified_and_assessed.
 ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions.
 clearing_members_clients_and_other_parties_involved_in_testing.
 users_service_providers_and_other_parties_involved_in_testing.
-
-% ---- root atoms: the sixteen duties, in duty order --------------------
+% The sixteen duty atoms, in duty order.
 verification_of_ict_security_requirements.
 independence_of_change_approval_functions.
 roles_for_specifying_and_planning_changes.
@@ -156,10 +121,127 @@ impact_of_change_on_ict_security_measures.
 stringent_testing_after_significant_changes.
 central_counterparty_involvement_of_parties_in_testing.
 central_securities_depository_involvement_of_parties_in_testing.
-
-% ---- root atoms: the two entity types read, and the judgement value ---
+% The two entity type atoms the order reads, and the judgement value.
 central_counterparty.
 central_securities_depository.
 unsure.
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+dora_rts_change_management_profile_keys([financial_entity_is_article_16_1_entity, dora_entity_type, significant_changes_made_to_ict_systems, change_procedures_verify_whether_ict_security_requirements_met, change_procedures_ensure_independence_of_approving_functions, change_roles_described_for_specifying_and_planning, change_roles_described_for_designing_adequate_transition, change_roles_described_for_controlled_testing_and_finalisation, change_roles_described_for_effective_quality_assurance, change_purpose_and_scope_documented_and_communicated, change_implementation_timeline_documented_and_communicated, change_expected_outcomes_documented_and_communicated, change_fall_back_procedures_and_responsibilities_identified, emergency_change_procedures_protocols_and_tools_provide_adequate_safeguards, emergency_changes_documented_reevaluated_assessed_and_approved_after_implementation, change_impact_on_ict_security_measures_identified_and_assessed, ict_systems_submitted_to_stringent_testing_simulating_stressed_conditions, clearing_members_clients_and_other_parties_involved_in_testing, users_service_providers_and_other_parties_involved_in_testing]).
+
+% #16 what-if: re-evaluate with one key hypothetically overridden
+dora_rts_change_management_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    is_list(Profile),
+    attribute_list_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    dora_rts_change_management_status(Hypothesis, NewStatus).
+
+% attribute_list_override(Elements, Key, Value, Result): every attribute of
+% Key dropped, attribute(Key, Value) added at the end (list plumbing).
+attribute_list_override([], Key, Value, [attribute(Key, Value)]).
+attribute_list_override([Element|Elements], Key, Value, Result) :-
+    element_key_match_t(Element, Key, Match),
+    keep_or_drop(Match, Element, Elements, Key, Value, Result).
+
+element_key_match_t(Element, _, false) :-
+    var(Element).
+element_key_match_t(Element, Key, true) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == Key.
+element_key_match_t(Element, Key, false) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== Key.
+element_key_match_t(Element, _, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+keep_or_drop(true, _, Elements, Key, Value, Result) :-
+    attribute_list_override(Elements, Key, Value, Result).
+keep_or_drop(false, Element, Elements, Key, Value, [Element|Result]) :-
+    attribute_list_override(Elements, Key, Value, Result).
+
+% ---- #13 compliance check ---------------------------------------------
+% The actions a caller may propose: relying on its ICT change management
+% procedures as meeting Art 17, or putting changed ICT systems into operation.
+proposed_action(rely_on_ict_change_management_procedures).
+proposed_action(put_changed_ict_systems_into_operation).
+
+dora_rts_change_management_compliance_check(Profile, Action, compliance_verdict(Action, Modality, Citations)) :-
+    proposed_action(Action),
+    ict_change_management_duties_complete(Profile, Result, ResultCitations),
+    result_modality(Result, ResultCitations, Modality, Citations).
+
+% One clause per answer of the complete query: the heads are disjoint.
+result_modality(complete, Citations, permitted, Citations) :-
+    implements(eu_reg_2024_1774_art_17_1).
+result_modality(incomplete, Citations, forbidden, Citations) :-
+    implements(eu_reg_2024_1774_art_17_1).
+result_modality(simplified_framework_entity, Citations, permitted, Citations) :-
+    implements(eu_reg_2022_2554_art_16_1).
+result_modality(indeterminate(MissingKeys), _, undetermined(indeterminate(MissingKeys)), []).
+result_modality(needs_legal_review(Reason, Context), _, undetermined(needs_legal_review(Reason, Context)), []).
+result_modality(input_problems(Problems), _, undetermined(input_problems(Problems)), []).
+
+% ---- tests -------------------------------------------------------------
+test(an_article_16_1_entity_is_permitted_to_rely_on_its_procedures) :-
+    dora_rts_change_management_compliance_check(
+        [attribute(financial_entity_is_article_16_1_entity, true)],
+        rely_on_ict_change_management_procedures,
+        compliance_verdict(rely_on_ict_change_management_procedures, permitted, [cite(eu_reg_2022_2554_art_16_1)])).
+test(a_failing_duty_forbids_relying_on_the_procedures) :-
+    dora_rts_change_management_compliance_check(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(dora_entity_type, credit_institution),
+         attribute(change_procedures_ensure_independence_of_approving_functions, false)],
+        rely_on_ict_change_management_procedures,
+        compliance_verdict(rely_on_ict_change_management_procedures, forbidden, Citations)),
+    msort(Citations, [cite(eu_reg_2024_1774_art_17_1), cite(eu_reg_2024_1774_art_17_2)]).
+test(a_failing_duty_is_not_permitted, fail) :-
+    dora_rts_change_management_compliance_check(
+        [attribute(financial_entity_is_article_16_1_entity, false),
+         attribute(dora_entity_type, credit_institution),
+         attribute(change_procedures_ensure_independence_of_approving_functions, false)],
+        rely_on_ict_change_management_procedures,
+        compliance_verdict(_, permitted, _)).
+test(an_absent_gate_leaves_the_action_undetermined) :-
+    dora_rts_change_management_compliance_check(
+        [],
+        put_changed_ict_systems_into_operation,
+        compliance_verdict(put_changed_ict_systems_into_operation, undetermined(indeterminate([financial_entity_is_article_16_1_entity])), [])).
+test(an_unknown_action_gets_no_verdict, fail) :-
+    dora_rts_change_management_compliance_check(
+        [attribute(financial_entity_is_article_16_1_entity, true)],
+        outsource_the_change_function,
+        _).
+test(the_compliance_check_answers_once) :-
+    findall(Verdict,
+            dora_rts_change_management_compliance_check(
+                [attribute(financial_entity_is_article_16_1_entity, true)],
+                rely_on_ict_change_management_procedures,
+                Verdict),
+            Verdicts),
+    length(Verdicts, 1).
+test(what_if_overrides_a_present_key) :-
+    dora_rts_change_management_what_if(
+        [attribute(financial_entity_is_article_16_1_entity, false)],
+        financial_entity_is_article_16_1_entity,
+        true,
+        simplified_framework_entity).
+test(what_if_overrides_a_present_key_once) :-
+    findall(Status,
+            dora_rts_change_management_what_if(
+                [attribute(financial_entity_is_article_16_1_entity, false)],
+                financial_entity_is_article_16_1_entity,
+                true,
+                Status),
+            Statuses),
+    Statuses == [simplified_framework_entity].
+test(the_root_atoms_are_served) :-
+    unsure,
+    central_counterparty,
+    central_securities_depository,
+    dora_entity_type,
+    stringent_testing_after_significant_changes.
 
 :- end_module(queries).

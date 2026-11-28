@@ -1,33 +1,29 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for eu/dora_rts_ict_operations_and_capacity.
-% A TOP-LAYER consumer: it imports the slice's PUBLIC predicate it calls.
-% Profile keys and subject ids are atoms and need no import.
+% A TOP-LAYER consumer: it imports the determination slice PUBLIC predicate
+% it calls. Profile keys and subject ids are atoms and need no import.
 %
 % A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). Every route of the complete query (the facade
-% verdict) has a positive case and a one-unit near-miss control:
-%   article_16_1_entity (simplified_framework_entity)
-%     <-> every_duty_performed_without_production (complete)
-%   gate_not_stated (indeterminate, gate)
-%     <-> every_duty_performed_without_production
-%   one_duty_not_performed (incomplete)
-%     <-> every_duty_performed_without_production
-%   production_security_not_ensured (incomplete)
-%     <-> every_duty_performed_with_production (complete)
-%     <-> no_production_security_not_ensured (complete: the duty is excluded)
-%   production_unstated_security_not_ensured (indeterminate, trigger)
-%     <-> production_unstated_security_ensured (complete)
-%   one_duty_unstated (indeterminate, that key)
-%     <-> every_duty_performed_without_production
-%   one_duty_unsure (needs_legal_review)
-%     <-> every_duty_performed_without_production
-%   failing_duty_with_others_unstated (incomplete: a false key decides first)
-%   repeated_gate, gate_given_unsure, unknown_key_given (input_problems)
-%     <-> every_duty_performed_without_production
-% todo_baseline_subject is the scaffold's baseline name used by the stub
-% test modes; it is the profile of every_duty_performed_without_production
-% and is not a registered subject.
+% typed input contract). The order states no threshold, so the near-miss
+% controls are one-key edits: each route has a positive case and a control
+% that differs from it in ONE key and gets the opposite verdict.
+%
+% Subjects and the verdict of rts_ict_operations_and_capacity_duties_complete:
+%   article_16_1_entity                          simplified_framework_entity
+%   gate_absent                                  indeterminate([gate])
+%   all_performed_no_production_testing          complete (control of the two above)
+%   all_performed_with_production_testing        complete
+%   backup_not_performed                         incomplete
+%   production_security_not_performed_with_production     incomplete
+%   production_security_not_performed_without_production  complete (control)
+%   production_security_not_performed_trigger_absent      indeterminate([trigger])
+%   production_security_performed_trigger_absent          complete (control)
+%   always_duty_absent_trigger_absent            indeterminate([resource optimisation key])
+%   legacy_systems_unsure                        needs_legal_review(...)
+%   legacy_systems_unsure_resource_optimisation_absent    indeterminate(...) (absent before unsure)
+%   gate_judged_unsure                           input_problems([wrong_type(gate)])
+%   duplicate_and_unknown_keys                   input_problems([duplicate_key(..), unknown_key(..)])
 % =====================================================================
 
 :- module(fixtures, [
@@ -36,79 +32,61 @@
     dora_rts_ict_operations_and_capacity_assess/2
 ]).
 
+:- use_module(library(reif), [memberd_t/3]).
 :- use_module(eu/dora_rts_ict_operations_and_capacity/dora_rts_ict_operations_and_capacity, [decide_dora_rts_ict_operations_and_capacity/2]).
 
 % ---- Subject registry ------------------------------------------------
 dora_rts_ict_operations_and_capacity_subject(article_16_1_entity).
-dora_rts_ict_operations_and_capacity_subject(every_duty_performed_without_production).
-dora_rts_ict_operations_and_capacity_subject(gate_not_stated).
-dora_rts_ict_operations_and_capacity_subject(one_duty_not_performed).
-dora_rts_ict_operations_and_capacity_subject(every_duty_performed_with_production).
-dora_rts_ict_operations_and_capacity_subject(production_security_not_ensured).
-dora_rts_ict_operations_and_capacity_subject(no_production_security_not_ensured).
-dora_rts_ict_operations_and_capacity_subject(production_unstated_security_not_ensured).
-dora_rts_ict_operations_and_capacity_subject(production_unstated_security_ensured).
-dora_rts_ict_operations_and_capacity_subject(one_duty_unstated).
-dora_rts_ict_operations_and_capacity_subject(one_duty_unsure).
-dora_rts_ict_operations_and_capacity_subject(failing_duty_with_others_unstated).
-dora_rts_ict_operations_and_capacity_subject(repeated_gate).
-dora_rts_ict_operations_and_capacity_subject(gate_given_unsure).
-dora_rts_ict_operations_and_capacity_subject(unknown_key_given).
+dora_rts_ict_operations_and_capacity_subject(gate_absent).
+dora_rts_ict_operations_and_capacity_subject(all_performed_no_production_testing).
+dora_rts_ict_operations_and_capacity_subject(all_performed_with_production_testing).
+dora_rts_ict_operations_and_capacity_subject(backup_not_performed).
+dora_rts_ict_operations_and_capacity_subject(production_security_not_performed_with_production).
+dora_rts_ict_operations_and_capacity_subject(production_security_not_performed_without_production).
+dora_rts_ict_operations_and_capacity_subject(production_security_not_performed_trigger_absent).
+dora_rts_ict_operations_and_capacity_subject(production_security_performed_trigger_absent).
+dora_rts_ict_operations_and_capacity_subject(always_duty_absent_trigger_absent).
+dora_rts_ict_operations_and_capacity_subject(legacy_systems_unsure).
+dora_rts_ict_operations_and_capacity_subject(legacy_systems_unsure_resource_optimisation_absent).
+dora_rts_ict_operations_and_capacity_subject(gate_judged_unsure).
+dora_rts_ict_operations_and_capacity_subject(duplicate_and_unknown_keys).
 
 % ---- Profiles --------------------------------------------------------
-dora_rts_ict_operations_and_capacity_profile_for(todo_baseline_subject, Profile) :-
-    fixture_baseline(false, false, Profile).
+% build_profile(GateValue, TriggerValue, Overrides, Profile): the gate and the
+% trigger as given (absent leaves the key out), then every duty key true
+% unless Overrides gives DutyKey-Value (Value absent leaves the key out).
 dora_rts_ict_operations_and_capacity_profile_for(article_16_1_entity, Profile) :-
-    fixture_baseline(true, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(every_duty_performed_without_production, Profile) :-
-    fixture_baseline(false, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(gate_not_stated, Profile) :-
-    fixture_baseline(false, false, Start),
-    fixture_remove_key(Start, financial_entity_is_article_16_1_entity, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(one_duty_not_performed, Profile) :-
-    fixture_baseline(false, false, Start),
-    fixture_set_key(Start, ict_operations_policies_cover_backup_and_restore_requirements, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(every_duty_performed_with_production, Profile) :-
-    fixture_baseline(false, true, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(production_security_not_ensured, Profile) :-
-    fixture_baseline(false, true, Start),
-    fixture_set_key(Start, security_of_ict_systems_and_production_data_ensured_during_production_testing, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(no_production_security_not_ensured, Profile) :-
-    fixture_baseline(false, false, Start),
-    fixture_set_key(Start, security_of_ict_systems_and_production_data_ensured_during_production_testing, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(production_unstated_security_not_ensured, Profile) :-
-    fixture_baseline(false, true, Start),
-    fixture_remove_key(Start, development_or_testing_performed_in_production_environment, WithoutTrigger),
-    fixture_set_key(WithoutTrigger, security_of_ict_systems_and_production_data_ensured_during_production_testing, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(production_unstated_security_ensured, Profile) :-
-    fixture_baseline(false, true, Start),
-    fixture_remove_key(Start, development_or_testing_performed_in_production_environment, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(one_duty_unstated, Profile) :-
-    fixture_baseline(false, false, Start),
-    fixture_remove_key(Start, capacity_procedures_apply_resource_optimisation, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(one_duty_unsure, Profile) :-
-    fixture_baseline(false, false, Start),
-    fixture_set_key(Start, capacity_procedures_apply_resource_optimisation, unsure, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(failing_duty_with_others_unstated, Profile) :-
-    Profile = [
-        attribute(financial_entity_is_article_16_1_entity, false),
-        attribute(capacity_procedures_apply_resource_optimisation, false)
-    ].
-dora_rts_ict_operations_and_capacity_profile_for(repeated_gate, [attribute(financial_entity_is_article_16_1_entity, false) | Rest]) :-
-    fixture_baseline(false, false, Rest).
-dora_rts_ict_operations_and_capacity_profile_for(gate_given_unsure, Profile) :-
-    fixture_baseline(unsure, false, Profile).
-dora_rts_ict_operations_and_capacity_profile_for(unknown_key_given, Profile) :-
-    fixture_baseline(false, false, Start),
-    append(Start, [attribute(office_colour, blue)], Profile).
+    build_profile(true, false, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(gate_absent, Profile) :-
+    build_profile(absent, false, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(all_performed_no_production_testing, Profile) :-
+    build_profile(false, false, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(all_performed_with_production_testing, Profile) :-
+    build_profile(false, true, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(backup_not_performed, Profile) :-
+    build_profile(false, false, [ict_operations_policies_cover_backup_and_restore_requirements-false], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(production_security_not_performed_with_production, Profile) :-
+    build_profile(false, true, [security_of_ict_systems_and_production_data_ensured_during_production_testing-false], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(production_security_not_performed_without_production, Profile) :-
+    build_profile(false, false, [security_of_ict_systems_and_production_data_ensured_during_production_testing-false], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(production_security_not_performed_trigger_absent, Profile) :-
+    build_profile(false, absent, [security_of_ict_systems_and_production_data_ensured_during_production_testing-false], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(production_security_performed_trigger_absent, Profile) :-
+    build_profile(false, absent, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(always_duty_absent_trigger_absent, Profile) :-
+    build_profile(false, absent, [security_of_ict_systems_and_production_data_ensured_during_production_testing-absent, capacity_procedures_apply_resource_optimisation-absent], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(legacy_systems_unsure, Profile) :-
+    build_profile(false, false, [ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems-unsure], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(legacy_systems_unsure_resource_optimisation_absent, Profile) :-
+    build_profile(false, false, [ict_operations_policies_cover_identification_and_control_of_legacy_ict_systems-unsure, capacity_procedures_apply_resource_optimisation-absent], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(gate_judged_unsure, Profile) :-
+    build_profile(unsure, false, [], Profile).
+dora_rts_ict_operations_and_capacity_profile_for(duplicate_and_unknown_keys, Profile) :-
+    build_profile(false, false, [], WellFormed),
+    append(WellFormed, [attribute(capacity_procedures_apply_resource_optimisation, false), attribute(undeclared_key, 1)], Profile).
 
-% ---- Convenience wrapper ---------------------------------------------
-dora_rts_ict_operations_and_capacity_assess(Subject, Result) :-
-    dora_rts_ict_operations_and_capacity_profile_for(Subject, Profile),
-    decide_dora_rts_ict_operations_and_capacity(Profile, Result).
-
-% ---- profile plumbing (no statutory content) -------------------------
-fixture_duty_keys([
+% ---- Profile construction (plumbing, no rule) ------------------------
+duty_keys([
     ict_operations_policies_and_procedures_developed_documented_and_implemented,
     ict_operations_policies_specify_operation_monitoring_control_and_restoration_of_ict_assets,
     ict_operations_policies_cover_secure_installation_to_deinstallation_of_ict_systems,
@@ -136,28 +114,47 @@ fixture_duty_keys([
     capacity_procedures_ensure_measures_for_long_procurement_or_resource_intensive_systems
 ]).
 
-% The gate and the trigger as given, every duty key true.
-fixture_baseline(GateValue, TriggerValue, Profile) :-
-    fixture_duty_keys(DutyKeys),
-    findall(attribute(Key, true), member(Key, DutyKeys), DutyAttributes),
-    Profile = [
-        attribute(financial_entity_is_article_16_1_entity, GateValue),
-        attribute(development_or_testing_performed_in_production_environment, TriggerValue)
-        | DutyAttributes
-    ].
+build_profile(GateValue, TriggerValue, Overrides, Profile) :-
+    optional_attribute(financial_entity_is_article_16_1_entity, GateValue, GateAttributes),
+    optional_attribute(development_or_testing_performed_in_production_environment, TriggerValue, TriggerAttributes),
+    duty_keys(DutyKeys),
+    duty_attributes(DutyKeys, Overrides, DutyAttributes),
+    append([GateAttributes, TriggerAttributes, DutyAttributes], Profile).
 
-fixture_remove_key([], _, []).
-fixture_remove_key([attribute(Key, _)|Rest], Key, Remaining) :-
-    fixture_remove_key(Rest, Key, Remaining).
-fixture_remove_key([attribute(Other, Value)|Rest], Key, [attribute(Other, Value)|Remaining]) :-
-    dif(Other, Key),
-    fixture_remove_key(Rest, Key, Remaining).
+optional_attribute(_, absent, []).
+optional_attribute(ProfileKey, KeyValue, [attribute(ProfileKey, KeyValue)]) :-
+    dif(KeyValue, absent).
 
-fixture_set_key([], _, _, []).
-fixture_set_key([attribute(Key, _)|Rest], Key, Value, [attribute(Key, Value)|Changed]) :-
-    fixture_set_key(Rest, Key, Value, Changed).
-fixture_set_key([attribute(Other, OldValue)|Rest], Key, Value, [attribute(Other, OldValue)|Changed]) :-
-    dif(Other, Key),
-    fixture_set_key(Rest, Key, Value, Changed).
+duty_attributes([], _, []).
+duty_attributes([DutyKey|DutyKeys], Overrides, Attributes) :-
+    override_value(Overrides, DutyKey, KeyValue),
+    optional_attribute(DutyKey, KeyValue, OwnAttributes),
+    duty_attributes(DutyKeys, Overrides, LaterAttributes),
+    append(OwnAttributes, LaterAttributes, Attributes).
+
+override_value(Overrides, DutyKey, KeyValue) :-
+    pairs_keys(Overrides, OverrideKeys),
+    memberd_t(DutyKey, OverrideKeys, Found),
+    override_found(Found, Overrides, DutyKey, KeyValue).
+
+override_found(true, Overrides, DutyKey, KeyValue) :-
+    member(DutyKey-KeyValue, Overrides).
+override_found(false, _, _, true).
+
+% ---- Convenience wrapper ---------------------------------------------
+dora_rts_ict_operations_and_capacity_assess(Subject, Result) :-
+    dora_rts_ict_operations_and_capacity_profile_for(Subject, Profile),
+    decide_dora_rts_ict_operations_and_capacity(Profile, Result).
+
+test(every_subject_has_one_profile) :-
+    findall(Subject, dora_rts_ict_operations_and_capacity_subject(Subject), Subjects),
+    findall(Subject-Profile, dora_rts_ict_operations_and_capacity_profile_for(Subject, Profile), Profiles),
+    same_length(Subjects, Profiles).
+test(the_all_performed_profile_has_twenty_seven_keys) :-
+    dora_rts_ict_operations_and_capacity_profile_for(all_performed_with_production_testing, Profile),
+    length(Profile, 27).
+test(an_absent_override_drops_the_key) :-
+    dora_rts_ict_operations_and_capacity_profile_for(always_duty_absent_trigger_absent, Profile),
+    length(Profile, 24).
 
 :- end_module(fixtures).

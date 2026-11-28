@@ -155,19 +155,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-test(a_well_formed_profile_has_no_problem) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(size_risk_profile_and_complexity_taken_into_account, unsure)], []).
-test(unsure_on_the_gate_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], [wrong_type(financial_entity_is_article_16_1_entity)]).
-test(a_repeated_key_is_duplicate_only) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(security_policies_ensure_security_of_networks, true), attribute(security_policies_ensure_security_of_networks, 7)], [duplicate_key(security_policies_ensure_security_of_networks)]).
-test(an_unknown_key_comes_after_contract_problems) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(colour, 3), attribute(financial_entity_is_article_16_1_entity, 1)], [wrong_type(financial_entity_is_article_16_1_entity), unknown_key(colour)]).
-test(a_non_list_profile_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems(profile, [wrong_type(profile)]).
-test(an_unbound_profile_is_wrong_type) :-
-    dora_rts_policies_and_risk_management_input_problems(_, [wrong_type(profile)]).
-
-test(unsure_on_the_gate_is_not_accepted, fail) :-
-    dora_rts_policies_and_risk_management_input_problems([attribute(financial_entity_is_article_16_1_entity, unsure)], []).

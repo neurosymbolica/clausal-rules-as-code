@@ -1,0 +1,81 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dora_oversight_information_and_investigations_fixtures, [dora_oversight_information_and_investigations_subject/1, dora_oversight_information_and_investigations_profile_for/2, dora_oversight_information_and_investigations_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_dora_oversight_information_and_investigations_dora_oversight_information_and_investigations, [decide_dora_oversight_information_and_investigations/2]).
+
+dora_oversight_information_and_investigations_subject(union_information_request).
+dora_oversight_information_and_investigations_subject(union_general_investigation).
+dora_oversight_information_and_investigations_subject(union_inspection).
+dora_oversight_information_and_investigations_subject(third_country_inspection_all_conditions_met).
+dora_oversight_information_and_investigations_subject(third_country_inspection_consent_withheld).
+dora_oversight_information_and_investigations_subject(third_country_investigation_all_conditions_met).
+dora_oversight_information_and_investigations_subject(third_country_last_condition_unstated).
+dora_oversight_information_and_investigations_subject(condition_false_location_unstated).
+dora_oversight_information_and_investigations_subject(provider_not_designated).
+dora_oversight_information_and_investigations_subject(designation_unstated).
+dora_oversight_information_and_investigations_subject(unknown_key_given).
+dora_oversight_information_and_investigations_subject(duplicate_key_given).
+dora_oversight_information_and_investigations_subject(simple_request_complete).
+dora_oversight_information_and_investigations_subject(simple_request_without_time_limit).
+dora_oversight_information_and_investigations_subject(inspection_decision_complete).
+dora_oversight_information_and_investigations_subject(inspection_decision_without_start_date).
+dora_oversight_information_and_investigations_subject(voluntary_reply_to_simple_request).
+dora_oversight_information_and_investigations_subject(simple_request_without_reply).
+dora_oversight_information_and_investigations_subject(every_decision_received).
+dora_oversight_information_and_investigations_subject(information_supplied_on_last_day).
+dora_oversight_information_and_investigations_subject(information_supplied_day_after_last_day).
+dora_oversight_information_and_investigations_subject(information_not_supplied_on_last_day).
+dora_oversight_information_and_investigations_subject(information_not_supplied_day_after_last_day).
+dora_oversight_information_and_investigations_subject(information_incomplete_on_last_day).
+dora_oversight_information_and_investigations_subject(information_incomplete_day_after_last_day).
+dora_oversight_information_and_investigations_subject(planned_inspection_with_notice).
+dora_oversight_information_and_investigations_subject(planned_inspection_in_emergency).
+dora_oversight_information_and_investigations_subject(opposition_and_recommendations).
+dora_oversight_information_and_investigations_subject(recommendation_period_last_day_february).
+dora_oversight_information_and_investigations_subject(recommendation_period_day_after_last_day).
+dora_oversight_information_and_investigations_subject(recommendation_period_leap_year_last_day).
+dora_oversight_information_and_investigations_subject(assessment_day_before_completion).
+dora_oversight_information_and_investigations_subject(assessment_on_completion_day).
+dora_oversight_information_and_investigations_subject(recommendation_period_after_2199).
+
+dora_oversight_information_and_investigations_profile_for(union_information_request, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, information_request), attribute(exercise_location, union)]).
+dora_oversight_information_and_investigations_profile_for(union_general_investigation, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, general_investigation), attribute(exercise_location, union)]).
+dora_oversight_information_and_investigations_profile_for(union_inspection, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, inspection), attribute(exercise_location, union)]).
+dora_oversight_information_and_investigations_profile_for(third_country_inspection_all_conditions_met, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, inspection), attribute(exercise_location, third_country), attribute(oversight_objectives_not_attainable_in_union, true), attribute(third_country_premises_serve_union_financial_entities, true), attribute(lead_overseer_deems_third_country_inspection_necessary, true), attribute(third_country_inspection_directly_related_to_union_services, true), attribute(provider_consents_to_third_country_inspection, true), attribute(third_country_authority_notified_and_not_objecting, true)]).
+dora_oversight_information_and_investigations_profile_for(third_country_inspection_consent_withheld, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, inspection), attribute(exercise_location, third_country), attribute(oversight_objectives_not_attainable_in_union, true), attribute(third_country_premises_serve_union_financial_entities, true), attribute(lead_overseer_deems_third_country_inspection_necessary, true), attribute(third_country_inspection_directly_related_to_union_services, true), attribute(provider_consents_to_third_country_inspection, false), attribute(third_country_authority_notified_and_not_objecting, true)]).
+dora_oversight_information_and_investigations_profile_for(third_country_investigation_all_conditions_met, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, general_investigation), attribute(exercise_location, third_country), attribute(oversight_objectives_not_attainable_in_union, true), attribute(third_country_premises_serve_union_financial_entities, true), attribute(lead_overseer_deems_third_country_inspection_necessary, true), attribute(third_country_inspection_directly_related_to_union_services, true), attribute(provider_consents_to_third_country_inspection, true), attribute(third_country_authority_notified_and_not_objecting, true)]).
+dora_oversight_information_and_investigations_profile_for(third_country_last_condition_unstated, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, inspection), attribute(exercise_location, third_country), attribute(oversight_objectives_not_attainable_in_union, true), attribute(third_country_premises_serve_union_financial_entities, true), attribute(lead_overseer_deems_third_country_inspection_necessary, true), attribute(third_country_inspection_directly_related_to_union_services, true), attribute(provider_consents_to_third_country_inspection, true)]).
+dora_oversight_information_and_investigations_profile_for(condition_false_location_unstated, [attribute(provider_designated_as_critical, true), attribute(oversight_activity, inspection), attribute(provider_consents_to_third_country_inspection, false)]).
+dora_oversight_information_and_investigations_profile_for(provider_not_designated, [attribute(provider_designated_as_critical, false)]).
+dora_oversight_information_and_investigations_profile_for(designation_unstated, []).
+dora_oversight_information_and_investigations_profile_for(unknown_key_given, [attribute(provider_designated_as_critical, true), attribute(colour, red)]).
+dora_oversight_information_and_investigations_profile_for(duplicate_key_given, [attribute(provider_designated_as_critical, true), attribute(assessment_date, date(2026, 1, 1)), attribute(assessment_date, date(2026, 1, 2))]).
+dora_oversight_information_and_investigations_profile_for(simple_request_complete, [attribute(provider_designated_as_critical, true), attribute(oversight_act, simple_information_request), attribute(act_refers_to_article_37_as_legal_basis, true), attribute(act_states_purpose, true), attribute(act_specifies_information_required, true), attribute(act_sets_time_limit, true), attribute(act_informs_no_obligation_to_provide_information, true)]).
+dora_oversight_information_and_investigations_profile_for(simple_request_without_time_limit, [attribute(provider_designated_as_critical, true), attribute(oversight_act, simple_information_request), attribute(act_refers_to_article_37_as_legal_basis, true), attribute(act_states_purpose, true), attribute(act_specifies_information_required, true), attribute(act_sets_time_limit, false), attribute(act_informs_no_obligation_to_provide_information, true)]).
+dora_oversight_information_and_investigations_profile_for(inspection_decision_complete, [attribute(provider_designated_as_critical, true), attribute(oversight_act, inspection_decision), attribute(act_specifies_subject_matter_and_purpose, true), attribute(act_fixes_inspection_start_date, true), attribute(act_indicates_periodic_penalty_payments, true), attribute(act_indicates_legal_remedies_and_court_review, true)]).
+dora_oversight_information_and_investigations_profile_for(inspection_decision_without_start_date, [attribute(provider_designated_as_critical, true), attribute(oversight_act, inspection_decision), attribute(act_specifies_subject_matter_and_purpose, true), attribute(act_fixes_inspection_start_date, false), attribute(act_indicates_periodic_penalty_payments, true), attribute(act_indicates_legal_remedies_and_court_review, true)]).
+dora_oversight_information_and_investigations_profile_for(voluntary_reply_to_simple_request, [attribute(provider_designated_as_critical, true), attribute(simple_request_for_information_received, true), attribute(voluntary_reply_given, true), attribute(decision_to_supply_information_received, false), attribute(investigation_decision_received, false), attribute(on_site_inspection_decision_received, false)]).
+dora_oversight_information_and_investigations_profile_for(simple_request_without_reply, [attribute(provider_designated_as_critical, true), attribute(simple_request_for_information_received, true), attribute(voluntary_reply_given, false), attribute(decision_to_supply_information_received, false), attribute(investigation_decision_received, false), attribute(on_site_inspection_decision_received, false)]).
+dora_oversight_information_and_investigations_profile_for(every_decision_received, [attribute(provider_designated_as_critical, true), attribute(simple_request_for_information_received, false), attribute(decision_to_supply_information_received, true), attribute(investigation_decision_received, true), attribute(on_site_inspection_decision_received, true)]).
+dora_oversight_information_and_investigations_profile_for(information_supplied_on_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 3, 31)), attribute(information_supply, complete), attribute(information_supplied_on, date(2026, 3, 31))]).
+dora_oversight_information_and_investigations_profile_for(information_supplied_day_after_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 3, 31)), attribute(information_supply, complete), attribute(information_supplied_on, date(2026, 4, 1))]).
+dora_oversight_information_and_investigations_profile_for(information_not_supplied_on_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 3, 31)), attribute(information_supply, not_supplied), attribute(assessment_date, date(2026, 3, 31))]).
+dora_oversight_information_and_investigations_profile_for(information_not_supplied_day_after_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 3, 31)), attribute(information_supply, not_supplied), attribute(assessment_date, date(2026, 4, 1))]).
+dora_oversight_information_and_investigations_profile_for(information_incomplete_on_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 12, 31)), attribute(information_supply, incomplete), attribute(assessment_date, date(2026, 12, 31))]).
+dora_oversight_information_and_investigations_profile_for(information_incomplete_day_after_last_day, [attribute(provider_designated_as_critical, true), attribute(information_time_limit_last_day, date(2026, 12, 31)), attribute(information_supply, incomplete), attribute(assessment_date, date(2027, 1, 1))]).
+dora_oversight_information_and_investigations_profile_for(planned_inspection_with_notice, [attribute(provider_designated_as_critical, true), attribute(on_site_inspection_planned, true), attribute(notice_impossible_due_to_emergency_or_crisis, false), attribute(notice_would_make_inspection_ineffective, false), attribute(provider_opposes_ordered_inspection, false), attribute(recommendations_adopted, false)]).
+dora_oversight_information_and_investigations_profile_for(planned_inspection_in_emergency, [attribute(provider_designated_as_critical, true), attribute(on_site_inspection_planned, true), attribute(notice_impossible_due_to_emergency_or_crisis, true), attribute(notice_would_make_inspection_ineffective, false), attribute(provider_opposes_ordered_inspection, false), attribute(recommendations_adopted, false)]).
+dora_oversight_information_and_investigations_profile_for(opposition_and_recommendations, [attribute(provider_designated_as_critical, true), attribute(on_site_inspection_planned, false), attribute(provider_opposes_ordered_inspection, true), attribute(recommendations_adopted, true)]).
+dora_oversight_information_and_investigations_profile_for(recommendation_period_last_day_february, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2025, 11, 30)), attribute(assessment_date, date(2026, 2, 28))]).
+dora_oversight_information_and_investigations_profile_for(recommendation_period_day_after_last_day, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2025, 11, 30)), attribute(assessment_date, date(2026, 3, 1))]).
+dora_oversight_information_and_investigations_profile_for(recommendation_period_leap_year_last_day, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2023, 11, 30)), attribute(assessment_date, date(2024, 2, 29))]).
+dora_oversight_information_and_investigations_profile_for(assessment_day_before_completion, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2026, 10, 31)), attribute(assessment_date, date(2026, 10, 30))]).
+dora_oversight_information_and_investigations_profile_for(assessment_on_completion_day, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2026, 10, 31)), attribute(assessment_date, date(2026, 10, 31))]).
+dora_oversight_information_and_investigations_profile_for(recommendation_period_after_2199, [attribute(provider_designated_as_critical, true), attribute(investigation_or_inspection_completed_on, date(2199, 12, 15)), attribute(assessment_date, date(2199, 12, 31))]).
+
+dora_oversight_information_and_investigations_assess(Subject, Result) :-
+    dora_oversight_information_and_investigations_profile_for(Subject, Profile),
+    decide_dora_oversight_information_and_investigations(Profile, Result).

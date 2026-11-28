@@ -1,0 +1,134 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE
+% control (one required condition changed -> different verdict), proving
+% the route is LOAD-BEARING and a wrong answer is NOT produced. A negative
+% states "no solution" as `test(Name, fail) :- Goal.`, and every such
+% negative has a positive twin over the same profile, so a misspelt atom
+% shows up as a failing positive test.
+% Run: python -m clausal.testing uk/uk_gdpr_international_transfers/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(uk/uk_gdpr_international_transfers/uk_gdpr_international_transfers, [
+    uk_appropriate_safeguards/3,
+    uk_transfer_condition/3,
+    uk_transfer_permitted/3,
+    uk_approval_regulations_power/3,
+    uk_gdpr_international_transfers_status/2,
+    uk_gdpr_international_transfers_status_values/1
+]).
+:- use_module(uk/uk_gdpr_international_transfers/fixtures, [uk_gdpr_international_transfers_profile_for/2]).
+
+status_of(Subject, Status) :-
+    uk_gdpr_international_transfers_profile_for(Subject, Profile),
+    uk_gdpr_international_transfers_status(Profile, Status).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    uk_gdpr_international_transfers_status_values(StatusValues),
+    StatusValues = [_, _|_].
+
+test(the_near_miss_atoms_are_status_values) :-
+    uk_gdpr_international_transfers_status_values(StatusValues),
+    member(transfer_permitted, StatusValues),
+    member(transfer_not_permitted, StatusValues).
+
+test(the_baseline_profile_yields_exactly_one_status) :-
+    uk_gdpr_international_transfers_profile_for(todo_baseline_subject, Profile),
+    findall(Status, uk_gdpr_international_transfers_status(Profile, Status), [_]).
+
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    uk_gdpr_international_transfers_profile_for(todo_baseline_subject, Profile),
+    findall(Status, uk_gdpr_international_transfers_status(Profile, Status), [BaselineStatus]),
+    uk_gdpr_international_transfers_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    uk_gdpr_international_transfers_status(Profile, Other).
+
+% ---- point (a): approval regulations, Art 44A(1)(b) compliance --------
+test(approval_route_positive) :-
+    status_of(approved_and_compliant, transfer_permitted).
+test(approval_route_near_miss) :-
+    status_of(approved_but_not_compliant, transfer_not_permitted).
+test(approval_route_near_miss_is_not_permitted, fail) :-
+    status_of(approved_but_not_compliant, transfer_permitted).
+
+% ---- point (b): binding corporate rules, Art 44A(3) restriction -------
+test(binding_corporate_rules_positive) :-
+    status_of(binding_corporate_rules_route, transfer_permitted).
+test(binding_corporate_rules_restricted_near_miss) :-
+    status_of(binding_corporate_rules_route_restricted, transfer_not_permitted).
+test(binding_corporate_rules_restricted_is_not_permitted, fail) :-
+    status_of(binding_corporate_rules_route_restricted, transfer_permitted).
+
+% ---- point (b): Commission clauses, s.119A(6) --------------------------
+test(commission_clauses_positive) :-
+    status_of(commission_clauses_in_force, transfer_permitted).
+test(commission_clauses_treated_as_not_issued_near_miss) :-
+    status_of(commission_clauses_treated_as_not_issued, transfer_not_permitted).
+test(commission_clauses_treated_as_not_issued_is_not_permitted, fail) :-
+    status_of(commission_clauses_treated_as_not_issued, transfer_permitted).
+
+test(commission_clauses_in_force_are_safeguards) :-
+    uk_appropriate_safeguards([attribute(safeguard_mechanism, commission_standard_clauses), attribute(commission_clauses_document_status, in_force_at_transfer), attribute(controller_or_processor_considers_test_met, true)], subject_to_appropriate_safeguards, _).
+test(commission_clauses_not_in_force_are_no_safeguards) :-
+    uk_appropriate_safeguards([attribute(safeguard_mechanism, commission_standard_clauses), attribute(commission_clauses_document_status, not_in_force_at_transfer)], not_subject_to_appropriate_safeguards, _).
+test(commission_clauses_not_in_force_are_not_safeguards, fail) :-
+    uk_appropriate_safeguards([attribute(safeguard_mechanism, commission_standard_clauses), attribute(commission_clauses_document_status, not_in_force_at_transfer), attribute(controller_or_processor_considers_test_met, true)], subject_to_appropriate_safeguards, _).
+
+% ---- point (b), case (b): public body instrument -----------------------
+test(public_body_case_b_positive) :-
+    status_of(public_body_case_b, transfer_permitted).
+test(public_body_parties_not_satisfied_near_miss) :-
+    status_of(public_body_parties_not_satisfied, transfer_not_permitted).
+test(public_body_parties_not_satisfied_is_not_permitted, fail) :-
+    status_of(public_body_parties_not_satisfied, transfer_permitted).
+
+test(case_b_needs_a_public_body_instrument) :-
+    uk_appropriate_safeguards([attribute(safeguard_mechanism, binding_corporate_rules), attribute(controller_or_processor_considers_test_met, false), attribute(public_body_parties_consider_test_met, true)], not_subject_to_appropriate_safeguards, _).
+test(case_b_does_not_open_for_other_safeguards, fail) :-
+    uk_appropriate_safeguards([attribute(safeguard_mechanism, binding_corporate_rules), attribute(controller_or_processor_considers_test_met, false), attribute(public_body_parties_consider_test_met, true)], subject_to_appropriate_safeguards, _).
+
+% ---- point (c): derogation ---------------------------------------------
+test(derogation_positive) :-
+    status_of(derogation_route, transfer_permitted).
+test(derogation_not_relied_on_near_miss) :-
+    status_of(derogation_not_relied_on, transfer_not_permitted).
+test(derogation_not_relied_on_is_not_permitted, fail) :-
+    status_of(derogation_not_relied_on, transfer_permitted).
+
+% ---- the restriction defeats points (b) and (c), never point (a) -------
+test(restriction_does_not_touch_approval) :-
+    uk_transfer_condition([attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_breaches_article_49a_restriction, true)], condition_met_by_approval_regulations, _).
+test(restriction_defeats_without_approval) :-
+    uk_transfer_condition([attribute(transfer_approved_by_regulations_in_force, false), attribute(transfer_breaches_article_49a_restriction, true)], condition_not_met, _).
+test(restriction_never_defeats_approval, fail) :-
+    uk_transfer_condition([attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_breaches_article_49a_restriction, true)], condition_not_met, _).
+
+% ---- Art 45A(2): regulations approving transfers -----------------------
+test(power_positive) :-
+    uk_approval_regulations_power([attribute(secretary_of_state_considers_test_met, true)], approval_regulations_may_be_made, _).
+test(power_near_miss) :-
+    uk_approval_regulations_power([attribute(secretary_of_state_considers_test_met, false)], approval_regulations_may_not_be_made, _).
+test(power_near_miss_may_not_be_made, fail) :-
+    uk_approval_regulations_power([attribute(secretary_of_state_considers_test_met, false)], approval_regulations_may_be_made, _).
+
+% ---- open texture: an unsure judgement goes to a lawyer ----------------
+test(unsure_compliance_is_referred) :-
+    status_of(compliance_unsure_after_approval, needs_legal_review(open_textured(transfer_complies_with_other_provisions, cite(uk_gdpr_art_44a_1_b)), _)).
+test(settled_compliance_is_decided) :-
+    uk_transfer_permitted([attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, true)], transfer_permitted, _).
+test(unsure_compliance_is_never_decided, fail) :-
+    status_of(compliance_unsure_after_approval, transfer_permitted).
+
+% ---- own keys: a key the query does not read changes nothing ----------
+test(secretary_view_does_not_change_permission) :-
+    uk_transfer_permitted([attribute(transfer_approved_by_regulations_in_force, true), attribute(transfer_complies_with_other_provisions, true), attribute(secretary_of_state_considers_test_met, false)], transfer_permitted, _).
+
+% ---- the input check comes first ---------------------------------------
+test(unknown_key_is_refused) :-
+    status_of(unknown_key_profile, input_problems([unknown_key(colour)])).
+test(unknown_key_is_never_decided, fail) :-
+    status_of(unknown_key_profile, transfer_not_permitted).
+
+:- end_module(test_negative_controls).

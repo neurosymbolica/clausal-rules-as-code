@@ -1,0 +1,131 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% eu/dora_rts_continuity_policy_components (kernel and citations) loads,
+% the result terms of the order build and destructure, the verdict and
+% status atoms the order pins are distinct, and real citation records
+% resolve. Self-contained: the determination slice is not referenced.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      eu/dora_rts_continuity_policy_components/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(eu/dora_rts_continuity_policy_components/kernel, [dora_rts_continuity_policy_components_input_problems/2, dora_rts_continuity_policy_components_key_order/1, dora_rts_continuity_policy_components_key_type/2]).
+:- use_module(eu/dora_rts_continuity_policy_components/citations, [citation/2, implements/1]).
+
+% ---- the kernel loads and its contract is the order's ---------------
+test(the_key_order_has_twenty_nine_keys) :-
+    dora_rts_continuity_policy_components_key_order(OrderedKeys),
+    length(OrderedKeys, 29).
+
+test(the_key_order_starts_with_the_gate_then_the_type) :-
+    dora_rts_continuity_policy_components_key_order([financial_entity_is_article_16_1_entity, dora_entity_type|_]).
+
+test(the_key_order_ends_with_the_person_tasked_duty_key) :-
+    dora_rts_continuity_policy_components_key_order(OrderedKeys),
+    last(OrderedKeys, person_tasked_with_communication_strategy_and_public_and_media_function).
+
+test(the_gate_is_a_fact_key) :-
+    dora_rts_continuity_policy_components_key_type(financial_entity_is_article_16_1_entity, fact).
+
+test(the_type_key_carries_the_entity_type) :-
+    dora_rts_continuity_policy_components_key_type(dora_entity_type, entity_type).
+
+test(a_duty_key_is_a_judgement_key) :-
+    dora_rts_continuity_policy_components_key_type(crisis_communication_plans_in_place, judgement).
+
+test(the_gate_is_not_a_judgement_key, fail) :-
+    dora_rts_continuity_policy_components_key_type(financial_entity_is_article_16_1_entity, judgement).
+
+% ---- the input check loads and answers ------------------------------
+test(an_empty_profile_has_no_problem) :-
+    dora_rts_continuity_policy_components_input_problems([], []).
+
+test(a_central_counterparty_profile_is_well_formed) :-
+    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, false), attribute(dora_entity_type, central_counterparty), attribute(crisis_communication_plans_in_place, unsure)], []).
+
+test(an_unsure_type_is_wrong_type) :-
+    dora_rts_continuity_policy_components_input_problems([attribute(dora_entity_type, unsure)], [wrong_type(dora_entity_type)]).
+
+test(an_unsure_type_is_not_well_formed, fail) :-
+    dora_rts_continuity_policy_components_input_problems([attribute(dora_entity_type, unsure)], []).
+
+test(a_key_outside_the_contract_is_unknown) :-
+    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_microenterprise, true)], [unknown_key(financial_entity_is_microenterprise)]).
+
+test(a_repeated_gate_is_a_duplicate_key) :-
+    dora_rts_continuity_policy_components_input_problems([attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, false)], [duplicate_key(financial_entity_is_article_16_1_entity)]).
+
+test(a_non_list_profile_is_wrong_type) :-
+    dora_rts_continuity_policy_components_input_problems(not_a_profile, [wrong_type(profile)]).
+
+% ---- the result terms build and destructure -------------------------
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = dora_rts_continuity_policy_components_verdict(complete, [cite(eu_reg_2024_1774_art_24_1)]),
+    Verdict = dora_rts_continuity_policy_components_verdict(Status, Citations),
+    Status == complete,
+    Citations == [cite(eu_reg_2024_1774_art_24_1)].
+
+test(the_required_term_carries_its_duties) :-
+    Result = required([description_of_continuity_policy_objectives, crisis_communication_plans]),
+    Result = required(Duties),
+    Duties == [description_of_continuity_policy_objectives, crisis_communication_plans].
+
+test(the_outstanding_term_carries_its_duties) :-
+    Result = outstanding([trading_venue_data_loss]),
+    Result = outstanding(Duties),
+    Duties == [trading_venue_data_loss].
+
+test(the_indeterminate_term_names_one_key) :-
+    Result = indeterminate([financial_entity_is_article_16_1_entity]),
+    Result = indeterminate([MissingKey]),
+    MissingKey == financial_entity_is_article_16_1_entity.
+
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(open_textured(crisis_communication_plans_in_place, cite(eu_reg_2022_2554_art_14_1)), [inputs_relied_on([financial_entity_is_article_16_1_entity-false, crisis_communication_plans_in_place-unsure])]),
+    Result = needs_legal_review(open_textured(JudgementKey, cite(CitationKey)), [inputs_relied_on(Pairs)]),
+    JudgementKey == crisis_communication_plans_in_place,
+    CitationKey == eu_reg_2022_2554_art_14_1,
+    length(Pairs, 2).
+
+test(the_input_problems_term_destructures) :-
+    Result = input_problems([wrong_type(dora_entity_type)]),
+    Result = input_problems([Problem]),
+    Problem == wrong_type(dora_entity_type).
+
+% ---- the verdict and status atoms are distinct ----------------------
+test(the_verdict_atoms_are_distinct) :-
+    dif(complete, incomplete),
+    dif(complete, none_outstanding),
+    dif(complete, simplified_framework_entity),
+    dif(incomplete, none_outstanding),
+    dif(incomplete, simplified_framework_entity),
+    dif(none_outstanding, simplified_framework_entity).
+
+test(the_status_compounds_are_distinct) :-
+    dif(indeterminate([dora_entity_type]), input_problems([wrong_type(dora_entity_type)])),
+    dif(required([crisis_communication_plans]), outstanding([crisis_communication_plans])).
+
+test(the_problem_terms_are_distinct) :-
+    dif(unknown_key(dora_entity_type), wrong_type(dora_entity_type)),
+    dif(wrong_type(dora_entity_type), duplicate_key(dora_entity_type)).
+
+% ---- real citation records resolve ----------------------------------
+test(the_gate_citation_is_recorded) :-
+    citation(eu_reg_2022_2554_art_16_1, _CitationRecord).
+
+test(the_rts_paragraph_citation_has_its_record_form) :-
+    citation(eu_reg_2024_1774_art_24_1, [label-_, ref-_, verbatim-_]).
+
+test(the_dora_communication_citation_is_recorded) :-
+    citation(eu_reg_2022_2554_art_14_3, _CitationRecord).
+
+test(implements_a_recorded_key) :-
+    implements(eu_reg_2024_1774_art_24_2_c_ii).
+
+test(implements_refuses_an_unrecorded_key, fail) :-
+    implements(eu_todo_primary_source).
+
+test(the_placeholder_citation_is_not_recorded, fail) :-
+    citation(eu_todo_primary_source, _CitationRecord).
+
+:- end_module(test_load).

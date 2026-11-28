@@ -1,0 +1,153 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss (one condition
+% changed -> a different answer), proving the route is LOAD-BEARING. Each
+% `fail` test is paired with a positive over the same case, so a misspelt
+% atom shows up as a failing positive.
+% Run: python -m clausal.testing eu/dora_rts_continuity_policy_components/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(eu/dora_rts_continuity_policy_components/dora_rts_continuity_policy_components, [
+    dora_rts_continuity_policy_components_status/2,
+    dora_rts_continuity_policy_components_status_values/1,
+    rts_continuity_policy_components_duties_required/3,
+    rts_continuity_policy_components_duties_complete/3,
+    rts_continuity_policy_components_duties_outstanding/3
+]).
+:- use_module(eu/dora_rts_continuity_policy_components/fixtures, [dora_rts_continuity_policy_components_profile_for/2]).
+
+with_value(ProfileKey, Value, ProfileIn, ProfileOut) :-
+    maplist(replaced_value(ProfileKey, Value), ProfileIn, ProfileOut).
+
+replaced_value(ProfileKey, Value, attribute(ElementKey, _), attribute(ProfileKey, Value)) :-
+    ElementKey == ProfileKey.
+replaced_value(ProfileKey, _, attribute(ElementKey, ElementValue), attribute(ElementKey, ElementValue)) :-
+    ElementKey \== ProfileKey.
+
+test(the_status_table_has_a_near_miss_atom) :-
+    dora_rts_continuity_policy_components_status_values(StatusValues),
+    member(complete, StatusValues),
+    member(incomplete, StatusValues),
+    member(simplified_framework_entity, StatusValues).
+
+% ---- the gate of DORA Art 16(1) ---------------------------------------
+test(gate_true_is_simplified_framework) :-
+    dora_rts_continuity_policy_components_profile_for(simplified_framework_subject, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, simplified_framework_entity, _).
+
+test(gate_false_asks_the_first_always_key) :-
+    dora_rts_continuity_policy_components_profile_for(simplified_framework_subject, BaseProfile),
+    with_value(financial_entity_is_article_16_1_entity, false, BaseProfile, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, indeterminate([continuity_policy_describes_objectives]), []).
+
+test(gate_false_is_not_simplified_framework, fail) :-
+    dora_rts_continuity_policy_components_profile_for(simplified_framework_subject, BaseProfile),
+    with_value(financial_entity_is_article_16_1_entity, false, BaseProfile, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, simplified_framework_entity, _).
+
+% ---- the gate absent --------------------------------------------------
+test(gate_absent_asks_the_gate) :-
+    dora_rts_continuity_policy_components_profile_for(gate_absent_subject, Profile),
+    rts_continuity_policy_components_duties_required(Profile, indeterminate([financial_entity_is_article_16_1_entity]), []).
+
+test(gate_given_lists_the_duties) :-
+    dora_rts_continuity_policy_components_profile_for(gate_absent_subject, BaseProfile),
+    rts_continuity_policy_components_duties_required([attribute(financial_entity_is_article_16_1_entity, false)|BaseProfile], required(Duties), _),
+    length(Duties, 18).
+
+test(gate_given_does_not_ask_the_gate, fail) :-
+    dora_rts_continuity_policy_components_profile_for(gate_absent_subject, BaseProfile),
+    rts_continuity_policy_components_duties_required([attribute(financial_entity_is_article_16_1_entity, false)|BaseProfile], indeterminate(_), _).
+
+% ---- complete and incomplete -----------------------------------------
+test(all_performed_is_complete) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_complete, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+test(one_duty_false_is_incomplete) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_crisis_plans_missing, Profile),
+    dora_rts_continuity_policy_components_status(Profile, incomplete).
+
+test(one_duty_false_is_not_complete, fail) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_crisis_plans_missing, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+% ---- the type condition is load-bearing -----------------------------
+test(false_type_duty_with_failing_condition_is_complete) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_counterparty_duty_false, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+test(false_type_duty_with_holding_condition_is_incomplete) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_counterparty_duty_false, BaseProfile),
+    with_value(dora_entity_type, central_counterparty, BaseProfile, Profile),
+    dora_rts_continuity_policy_components_status(Profile, incomplete).
+
+test(false_type_duty_with_holding_condition_is_not_complete, fail) :-
+    dora_rts_continuity_policy_components_profile_for(credit_institution_counterparty_duty_false, BaseProfile),
+    with_value(dora_entity_type, central_counterparty, BaseProfile, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+% ---- central counterparty (RTS Art 24(2)) ----------------------------
+test(central_counterparty_all_performed_is_complete) :-
+    dora_rts_continuity_policy_components_profile_for(central_counterparty_complete, Profile),
+    rts_continuity_policy_components_duties_outstanding(Profile, none_outstanding, _).
+
+test(central_counterparty_end_of_day_false_is_outstanding) :-
+    dora_rts_continuity_policy_components_profile_for(central_counterparty_end_of_day_not_performed, Profile),
+    rts_continuity_policy_components_duties_outstanding(Profile, outstanding([central_counterparty_end_of_day_procedures_and_payments]), _).
+
+test(central_counterparty_end_of_day_false_is_not_none_outstanding, fail) :-
+    dora_rts_continuity_policy_components_profile_for(central_counterparty_end_of_day_not_performed, Profile),
+    rts_continuity_policy_components_duties_outstanding(Profile, none_outstanding, _).
+
+% ---- central securities depository (RTS Art 24(3)) -------------------
+test(depository_all_performed_is_complete) :-
+    dora_rts_continuity_policy_components_profile_for(central_securities_depository_complete, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+test(depository_recovery_objective_false_is_incomplete) :-
+    dora_rts_continuity_policy_components_profile_for(central_securities_depository_recovery_objective_not_performed, Profile),
+    dora_rts_continuity_policy_components_status(Profile, incomplete).
+
+test(depository_recovery_objective_false_is_not_complete, fail) :-
+    dora_rts_continuity_policy_components_profile_for(central_securities_depository_recovery_objective_not_performed, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+% ---- trading venue (RTS Art 24(4)) and the referral -------------------
+test(trading_venue_all_performed_is_complete) :-
+    dora_rts_continuity_policy_components_profile_for(trading_venue_complete, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+test(trading_venue_unsure_is_referred) :-
+    dora_rts_continuity_policy_components_profile_for(trading_venue_data_loss_unsure, Profile),
+    rts_continuity_policy_components_duties_outstanding(Profile, needs_legal_review(open_textured(trading_venue_data_loss_close_to_zero, cite(eu_reg_2024_1774_art_24_4_b)), _), []).
+
+test(trading_venue_unsure_is_not_complete, fail) :-
+    dora_rts_continuity_policy_components_profile_for(trading_venue_data_loss_unsure, Profile),
+    dora_rts_continuity_policy_components_status(Profile, complete).
+
+test(absent_always_key_is_named_before_the_type) :-
+    dora_rts_continuity_policy_components_profile_for(type_absent_objectives_absent, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, indeterminate([continuity_policy_describes_objectives]), []).
+
+test(absent_always_key_is_not_behind_the_type, fail) :-
+    dora_rts_continuity_policy_components_profile_for(type_absent_objectives_absent, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, indeterminate([dora_entity_type]), []).
+
+test(false_type_duty_makes_the_type_decide) :-
+    dora_rts_continuity_policy_components_profile_for(type_absent_type_duty_false, Profile),
+    rts_continuity_policy_components_duties_complete(Profile, indeterminate([dora_entity_type]), []).
+
+% ---- input problems --------------------------------------------------
+test(malformed_profile_is_refused) :-
+    dora_rts_continuity_policy_components_profile_for(malformed_profile_subject, Profile),
+    rts_continuity_policy_components_duties_required(Profile, input_problems([_|_]), []).
+
+test(well_formed_near_miss_is_answered) :-
+    rts_continuity_policy_components_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], simplified_framework_entity, _).
+
+test(well_formed_near_miss_is_not_refused, fail) :-
+    rts_continuity_policy_components_duties_required([attribute(financial_entity_is_article_16_1_entity, true)], input_problems(_), _).
+
+:- end_module(test_negative_controls).

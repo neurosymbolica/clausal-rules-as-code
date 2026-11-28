@@ -4,316 +4,282 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__eu_dora_ctpp_oversight_dora_ctpp_oversight, [decide_dora_ctpp_oversight/2, dora_ctpp_oversight_status/2, dora_ctpp_oversight_checklist/2, dora_ctpp_oversight_decision_resolvable/1, dora_ctpp_oversight_status_values/1, ctpp_oversight_duties_required/3, ctpp_lead_overseer_powers/3, ctpp_response_window_status/3, ctpp_periodic_penalty_payment_status/3, ctpp_periodic_penalty_payment_limits/3, ctpp_competent_authority_measure_condition/3]).
-:- use_module(m__eu_dora_ctpp_oversight_fixtures, [dora_ctpp_oversight_subject/1, dora_ctpp_oversight_profile_for/2, dora_ctpp_oversight_assess/2]).
-:- use_module(m__eu_dora_ctpp_oversight_queries, [dora_ctpp_oversight_what_if/4]).
+:- use_module(clausal_lists_extra, [last/2]).
+:- use_module(m__eu_dora_ctpp_oversight_dora_ctpp_oversight, [ctpp_oversight_duties_required/3, ctpp_lead_overseer_powers/3, ctpp_response_window_status/3, ctpp_periodic_penalty_payment_status/3, ctpp_periodic_penalty_payment_limits/3, ctpp_competent_authority_measure_condition/3, decide_dora_ctpp_oversight/2, dora_ctpp_oversight_status/2, dora_ctpp_oversight_checklist/2, dora_ctpp_oversight_decision_resolvable/1, dora_ctpp_oversight_status_values/1]).
 :- use_module(m__eu_dora_ctpp_oversight_kernel, [dora_ctpp_oversight_input_problems/2]).
+:- use_module(m__eu_dora_ctpp_oversight_queries, [dora_ctpp_oversight_what_if/4]).
+:- use_module(m__eu_dora_ctpp_oversight_fixtures, [dora_ctpp_oversight_subject/1, dora_ctpp_oversight_profile_for/2, dora_ctpp_oversight_assess/2]).
 
-expected_status(designated_provider_full_profile, subject_to_lead_overseer_oversight).
-expected_status(not_designated_provider, not_designated_as_critical).
-expected_status(designation_unstated, oversight_indeterminate).
-expected_status(profile_with_unknown_key, oversight_input_problems).
-expected_status(profile_with_float_year_length, oversight_input_problems).
-expected_status(profile_with_integer_year_length, subject_to_lead_overseer_oversight).
-expected_status(statement_window_last_day, subject_to_lead_overseer_oversight).
-expected_status(statement_window_day_after_last_day, subject_to_lead_overseer_oversight).
-expected_status(statement_window_day_before_start, subject_to_lead_overseer_oversight).
-expected_status(information_window_last_day, subject_to_lead_overseer_oversight).
-expected_status(information_window_day_after_last_day, subject_to_lead_overseer_oversight).
-expected_status(penalty_thirtieth_day_after_receipt, subject_to_lead_overseer_oversight).
-expected_status(penalty_thirty_first_day_after_receipt, subject_to_lead_overseer_oversight).
-expected_status(penalty_recommendation_measure, subject_to_lead_overseer_oversight).
-expected_status(penalty_remediation_report_measure, subject_to_lead_overseer_oversight).
-expected_status(penalty_full_compliance, subject_to_lead_overseer_oversight).
-expected_status(penalty_partial_compliance, subject_to_lead_overseer_oversight).
-expected_status(limits_notified_end_of_august, subject_to_lead_overseer_oversight).
-expected_status(limits_notified_end_of_august_before_leap_year, subject_to_lead_overseer_oversight).
-expected_status(limits_zero_turnover, subject_to_lead_overseer_oversight).
-expected_status(limits_one_euro_turnover, subject_to_lead_overseer_oversight).
-expected_status(powers_all_point_four_facts_hold, subject_to_lead_overseer_oversight).
-expected_status(powers_risk_not_deemed, subject_to_lead_overseer_oversight).
-expected_status(powers_oversight_activities_not_completed, subject_to_lead_overseer_oversight).
-expected_status(duties_with_planned_subcontracting, subject_to_lead_overseer_oversight).
-expected_status(duties_without_planned_subcontracting, subject_to_lead_overseer_oversight).
-expected_status(measure_plan_adopted, subject_to_lead_overseer_oversight).
-expected_status(measure_plan_not_adopted, subject_to_lead_overseer_oversight).
+query_answer(duties, Profile, Result, Citations) :-
+    ctpp_oversight_duties_required(Profile, Result, Citations).
+query_answer(powers, Profile, Result, Citations) :-
+    ctpp_lead_overseer_powers(Profile, Result, Citations).
+query_answer(window, Profile, Result, Citations) :-
+    ctpp_response_window_status(Profile, Result, Citations).
+query_answer(penalty_status, Profile, Result, Citations) :-
+    ctpp_periodic_penalty_payment_status(Profile, Result, Citations).
+query_answer(penalty_limits, Profile, Result, Citations) :-
+    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations).
+query_answer(measure_condition, Profile, Result, Citations) :-
+    ctpp_competent_authority_measure_condition(Profile, Result, Citations).
 
-one_answer_per_query([]).
-one_answer_per_query([Subject|Subjects]) :-
+query_names([duties, powers, window, penalty_status, penalty_limits, measure_condition]).
+
+citation_vocabulary([eu_reg_2022_2554_art_33_4, eu_reg_2022_2554_art_33_5, eu_reg_2022_2554_art_35_1, eu_reg_2022_2554_art_35_1_a, eu_reg_2022_2554_art_35_1_b, eu_reg_2022_2554_art_35_1_c, eu_reg_2022_2554_art_35_1_d, eu_reg_2022_2554_art_35_1_d_iv, eu_reg_2022_2554_art_35_3, eu_reg_2022_2554_art_35_5, eu_reg_2022_2554_art_35_6, eu_reg_2022_2554_art_35_7, eu_reg_2022_2554_art_35_8]).
+
+expected_status(designated_planning_subcontracting, required).
+expected_status(designated_not_planning_subcontracting, required).
+expected_status(not_designated, not_applicable).
+expected_status(designation_unstated, indeterminate).
+expected_status(powers_one_point_four_fact_false, required).
+expected_status(oversight_plan_window_last_day, required).
+expected_status(oversight_plan_window_day_after, required).
+expected_status(oversight_plan_window_day_before_start, required).
+expected_status(recommendation_window_last_day, required).
+expected_status(recommendation_window_day_after, required).
+expected_status(penalty_first_day, required).
+expected_status(penalty_day_before_first_day, required).
+expected_status(penalty_recommendation_measure, required).
+expected_status(penalty_full_compliance, required).
+expected_status(limits_august_month_end, required).
+expected_status(limits_leap_february, required).
+expected_status(limits_zero_turnover, required).
+expected_status(limits_days_unstated, required).
+expected_status(input_problems_profile, input_problems).
+expected_status(input_corrected_profile, required).
+
+expected_answer(designated_planning_subcontracting, duties, required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)]).
+expected_answer(designated_planning_subcontracting, powers, powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations, recommend_refraining_from_further_subcontracting]), [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_c), cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_1_d_iv)]).
+expected_answer(designated_planning_subcontracting, measure_condition, lead_overseer_agreement_required, [cite(eu_reg_2022_2554_art_33_5)]).
+expected_answer(designated_planning_subcontracting, window, indeterminate([response_window]), []).
+expected_answer(designated_planning_subcontracting, penalty_status, indeterminate([measure_power]), []).
+expected_answer(designated_planning_subcontracting, penalty_limits, indeterminate([penalty_decision_notified_on]), []).
+expected_answer(designated_not_planning_subcontracting, duties, required([cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_5)]).
+expected_answer(designated_not_planning_subcontracting, powers, powers([request_information_and_documentation, conduct_general_investigations_and_inspections, issue_recommendations]), [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_d)]).
+expected_answer(designated_not_planning_subcontracting, measure_condition, no_article_33_5_condition, [cite(eu_reg_2022_2554_art_33_5)]).
+expected_answer(not_designated, duties, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_5)]).
+expected_answer(not_designated, powers, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)]).
+expected_answer(not_designated, window, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)]).
+expected_answer(not_designated, penalty_status, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_6)]).
+expected_answer(not_designated, penalty_limits, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+expected_answer(not_designated, measure_condition, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_5)]).
+expected_answer(designation_unstated, duties, indeterminate([provider_designated_as_critical]), []).
+expected_answer(designation_unstated, powers, indeterminate([provider_designated_as_critical]), []).
+expected_answer(designation_unstated, window, indeterminate([provider_designated_as_critical]), []).
+expected_answer(designation_unstated, penalty_status, indeterminate([provider_designated_as_critical]), []).
+expected_answer(designation_unstated, penalty_limits, indeterminate([provider_designated_as_critical]), []).
+expected_answer(designation_unstated, measure_condition, indeterminate([provider_designated_as_critical]), []).
+expected_answer(powers_one_point_four_fact_false, powers, powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations]), [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_c), cite(eu_reg_2022_2554_art_35_1_d)]).
+expected_answer(powers_one_point_four_fact_false, duties, required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)]).
+expected_answer(oversight_plan_window_last_day, window, window_open(date(2025, 3, 25)), [cite(eu_reg_2022_2554_art_33_4)]).
+expected_answer(oversight_plan_window_day_after, window, window_closed(date(2025, 3, 25)), [cite(eu_reg_2022_2554_art_33_4)]).
+expected_answer(oversight_plan_window_day_before_start, window, window_not_yet_open(date(2025, 3, 25)), [cite(eu_reg_2022_2554_art_33_4)]).
+expected_answer(recommendation_window_last_day, window, window_open(date(2025, 2, 14)), [cite(eu_reg_2022_2554_art_35_3)]).
+expected_answer(recommendation_window_day_after, window, window_closed(date(2025, 2, 14)), [cite(eu_reg_2022_2554_art_35_3)]).
+expected_answer(penalty_first_day, penalty_status, penalty_decision_required, [cite(eu_reg_2022_2554_art_35_6)]).
+expected_answer(penalty_day_before_first_day, penalty_status, penalty_waiting_period_running(date(2025, 2, 1)), [cite(eu_reg_2022_2554_art_35_6)]).
+expected_answer(penalty_recommendation_measure, penalty_status, no_penalty_ground_recommendation, [cite(eu_reg_2022_2554_art_35_6)]).
+expected_answer(penalty_full_compliance, penalty_status, no_penalty_ground_full_compliance, [cite(eu_reg_2022_2554_art_35_6)]).
+expected_answer(limits_august_month_end, penalty_limits, penalty_limits(amount(5, 183), date(2026, 2, 28)), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+expected_answer(limits_leap_february, penalty_limits, penalty_limits(amount(1000, 1), date(2028, 2, 29)), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+expected_answer(limits_zero_turnover, penalty_limits, penalty_limits(amount(0, 1), date(2025, 7, 15)), [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)]).
+expected_answer(limits_days_unstated, penalty_limits, indeterminate([preceding_business_year_length_in_days]), []).
+expected_answer(input_problems_profile, duties, input_problems([duplicate_key(oversight_activities_completed), wrong_type(penalty_decision_notified_on), wrong_type(preceding_business_year_length_in_days), unknown_key(foreign_key_not_in_contract)]), []).
+expected_answer(input_problems_profile, penalty_limits, input_problems([duplicate_key(oversight_activities_completed), wrong_type(penalty_decision_notified_on), wrong_type(preceding_business_year_length_in_days), unknown_key(foreign_key_not_in_contract)]), []).
+expected_answer(input_corrected_profile, penalty_limits, indeterminate([preceding_business_year_worldwide_turnover]), []).
+expected_answer(input_corrected_profile, duties, required([cooperate_in_good_faith_with_lead_overseer]), [cite(eu_reg_2022_2554_art_35_5)]).
+
+subject_has_expected_status(Subject) :-
+    expected_status(Subject, Expected),
+    findall(Status, dora_ctpp_oversight_assess(Subject, dora_ctpp_oversight_verdict(Status, _)), Statuses),
+    Statuses == [Expected].
+
+expected_answer_holds(Subject - Query - Result - Citations) :-
     dora_ctpp_oversight_profile_for(Subject, Profile),
-    findall(Result, ctpp_oversight_duties_required(Profile, Result, _), DutiesAnswers),
-    length(DutiesAnswers, 1),
-    findall(Result, ctpp_lead_overseer_powers(Profile, Result, _), PowersAnswers),
-    length(PowersAnswers, 1),
-    findall(Result, ctpp_response_window_status(Profile, Result, _), WindowAnswers),
-    length(WindowAnswers, 1),
-    findall(Result, ctpp_periodic_penalty_payment_status(Profile, Result, _), PenaltyAnswers),
-    length(PenaltyAnswers, 1),
-    findall(Result, ctpp_periodic_penalty_payment_limits(Profile, Result, _), LimitsAnswers),
-    length(LimitsAnswers, 1),
-    findall(Result, ctpp_competent_authority_measure_condition(Profile, Result, _), MeasureAnswers),
-    length(MeasureAnswers, 1),
-    findall(Problems, dora_ctpp_oversight_input_problems(Profile, Problems), ProblemAnswers),
-    length(ProblemAnswers, 1),
-    one_answer_per_query(Subjects).
+    findall(Answer - AnswerCitations, query_answer(Query, Profile, Answer, AnswerCitations), Answers),
+    Answers == [Result - Citations].
 
-every_item_cited([]).
-every_item_cited([item(_, _, [cite(_)|_])|Items]) :-
-    every_item_cited(Items).
+subject_queries_deterministic(Names, Subject) :-
+    dora_ctpp_oversight_profile_for(Subject, Profile),
+    maplist(query_deterministic(Profile), Names).
 
-test(every_subject_resolves_to_its_expected_status_once) :-
-    findall(Subject - Status, (dora_ctpp_oversight_subject(Subject), dora_ctpp_oversight_assess(Subject, dora_ctpp_oversight_verdict(Status, _))), Found),
-    findall(Subject - Status, expected_status(Subject, Status), Expected),
-    clausal_msort(Found, SortedFound),
-    clausal_msort(Expected, SortedExpected),
-    SortedFound == SortedExpected.
-test(every_status_is_in_the_vocabulary) :-
+query_deterministic(Profile, Name) :-
+    findall(Result - Citations, query_answer(Name, Profile, Result, Citations), Answers),
+    length(Answers, 1).
+
+subject_citations_in_vocabulary(Names, Subject) :-
+    dora_ctpp_oversight_profile_for(Subject, Profile),
+    maplist(query_citations_in_vocabulary(Profile), Names).
+
+query_citations_in_vocabulary(Profile, Name) :-
+    query_answer(Name, Profile, _, Citations),
+    maplist(citation_in_vocabulary, Citations).
+
+citation_in_vocabulary(cite(CitationKey)) :-
+    citation_vocabulary(Vocabulary),
+    member(CitationKey, Vocabulary).
+
+item_carries_citation(item(_, _, cite(_))).
+
+subject_checklist_cited(Subject) :-
+    dora_ctpp_oversight_profile_for(Subject, Profile),
+    dora_ctpp_oversight_checklist(Profile, Items),
+    Items = [_|_],
+    maplist(item_carries_citation, Items).
+
+subject_expected_status_in_vocabulary(Subject) :-
+    expected_status(Subject, Status),
     dora_ctpp_oversight_status_values(StatusValues),
-    findall(Status, expected_status(_, Status), Statuses),
-    sort(Statuses, Distinct),
-    clausal_msort(StatusValues, SortedValues),
-    Distinct == SortedValues.
-test(every_query_answers_once_on_every_subject) :-
+    member(Status, StatusValues).
+
+test(every_subject_resolves_to_its_expected_status) :-
     findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
-    one_answer_per_query(Subjects).
-test(designated_provider_verdict_cites_article_35_1_and_35_5) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    decide_dora_ctpp_oversight(Profile, dora_ctpp_oversight_verdict(Status, Citations)),
-    Status == subject_to_lead_overseer_oversight,
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_5)].
-test(not_designated_verdict) :-
-    dora_ctpp_oversight_profile_for(not_designated_provider, Profile),
-    dora_ctpp_oversight_status(Profile, not_designated_as_critical).
-test(unstated_designation_has_empty_citations) :-
-    dora_ctpp_oversight_assess(designation_unstated, Verdict),
-    Verdict == dora_ctpp_oversight_verdict(oversight_indeterminate, []).
-test(full_profile_checklist_has_six_cited_items) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    dora_ctpp_oversight_decision_resolvable(Profile),
-    dora_ctpp_oversight_checklist(Profile, Items),
-    length(Items, 6),
-    every_item_cited(Items).
-test(not_designated_checklist_is_cited) :-
-    dora_ctpp_oversight_profile_for(not_designated_provider, Profile),
-    dora_ctpp_oversight_checklist(Profile, [FirstItem|OtherItems]),
-    every_item_cited([FirstItem|OtherItems]).
-test(unstated_checklist_items_are_uncited) :-
+    length(Subjects, 20),
+    maplist(subject_has_expected_status, Subjects).
+test(every_expected_status_is_in_the_status_vocabulary) :-
+    findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
+    maplist(subject_expected_status_in_vocabulary, Subjects).
+test(every_expected_answer_holds_exactly_once) :-
+    findall(Subject - Query - Result - Citations, expected_answer(Subject, Query, Result, Citations), Rows),
+    Rows = [_|_],
+    maplist(expected_answer_holds, Rows).
+test(every_query_yields_one_answer_for_every_subject) :-
+    findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
+    query_names(Names),
+    maplist(subject_queries_deterministic(Names), Subjects).
+test(every_citation_returned_is_in_the_vocabulary) :-
+    findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
+    query_names(Names),
+    maplist(subject_citations_in_vocabulary(Names), Subjects).
+test(every_checklist_is_non_empty_and_cited) :-
+    findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
+    maplist(subject_checklist_cited, Subjects).
+test(designated_subject_is_required) :-
+    dora_ctpp_oversight_assess(designated_not_planning_subcontracting, dora_ctpp_oversight_verdict(required, [cite(eu_reg_2022_2554_art_35_5)])).
+test(not_designated_subject_is_not_applicable) :-
+    dora_ctpp_oversight_assess(not_designated, dora_ctpp_oversight_verdict(not_applicable, [cite(eu_reg_2022_2554_art_35_5)])).
+test(designation_unstated_is_indeterminate) :-
     dora_ctpp_oversight_profile_for(designation_unstated, Profile),
-    dora_ctpp_oversight_checklist(Profile, Items),
-    Items = [item(_, indeterminate([provider_designated_as_critical]), [])|_].
-test(unknown_key_is_reported) :-
-    dora_ctpp_oversight_profile_for(profile_with_unknown_key, Profile),
-    dora_ctpp_oversight_input_problems(Profile, Problems),
-    Problems == [unknown_key(colour)].
-test(unknown_key_comes_before_every_query_answer) :-
-    dora_ctpp_oversight_profile_for(profile_with_unknown_key, Profile),
-    ctpp_oversight_duties_required(Profile, Result, Citations),
-    Result == input_problems([unknown_key(colour)]),
-    Citations == [].
-test(float_year_length_is_wrong_type) :-
-    dora_ctpp_oversight_profile_for(profile_with_float_year_length, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations),
-    Result == input_problems([wrong_type(preceding_business_year_length_in_days)]),
-    Citations == [].
-test(integer_year_length_has_no_problem) :-
-    dora_ctpp_oversight_profile_for(profile_with_integer_year_length, Profile),
-    dora_ctpp_oversight_input_problems(Profile, Problems),
-    Problems == [].
-test(integer_year_length_asks_for_the_notification_date) :-
-    dora_ctpp_oversight_profile_for(profile_with_integer_year_length, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations),
-    Result == indeterminate([penalty_decision_notified_on]),
-    Citations == [].
-test(full_profile_duties) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_oversight_duties_required(Profile, Result, Citations),
-    Result == required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)].
-test(full_profile_powers) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_lead_overseer_powers(Profile, Result, _),
-    Result == powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations, recommend_refraining_from_further_subcontracting]).
-test(full_profile_window_open) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_response_window_status(Profile, Result, Citations),
-    Result = window_open(date(2026, 3, 17)),
-    Citations == [cite(eu_reg_2022_2554_art_33_4)].
-test(full_profile_penalty_required) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, Citations),
-    Result == penalty_decision_required,
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(full_profile_limits) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, _),
-    Result = penalty_limits(amount(1000, 1), date(2027, 2, 28)).
-test(full_profile_measure_condition) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    ctpp_competent_authority_measure_condition(Profile, Result, Citations),
-    Result == lead_overseer_agreement_required,
-    Citations == [cite(eu_reg_2022_2554_art_33_5)].
-test(not_designated_every_query) :-
-    dora_ctpp_oversight_profile_for(not_designated_provider, Profile),
-    ctpp_oversight_duties_required(Profile, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_5)]),
-    ctpp_lead_overseer_powers(Profile, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_1)]),
-    ctpp_response_window_status(Profile, not_designated_as_critical, WindowCitations),
-    clausal_msort(WindowCitations, SortedWindowCitations),
-    SortedWindowCitations == [cite(eu_reg_2022_2554_art_33_4), cite(eu_reg_2022_2554_art_35_3)],
-    ctpp_periodic_penalty_payment_status(Profile, not_designated_as_critical, [cite(eu_reg_2022_2554_art_35_6)]),
-    ctpp_periodic_penalty_payment_limits(Profile, not_designated_as_critical, LimitsCitations),
-    clausal_msort(LimitsCitations, SortedLimitsCitations),
-    SortedLimitsCitations == [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)],
-    ctpp_competent_authority_measure_condition(Profile, not_designated_as_critical, [cite(eu_reg_2022_2554_art_33_5)]).
-test(unstated_designation_is_named_first) :-
-    dora_ctpp_oversight_profile_for(designation_unstated, Profile),
-    ctpp_lead_overseer_powers(Profile, Result, Citations),
-    Result == indeterminate([provider_designated_as_critical]),
-    Citations == [].
-test(statement_window_open_on_last_day) :-
-    dora_ctpp_oversight_profile_for(statement_window_last_day, Profile),
-    ctpp_response_window_status(Profile, Result, Citations),
-    Result = window_open(date(2026, 3, 17)),
-    Citations == [cite(eu_reg_2022_2554_art_33_4)].
-test(statement_window_closed_on_day_after_last_day) :-
-    dora_ctpp_oversight_profile_for(statement_window_day_after_last_day, Profile),
-    ctpp_response_window_status(Profile, Result, _),
-    Result = window_closed(date(2026, 3, 17)).
-test(statement_window_not_yet_open_before_start) :-
-    dora_ctpp_oversight_profile_for(statement_window_day_before_start, Profile),
-    ctpp_response_window_status(Profile, Result, _),
-    Result = window_not_yet_open(date(2026, 3, 17)).
-test(information_window_open_on_last_day) :-
-    dora_ctpp_oversight_profile_for(information_window_last_day, Profile),
-    ctpp_response_window_status(Profile, Result, Citations),
-    Result = window_open(date(2026, 1, 31)),
-    Citations == [cite(eu_reg_2022_2554_art_35_3)].
-test(information_window_closed_on_day_after_last_day) :-
-    dora_ctpp_oversight_profile_for(information_window_day_after_last_day, Profile),
-    ctpp_response_window_status(Profile, Result, Citations),
-    Result = window_closed(date(2026, 1, 31)),
-    Citations == [cite(eu_reg_2022_2554_art_35_3)].
-test(penalty_waiting_period_running_on_thirtieth_day) :-
-    dora_ctpp_oversight_profile_for(penalty_thirtieth_day_after_receipt, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, Citations),
-    Result = penalty_waiting_period_running(date(2026, 2, 1)),
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(penalty_decision_required_on_thirty_first_day) :-
-    dora_ctpp_oversight_profile_for(penalty_thirty_first_day_after_receipt, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, Citations),
-    Result == penalty_decision_required,
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(penalty_recommendation_is_no_ground) :-
-    dora_ctpp_oversight_profile_for(penalty_recommendation_measure, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, Citations),
-    Result == no_penalty_ground_recommendation,
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(penalty_remediation_report_request_is_a_ground) :-
-    dora_ctpp_oversight_profile_for(penalty_remediation_report_measure, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, _),
-    Result == penalty_decision_required.
-test(penalty_full_compliance_is_no_ground) :-
-    dora_ctpp_oversight_profile_for(penalty_full_compliance, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, Citations),
-    Result == no_penalty_ground_full_compliance,
-    Citations == [cite(eu_reg_2022_2554_art_35_6)].
-test(penalty_partial_compliance_is_a_ground) :-
-    dora_ctpp_oversight_profile_for(penalty_partial_compliance, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, Result, _),
-    Result == penalty_decision_required.
-test(limits_end_of_february) :-
-    dora_ctpp_oversight_profile_for(limits_notified_end_of_august, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations),
-    Result = penalty_limits(amount(1000, 1), date(2027, 2, 28)),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)].
-test(limits_end_of_february_in_a_leap_year) :-
-    dora_ctpp_oversight_profile_for(limits_notified_end_of_august_before_leap_year, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, _),
-    Result = penalty_limits(amount(1, 36600), date(2028, 2, 29)).
-test(limits_zero_turnover_needs_no_year_length) :-
+    dora_ctpp_oversight_status(Profile, indeterminate).
+test(planning_lists_the_transmission_duty) :-
+    dora_ctpp_oversight_profile_for(designated_planning_subcontracting, Profile),
+    ctpp_oversight_duties_required(Profile, required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]), _).
+test(not_planning_lists_cooperation_only) :-
+    dora_ctpp_oversight_profile_for(designated_not_planning_subcontracting, Profile),
+    ctpp_oversight_duties_required(Profile, required([cooperate_in_good_faith_with_lead_overseer]), _).
+test(all_point_four_facts_list_the_refraining_recommendation) :-
+    dora_ctpp_oversight_profile_for(designated_planning_subcontracting, Profile),
+    ctpp_lead_overseer_powers(Profile, powers(Powers), _),
+    last(Powers, recommend_refraining_from_further_subcontracting).
+test(one_false_fact_drops_the_refraining_recommendation) :-
+    dora_ctpp_oversight_profile_for(powers_one_point_four_fact_false, Profile),
+    ctpp_lead_overseer_powers(Profile, powers(Powers), _),
+    last(Powers, issue_recommendations).
+test(oversight_plan_window_open_on_last_day) :-
+    dora_ctpp_oversight_profile_for(oversight_plan_window_last_day, Profile),
+    ctpp_response_window_status(Profile, window_open(date(2025, 3, 25)), [cite(eu_reg_2022_2554_art_33_4)]).
+test(oversight_plan_window_closed_day_after) :-
+    dora_ctpp_oversight_profile_for(oversight_plan_window_day_after, Profile),
+    ctpp_response_window_status(Profile, window_closed(date(2025, 3, 25)), _).
+test(recommendation_window_open_on_last_day) :-
+    dora_ctpp_oversight_profile_for(recommendation_window_last_day, Profile),
+    ctpp_response_window_status(Profile, window_open(date(2025, 2, 14)), [cite(eu_reg_2022_2554_art_35_3)]).
+test(penalty_required_on_first_day) :-
+    dora_ctpp_oversight_profile_for(penalty_first_day, Profile),
+    ctpp_periodic_penalty_payment_status(Profile, penalty_decision_required, [cite(eu_reg_2022_2554_art_35_6)]).
+test(penalty_waiting_on_day_before_first_day) :-
+    dora_ctpp_oversight_profile_for(penalty_day_before_first_day, Profile),
+    ctpp_periodic_penalty_payment_status(Profile, penalty_waiting_period_running(date(2025, 2, 1)), _).
+test(zero_turnover_needs_no_days) :-
     dora_ctpp_oversight_profile_for(limits_zero_turnover, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations),
-    Result = penalty_limits(amount(0, 1), date(2026, 7, 10)),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_7), cite(eu_reg_2022_2554_art_35_8)].
-test(limits_one_euro_turnover_asks_for_the_year_length) :-
-    dora_ctpp_oversight_profile_for(limits_one_euro_turnover, Profile),
-    ctpp_periodic_penalty_payment_limits(Profile, Result, Citations),
-    Result == indeterminate([preceding_business_year_length_in_days]),
-    Citations == [].
-test(powers_all_point_four_facts_hold) :-
-    dora_ctpp_oversight_profile_for(powers_all_point_four_facts_hold, Profile),
-    ctpp_lead_overseer_powers(Profile, Result, Citations),
-    Result == powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations, recommend_refraining_from_further_subcontracting]),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_c), cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_1_d_iv)].
-test(powers_risk_not_deemed_drops_the_refrain_recommendation) :-
-    dora_ctpp_oversight_profile_for(powers_risk_not_deemed, Profile),
-    ctpp_lead_overseer_powers(Profile, Result, Citations),
-    Result == powers([request_information_and_documentation, conduct_general_investigations_and_inspections, request_remediation_reports, issue_recommendations]),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1), cite(eu_reg_2022_2554_art_35_1_a), cite(eu_reg_2022_2554_art_35_1_b), cite(eu_reg_2022_2554_art_35_1_c), cite(eu_reg_2022_2554_art_35_1_d)].
-test(powers_oversight_activities_not_completed) :-
-    dora_ctpp_oversight_profile_for(powers_oversight_activities_not_completed, Profile),
-    ctpp_lead_overseer_powers(Profile, Result, _),
-    Result == powers([request_information_and_documentation, conduct_general_investigations_and_inspections, issue_recommendations]).
-test(duties_with_planned_subcontracting) :-
-    dora_ctpp_oversight_profile_for(duties_with_planned_subcontracting, Profile),
-    ctpp_oversight_duties_required(Profile, Result, Citations),
-    Result == required([transmit_subcontracting_information_to_lead_overseer, cooperate_in_good_faith_with_lead_overseer]),
-    clausal_msort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)].
-test(duties_without_planned_subcontracting) :-
-    dora_ctpp_oversight_profile_for(duties_without_planned_subcontracting, Profile),
-    ctpp_oversight_duties_required(Profile, Result, Citations),
-    Result == required([cooperate_in_good_faith_with_lead_overseer]),
-    Citations == [cite(eu_reg_2022_2554_art_35_5)].
-test(measure_plan_adopted_needs_agreement) :-
-    dora_ctpp_oversight_profile_for(measure_plan_adopted, Profile),
-    ctpp_competent_authority_measure_condition(Profile, Result, Citations),
-    Result == lead_overseer_agreement_required,
-    Citations == [cite(eu_reg_2022_2554_art_33_5)].
-test(measure_plan_not_adopted_sets_no_condition) :-
-    dora_ctpp_oversight_profile_for(measure_plan_not_adopted, Profile),
-    ctpp_competent_authority_measure_condition(Profile, Result, Citations),
-    Result == no_article_33_5_condition,
-    Citations == [cite(eu_reg_2022_2554_art_33_5)].
-test(what_if_designation_true_flips_not_designated) :-
-    dora_ctpp_oversight_profile_for(not_designated_provider, Profile),
-    dora_ctpp_oversight_what_if(Profile, provider_designated_as_critical, true, Status),
-    Status == subject_to_lead_overseer_oversight.
-test(what_if_designation_false_flips_designated) :-
-    dora_ctpp_oversight_profile_for(designated_provider_full_profile, Profile),
-    dora_ctpp_oversight_what_if(Profile, provider_designated_as_critical, false, Status),
-    Status == not_designated_as_critical.
+    ctpp_periodic_penalty_payment_limits(Profile, penalty_limits(amount(0, 1), date(2025, 7, 15)), _).
+test(positive_turnover_without_days_is_indeterminate) :-
+    dora_ctpp_oversight_profile_for(limits_days_unstated, Profile),
+    ctpp_periodic_penalty_payment_limits(Profile, indeterminate([preceding_business_year_length_in_days]), []).
+test(adopted_plan_requires_agreement) :-
+    dora_ctpp_oversight_profile_for(designated_planning_subcontracting, Profile),
+    ctpp_competent_authority_measure_condition(Profile, lead_overseer_agreement_required, [cite(eu_reg_2022_2554_art_33_5)]).
+test(malformed_profile_lists_its_problems_in_order) :-
+    dora_ctpp_oversight_profile_for(input_problems_profile, Profile),
+    findall(Problems, dora_ctpp_oversight_input_problems(Profile, Problems), Answers),
+    Answers == [[duplicate_key(oversight_activities_completed), wrong_type(penalty_decision_notified_on), wrong_type(preceding_business_year_length_in_days), unknown_key(foreign_key_not_in_contract)]].
+test(corrected_profile_has_no_problem) :-
+    dora_ctpp_oversight_profile_for(input_corrected_profile, Profile),
+    dora_ctpp_oversight_input_problems(Profile, []).
+test(an_unbound_key_is_named_as_given) :-
+    dora_ctpp_oversight_input_problems([attribute(UnboundKey, 1)], Problems),
+    Problems == [unknown_key(UnboundKey)].
+test(two_distinct_unbound_keys_are_two_keys) :-
+    dora_ctpp_oversight_input_problems([attribute(FirstKey, 1), attribute(SecondKey, 2)], Problems),
+    Problems == [unknown_key(FirstKey), unknown_key(SecondKey)].
+test(the_same_unbound_key_twice_is_one_key) :-
+    dora_ctpp_oversight_input_problems([attribute(SameKey, 1), attribute(SameKey, 2)], Problems),
+    Problems == [unknown_key(SameKey)].
+test(an_integer_and_its_float_are_two_unknown_keys) :-
+    dora_ctpp_oversight_input_problems([attribute(7, a), attribute(7.0, b)], Problems),
+    Problems == [unknown_key(7), unknown_key(7.0)].
+test(a_partial_list_is_not_an_attribute_list) :-
+    dora_ctpp_oversight_input_problems([attribute(provider_designated_as_critical, true)|_], [wrong_type(profile)]).
+test(a_non_attribute_element_is_not_an_attribute_list) :-
+    dora_ctpp_oversight_input_problems([attribute(provider_designated_as_critical, true), designated], [wrong_type(profile)]).
+test(unsure_is_wrong_type_for_a_crisp_key) :-
+    ctpp_competent_authority_measure_condition([attribute(provider_designated_as_critical, unsure)], input_problems([wrong_type(provider_designated_as_critical)]), []).
+test(a_float_turnover_is_wrong_type) :-
+    ctpp_periodic_penalty_payment_limits([attribute(preceding_business_year_worldwide_turnover, 1.0)], input_problems([wrong_type(preceding_business_year_worldwide_turnover)]), []).
+test(facade_verdict_carries_the_duty_citations) :-
+    dora_ctpp_oversight_profile_for(designated_planning_subcontracting, Profile),
+    findall(Verdict, decide_dora_ctpp_oversight(Profile, Verdict), Verdicts),
+    Verdicts == [dora_ctpp_oversight_verdict(required, [cite(eu_reg_2022_2554_art_35_1_d), cite(eu_reg_2022_2554_art_35_5)])].
+test(checklist_rows_for_a_planning_provider) :-
+    dora_ctpp_oversight_profile_for(designated_planning_subcontracting, Profile),
+    dora_ctpp_oversight_checklist(Profile, [item(designation, met, cite(eu_reg_2022_2554_art_35_5)), item(transmit_subcontracting_information_to_lead_overseer, met, cite(eu_reg_2022_2554_art_35_1_d)), item(cooperate_in_good_faith_with_lead_overseer, met, cite(eu_reg_2022_2554_art_35_5))]).
+test(decision_resolvable_on_every_subject) :-
+    findall(Subject, dora_ctpp_oversight_subject(Subject), Subjects),
+    maplist(subject_resolvable, Subjects).
+test(what_if_designation_flips_the_near_miss) :-
+    dora_ctpp_oversight_profile_for(not_designated, Profile),
+    dora_ctpp_oversight_what_if(Profile, provider_designated_as_critical, true, required).
 
-test(not_designated_is_not_under_oversight, fail) :-
-    dora_ctpp_oversight_profile_for(not_designated_provider, Profile),
-    dora_ctpp_oversight_status(Profile, subject_to_lead_overseer_oversight).
-test(statement_window_day_after_is_not_open, fail) :-
-    dora_ctpp_oversight_profile_for(statement_window_day_after_last_day, Profile),
+test(not_designated_subject_is_not_required, fail) :-
+    dora_ctpp_oversight_assess(not_designated, dora_ctpp_oversight_verdict(required, _)).
+test(not_planning_lists_no_transmission_duty, fail) :-
+    dora_ctpp_oversight_profile_for(designated_not_planning_subcontracting, Profile),
+    ctpp_oversight_duties_required(Profile, required([transmit_subcontracting_information_to_lead_overseer|_]), _).
+test(one_false_fact_never_lists_the_refraining_recommendation, fail) :-
+    dora_ctpp_oversight_profile_for(powers_one_point_four_fact_false, Profile),
+    ctpp_lead_overseer_powers(Profile, powers(Powers), _),
+    member(recommend_refraining_from_further_subcontracting, Powers).
+test(oversight_plan_window_day_after_is_not_open, fail) :-
+    dora_ctpp_oversight_profile_for(oversight_plan_window_day_after, Profile),
     ctpp_response_window_status(Profile, window_open(_), _).
-test(information_window_day_after_is_not_open, fail) :-
-    dora_ctpp_oversight_profile_for(information_window_day_after_last_day, Profile),
+test(recommendation_window_day_after_is_not_open, fail) :-
+    dora_ctpp_oversight_profile_for(recommendation_window_day_after, Profile),
     ctpp_response_window_status(Profile, window_open(_), _).
-test(penalty_thirtieth_day_is_no_decision, fail) :-
-    dora_ctpp_oversight_profile_for(penalty_thirtieth_day_after_receipt, Profile),
+test(penalty_not_required_on_day_before_first_day, fail) :-
+    dora_ctpp_oversight_profile_for(penalty_day_before_first_day, Profile),
     ctpp_periodic_penalty_payment_status(Profile, penalty_decision_required, _).
-test(penalty_partial_compliance_is_not_full, fail) :-
-    dora_ctpp_oversight_profile_for(penalty_partial_compliance, Profile),
-    ctpp_periodic_penalty_payment_status(Profile, no_penalty_ground_full_compliance, _).
-test(limits_one_euro_turnover_gives_no_limits, fail) :-
-    dora_ctpp_oversight_profile_for(limits_one_euro_turnover, Profile),
+test(full_compliance_is_not_a_ground, fail) :-
+    dora_ctpp_oversight_profile_for(penalty_full_compliance, Profile),
+    ctpp_periodic_penalty_payment_status(Profile, penalty_decision_required, _).
+test(positive_turnover_without_days_gives_no_limits, fail) :-
+    dora_ctpp_oversight_profile_for(limits_days_unstated, Profile),
     ctpp_periodic_penalty_payment_limits(Profile, penalty_limits(_, _), _).
-test(measure_plan_not_adopted_needs_no_agreement, fail) :-
-    dora_ctpp_oversight_profile_for(measure_plan_not_adopted, Profile),
+test(plan_not_adopted_requires_no_agreement, fail) :-
+    dora_ctpp_oversight_profile_for(designated_not_planning_subcontracting, Profile),
     ctpp_competent_authority_measure_condition(Profile, lead_overseer_agreement_required, _).
+test(malformed_profile_is_not_problem_free, fail) :-
+    dora_ctpp_oversight_profile_for(input_problems_profile, Profile),
+    dora_ctpp_oversight_input_problems(Profile, []).
+test(what_if_designation_is_no_longer_not_applicable, fail) :-
+    dora_ctpp_oversight_profile_for(not_designated, Profile),
+    dora_ctpp_oversight_what_if(Profile, provider_designated_as_critical, true, not_applicable).
 
-cp_test_names([every_subject_resolves_to_its_expected_status_once, every_status_is_in_the_vocabulary, every_query_answers_once_on_every_subject, designated_provider_verdict_cites_article_35_1_and_35_5, not_designated_verdict, unstated_designation_has_empty_citations, full_profile_checklist_has_six_cited_items, not_designated_checklist_is_cited, unstated_checklist_items_are_uncited, unknown_key_is_reported, unknown_key_comes_before_every_query_answer, float_year_length_is_wrong_type, integer_year_length_has_no_problem, integer_year_length_asks_for_the_notification_date, full_profile_duties, full_profile_powers, full_profile_window_open, full_profile_penalty_required, full_profile_limits, full_profile_measure_condition, not_designated_every_query, unstated_designation_is_named_first, statement_window_open_on_last_day, statement_window_closed_on_day_after_last_day, statement_window_not_yet_open_before_start, information_window_open_on_last_day, information_window_closed_on_day_after_last_day, penalty_waiting_period_running_on_thirtieth_day, penalty_decision_required_on_thirty_first_day, penalty_recommendation_is_no_ground, penalty_remediation_report_request_is_a_ground, penalty_full_compliance_is_no_ground, penalty_partial_compliance_is_a_ground, limits_end_of_february, limits_end_of_february_in_a_leap_year, limits_zero_turnover_needs_no_year_length, limits_one_euro_turnover_asks_for_the_year_length, powers_all_point_four_facts_hold, powers_risk_not_deemed_drops_the_refrain_recommendation, powers_oversight_activities_not_completed, duties_with_planned_subcontracting, duties_without_planned_subcontracting, measure_plan_adopted_needs_agreement, measure_plan_not_adopted_sets_no_condition, what_if_designation_true_flips_not_designated, what_if_designation_false_flips_designated]).
-cp_test_fail_names([not_designated_is_not_under_oversight, statement_window_day_after_is_not_open, information_window_day_after_is_not_open, penalty_thirtieth_day_is_no_decision, penalty_partial_compliance_is_not_full, limits_one_euro_turnover_gives_no_limits, measure_plan_not_adopted_needs_no_agreement]).
+subject_resolvable(Subject) :-
+    dora_ctpp_oversight_profile_for(Subject, Profile),
+    dora_ctpp_oversight_decision_resolvable(Profile).
+
+cp_test_names([every_subject_resolves_to_its_expected_status, every_expected_status_is_in_the_status_vocabulary, every_expected_answer_holds_exactly_once, every_query_yields_one_answer_for_every_subject, every_citation_returned_is_in_the_vocabulary, every_checklist_is_non_empty_and_cited, designated_subject_is_required, not_designated_subject_is_not_applicable, designation_unstated_is_indeterminate, planning_lists_the_transmission_duty, not_planning_lists_cooperation_only, all_point_four_facts_list_the_refraining_recommendation, one_false_fact_drops_the_refraining_recommendation, oversight_plan_window_open_on_last_day, oversight_plan_window_closed_day_after, recommendation_window_open_on_last_day, penalty_required_on_first_day, penalty_waiting_on_day_before_first_day, zero_turnover_needs_no_days, positive_turnover_without_days_is_indeterminate, adopted_plan_requires_agreement, malformed_profile_lists_its_problems_in_order, corrected_profile_has_no_problem, an_unbound_key_is_named_as_given, two_distinct_unbound_keys_are_two_keys, the_same_unbound_key_twice_is_one_key, an_integer_and_its_float_are_two_unknown_keys, a_partial_list_is_not_an_attribute_list, a_non_attribute_element_is_not_an_attribute_list, unsure_is_wrong_type_for_a_crisp_key, a_float_turnover_is_wrong_type, facade_verdict_carries_the_duty_citations, checklist_rows_for_a_planning_provider, decision_resolvable_on_every_subject, what_if_designation_flips_the_near_miss]).
+cp_test_fail_names([not_designated_subject_is_not_required, not_planning_lists_no_transmission_duty, one_false_fact_never_lists_the_refraining_recommendation, oversight_plan_window_day_after_is_not_open, recommendation_window_day_after_is_not_open, penalty_not_required_on_day_before_first_day, full_compliance_is_not_a_ground, positive_turnover_without_days_gives_no_limits, plan_not_adopted_requires_no_agreement, malformed_profile_is_not_problem_free, what_if_designation_is_no_longer_not_applicable]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

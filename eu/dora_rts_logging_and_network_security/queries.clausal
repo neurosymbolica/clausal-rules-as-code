@@ -4,92 +4,354 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Query types this domain serves, and where each lives:
-%   #2  eligibility      -- decide_dora_rts_logging_and_network_security/2 and
-%                           dora_rts_logging_and_network_security_status/2 (the
-%                           slice facade over rts_logging_and_network_security_duties_complete/3:
-%                           complete is the positive label, incomplete the negative
-%                           one, a status compound the indeterminate one);
-%   #13 compliance_check -- rts_logging_and_network_security_duties_complete/3: every
-%                           norm of this order is an obligation, so the current
-%                           state complies when the duties are complete (no
-%                           permissions or prohibitions to combine, so
-%                           kit/compliance_lib is not used);
-%   #7  justification    -- dora_rts_logging_and_network_security_checklist/2 (one
-%                           item per duty, each with its cite(...) provenance);
-%   #16 what-if          -- dora_rts_logging_and_network_security_what_if/4 below.
+% Every reading is the drafter's reading, not a lawyer's.
 %
-% dora_rts_logging_and_network_security_what_if/4      (#16 what-if): set one key -> re-evaluate
-% dora_rts_logging_and_network_security_profile_keys/1: top-level profile key schema
-% dora_rts_logging_and_network_security_input_problems/2: the problems a profile has ([] = none),
-%   re-exported as the scaffold wrote it in kernel.clausal
+% dora_rts_logging_and_network_security_profile_keys/1
+%     the top-level profile key schema, in input_contract order.
+% dora_rts_logging_and_network_security_input_problems/2
+%     the input check, re-exported as the scaffold wrote it (kernel).
+% dora_rts_logging_and_network_security_what_if/4   (#16 what-if)
+%     re-runs the completeness query with one key set to a new value
+%     (the value absent drops the key). The profile is an attribute
+%     list, so the override is an attribute-list rewrite (the kit's
+%     override_key/4 works on dicts, not attribute lists).
+% dora_rts_logging_and_network_security_compliance_check/3   (#13)
+%     is omitting a duty allowed in the current state? Action is
+%     omit(DutyAtom). Each duty is obligatory where it APPLIES (the
+%     required query): omitting it is forbidden; omitting a duty that
+%     does not apply (gate true, or a trigger with the other value) is
+%     permitted; an absent gate or trigger gives indeterminate([Key]);
+%     a badly formed profile gives input_problems(Problems).
+% dora_rts_logging_and_network_security_eligibility/3   (#2)
+%     the verdict eligible | ineligible | indeterminate | inapplicable
+%     with the cited per-duty checklist; it agrees with the completeness
+%     query (complete -> eligible, incomplete -> ineligible,
+%     simplified_framework_entity -> inapplicable, every status compound
+%     -> indeterminate).
+% dora_rts_logging_and_network_security_justification/4   (#7)
+%     one duty's checklist status and its cite(Key) provenance.
 %
-% The profile of this order is an ATTRIBUTE LIST, not a dict, so the what-if
-% sets the key with the attribute-list helper below (every occurrence of the
-% key takes the new value; an absent key is added at the end).
+% RESULT CONSTRUCTORS (exported, never called as queries): required/1,
+% outstanding/1, indeterminate/1, needs_legal_review/2, open_textured/2,
+% inputs_relied_on/1, provenance/2, input_problems/1, unknown_key/1,
+% wrong_type/1, duplicate_key/1. unknown_key/1 is pure data: it has no
+% clauses (its key may be any term, an unbound variable included).
+% ROOT EXPORTS: the result atoms, the judgement value unsure, the
+% thirty-eight profile key atoms and the thirty-five duty atoms are
+% exported as name/0 so the package root carries each of them.
 %
-% No statutory condition is decided here: every clause is plumbing over the
-% slice, so none carries a provenance marker.
+% No clause here decides a statutory condition: each one reads the
+% slice's answers, so none carries a provenance marker.
 % =====================================================================
 
 :- module(queries, [
     dora_rts_logging_and_network_security_profile_keys/1,
     dora_rts_logging_and_network_security_input_problems/2,
-    dora_rts_logging_and_network_security_what_if/4
+    dora_rts_logging_and_network_security_what_if/4,
+    dora_rts_logging_and_network_security_compliance_check/3,
+    dora_rts_logging_and_network_security_eligibility/3,
+    dora_rts_logging_and_network_security_justification/4,
+    required/1,
+    outstanding/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1,
+    complete/0,
+    incomplete/0,
+    none_outstanding/0,
+    simplified_framework_entity/0,
+    unsure/0,
+    financial_entity_is_article_16_1_entity/0,
+    financial_entity_is_microenterprise/0,
+    financial_entity_has_ict_systems_supporting_critical_or_important_functions/0,
+    logging_procedures_protocols_and_tools_developed_documented_and_implemented/0,
+    logging_procedures_identify_logged_events_retention_and_log_data_security/0,
+    logging_detail_aligned_with_purpose_and_usage/0,
+    logging_covers_access_control_and_identity_management_events/0,
+    logging_covers_capacity_management_events/0,
+    logging_covers_change_management_events/0,
+    logging_covers_ict_operations_events/0,
+    logging_covers_network_traffic_events/0,
+    logging_systems_and_log_information_protected/0,
+    logging_system_failure_detection_measures_in_place/0,
+    ict_system_clocks_synchronised_to_reliable_reference_time_source/0,
+    log_retention_period_established_taking_into_account_required_considerations/0,
+    network_security_management_policies_procedures_protocols_and_tools_developed_documented_and_implemented/0,
+    network_segregation_and_segmentation_considering_criticality_classification_and_risk_profile/0,
+    network_connections_and_data_flows_documented/0,
+    separate_dedicated_administration_network_used/0,
+    network_access_controls_identified_and_implemented/0,
+    network_connections_encrypted/0,
+    networks_designed_in_line_with_ict_security_requirements/0,
+    traffic_to_internet_and_external_connections_secured/0,
+    firewall_rules_roles_responsibilities_and_steps_identified/0,
+    network_architecture_and_security_design_reviewed_once_a_year/0,
+    network_architecture_and_security_design_reviewed_periodically/0,
+    subnetworks_and_network_components_isolation_measures_in_place/0,
+    secure_network_configuration_baseline_and_hardening_implemented/0,
+    inactive_system_and_remote_sessions_limited_locked_and_terminated/0,
+    network_services_security_measures_and_service_levels_specified/0,
+    network_services_provider_type_identified/0,
+    firewall_rules_and_connection_filters_reviewed_on_a_regular_basis/0,
+    firewall_rules_and_connection_filters_for_critical_or_important_systems_verified_at_least_every_6_months/0,
+    information_in_transit_policies_procedures_protocols_and_tools_developed_documented_and_implemented/0,
+    data_protected_during_network_transmission_with_compliance_assessment/0,
+    data_leakage_prevented_and_detected_and_external_transfer_secured/0,
+    confidentiality_and_non_disclosure_requirements_implemented_documented_and_reviewed/0,
+    information_in_transit_policies_designed_on_classification_and_risk_assessment/0,
+    logging_procedures_protocols_and_tools/0,
+    logged_events_retention_and_log_data_security/0,
+    log_detail_aligned_with_purpose/0,
+    logging_of_access_control_and_identity_management_events/0,
+    logging_of_capacity_management_events/0,
+    logging_of_change_management_events/0,
+    logging_of_ict_operations_events/0,
+    logging_of_network_traffic_events/0,
+    protection_of_logging_systems_and_log_information/0,
+    detection_of_logging_system_failure/0,
+    clock_synchronisation/0,
+    log_retention_period/0,
+    network_security_management_policies_procedures_protocols_and_tools/0,
+    network_segregation_and_segmentation/0,
+    documentation_of_network_connections_and_data_flows/0,
+    separate_administration_network/0,
+    network_access_controls/0,
+    encryption_of_network_connections/0,
+    network_design/0,
+    securing_of_external_network_traffic/0,
+    firewall_rule_roles_responsibilities_and_steps/0,
+    yearly_network_architecture_review/0,
+    periodic_network_architecture_review/0,
+    network_isolation_measures/0,
+    secure_configuration_baseline_and_hardening/0,
+    inactive_session_limitation/0,
+    network_services_security_measures_and_service_levels/0,
+    network_services_provider_identification/0,
+    regular_firewall_rule_review/0,
+    six_monthly_firewall_rule_verification/0,
+    information_in_transit_policies_procedures_protocols_and_tools/0,
+    data_security_during_network_transmission/0,
+    data_leakage_prevention_and_secure_external_transfer/0,
+    confidentiality_and_non_disclosure_requirements/0,
+    information_in_transit_design_basis/0
 ]).
 
+:- constructors([unknown_key(key)]).
+
+:- use_module(library(reif), [memberd_t/3]).
 :- use_module(eu/dora_rts_logging_and_network_security/kernel, [dora_rts_logging_and_network_security_input_problems/2]).
-:- use_module(eu/dora_rts_logging_and_network_security/dora_rts_logging_and_network_security, [dora_rts_logging_and_network_security_status/2]).
+:- use_module(eu/dora_rts_logging_and_network_security/dora_rts_logging_and_network_security, [
+    dora_rts_logging_and_network_security_status/2,
+    dora_rts_logging_and_network_security_checklist/2,
+    rts_logging_and_network_security_duties_required/3,
+    rts_logging_and_network_security_duties_complete/3
+]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 dora_rts_logging_and_network_security_profile_keys([financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, financial_entity_has_ict_systems_supporting_critical_or_important_functions, logging_procedures_protocols_and_tools_developed_documented_and_implemented, logging_procedures_identify_logged_events_retention_and_log_data_security, logging_detail_aligned_with_purpose_and_usage, logging_covers_access_control_and_identity_management_events, logging_covers_capacity_management_events, logging_covers_change_management_events, logging_covers_ict_operations_events, logging_covers_network_traffic_events, logging_systems_and_log_information_protected, logging_system_failure_detection_measures_in_place, ict_system_clocks_synchronised_to_reliable_reference_time_source, log_retention_period_established_taking_into_account_required_considerations, network_security_management_policies_procedures_protocols_and_tools_developed_documented_and_implemented, network_segregation_and_segmentation_considering_criticality_classification_and_risk_profile, network_connections_and_data_flows_documented, separate_dedicated_administration_network_used, network_access_controls_identified_and_implemented, network_connections_encrypted, networks_designed_in_line_with_ict_security_requirements, traffic_to_internet_and_external_connections_secured, firewall_rules_roles_responsibilities_and_steps_identified, network_architecture_and_security_design_reviewed_once_a_year, network_architecture_and_security_design_reviewed_periodically, subnetworks_and_network_components_isolation_measures_in_place, secure_network_configuration_baseline_and_hardening_implemented, inactive_system_and_remote_sessions_limited_locked_and_terminated, network_services_security_measures_and_service_levels_specified, network_services_provider_type_identified, firewall_rules_and_connection_filters_reviewed_on_a_regular_basis, firewall_rules_and_connection_filters_for_critical_or_important_systems_verified_at_least_every_6_months, information_in_transit_policies_procedures_protocols_and_tools_developed_documented_and_implemented, data_protected_during_network_transmission_with_compliance_assessment, data_leakage_prevented_and_detected_and_external_transfer_secured, confidentiality_and_non_disclosure_requirements_implemented_documented_and_reviewed, information_in_transit_policies_designed_on_classification_and_risk_assessment]).
 
-% #16 what-if: re-evaluate with one key hypothetically set to a new value
+% ---- #16 what-if: re-evaluate with one key hypothetically overridden ----
 dora_rts_logging_and_network_security_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis),
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_rts_logging_and_network_security_status(Hypothesis, NewStatus).
 
-% ---- attribute-list plumbing (no statutory condition) -----------------
-profile_with_value(Profile, ProfileKey, NewValue, NewProfile) :-
-    key_occurs_t(Profile, ProfileKey, Occurs),
-    set_key_value(Occurs, Profile, ProfileKey, NewValue, NewProfile).
+% override_attribute(Profile, Key, Value, NewProfile): the first attribute
+% of Key takes Value (later ones are dropped); a missing Key is appended;
+% the value absent drops the key. Keys compare by identity (==).
+override_attribute([], _, absent, []).
+override_attribute([], Key, Value, [attribute(Key, Value)]) :-
+    dif(Value, absent).
+override_attribute([attribute(ElementKey, _)|Elements], Key, Value, NewProfile) :-
+    ElementKey == Key,
+    drop_attribute(Elements, Key, Remaining),
+    place_attribute(Value, Key, Remaining, NewProfile).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|NewElements]) :-
+    ElementKey \== Key,
+    override_attribute(Elements, Key, Value, NewElements).
 
-set_key_value(true, Profile, ProfileKey, NewValue, NewProfile) :-
-    replace_key_values(Profile, ProfileKey, NewValue, NewProfile).
-set_key_value(false, Profile, ProfileKey, NewValue, NewProfile) :-
-    append(Profile, [attribute(ProfileKey, NewValue)], NewProfile).
+place_attribute(absent, _, Remaining, Remaining).
+place_attribute(Value, Key, Remaining, [attribute(Key, Value)|Remaining]) :-
+    dif(Value, absent).
 
-key_occurs_t([], _, false).
-key_occurs_t([attribute(ElementKey, _)|_], ProfileKey, true) :-
-    ElementKey == ProfileKey.
-key_occurs_t([attribute(ElementKey, _)|Remaining], ProfileKey, Occurs) :-
-    ElementKey \== ProfileKey,
-    key_occurs_t(Remaining, ProfileKey, Occurs).
+drop_attribute([], _, []).
+drop_attribute([attribute(ElementKey, _)|Elements], Key, Remaining) :-
+    ElementKey == Key,
+    drop_attribute(Elements, Key, Remaining).
+drop_attribute([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Remaining]) :-
+    ElementKey \== Key,
+    drop_attribute(Elements, Key, Remaining).
 
-replace_key_values([], _, _, []).
-replace_key_values([attribute(ElementKey, _)|Remaining], ProfileKey, NewValue, [attribute(ElementKey, NewValue)|NewRemaining]) :-
-    ElementKey == ProfileKey,
-    replace_key_values(Remaining, ProfileKey, NewValue, NewRemaining).
-replace_key_values([attribute(ElementKey, OldValue)|Remaining], ProfileKey, NewValue, [attribute(ElementKey, OldValue)|NewRemaining]) :-
-    ElementKey \== ProfileKey,
-    replace_key_values(Remaining, ProfileKey, NewValue, NewRemaining).
+% ---- #13 compliance check: may the entity omit this duty? -------------
+dora_rts_logging_and_network_security_compliance_check(Profile, omit(Duty), Verdict) :-
+    rts_logging_and_network_security_duties_required(Profile, Result, _Citations),
+    omission_verdict(Result, Duty, Verdict).
 
-test(the_key_schema_has_thirty_eight_keys) :-
-    dora_rts_logging_and_network_security_profile_keys(ProfileKeys),
-    length(ProfileKeys, 38).
+omission_verdict(input_problems(Problems), _, input_problems(Problems)).
+omission_verdict(indeterminate(MissingKeys), _, indeterminate(MissingKeys)).
+omission_verdict(simplified_framework_entity, _, permitted).
+omission_verdict(required(Duties), Duty, Verdict) :-
+    memberd_t(Duty, Duties, Obligatory),
+    obligation_verdict(Obligatory, Verdict).
 
-test(the_key_schema_starts_with_the_gate) :-
-    dora_rts_logging_and_network_security_profile_keys([financial_entity_is_article_16_1_entity|_]).
+obligation_verdict(true, forbidden).
+obligation_verdict(false, permitted).
 
-test(setting_the_gate_true_answers_simplified_framework_entity) :-
-    dora_rts_logging_and_network_security_what_if([attribute(financial_entity_is_article_16_1_entity, false)], financial_entity_is_article_16_1_entity, true, simplified_framework_entity).
+% ---- #2 eligibility: verdict with the cited checklist -----------------
+dora_rts_logging_and_network_security_eligibility(Profile, Verdict, Checklist) :-
+    rts_logging_and_network_security_duties_complete(Profile, Result, _Citations),
+    eligibility_verdict(Result, Verdict),
+    eligibility_checklist(Result, Profile, Checklist).
 
-test(an_absent_key_is_added) :-
-    profile_with_value([], financial_entity_is_article_16_1_entity, true, NewProfile),
-    NewProfile == [attribute(financial_entity_is_article_16_1_entity, true)].
+eligibility_verdict(complete, eligible).
+eligibility_verdict(incomplete, ineligible).
+eligibility_verdict(simplified_framework_entity, inapplicable).
+eligibility_verdict(indeterminate(_), indeterminate).
+eligibility_verdict(needs_legal_review(_, _), indeterminate).
+eligibility_verdict(input_problems(_), indeterminate).
 
-test(a_present_key_is_replaced_in_place) :-
-    profile_with_value([attribute(financial_entity_is_article_16_1_entity, false), attribute(network_connections_encrypted, true)], network_connections_encrypted, false, NewProfile),
-    NewProfile == [attribute(financial_entity_is_article_16_1_entity, false), attribute(network_connections_encrypted, false)].
+% A badly formed profile has no checklist to show; every other result
+% carries the slice's per-duty checklist.
+eligibility_checklist(input_problems(_), _, []).
+eligibility_checklist(complete, Profile, Checklist) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Checklist).
+eligibility_checklist(incomplete, Profile, Checklist) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Checklist).
+eligibility_checklist(simplified_framework_entity, Profile, Checklist) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Checklist).
+eligibility_checklist(indeterminate(_), Profile, Checklist) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Checklist).
+eligibility_checklist(needs_legal_review(_, _), Profile, Checklist) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Checklist).
+
+% ---- #7 justification: one duty's status and its provenance -----------
+dora_rts_logging_and_network_security_justification(Profile, Duty, Status, Citation) :-
+    dora_rts_logging_and_network_security_checklist(Profile, Items),
+    member(item(Duty, Status, Citation), Items).
+
+% ---- result constructors (exported, never called as queries) ----------
+required([Duty|Duties]) :-
+    is_list([Duty|Duties]).
+
+outstanding([Duty|Duties]) :-
+    is_list([Duty|Duties]).
+
+indeterminate([Key]) :-
+    atom(Key).
+
+needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)|_]) :-
+    atom(Key),
+    atom(Citation),
+    is_list(Pairs).
+
+open_textured(Key, cite(Citation)) :-
+    atom(Key),
+    atom(Citation).
+
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+
+provenance(Clause, Citations) :-
+    nonvar(Clause),
+    is_list(Citations).
+
+input_problems([Problem|Problems]) :-
+    is_list([Problem|Problems]).
+
+wrong_type(Key) :-
+    atom(Key).
+
+duplicate_key(Key) :-
+    atom(Key).
+
+% ---- root exports: the order's atoms, carried at the package root ------
+% Result atoms and the judgement value besides true and false.
+complete.
+incomplete.
+none_outstanding.
+simplified_framework_entity.
+unsure.
+
+% The thirty-eight profile key atoms, in root_exports order.
+financial_entity_is_article_16_1_entity.
+financial_entity_is_microenterprise.
+financial_entity_has_ict_systems_supporting_critical_or_important_functions.
+logging_procedures_protocols_and_tools_developed_documented_and_implemented.
+logging_procedures_identify_logged_events_retention_and_log_data_security.
+logging_detail_aligned_with_purpose_and_usage.
+logging_covers_access_control_and_identity_management_events.
+logging_covers_capacity_management_events.
+logging_covers_change_management_events.
+logging_covers_ict_operations_events.
+logging_covers_network_traffic_events.
+logging_systems_and_log_information_protected.
+logging_system_failure_detection_measures_in_place.
+ict_system_clocks_synchronised_to_reliable_reference_time_source.
+log_retention_period_established_taking_into_account_required_considerations.
+network_security_management_policies_procedures_protocols_and_tools_developed_documented_and_implemented.
+network_segregation_and_segmentation_considering_criticality_classification_and_risk_profile.
+network_connections_and_data_flows_documented.
+separate_dedicated_administration_network_used.
+network_access_controls_identified_and_implemented.
+network_connections_encrypted.
+networks_designed_in_line_with_ict_security_requirements.
+traffic_to_internet_and_external_connections_secured.
+firewall_rules_roles_responsibilities_and_steps_identified.
+network_architecture_and_security_design_reviewed_once_a_year.
+network_architecture_and_security_design_reviewed_periodically.
+subnetworks_and_network_components_isolation_measures_in_place.
+secure_network_configuration_baseline_and_hardening_implemented.
+inactive_system_and_remote_sessions_limited_locked_and_terminated.
+network_services_security_measures_and_service_levels_specified.
+network_services_provider_type_identified.
+firewall_rules_and_connection_filters_reviewed_on_a_regular_basis.
+firewall_rules_and_connection_filters_for_critical_or_important_systems_verified_at_least_every_6_months.
+information_in_transit_policies_procedures_protocols_and_tools_developed_documented_and_implemented.
+data_protected_during_network_transmission_with_compliance_assessment.
+data_leakage_prevented_and_detected_and_external_transfer_secured.
+confidentiality_and_non_disclosure_requirements_implemented_documented_and_reviewed.
+information_in_transit_policies_designed_on_classification_and_risk_assessment.
+
+% The thirty-five duty atoms, in DUTY ORDER.
+logging_procedures_protocols_and_tools.
+logged_events_retention_and_log_data_security.
+log_detail_aligned_with_purpose.
+logging_of_access_control_and_identity_management_events.
+logging_of_capacity_management_events.
+logging_of_change_management_events.
+logging_of_ict_operations_events.
+logging_of_network_traffic_events.
+protection_of_logging_systems_and_log_information.
+detection_of_logging_system_failure.
+clock_synchronisation.
+log_retention_period.
+network_security_management_policies_procedures_protocols_and_tools.
+network_segregation_and_segmentation.
+documentation_of_network_connections_and_data_flows.
+separate_administration_network.
+network_access_controls.
+encryption_of_network_connections.
+network_design.
+securing_of_external_network_traffic.
+firewall_rule_roles_responsibilities_and_steps.
+yearly_network_architecture_review.
+periodic_network_architecture_review.
+network_isolation_measures.
+secure_configuration_baseline_and_hardening.
+inactive_session_limitation.
+network_services_security_measures_and_service_levels.
+network_services_provider_identification.
+regular_firewall_rule_review.
+six_monthly_firewall_rule_verification.
+information_in_transit_policies_procedures_protocols_and_tools.
+data_security_during_network_transmission.
+data_leakage_prevention_and_secure_external_transfer.
+confidentiality_and_non_disclosure_requirements.
+information_in_transit_design_basis.
 
 :- end_module(queries).

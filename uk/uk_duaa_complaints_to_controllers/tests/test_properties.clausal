@@ -1,0 +1,122 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_properties.clausal -- structural PROPERTIES over the subject set.
+% Totality: every registered subject yields a verdict.
+% Determinism: every subject yields exactly one verdict (one solution).
+% Citation shape: a final result carries a non-empty list of cite(Key)
+%   terms; a status compound carries [].
+% Coverage: every final result atom is reached by some subject.
+% Independence of unread keys: a key a query does not read, added to the
+%   profile, changes no answer.
+% Run: python -m clausal.testing uk/uk_duaa_complaints_to_controllers/tests/test_properties.clausal
+% =====================================================================
+:- module(test_properties, []).
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(uk/uk_duaa_complaints_to_controllers/uk_duaa_complaints_to_controllers, [
+    decide_uk_duaa_complaints_to_controllers/2,
+    uk_duaa_complaints_to_controllers_status/2,
+    uk_duaa_complaints_to_controllers_status_values/1
+]).
+:- use_module(uk/uk_duaa_complaints_to_controllers/kernel, [uk_duaa_complaints_to_controllers_input_problems/2]).
+:- use_module(uk/uk_duaa_complaints_to_controllers/fixtures, [
+    uk_duaa_complaints_to_controllers_subject/1,
+    uk_duaa_complaints_to_controllers_profile_for/2
+]).
+
+all_subjects(Subjects) :-
+    findall(Subject, uk_duaa_complaints_to_controllers_subject(Subject), Subjects).
+
+subject_classifies(Subject) :-
+    uk_duaa_complaints_to_controllers_subject(Subject),
+    uk_duaa_complaints_to_controllers_profile_for(Subject, Profile),
+    decide_uk_duaa_complaints_to_controllers(Profile, _Verdict).
+
+% sort/2 collapses a subject that classifies more than once.
+test(totality_every_subject_classifies) :-
+    all_subjects(Subjects),
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
+
+subject_has_one_question(Subject) :-
+    findall(Question, uk_duaa_complaints_to_controllers_profile_for(Subject, Question), [_OnlyQuestion]).
+
+subject_has_one_verdict(Subject) :-
+    uk_duaa_complaints_to_controllers_profile_for(Subject, Question),
+    findall(Verdict, decide_uk_duaa_complaints_to_controllers(Question, Verdict), [_OnlyVerdict]).
+
+test(every_subject_has_exactly_one_question) :-
+    all_subjects(Subjects),
+    maplist(subject_has_one_question, Subjects).
+
+test(determinism_every_subject_has_exactly_one_verdict) :-
+    all_subjects(Subjects),
+    Subjects = [_|_],
+    maplist(subject_has_one_verdict, Subjects).
+
+% ---- citation shape -------------------------------------------------
+
+citation_term(cite(Key)) :-
+    atom(Key).
+
+citations_fit(true, [Citation|Citations]) :-
+    maplist(citation_term, [Citation|Citations]).
+citations_fit(false, []).
+
+verdict_citations_fit(Subject) :-
+    uk_duaa_complaints_to_controllers_profile_for(Subject, Question),
+    decide_uk_duaa_complaints_to_controllers(Question, uk_duaa_complaints_to_controllers_verdict(Status, Citations)),
+    uk_duaa_complaints_to_controllers_status_values(FinalValues),
+    memberd_t(Status, FinalValues, IsFinal),
+    citations_fit(IsFinal, Citations).
+
+test(final_answers_cite_and_open_answers_do_not) :-
+    all_subjects(Subjects),
+    maplist(verdict_citations_fit, Subjects).
+
+% ---- coverage of the result vocabulary -------------------------------
+% (b) THE TEST WAS WRONG (too slow, not the law): it re-decided every
+% subject once per bound status with full backtracking and ran past 60 s.
+% Each subject is now decided ONCE, unbound, and the reached set is read.
+
+subject_status(Status) :-
+    uk_duaa_complaints_to_controllers_subject(Subject),
+    uk_duaa_complaints_to_controllers_profile_for(Subject, Question),
+    uk_duaa_complaints_to_controllers_status(Question, Status).
+
+status_in_reached(ReachedStatuses, Status) :-
+    member(Status, ReachedStatuses).
+
+test(every_final_atom_is_reached_by_a_subject) :-
+    uk_duaa_complaints_to_controllers_status_values(StatusValues),
+    length(StatusValues, 9),
+    findall(Status, subject_status(Status), Statuses),
+    sort(Statuses, ReachedStatuses),
+    maplist(status_in_reached(ReachedStatuses), StatusValues).
+
+% ---- a key the query does not read changes nothing -------------------
+
+with_unread_key(facilitation(Profile), facilitation([attribute(complaint_received_under_section_164a, true)|Profile])).
+with_unread_key(acknowledgement(Profile, Receipt, Acknowledgement, Assessed), acknowledgement([attribute(is_a_controller, false)|Profile], Receipt, Acknowledgement, Assessed)).
+with_unread_key(response_steps(Profile, Receipt), response_steps([attribute(is_a_controller, false)|Profile], Receipt)).
+with_unread_key(outcome_information(Profile, Receipt), outcome_information([attribute(is_a_controller, false)|Profile], Receipt)).
+
+unread_key_changes_nothing(Subject) :-
+    uk_duaa_complaints_to_controllers_profile_for(Subject, Question),
+    with_unread_key(Question, Hypothesis),
+    decide_uk_duaa_complaints_to_controllers(Question, Verdict),
+    findall(HypotheticalVerdict, decide_uk_duaa_complaints_to_controllers(Hypothesis, HypotheticalVerdict), [Verdict]).
+
+test(an_unread_key_changes_no_answer) :-
+    all_subjects(Subjects),
+    maplist(unread_key_changes_nothing, Subjects).
+
+% ---- the input check has exactly one solution for odd terms -----------
+
+input_check_has_one_solution(Profile) :-
+    findall(Problems, uk_duaa_complaints_to_controllers_input_problems(Profile, Problems), [_OnlyProblems]).
+
+test(the_input_check_is_total_and_deterministic) :-
+    maplist(input_check_has_one_solution, [[], profile, [attribute(is_a_controller, true)|_], [attribute(_, 1)], [attribute(is_a_controller, true), attribute(is_a_controller, false)], [attribute(other, 1), attribute(other, 2)], [element]]).
+
+:- end_module(test_properties).
