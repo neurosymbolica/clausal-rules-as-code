@@ -1,8 +1,8 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_queries.clausal -- tests for the query layer: one or more per
-% predicate registered in manifest.yaml query_interface, and the exported
-% result atoms and constructors.
+% test_queries.clausal -- PROPERTY tests for the query layer: one test (or
+% more) per predicate registered in manifest.yaml query_interface and for
+% every other predicate queries.clausal exports.
 % Run: python -m clausal.testing eu/ai_act/powers_and_confidentiality/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
@@ -10,165 +10,100 @@
     powers_and_confidentiality_profile_keys/1,
     powers_and_confidentiality_input_problems/2,
     powers_and_confidentiality_what_if/4,
-    powers_and_confidentiality_obligations/2,
+    powers_and_confidentiality_obligation/2,
     powers_and_confidentiality_application_date/3,
-    powers_and_confidentiality_rule/3,
+    powers_and_confidentiality_provision/2,
     not_applicable_on_date/0,
     meets_article_76_4/0
 ]).
 :- use_module(eu/ai_act/powers_and_confidentiality/powers_and_confidentiality, [
+    confidentiality_duty/4,
     powers_and_confidentiality_status/2,
     powers_and_confidentiality_checklist/2
 ]).
 :- use_module(eu/ai_act/powers_and_confidentiality/fixtures, [powers_and_confidentiality_profile_for/2]).
 
-is_citation(cite(CitationKey)) :-
-    atom(CitationKey).
+documentation_request(query(provider_material_access, Profile, item(documentation_and_data_sets), date(2027, 12, 2))) :-
+    powers_and_confidentiality_profile_for(material_documentation_on_classification_day, Profile).
 
-rule_citation(Citation) :-
-    powers_and_confidentiality_rule(_, _, Citation).
-
-% ---- schema ---------------------------------------------------------------
 test(profile_keys_are_the_contract_keys) :-
     powers_and_confidentiality_profile_keys(ProfileKeys),
     ProfileKeys == [union_institution_status, supervised_operator_is_the_provider_or_in_the_providers_undertaking, based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, part_of_a_designated_very_large_online_platform_or_search_engine, high_risk_classification, annex_iii_area, annex_i_product, provider_category, placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, in_direct_connection_with_the_provision_of_financial_services, member_state_designated_another_authority_under_article_74_3, member_state_identified_another_authority_under_article_74_7, access_necessary_to_fulfil_the_tasks, reasoned_request_for_source_code_made, source_code_access_necessary_to_assess_conformity, verification_on_data_and_documentation_exhausted_or_insufficient, body_supervises_or_enforces_union_law_protecting_fundamental_rights, information_created_or_maintained_under_this_regulation, access_necessary_for_the_mandate_within_the_jurisdiction, reasoned_request_for_testing_made, documentation_insufficient_to_ascertain_an_infringement, informed_of_a_serious_incident, grounds_that_the_testing_conditions_are_not_met, decision_indicates_the_grounds, decision_indicates_how_to_challenge_it, involved_in_the_application_of_this_regulation, obtained_in_carrying_out_its_tasks_and_activities, exchanged_on_a_confidential_basis_between_competent_authorities, used_by_law_enforcement_border_control_immigration_or_asylum_authorities, disclosure_would_jeopardise_public_and_national_security_interests].
 
-test(there_are_thirty_profile_keys) :-
-    powers_and_confidentiality_profile_keys(ProfileKeys),
-    length(ProfileKeys, 30).
-
 test(the_re_exported_input_check_answers) :-
-    powers_and_confidentiality_input_problems([attribute(colour, blue)], Problems),
-    Problems == [unknown_key(colour)].
+    powers_and_confidentiality_input_problems([attribute(an_unlisted_key, 1)], [unknown_key(an_unlisted_key)]).
 
-% ---- #16 what-if ----------------------------------------------------------
-test(what_if_flips_the_confidentiality_duty) :-
-    powers_and_confidentiality_profile_for(todo_baseline_subject, Request),
-    powers_and_confidentiality_what_if(Request, obtained_in_carrying_out_its_tasks_and_activities, false, Verdict),
-    Verdict == powers_and_confidentiality_verdict(not_required, not_bound_by_article_78_1, [], [cite(eu_reg_2024_1689_art_78_1)]).
+% ---- #3 status determination ------------------------------------------------
+test(status_of_a_documentation_request) :-
+    documentation_request(Request),
+    powers_and_confidentiality_status(Request, full_access_to_be_granted_by_the_provider).
 
-test(what_if_with_the_same_value_keeps_the_verdict) :-
-    powers_and_confidentiality_profile_for(todo_baseline_subject, Request),
-    powers_and_confidentiality_what_if(Request, obtained_in_carrying_out_its_tasks_and_activities, true, Verdict),
-    Verdict == powers_and_confidentiality_verdict(required, bound_to_respect_confidentiality_under_article_78_1, [], [cite(eu_reg_2024_1689_art_78_1)]).
+% ---- #7 justification -------------------------------------------------------
+test(the_checklist_carries_the_provision) :-
+    documentation_request(Request),
+    powers_and_confidentiality_checklist(Request, [item(provider_material_access, full_access_to_be_granted_by_the_provider, [cite(eu_reg_2024_1689_art_74_12)])]).
 
-test(what_if_adds_an_absent_key) :-
-    powers_and_confidentiality_what_if(real_world_testing_measure([], date(2026, 9, 1)), informed_of_a_serious_incident, true, powers_and_confidentiality_verdict(Status, Result, Basis, Citations)),
-    Status == permitted,
-    Result == may_suspend_terminate_or_require_modification,
-    Basis == [],
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_76_3), cite(eu_reg_2024_1689_art_76_3_a), cite(eu_reg_2024_1689_art_76_3_b)], CitationSet).
+% ---- #16 what-if ------------------------------------------------------------
+test(what_if_access_is_not_necessary) :-
+    documentation_request(Request),
+    powers_and_confidentiality_what_if(Request, access_necessary_to_fulfil_the_tasks, false, powers_and_confidentiality_verdict(no_access_right_under_article_74_12, [cite(eu_reg_2024_1689_art_74_12)])).
 
-test(what_if_drops_every_earlier_item_of_the_key) :-
-    powers_and_confidentiality_profile_for(duplicate_and_unknown_keys, real_world_testing_measure(Profile, AssessmentDate)),
-    powers_and_confidentiality_what_if(real_world_testing_measure(Profile, AssessmentDate), colour, blue, powers_and_confidentiality_verdict(_, Result, _, _)),
-    Result == input_problems([duplicate_key(informed_of_a_serious_incident), unknown_key(colour)]),
-    powers_and_confidentiality_what_if(real_world_testing_measure([attribute(informed_of_a_serious_incident, true), attribute(informed_of_a_serious_incident, false)], AssessmentDate), informed_of_a_serious_incident, true, powers_and_confidentiality_verdict(_, RepairedResult, _, _)),
-    RepairedResult == may_suspend_terminate_or_require_modification.
+test(what_if_access_is_unsure_goes_to_a_lawyer) :-
+    documentation_request(Request),
+    powers_and_confidentiality_what_if(Request, access_necessary_to_fulfil_the_tasks, unsure, powers_and_confidentiality_verdict(Status, [])),
+    Status == needs_legal_review(open_textured(access_necessary_to_fulfil_the_tasks, cite(eu_reg_2024_1689_art_74_12)), [inputs_relied_on([access_necessary_to_fulfil_the_tasks-unsure, source_code_access_necessary_to_assess_conformity-true, verification_on_data_and_documentation_exhausted_or_insufficient-true])]).
 
-test(what_if_with_a_wrong_value_is_an_input_problem) :-
-    powers_and_confidentiality_profile_for(todo_baseline_subject, Request),
-    powers_and_confidentiality_what_if(Request, involved_in_the_application_of_this_regulation, maybe, Verdict),
-    Verdict == powers_and_confidentiality_verdict(input_problems, input_problems([wrong_type(involved_in_the_application_of_this_regulation)]), [], []).
+test(what_if_the_system_is_not_high_risk) :-
+    documentation_request(Request),
+    powers_and_confidentiality_what_if(Request, high_risk_classification, not_high_risk, powers_and_confidentiality_verdict(not_a_high_risk_ai_system, _)).
 
-test(what_if_supplies_the_platform_statement) :-
-    powers_and_confidentiality_profile_for(absent_platform_designation_referred, Request),
-    powers_and_confidentiality_what_if(Request, part_of_a_designated_very_large_online_platform_or_search_engine, attested(true, attestation(host_service, recorded_moment, statement_supplied, none)), powers_and_confidentiality_verdict(_, Result, Basis, _)),
-    Result == ai_office_exclusively_competent_under_article_75_1_b,
-    Basis == [outside_fact(part_of_a_designated_very_large_online_platform_or_search_engine, attested(true, attestation(host_service, recorded_moment, statement_supplied, none)))].
+test(what_if_does_not_keep_the_old_value, fail) :-
+    documentation_request(Request),
+    powers_and_confidentiality_what_if(Request, access_necessary_to_fulfil_the_tasks, false, powers_and_confidentiality_verdict(full_access_to_be_granted_by_the_provider, _)).
 
-test(what_if_answers_once) :-
-    powers_and_confidentiality_profile_for(todo_baseline_subject, Request),
-    findall(Verdict, powers_and_confidentiality_what_if(Request, involved_in_the_application_of_this_regulation, false, Verdict), Verdicts),
-    Verdicts = [_].
+% ---- #14 obligation surfacing -----------------------------------------------
+test(the_provider_must_grant_full_access) :-
+    documentation_request(Request),
+    powers_and_confidentiality_obligation(Request, obligation(provider, grant_full_access_to_documentation_and_data_sets, cite(eu_reg_2024_1689_art_74_12))).
 
-% ---- #3 status determination and #7 justification ----------------------------
-test(status_of_the_source_code_route) :-
-    powers_and_confidentiality_profile_for(source_code_all_conditions, Request),
-    powers_and_confidentiality_status(Request, required).
+test(the_authority_may_suspend_the_testing) :-
+    powers_and_confidentiality_profile_for(testing_measure_serious_incident, Profile),
+    powers_and_confidentiality_obligation(query(real_world_testing_measure, Profile, none, date(2026, 8, 2)), permission(market_surveillance_authority, suspend_terminate_or_require_modification, cite(eu_reg_2024_1689_art_76_3))).
 
-test(checklist_carries_one_cite_per_row) :-
-    powers_and_confidentiality_profile_for(source_code_all_conditions, Request),
-    powers_and_confidentiality_checklist(Request, Checklist),
-    findall(Citation, member(item(source_code_access_to_be_granted, met, Citation), Checklist), Citations),
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_74_13), cite(eu_reg_2024_1689_art_74_13_a), cite(eu_reg_2024_1689_art_74_13_b)], CitationSet).
+test(an_answer_without_a_duty_is_no_obligation) :-
+    powers_and_confidentiality_profile_for(confidentiality_not_obtained_in_tasks, Profile),
+    powers_and_confidentiality_obligation(query(confidentiality_duty, Profile, none, date(2025, 8, 2)), no_obligation).
 
-test(checklist_of_a_missing_key_names_it) :-
-    powers_and_confidentiality_profile_for(missing_operator_key_named_first, Request),
-    powers_and_confidentiality_checklist(Request, Checklist),
-    Checklist == [item(supervised_operator_is_the_provider_or_in_the_providers_undertaking, unknown([supervised_operator_is_the_provider_or_in_the_providers_undertaking]), cite(eu_reg_2024_1689_art_75_1))].
+test(a_not_final_status_is_passed_through) :-
+    powers_and_confidentiality_profile_for(confidentiality_missing_obtained, Profile),
+    powers_and_confidentiality_obligation(query(confidentiality_duty, Profile, none, date(2025, 8, 2)), indeterminate([obtained_in_carrying_out_its_tasks_and_activities])).
 
-% ---- #14 obligation surfacing ---------------------------------------------
-test(obligation_of_the_provider_to_grant_access) :-
-    powers_and_confidentiality_profile_for(documentation_access_necessary, Request),
-    powers_and_confidentiality_obligations(Request, Obligations),
-    Obligations == [obligation(provider, grant_full_access_to_the_documentation_and_the_training_validation_and_testing_data_sets, cite(eu_reg_2024_1689_art_74_12))].
+% ---- #15 timing ---------------------------------------------------------------
+test(four_application_dates_are_recorded) :-
+    findall(Provision, powers_and_confidentiality_application_date(Provision, _, _), Provisions),
+    length(Provisions, 4).
 
-test(obligations_of_a_decision_stating_neither) :-
-    powers_and_confidentiality_profile_for(decision_with_neither, Request),
-    powers_and_confidentiality_obligations(Request, Obligations),
-    Obligations == [obligation(market_surveillance_authority, indicate_the_grounds_therefor, cite(eu_reg_2024_1689_art_76_4)), obligation(market_surveillance_authority, indicate_how_the_provider_or_prospective_provider_can_challenge_it, cite(eu_reg_2024_1689_art_76_4))].
+test(article_78_applies_on_its_day_and_not_the_day_before) :-
+    powers_and_confidentiality_application_date(article_78, date(2025, 8, 2), _),
+    powers_and_confidentiality_profile_for(confidentiality_bound_on_application_day, Profile),
+    confidentiality_duty(Profile, date(2025, 8, 2), bound_to_respect_confidentiality_under_article_78_1, _),
+    confidentiality_duty(Profile, date(2025, 8, 1), not_applicable_on_date, _).
 
-test(obligation_of_prior_consultation) :-
-    powers_and_confidentiality_profile_for(consultation_for_annex_iii_point_7_jeopardising_security, Request),
-    powers_and_confidentiality_obligations(Request, Obligations),
-    Obligations == [obligation(discloser, consult_the_originating_national_competent_authority_and_the_deployer_before_disclosure, cite(eu_reg_2024_1689_art_78_3))].
-
-test(a_compliant_decision_owes_nothing) :-
-    powers_and_confidentiality_profile_for(decision_with_grounds_and_challenge, Request),
-    powers_and_confidentiality_obligations(Request, Obligations),
-    Obligations == [].
-
-test(a_not_final_answer_owes_nothing) :-
-    powers_and_confidentiality_profile_for(missing_operator_key_named_first, Request),
-    powers_and_confidentiality_obligations(Request, Obligations),
-    Obligations == [].
-
-% ---- #15 timing -------------------------------------------------------------
-test(application_dates_of_article_113) :-
-    findall(Provision-ApplicationDay, powers_and_confidentiality_application_date(Provision, ApplicationDay, _), Pairs),
-    Pairs == [articles_74_to_77-date(2026, 8, 2), article_75_1_as_amended-date(2026, 8, 2), article_78-date(2025, 8, 2), annex_iii_high_risk_classification-date(2027, 12, 2), annex_i_high_risk_classification-date(2028, 8, 2)].
-
-test(article_78_date_cites_point_b) :-
-    powers_and_confidentiality_application_date(article_78, date(2025, 8, 2), Citation),
-    Citation == cite(eu_reg_2024_1689_art_113_b).
-
-test(the_application_date_matches_the_answer_on_that_day) :-
-    powers_and_confidentiality_application_date(articles_74_to_77, ApplicationDay, _),
-    powers_and_confidentiality_what_if(real_world_testing_measure([], ApplicationDay), informed_of_a_serious_incident, true, powers_and_confidentiality_verdict(permitted, _, _, _)).
+test(the_annex_iii_classification_date_is_point_c_i) :-
+    powers_and_confidentiality_application_date(high_risk_classification_under_annex_iii, date(2027, 12, 2), Citations),
+    sort(Citations, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
 
 % ---- #1 factual lookup ------------------------------------------------------
-test(rule_lookup_confidentiality) :-
-    powers_and_confidentiality_rule(confidentiality, Gloss, Citation),
-    Gloss = gloss(_),
-    Citation == cite(eu_reg_2024_1689_art_78_1).
+test(a_recorded_provision_has_a_label) :-
+    powers_and_confidentiality_provision(eu_reg_2024_1689_art_74_12, Label),
+    atom(Label).
 
-test(rule_lookup_of_a_definition) :-
-    powers_and_confidentiality_rule(definition_of_operator, gloss(_), Citation),
-    Citation == cite(eu_reg_2024_1689_art_3_8).
+test(an_unrecorded_provision_has_no_label, fail) :-
+    powers_and_confidentiality_provision(eu_reg_2024_1689_art_999, _).
 
-test(every_rule_carries_a_cite) :-
-    findall(Citation, rule_citation(Citation), Citations),
-    Citations = [_|_],
-    maplist(is_citation, Citations).
-
-test(rule_lookup_of_an_unknown_topic, fail) :-
-    powers_and_confidentiality_rule(fishing_quotas, _, _).
-
-% ---- result atoms and constructors ------------------------------------------
-test(result_atoms_are_exported) :-
+% ---- the result vocabulary is served ----------------------------------------
+test(the_result_vocabulary_is_served) :-
     not_applicable_on_date,
     meets_article_76_4.
-
-test(result_constructors_build_and_destructure) :-
-    Missing = indeterminate([decision_indicates_the_grounds]),
-    Missing = indeterminate([MissingKey]),
-    MissingKey == decision_indicates_the_grounds,
-    Fact = outside_fact(part_of_a_designated_very_large_online_platform_or_search_engine, attested(true, attestation(host_service, recorded_moment, statement_supplied, none))),
-    Fact = outside_fact(FactKey, attested(FactValue, _)),
-    FactKey == part_of_a_designated_very_large_online_platform_or_search_engine,
-    FactValue == true.
 
 :- end_module(test_queries).

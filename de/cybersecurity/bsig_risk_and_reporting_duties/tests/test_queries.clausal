@@ -1,0 +1,88 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- PROPERTY tests for the query layer: one test per
+% query-taxonomy predicate registered in manifest.yaml query_interface
+% (#2, #7, #13, #14, #15, #16), and the what-if combinator.
+% Run: python -m clausal.testing de/cybersecurity/bsig_risk_and_reporting_duties/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/queries, [
+    bsig_risk_and_reporting_duties_profile_keys/1,
+    bsig_risk_and_reporting_duties_input_problems/2,
+    bsig_risk_and_reporting_duties_what_if/4,
+    risk_management_measures_duty/4,
+    incident_reporting_steps/3,
+    reporting_step_timeliness/5,
+    final_report_period_end/4,
+    final_report_deadline_met/5
+]).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/bsig_risk_and_reporting_duties, [bsig_risk_and_reporting_duties_checklist/2]).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/fixtures, [bsig_risk_and_reporting_duties_profile_for/2]).
+
+test(profile_keys_are_the_contract_keys) :-
+    bsig_risk_and_reporting_duties_profile_keys(ProfileKeys),
+    ProfileKeys == [entity_class, einrichtungsart_named_in_section_30_absatz_3, entity_of_the_federal_administration, event_is_security_incident, reporting_channel_established, bundesamt_ordered_recipient_information, severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, bundesamt_requested_interim_report, incident_ongoing_at_final_report_due, operator_of_critical_facility, incident_affects_or_could_affect_operated_critical_facility, early_initial_report_without_undue_delay, incident_report_without_undue_delay, entity_in_a_sector_named_in_section_35_absatz_2, significant_cyber_threat, recipient_interests_prevail, management_duty_breached, damage_culpably_caused, company_law_contains_liability_rule, significant_incident_defined_by_regulation_under_section_56_absatz_5].
+
+test(profile_keys_are_twenty_one) :-
+    bsig_risk_and_reporting_duties_profile_keys(ProfileKeys),
+    length(ProfileKeys, 21).
+
+test(input_check_is_re_exported) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(colour, red)], Problems),
+    Problems == [unknown_key(colour)].
+
+% #2 eligibility
+test(eligibility_query_answers_once) :-
+    bsig_risk_and_reporting_duties_profile_for(risk_important_entity_applies, Profile),
+    findall(Result, risk_management_measures_duty(Profile, Result, _, _), Results),
+    Results == [applies].
+
+% #7 justification: the checklist rows carry their citations
+test(justification_checklist_rows) :-
+    bsig_risk_and_reporting_duties_profile_for(risk_important_entity_applies, Profile),
+    bsig_risk_and_reporting_duties_checklist(Profile, Items),
+    length(Items, 8),
+    Items = [item(risk_management_measures_duty, applies, [cite(de_bsig_30_1_1)|_])|_].
+test(justification_status_rows_carry_no_citation) :-
+    bsig_risk_and_reporting_duties_profile_for(risk_important_entity_applies, Profile),
+    bsig_risk_and_reporting_duties_checklist(Profile, Items),
+    member(item(critical_facility_operator_duties, indeterminate([operator_of_critical_facility]), Citations), Items),
+    Citations == [].
+
+% #13 compliance check
+test(compliance_check_report_in_time) :-
+    bsig_risk_and_reporting_duties_profile_for(timeliness_both_reports_prompt, Profile),
+    reporting_step_timeliness(Profile, incident_report, 72, on_time, [cite(de_bsig_32_1_1_nr_2)]).
+test(compliance_check_report_late) :-
+    bsig_risk_and_reporting_duties_profile_for(timeliness_both_reports_prompt, Profile),
+    reporting_step_timeliness(Profile, incident_report, 73, late(hour_limit), _).
+
+% #14 obligation surfacing
+test(obligation_surfacing_lists_the_reports) :-
+    bsig_risk_and_reporting_duties_profile_for(reporting_all_six_steps, Profile),
+    incident_reporting_steps(Profile, steps(StepList), _),
+    findall(ReportStep, member(step_due(ReportStep, _, _), StepList), ReportSteps),
+    ReportSteps == [early_initial_report, incident_report, interim_report, progress_report, final_report_after_handling, critical_facility_information].
+
+% #15 deadline and the consequence of missing it
+test(deadline_end_day) :-
+    final_report_period_end([], date(2028, 1, 31), ends(date(2028, 2, 29)), [cite(de_bsig_32_1_1_nr_4), cite(de_bsig_32_2_1)]).
+test(deadline_missed_consequence) :-
+    final_report_deadline_met([], date(2028, 1, 31), date(2028, 3, 1), not_met, _).
+
+% #16 what-if
+test(what_if_changes_the_verdict) :-
+    bsig_risk_and_reporting_duties_profile_for(risk_neither_near_miss, Profile),
+    bsig_risk_and_reporting_duties_what_if(Profile, entity_class, wichtige_einrichtung, applies).
+test(what_if_removes_duplicates_of_the_key) :-
+    bsig_risk_and_reporting_duties_what_if(
+        [attribute(entity_class, neither), attribute(entity_class, neither)],
+        entity_class,
+        wichtige_einrichtung,
+        indeterminate([einrichtungsart_named_in_section_30_absatz_3])
+    ).
+test(what_if_does_not_keep_the_old_verdict, fail) :-
+    bsig_risk_and_reporting_duties_profile_for(risk_neither_near_miss, Profile),
+    bsig_risk_and_reporting_duties_what_if(Profile, entity_class, wichtige_einrichtung, does_not_apply).
+
+:- end_module(test_queries).

@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text of 27 July 2026 (as amended by Regulation (EU) 2026/1744). For one AI system and one provider or deployer of it: whether the AI Office is exclusively competent for supervision and enforcement (Art 75(1)). For one AI system and one operator: which authority is the market surveillance authority (Art 74(1), (3), (6), the first subparagraph of (7), the first sentence of (8), and (9)). For one high-risk AI system: whether the provider must grant access to the documentation and data sets or to the source code (Art 74(12), (13)); whether a fundamental-rights body may have access to information or have testing organised (first sentence of Art 77(1), Art 77(1a), (3)). For one testing in real world conditions: whether the authority may suspend, terminate or require modification, and whether its decision states its grounds and how to challenge it (Art 76(3), (4)). For one person and one item of information: whether the person is bound by confidentiality and whether disclosure needs prior consultation (Art 78(1), first sentence of Art 78(3)). Each provision is judged at its own Art 113 date. Out of scope: whether the ...
+Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text 02024R1689-20260727 as amended by Regulation (EU) 2026/1744. For one AI system and one operator, authority, body or person, eight questions, each judged at its date of application under Art 113: whether the AI Office is exclusively competent for the supervision and enforcement of the obligations of the provider or a deployer (Art 75(1)); which authority is the market surveillance authority (Art 74(1), (3), (6), (7) first subparagraph, (8) first sentence, (9)); whether the provider must grant the market surveillance authority access to documentation and data sets or to source code (Art 74(12), (13)); whether a fundamental-rights body may have access to information or documentation or have testing organised (Art 77(1) first sentence, (1a), (3)); whether the authority may suspend, terminate or require modification of testing in real world conditions and whether its decision states what Art 76(4) requires (Art 76(3), (4)); whether a person is bound by confidentiality (Art 78(1) lead words) and whether disclosure needs prior consultation (Art 78(3) first sentence). Out of scope: whether the Regulation applies ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text of 27
 
 ## What was checked
 
-- 295 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 309 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

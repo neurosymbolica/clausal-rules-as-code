@@ -1,0 +1,275 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for de/cybersecurity/bsig_risk_and_reporting_duties (deontic family).
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> bsig_risk_and_reporting_duties -> queries -> fixtures -> package facade
+%
+% Source: BSI-Gesetz of 2 December 2025 (BSIG), pinned unit text de-bsig-2025
+% (consolidated text of gesetze-im-internet.de, Stand: zuletzt geaendert durch
+% Art. 1 G v. 20.11.2026 I Nr. 355), pin folder
+% de/cybersecurity/bsig_risk_and_reporting_duties/sources/: § 2 Nr. 6, 10, 11, 13, 22,
+% 40, 41; § 30 Absatz 1 to 3; § 31; § 32 Absatz 1 to 3; § 35 Absatz 1 and 2; § 38.
+% The German text alone is authoritative; every reading is the drafter's, not a lawyer's.
+%
+% WHAT LIVES HERE. This domain has ONE determination slice
+% (bsig_risk_and_reporting_duties.clausal), so no domain predicate is called by two
+% slices and none is defined here. The one exception is the order's input check
+% bsig_risk_and_reporting_duties_input_problems/2 (INTERFACE - THE INPUT CHECK), written
+% from the typed input_contract and exported for the slice and queries.clausal to
+% import by full path:
+%   :- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/kernel, [bsig_risk_and_reporting_duties_input_problems/2]).
+% The argument checks of the queries (wrong_type(step), wrong_type(hours_elapsed),
+% wrong_type(incident_report_date), wrong_type(action_date)) belong to the one slice
+% that takes those arguments, and live there.
+%
+% Atoms and data terms need NO declaration and NO import. The comment block below
+% only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS built by the slice (exact spellings, the scorer compares verbatim):
+%   bsig_risk_and_reporting_duties_verdict(Status, Citations)
+%     the facade verdict: Status is the RESULT of risk_management_measures_duty/4
+%     (applies | applies_with_priority_of_commission_implementing_act |
+%     does_not_apply | a status compound); Citations its cite(Key) list.
+%   Final RESULT atoms: applies, applies_with_priority_of_commission_implementing_act,
+%     does_not_apply, significant, not_significant, no_reporting_duty, on_time, met,
+%     not_met, must_inform_recipients_without_undue_delay,
+%     must_inform_recipients_and_bundesamt, no_duty, liable_under_company_law_rules,
+%     liable_under_this_act, no_liability_under_section_38.
+%   steps(List): List a flat ordered list of step_due(Step, Limit, cite(Key)):
+%     Step one of early_initial_report, incident_report, interim_report,
+%     final_report, progress_report, final_report_after_handling,
+%     critical_facility_information; Limit one of hours_after_awareness(24),
+%     hours_after_awareness(72), months_after_incident_report(1),
+%     on_request_of_bundesamt, at_final_report_due,
+%     after_final_handling_no_period_stated, with_the_reports.
+%   late(Requirement): Requirement hour_limit or without_undue_delay.
+%   ends(date(Year, Month, Day)): the last day of the one month (Year up to 10000).
+%   BASIS items: measure(Name, cite(Key)), duty(Name, cite(Key)),
+%     permitted_way(publication_on_the_entity_website, cite(de_bsig_35_1_3)),
+%     outside_fact(significant_incident_defined_by_regulation_under_section_56_absatz_5, Attested)
+%     with Attested the profile value exactly as supplied.
+%   Status compounds (never written bare; BASIS [] and CITATIONS []):
+%     indeterminate([Key]) -- exactly one bare key atom;
+%     needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)]);
+%     needs_legal_review(cross_reference_unresolved(cite(de_bsig_2_nr_11_schlussteil),
+%         cite(bsig_section_56_absatz_5_regulation_definition_statement)),
+%       [resolution(cite(bsig_section_56_absatz_5_regulation_definition_statement), not_attempted),
+%        inputs_relied_on(Pairs)]);
+%     input_problems(Problems) -- duplicate_key(Key), wrong_type(Key), unknown_key(Key).
+%   Pairs: Key-Value terms in root_exports order; the outside fact last as
+%     its attested value or the atom absent.
+%   Checklist rows: item(QueryName, Result, Citations) (formalize_lib item/3).
+%
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC PREDICATES and the
+% order pin it: an atom spelled differently is a DIFFERENT atom, and nothing will
+% warn you.
+% =====================================================================
+
+:- module(kernel, [bsig_risk_and_reporting_duties_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% bsig_risk_and_reporting_duties_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+bsig_risk_and_reporting_duties_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [entity_class, einrichtungsart_named_in_section_30_absatz_3, entity_of_the_federal_administration, event_is_security_incident, reporting_channel_established, bundesamt_ordered_recipient_information, severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, bundesamt_requested_interim_report, incident_ongoing_at_final_report_due, operator_of_critical_facility, incident_affects_or_could_affect_operated_critical_facility, early_initial_report_without_undue_delay, incident_report_without_undue_delay, entity_in_a_sector_named_in_section_35_absatz_2, significant_cyber_threat, recipient_interests_prevail, management_duty_breached, damage_culpably_caused, company_law_contains_liability_rule, significant_incident_defined_by_regulation_under_section_56_absatz_5],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(entity_class, enum([besonders_wichtige_einrichtung, wichtige_einrichtung, neither])).
+key_type(einrichtungsart_named_in_section_30_absatz_3, boolean).
+key_type(entity_of_the_federal_administration, boolean).
+key_type(event_is_security_incident, boolean).
+key_type(reporting_channel_established, boolean).
+key_type(bundesamt_ordered_recipient_information, boolean).
+key_type(severe_operational_disruption_or_financial_loss, judgement).
+key_type(considerable_damage_to_other_persons, judgement).
+key_type(bundesamt_requested_interim_report, boolean).
+key_type(incident_ongoing_at_final_report_due, boolean).
+key_type(operator_of_critical_facility, boolean).
+key_type(incident_affects_or_could_affect_operated_critical_facility, judgement).
+key_type(early_initial_report_without_undue_delay, judgement).
+key_type(incident_report_without_undue_delay, judgement).
+key_type(entity_in_a_sector_named_in_section_35_absatz_2, boolean).
+key_type(significant_cyber_threat, judgement).
+key_type(recipient_interests_prevail, judgement).
+key_type(management_duty_breached, boolean).
+key_type(damage_culpably_caused, judgement).
+key_type(company_law_contains_liability_rule, boolean).
+key_type(significant_incident_defined_by_regulation_under_section_56_absatz_5, outside_fact).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(outside_fact, Value, T) :-
+    in_type_t(attested(boolean), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(attested(Type), Value, T) :-
+    attested_t(Value, Type, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% attested_t(Value, Type, T): T is true when Value is
+% attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
+% By, At, Reason and Evidence come from the host and are not checked.
+attested_t(attested(AttestedValue, Attestation), Type, T) :-
+    attestation_t(Attestation, IsAttestation),
+    attested_value_t(IsAttestation, Type, AttestedValue, T).
+attested_t(Value, _, false) :-
+    Value \= attested(_, _).
+
+attestation_t(attestation(_, _, _, _), true).
+attestation_t(Value, false) :-
+    Value \= attestation(_, _, _, _).
+
+attested_value_t(false, _, _, false).
+attested_value_t(true, Type, AttestedValue, T) :-
+    in_type_t(Type, AttestedValue, T).
+
+:- end_module(kernel).

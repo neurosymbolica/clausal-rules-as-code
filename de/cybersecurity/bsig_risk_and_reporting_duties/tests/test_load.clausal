@@ -1,0 +1,118 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% de/cybersecurity/bsig_risk_and_reporting_duties loads (kernel and citations),
+% the order's input check gives exactly one answer, the result terms the order
+% pins build and destructure, the verdict atoms are distinct, and real citation
+% records resolve.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      de/cybersecurity/bsig_risk_and_reporting_duties/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/kernel, [bsig_risk_and_reporting_duties_input_problems/2]).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/citations, [citation/2, implements/1]).
+
+% ---- the input check of the kernel ------------------------------------
+
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems, bsig_risk_and_reporting_duties_input_problems([], Problems), Answers),
+    Answers == [[]].
+
+test(a_well_formed_profile_has_no_problem) :-
+    Profile = [
+        attribute(entity_class, besonders_wichtige_einrichtung),
+        attribute(event_is_security_incident, true),
+        attribute(severe_operational_disruption_or_financial_loss, unsure),
+        attribute(significant_incident_defined_by_regulation_under_section_56_absatz_5, attested(false, attestation(host, moment, reason, none)))
+    ],
+    findall(Problems, bsig_risk_and_reporting_duties_input_problems(Profile, Problems), Answers),
+    Answers == [[]].
+
+test(a_term_that_is_not_an_attribute_list_is_wrong_type_profile) :-
+    findall(Problems, bsig_risk_and_reporting_duties_input_problems(profile_term, Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+
+test(an_entity_class_outside_its_atoms_is_wrong_type) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(entity_class, required)], Problems),
+    Problems == [wrong_type(entity_class)].
+
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(operator_of_critical_facility, unsure)], Problems),
+    Problems == [wrong_type(operator_of_critical_facility)].
+
+test(a_judgement_key_given_unsure_is_well_formed) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(damage_culpably_caused, unsure)], Problems),
+    Problems == [].
+
+test(a_repeated_contract_key_is_duplicate_key_only) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(entity_class, neither), attribute(entity_class, other_value)], Problems),
+    Problems == [duplicate_key(entity_class)].
+
+test(a_key_outside_the_contract_is_unknown_key) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(turnover_band, small), attribute(turnover_band, large)], Problems),
+    Problems == [unknown_key(turnover_band)].
+
+test(an_outside_fact_that_is_not_attested_is_wrong_type) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(significant_incident_defined_by_regulation_under_section_56_absatz_5, true)], Problems),
+    Problems == [wrong_type(significant_incident_defined_by_regulation_under_section_56_absatz_5)].
+
+test(a_wrong_value_is_not_a_well_formed_profile, fail) :-
+    bsig_risk_and_reporting_duties_input_problems([attribute(entity_class, required)], []).
+
+% ---- the result terms build and destructure -----------------------------
+
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = bsig_risk_and_reporting_duties_verdict(applies, [cite(de_bsig_30_1_1)]),
+    Verdict = bsig_risk_and_reporting_duties_verdict(Status, Citations),
+    Status == applies,
+    Citations == [cite(de_bsig_30_1_1)].
+
+test(the_steps_term_carries_step_limit_and_citation) :-
+    Result = steps([step_due(early_initial_report, hours_after_awareness(24), cite(de_bsig_32_1_1_nr_1))]),
+    Result = steps([step_due(Step, hours_after_awareness(Hours), cite(Key))]),
+    Step == early_initial_report,
+    Hours == 24,
+    Key == de_bsig_32_1_1_nr_1.
+
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(open_textured(damage_culpably_caused, cite(de_bsig_38_2_1)), [inputs_relied_on([damage_culpably_caused-unsure])]),
+    Result = needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)]),
+    Key == damage_culpably_caused,
+    Citation == de_bsig_38_2_1,
+    Pairs == [damage_culpably_caused-unsure].
+
+test(the_period_end_term_destructures) :-
+    Result = ends(date(2027, 2, 28)),
+    Result = ends(date(Year, Month, Day)),
+    Year == 2027,
+    Month == 2,
+    Day == 28.
+
+% ---- the verdict atoms are distinct -------------------------------------
+
+test(the_verdict_atoms_are_distinct) :-
+    dif(applies, does_not_apply),
+    dif(applies, applies_with_priority_of_commission_implementing_act),
+    dif(significant, not_significant),
+    dif(met, not_met),
+    dif(on_time, late(hour_limit)),
+    dif(liable_under_company_law_rules, liable_under_this_act),
+    dif(must_inform_recipients_without_undue_delay, no_duty).
+
+test(two_verdict_atoms_are_not_the_same, fail) :-
+    applies = does_not_apply.
+
+% ---- real citation records resolve --------------------------------------
+
+test(the_early_initial_report_citation_is_recorded) :-
+    citation(de_bsig_32_1_1_nr_1, Record),
+    Record = [label-_, ref-Reference, verbatim-_],
+    Reference == 'de-bsig-2025#sec32-p1-s1-i1'.
+
+test(a_recorded_key_is_implemented) :-
+    implements(de_bsig_32_1_1_nr_4).
+
+test(a_placeholder_key_is_not_recorded, fail) :-
+    implements(de_todo_primary_source).
+
+:- end_module(test_load).

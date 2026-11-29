@@ -2,60 +2,59 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/ai_act/powers_and_confidentiality (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
-% Exception: the scaffold writes the order's input check
-% powers_and_confidentiality_input_problems/2 here, exported, for the slice and
-% the facade to import. It is kept as the scaffold wrote it from the order's
-% typed input contract.
+% PREDICATES that two or more files CALL. The one shared predicate is the
+% order's input check powers_and_confidentiality_input_problems/2, which the
+% scaffold writes here and exports for the slice and the facade.
+% deontic family: STATUS is a modal vocabulary (cf. eu/procurement/exclusion_grounds
+% must_exclude/may_exclude/not_excluded).
 %
 % Source: Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated
 % text 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744, valid from
 % 27 July 2026): Art 74(1), (3), (6), (7) first subparagraph, (8) first sentence,
 % (9), (12), (13); Art 75(1); Art 76(3), (4); Art 77(1) first sentence, (1a), (3);
-% Art 78(1), (3) first sentence; Art 113 (dates). The input check itself
-% implements no provision: it is the order's INTERFACE - THE INPUT CHECK.
+% Art 78(1) lead words, (3) first sentence; Art 113 (dates of application).
+% The input check itself rests on no article: it is the order's input contract
+% (INTERFACE - THE INPUT CHECK).
 %
-% There is ONE determination slice (powers_and_confidentiality.clausal). Every
-% helper it alone calls lives in it: the Art 113 date tests, THE HIGH-RISK TEST,
-% the calendar-day check of ASSESSMENT_DATE in step (0), the eight ladders and
-% THE STATUS RULE engine (completions, matters, behind, PAIRS). The status rule
-% engine is a kit candidate (status_rule_lib, NOTES.md S4) but has one caller
-% here, so it is not in the kernel.
+% Atoms and data terms need NO declaration and NO import. Nothing
+% vocabulary-shaped lives here; the comment block below only RECORDS the
+% result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. This block only
-% RECORDS the result terms so every file spells them alike.
+% NOTHING SINGLE-CALLER LIVES HERE. The application dates, the high-risk
+% test, the ladders, the status rule and the PAIRS rule are read only by the
+% one determination slice powers_and_confidentiality.clausal and are defined
+% there. Move a predicate here the moment a SECOND file calls it, and only
+% then; export it as name/arity and import it where it is called:
+%   :- use_module(eu/ai_act/powers_and_confidentiality/kernel, [shared_predicate/2]).
 %
-% Contract answers (the eight public queries, INTERFACE - THE ANSWER SHAPES):
-%   RESULT     one atom of the query's list, or ONE status compound itself:
-%              indeterminate([Key])              -- exactly one bare key atom;
-%              needs_legal_review(Reason, Context) -- Reason
-%                  open_textured(JudgementKey, cite(Citation)) with Context
-%                  [inputs_relied_on(Pairs)], or
-%                  cross_reference_unresolved(cite(Citation), cite(Target)) with
-%                  Context [resolution(cite(Target), not_attempted),
-%                  inputs_relied_on(Pairs)]; Pairs is a list of Key-Value in
-%                  root_exports order (an absent outside fact is Key-absent);
-%                  an optional trailing provenance(Clause, Citations) is unscored;
-%              input_problems(Problems)           -- the bare problem list.
-%   BASIS      (ai_office_competence/5, market_surveillance_authority/5 only)
-%              [] or [outside_fact(Key, Attested)], Attested copied whole.
-%   CITATIONS  a set-like list of cite(Key) terms, [] for a not-final answer.
-%
-% Slice verdict term built by the facade (decide_powers_and_confidentiality/2):
-%   powers_and_confidentiality_verdict(Status, Result, Basis, Citations)
-%     Status     one deontic status atom: required | permitted | not_required |
-%                competence_allocated | competence_not_allocated | compliant |
-%                non_compliant | not_applicable | indeterminate |
-%                needs_legal_review | input_problems;
-%     Result     the RESULT of the contract query asked (above);
-%     Basis      the BASIS of that query, [] for a query without one;
-%     Citations  the CITATIONS of that query.
-% Checklist rows: item(StepId, Status, cite(Key)), Status met | unmet(failed) |
-% unknown([Key]).
-%
-% Problem terms: unknown_key(Key), wrong_type(Key), duplicate_key(Key), and for
-% the query arguments wrong_type(item), wrong_type(request),
-% wrong_type(assessment_date); a non-list profile is [wrong_type(profile)].
+% Result terms of the determination slice powers_and_confidentiality:
+%   powers_and_confidentiality_verdict(Status, Citations)
+%     Status    -- the RESULT of the query asked: one result atom of that
+%                  query (for example not_applicable_on_date,
+%                  ai_office_exclusively_competent_under_article_75_1_a,
+%                  national_market_surveillance_authority,
+%                  full_access_to_be_granted_by_the_provider,
+%                  bound_to_respect_confidentiality_under_article_78_1,
+%                  prior_consultation_of_the_originating_authority_and_the_deployer_required),
+%                  or a status compound ITSELF:
+%                    indeterminate([Key])
+%                    needs_legal_review(open_textured(Key, cite(Citation)),
+%                                       [inputs_relied_on(Pairs)])
+%                    needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+%                                       [resolution(cite(Target), not_attempted),
+%                                        inputs_relied_on(Pairs)])
+%                    input_problems(Problems)
+%     Citations -- a set-like list of cite(Key) terms, [] for a not-final status.
+%   The public queries return RESULT, BASIS (ai_office_competence/5 and
+%   market_surveillance_authority/5 only: a list of
+%   outside_fact(Key, attested(Value, attestation(By, At, Reason, Evidence))),
+%   at most one term) and CITATIONS as separate arguments.
+%   Problems: duplicate_key(Key), wrong_type(Key), unknown_key(Key),
+%   wrong_type(profile), wrong_type(item), wrong_type(request),
+%   wrong_type(assessment_date).
+%   Pairs: Key-Value terms (Value true, false, unsure or absent), in the
+%   root_exports order of the thirty keys.
+% Shared across files: the checklist row id overall (an atom -- nothing to export).
 % =====================================================================
 
 :- module(kernel, [powers_and_confidentiality_input_problems/2]).
@@ -217,6 +216,8 @@ values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     values_in_type_t(Elements, Key, Type, T).
 
 % A value with an unbound part is outside every type; a ground one is checked.
+% (So an attestation whose By, At, Reason or Evidence is or holds an unbound
+% variable is wrong_type(Key), as INTERFACE - THE INPUT CHECK says.)
 value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
     ground_value_in_type_t(Variables, Type, Value, T).
@@ -274,8 +275,7 @@ truth_or(false, T, T).
 
 % attested_t(Value, Type, T): T is true when Value is
 % attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
-% By, At, Reason and Evidence come from the host and are not checked (beyond being
-% ground, which value_in_type_t/3 has already required).
+% By, At, Reason and Evidence come from the host and are not checked.
 attested_t(attested(AttestedValue, Attestation), Type, T) :-
     attestation_t(Attestation, IsAttestation),
     attested_value_t(IsAttestation, Type, AttestedValue, T).

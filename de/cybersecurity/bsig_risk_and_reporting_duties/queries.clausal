@@ -1,0 +1,125 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for de/cybersecurity/bsig_risk_and_reporting_duties.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% The drafter's reading, not a lawyer's; the pinned German text of the BSIG governs.
+%
+% Query types served through this layer (each predicate is defined in the one
+% determination slice bsig_risk_and_reporting_duties.clausal and re-exported here,
+% the input check in kernel.clausal). The manifest's query_interface registers:
+%   #2  eligibility          risk_management_measures_duty/4 (also the facade verdict);
+%                            critical_facility_operator_duties/4 and management_duties/4
+%                            answer applies | does_not_apply in the same way
+%   #7  justification        bsig_risk_and_reporting_duties_checklist/2 (slice): one
+%                            item(Query, Result, Citations) row per query, each final
+%                            row carrying its cite(Key) list; every BASIS term carries
+%                            cite(Key) as well
+%   #13 compliance check     reporting_step_timeliness/5 (was this report in time?);
+%                            final_report_deadline_met/5 for the one month
+%   #14 obligation surfacing incident_reporting_steps/3 (which reports are due, with
+%                            which limit); incident_recipient_information_duty/4,
+%                            cyber_threat_information_duty/4, management_duties/4
+%   #15 deadline             final_report_period_end/4 (the END day of the one month);
+%                            the consequence of missing a limit is late(...) or not_met
+%   #16 what-if              bsig_risk_and_reporting_duties_what_if/4
+%
+% bsig_risk_and_reporting_duties_profile_keys/1: top-level profile key schema
+% bsig_risk_and_reporting_duties_input_problems/2: the problems a profile has ([] = none)
+%
+% WHAT-IF. The profile is an ATTRIBUTE LIST, not a dict, so the kit's
+% override_key/4 (a dict operation) does not apply; the override below replaces
+% every attribute of the key (identity by ==) and adds the new one last.
+% =====================================================================
+
+:- module(queries, [
+    bsig_risk_and_reporting_duties_profile_keys/1,
+    bsig_risk_and_reporting_duties_input_problems/2,
+    bsig_risk_and_reporting_duties_what_if/4,
+    risk_management_measures_duty/4,
+    critical_facility_operator_duties/4,
+    incident_significance/4,
+    incident_reporting_steps/3,
+    reporting_step_timeliness/5,
+    final_report_period_end/4,
+    final_report_deadline_met/5,
+    incident_recipient_information_duty/4,
+    cyber_threat_information_duty/4,
+    management_duties/4,
+    management_liability/3
+]).
+
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/kernel, [bsig_risk_and_reporting_duties_input_problems/2]).
+:- use_module(de/cybersecurity/bsig_risk_and_reporting_duties/bsig_risk_and_reporting_duties, [
+    bsig_risk_and_reporting_duties_status/2,
+    risk_management_measures_duty/4,
+    critical_facility_operator_duties/4,
+    incident_significance/4,
+    incident_reporting_steps/3,
+    reporting_step_timeliness/5,
+    final_report_period_end/4,
+    final_report_deadline_met/5,
+    incident_recipient_information_duty/4,
+    cyber_threat_information_duty/4,
+    management_duties/4,
+    management_liability/3
+]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+bsig_risk_and_reporting_duties_profile_keys([entity_class, einrichtungsart_named_in_section_30_absatz_3, entity_of_the_federal_administration, event_is_security_incident, reporting_channel_established, bundesamt_ordered_recipient_information, severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, bundesamt_requested_interim_report, incident_ongoing_at_final_report_due, operator_of_critical_facility, incident_affects_or_could_affect_operated_critical_facility, early_initial_report_without_undue_delay, incident_report_without_undue_delay, entity_in_a_sector_named_in_section_35_absatz_2, significant_cyber_threat, recipient_interests_prevail, management_duty_breached, damage_culpably_caused, company_law_contains_liability_rule, significant_incident_defined_by_regulation_under_section_56_absatz_5]).
+
+% #16 what-if: re-evaluate the facade status with one key hypothetically overridden
+bsig_risk_and_reporting_duties_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis),
+    bsig_risk_and_reporting_duties_status(Hypothesis, NewStatus).
+
+% List plumbing only: drop each attribute of the key, add the new value last.
+overridden_profile([], Key, Value, [attribute(Key, Value)]).
+overridden_profile([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== Key,
+    overridden_profile(Elements, Key, Value, Hypothesis).
+overridden_profile([attribute(ElementKey, _)|Elements], Key, Value, Hypothesis) :-
+    ElementKey == Key,
+    overridden_profile(Elements, Key, Value, Hypothesis).
+
+test(what_if_a_class_turns_the_duty_on) :-
+    bsig_risk_and_reporting_duties_what_if(
+        [attribute(entity_class, neither), attribute(einrichtungsart_named_in_section_30_absatz_3, false)],
+        entity_class,
+        wichtige_einrichtung,
+        applies
+    ).
+test(what_if_neither_turns_the_duty_off) :-
+    bsig_risk_and_reporting_duties_what_if(
+        [attribute(entity_class, wichtige_einrichtung), attribute(einrichtungsart_named_in_section_30_absatz_3, false)],
+        entity_class,
+        neither,
+        does_not_apply
+    ).
+test(what_if_neither_is_not_applies, fail) :-
+    bsig_risk_and_reporting_duties_what_if(
+        [attribute(entity_class, wichtige_einrichtung), attribute(einrichtungsart_named_in_section_30_absatz_3, false)],
+        entity_class,
+        neither,
+        applies
+    ).
+test(what_if_adds_an_absent_key) :-
+    bsig_risk_and_reporting_duties_what_if(
+        [attribute(entity_class, wichtige_einrichtung)],
+        einrichtungsart_named_in_section_30_absatz_3,
+        true,
+        applies_with_priority_of_commission_implementing_act
+    ).
+test(what_if_one_solution) :-
+    findall(
+        Status,
+        bsig_risk_and_reporting_duties_what_if([attribute(entity_class, wichtige_einrichtung)], einrichtungsart_named_in_section_30_absatz_3, false, Status),
+        Statuses
+    ),
+    Statuses == [applies].
+test(re_exported_reporting_steps_answer) :-
+    incident_reporting_steps([attribute(entity_class, neither)], no_reporting_duty, Citations),
+    length(Citations, 14).
+
+:- end_module(queries).

@@ -2,154 +2,128 @@
 
 ## Public query surface
 
-The called contract names below are non-negotiable and stay unprefixed, as the interface states. The predicate prefix gdpr_arts33_34_breach_notification_ is used for the input check and the what-if facade.
+The public query surface is set by INTERFACE - THE CALLED CONTRACT, and the scaffold facade names are kept.
 
-Totality and determinism:
+The called contract fixes these queries:
+- `notification_obligation/2`
+- `breach_notification_verdict/4`
+- `authority_notification_deadline/3`
+- `authority_notification_period_end/3`
+- `authority_notification_content_check/2`
+- `data_subject_communication_check/2`
+- `gdpr_arts33_34_breach_notification_input_problems/2`
 
-- Every public query yields **exactly one solution** for every argument pattern, including ill-typed ones. Ill-typed arguments give `input_problems/1`.
-- No public query raises an error.
-- Guards are disjoint and written in heads and bodies. There is no cut, no `->` and no `*->`.
+The facade predicates are:
+- `decide_breach_notification_verdict/2`
+- `breach_notification_verdict_status/2`
+- `breach_notification_verdict_checklist/2`
+- `gdpr_arts33_34_breach_notification_what_if/4`
+- the fixtures
 
-Statutory figures are declared once as `constant_value/2` in the slice and read with `constant/1`. No figure is imported from another domain.
+**Totality and determinism.** Every public predicate is TOTAL over every input and DETERMINISTIC. It gives exactly one solution, with no error at any end of the date range. This comes from mutually exclusive clauses with the ground answer folded into the head. There is no cut, no if-then-else and no once/1. Since the input check runs first, every later read of a key sees at most one occurrence, so profile_get/3 succeeds at most once.
 
-Layout: kernel -> citations -> parameters -> breach_notification_verdict -> queries -> fixtures -> package facade. File and module names are unchanged.
+**No imported figures.** No figure is imported from another domain. The statutory figures are value facts of the slice.
 
-## Verdict STATUS atoms (replace scaffold `satisfied` / `not_satisfied`)
+## Status atoms
 
-### Final answers
+These replace the scaffold placeholders satisfied and not_satisfied.
 
-- **VERDICT:**
-  - `eligible`
-  - `ineligible`
-  - `notification_requirement_not_met(without_undue_delay)`
-  - `notification_requirement_not_met(reasons_for_delay)`
-- **OBLIGATION:** a non-empty list of duty terms, using these duty constructors (arity 1, argument `cite(KEY)`):
-  - `no_notification_required/1`
-  - `notify_supervisory_authority/1`
-  - `notify_controller/1`
-  - `document_breach/1`
-  - `communicate_to_data_subject/1`
-  - `no_communication_required/1`
-  - `public_communication_or_similar_measure/1`
+**Final verdicts of breach_notification_verdict/4:**
+- `eligible`
+- `ineligible`
+- `notification_requirement_not_met(without_undue_delay)`
+- `notification_requirement_not_met(reasons_for_delay)`
 
-  A DEFAULTED list adds one last item `inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])`.
-- **RESULT (content checks):**
-  - `all_requirements_met`
-  - `requirements_not_met(ITEMS)`
-  - `information_to_follow_in_phases(ITEMS)` (authority notification only)
-- **DEADLINE:** `date(Y, M, D)`.
-- **PERIOD_END:** `period_end(date(Y, M, D), END_HOUR)`.
-- **HOURS:** the integer `72`.
+**Final RESULTs of the content checks:**
+- `all_requirements_met`
+- `requirements_not_met(ITEMS)`
+- `information_to_follow_in_phases(ITEMS)` (authority notification only)
 
-### Non-final answers (exactly one per answer)
+**Final OBLIGATION:** an ordered list of the duty constructors, each of arity 1 with the argument cite(KEY):
+- `no_notification_required`
+- `notify_supervisory_authority`
+- `notify_controller`
+- `document_breach`
+- `communicate_to_data_subject`
+- `no_communication_required`
+- `public_communication_or_similar_measure`
 
-- `indeterminate(MISSING_KEYS)`. The bare atom `indeterminate` is never written.
-- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), CONTEXT)`.
-- `input_problems(PROBLEMS)`, whose items are:
-  - `duplicate_key/1`
-  - `wrong_type/1`
-  - `unknown_key/1`
-  - `contradictory_inputs/1`
+It may end with `inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])`.
 
-### Context terms
+**Statuses that are not final** (shared by every query):
+- `indeterminate(MISSING_KEYS)`. The bare atom indeterminate is NEVER written.
+- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), CONTEXT)`
+- `input_problems(PROBLEMS)`. Its items are `duplicate_key/1`, `wrong_type/1`, `unknown_key/1` and `contradictory_inputs/1`.
 
-- `inputs_relied_on(PAIRS)`, each pair `KEY-VALUE`.
-- `provenance(CLAUSE, CITATIONS)`: unscored, allowed only last, and only in CONTEXT ELSEWHERE.
+**Pinned vocabularies.**
+- verdict_vocabulary pins: eligible, ineligible, all_requirements_met, without_undue_delay, reasons_for_delay, every ITEMS atom, and every constructor functor.
+- The atoms true and false are NEVER pinned in verdict_vocabulary or root_exports.
 
-### Item atoms
+**Item atoms, in their order.**
+- Authority notification ITEMS: `nature_of_breach`, `categories_and_approximate_numbers`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
+- Data subject communication ITEMS: `without_undue_delay`, `nature_of_breach_in_clear_and_plain_language`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
 
-- **Authority notification:**
-  - `nature_of_breach`
-  - `categories_and_approximate_numbers`
-  - `contact_point`
-  - `likely_consequences`
-  - `measures_taken_or_proposed`
-  - `mitigation_measures`
-- **Data-subject communication:**
-  - `without_undue_delay`
-  - `nature_of_breach_in_clear_and_plain_language`
-  - `contact_point`
-  - `likely_consequences`
-  - `measures_taken_or_proposed`
-  - `mitigation_measures`
+## Profile keys
 
-### Enumeration atoms
+The profile keys are given in root_exports and input_contract order. PROFILE is [attribute(KEY, VALUE), ...] and is read only with profile_get/3. The value types are:
+- judgement: true, false or unsure;
+- crisp: true or false;
+- enumeration: one of the atoms listed for the key.
 
-- party_role: `controller`, `processor`.
-- supervisory_authority_decision_on_communication: `no_decision`, `required_communication`, `decided_point_a_condition_met`, `decided_point_b_condition_met`, `decided_point_c_condition_met`.
-- The judgement value `unsure`.
+| # | key | type | source |
+|---|-----|------|--------|
+| 1 | breach_unlikely_to_result_in_risk (J1) | judgement | Art 33(1) |
+| 2 | breach_likely_to_result_in_high_risk (J2) | judgement | Art 34(1) |
+| 3 | delay_justified_by_reasons | judgement | Art 33(1) second sentence |
+| 4 | party_role | enumeration: controller, processor | reading (9) |
+| 5 | notification_made_without_undue_delay | judgement | Art 33(1) |
+| 6 | notification_accompanied_by_reasons_for_delay | crisp | Art 33(1) second sentence |
+| 7 | supervisory_authority_decision_on_communication (AUTHORITY) | enumeration: no_decision, required_communication, decided_point_a_condition_met, decided_point_b_condition_met, decided_point_c_condition_met | Art 34(4) |
+| 8 | appropriate_protection_measures_applied_to_affected_data (A) | judgement | Art 34(3)(a) |
+| 9 | subsequent_measures_ensure_high_risk_no_longer_likely (B) | judgement | Art 34(3)(b) |
+| 10 | communication_would_involve_disproportionate_effort (C) | judgement | Art 34(3)(c) |
+| 11 | notification_describes_nature_of_breach | crisp | Art 33(3)(a) |
+| 12 | notification_gives_categories_and_approximate_numbers | crisp | Art 33(3)(a) |
+| 13 | categories_and_approximate_numbers_possible | judgement | Art 33(3)(a) |
+| 14 | notification_gives_contact_point | crisp | Art 33(3)(b) |
+| 15 | notification_describes_likely_consequences | crisp | Art 33(3)(c) |
+| 16 | notification_describes_measures_taken_or_proposed | crisp | Art 33(3)(d) |
+| 17 | notification_describes_mitigation_measures | crisp | Art 33(3)(d) |
+| 18 | mitigation_measures_appropriate | judgement | Art 33(3)(d) |
+| 19 | information_not_possible_to_provide_at_the_same_time | judgement | Art 33(4) |
+| 20 | communication_made_without_undue_delay | judgement | Art 34(1) |
+| 21 | communication_describes_nature_in_clear_and_plain_language | judgement | Art 34(2) |
+| 22 | communication_gives_contact_point | crisp | Art 34(2) |
+| 23 | communication_describes_likely_consequences | crisp | Art 34(2) |
+| 24 | communication_describes_measures_taken_or_proposed | crisp | Art 34(2) |
+| 25 | communication_describes_mitigation_measures | crisp | Art 34(2) |
 
-The atoms `true` and `false` are NEVER pinned in verdict_vocabulary or root_exports.
+**Argument names.** These are not profile keys. They name the arguments in wrong_type(...) and, for hours_elapsed only, in pairs.
+- `awareness_date`: a ground date(Year, Month, Day) of integers, a real Gregorian day in the years 1 to 9999. 29, 30 and 31 December 9999 are wrong_type.
+- `awareness_hour`: an integer from 0 to 23, the UTC clock hour.
+- `hours_elapsed`: a non-negative integer, the hours of the period begun at the notification, a partial hour rounded UP.
 
-### Result constructors (exported, never called as queries)
+The problem `wrong_type(profile)` names the whole PROFILE argument when it is not an attribute list.
 
-input_problems/1, unknown_key/1, wrong_type/1, duplicate_key/1, contradictory_inputs/1, no_notification_required/1, notify_supervisory_authority/1, notify_controller/1, document_breach/1, communicate_to_data_subject/1, no_communication_required/1, public_communication_or_similar_measure/1, notification_requirement_not_met/1, period_end/2, requirements_not_met/1, information_to_follow_in_phases/1, indeterminate/1, needs_legal_review/2, open_textured/2, inputs_relied_on/1, provenance/2.
+## Citation keys
 
-## Profile keys (25, in root_exports / input_contract order)
+These are cite(KEY) terms of the canonical lexicon scheme, held in citations.clausal as citation_vocabulary.
 
-PROFILE is `[attribute(KEY, VALUE), ...]`, read only with `profile_get/3`. Types: J = judgement (`true` / `false` / `unsure`), C = crisp (`true` / `false`), E = enumeration.
+**Keys used in answers:**
+- `eu_reg_2016_679_art_33_1`
+- `eu_reg_2016_679_art_33_2`
+- `eu_reg_2016_679_art_33_3_a`
+- `eu_reg_2016_679_art_33_3_d`
+- `eu_reg_2016_679_art_33_4`
+- `eu_reg_2016_679_art_33_5`
+- `eu_reg_2016_679_art_34_1`
+- `eu_reg_2016_679_art_34_2`
+- `eu_reg_2016_679_art_34_3_a`
+- `eu_reg_2016_679_art_34_3_b`
+- `eu_reg_2016_679_art_34_3_c`
+- `eu_reg_2016_679_art_34_4`
 
-| # | Key | Type | Source |
-|---|---|---|---|
-| 1 | `breach_unlikely_to_result_in_risk` | J | Art 33(1) |
-| 2 | `breach_likely_to_result_in_high_risk` | J | Art 34(1) |
-| 3 | `delay_justified_by_reasons` | J | Art 33(1), second sentence |
-| 4 | `party_role` | E: controller, processor | Art 33(1) and (2) |
-| 5 | `notification_made_without_undue_delay` | J | Art 33(1) |
-| 6 | `notification_accompanied_by_reasons_for_delay` | C | Art 33(1), second sentence |
-| 7 | `supervisory_authority_decision_on_communication` | E: five atoms | Art 34(4); defaulted when absent in notification_obligation/2 only |
-| 8 | `appropriate_protection_measures_applied_to_affected_data` | J | Art 34(3)(a) |
-| 9 | `subsequent_measures_ensure_high_risk_no_longer_likely` | J | Art 34(3)(b) |
-| 10 | `communication_would_involve_disproportionate_effort` | J | Art 34(3)(c) |
-| 11 | `notification_describes_nature_of_breach` | C | Art 33(3)(a) |
-| 12 | `notification_gives_categories_and_approximate_numbers` | C | Art 33(3)(a) |
-| 13 | `categories_and_approximate_numbers_possible` | J | Art 33(3)(a), 'where possible' |
-| 14 | `notification_gives_contact_point` | C | Art 33(3)(b) |
-| 15 | `notification_describes_likely_consequences` | C | Art 33(3)(c) |
-| 16 | `notification_describes_measures_taken_or_proposed` | C | Art 33(3)(d) |
-| 17 | `notification_describes_mitigation_measures` | C | Art 33(3)(d) |
-| 18 | `mitigation_measures_appropriate` | J | Art 33(3)(d), 'where appropriate' |
-| 19 | `information_not_possible_to_provide_at_the_same_time` | J | Art 33(4) |
-| 20 | `communication_made_without_undue_delay` | J | Art 34(1) |
-| 21 | `communication_describes_nature_in_clear_and_plain_language` | J | Art 34(2) |
-| 22 | `communication_gives_contact_point` | C | Art 34(2) with Art 33(3)(b) |
-| 23 | `communication_describes_likely_consequences` | C | Art 34(2) with Art 33(3)(c) |
-| 24 | `communication_describes_measures_taken_or_proposed` | C | Art 34(2) with Art 33(3)(d) |
-| 25 | `communication_describes_mitigation_measures` | C | Art 34(2) with Art 33(3)(d) |
-
-The following are argument names, NOT profile keys:
-
-- `awareness_date`: AWARE, a `date(Year, Month, Day)` term of integers, as a UTC calendar day.
-- `awareness_hour`: AWARENESS_HOUR, an integer from 0 to 23, the UTC clock hour.
-- `hours_elapsed`: HOURS_ELAPSED, a non-negative integer, unit hours begun, with a partial hour rounded up.
-
-`wrong_type(profile)` names the whole PROFILE argument.
-
-### contradictory_combinations
-
-1. `[breach_unlikely_to_result_in_risk-true, breach_likely_to_result_in_high_risk-true]`
-2. `[delay_justified_by_reasons-true, notification_accompanied_by_reasons_for_delay-false]`
-
-## Citation-key atoms (citations.clausal)
-
-These use the canonical scheme of `_lexicon/citations.yaml`. Each is emitted only as `cite(KEY)`. Spellings are to be verified against the lexicon in the citations phase, and no shortened atom is ever invented.
-
-**Load-bearing (emitted in answers):**
-
-- `eu_reg_2016_679_art_33_1`: notification to the authority; risk threshold; 72 hours; reasons.
-- `eu_reg_2016_679_art_33_2`: processor notifies controller.
-- `eu_reg_2016_679_art_33_3_a`: nature, categories and numbers ('where possible').
-- `eu_reg_2016_679_art_33_3_d`: measures and mitigation ('where appropriate').
-- `eu_reg_2016_679_art_33_4`: information in phases.
-- `eu_reg_2016_679_art_33_5`: documentation.
-- `eu_reg_2016_679_art_34_1`: communication to the data subject; high risk; undue delay.
-- `eu_reg_2016_679_art_34_2`: content and clear and plain language.
-- `eu_reg_2016_679_art_34_3_a`, `eu_reg_2016_679_art_34_3_b`, `eu_reg_2016_679_art_34_3_c`: the exemptions.
-- `eu_reg_2016_679_art_34_4`: decision of the authority.
-
-**Declared for provenance and checklists (point-level content and periods):**
-
-- `eu_reg_2016_679_art_33_3`
+**Vocabulary and provenance only.** These are never in a scored answer. Each is included ONLY if it exists in _lexicon/citations.yaml, and none is ever invented:
 - `eu_reg_2016_679_art_33_3_b`
 - `eu_reg_2016_679_art_33_3_c`
 - `eu_reg_1971_1182_art_3_1`
@@ -157,185 +131,245 @@ These use the canonical scheme of `_lexicon/citations.yaml`. Each is emitted onl
 - `eu_reg_1971_1182_art_3_3`
 - `eu_reg_1971_1182_art_3_4`
 
-**Deferred (declared, cited by no rule):**
-
-- `eu_reg_1971_1182_art_3_5`
-- `eu_reg_1971_1182_art_1`
+Each row has the form `citation(KEY, Instrument, PinnedUnit)`. For example: `citation(eu_reg_2016_679_art_33_1, regulation_eu_2016_679, '02016R0679-20160504#parag_033.001')`.
 
 ## Public predicates
 
-- `authority_notification_deadline(AwarenessDate, DeadlineDate, PeriodHours)`: DeadlineDate is AwarenessDate plus three calendar days; PeriodHours is always 72. An AwarenessDate that is not a real day, or one in 29 to 31 December 9999, gives `input_problems([wrong_type(awareness_date)])`. Cites eu_reg_2016_679_art_33_1 and eu_reg_1971_1182_art_3_1 / 3_2_a / 3_3 / 3_4.
-- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`: `period_end(Day, AwarenessHour + 1)`, where Day is AwarenessDate plus three days. Otherwise it gives `input_problems([wrong_type(awareness_date)?, wrong_type(awareness_hour)?])`. Cites eu_reg_2016_679_art_33_1 and eu_reg_1971_1182_art_3_1 / 3_2_a.
-- `notification_obligation(Profile, Obligation)`: the controller duty list in article order (Art 33(1) term, then document_breach, then one Art 34 term, then the default item when DEFAULTED); or the processor list; or a status. Cites eu_reg_2016_679_art_33_1 / 33_2 / 33_5 / 34_1 / 34_3_a/b/c / 34_4.
-- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations)`: scores the controller's Art 33(1) notification. Citations is `[cite(eu_reg_2016_679_art_33_1)]` for a final verdict and `[]` otherwise. Cites eu_reg_2016_679_art_33_1.
-- `authority_notification_content_check(Profile, Result)`: Art 33(3)(a)-(d) and Art 33(4). Cites eu_reg_2016_679_art_33_3_a / 33_3_d / 33_4.
-- `data_subject_communication_check(Profile, Result)`: Art 34(1) timing and Art 34(2) content. Cites eu_reg_2016_679_art_34_1 / 34_2 / 33_3_d.
-- `gdpr_arts33_34_breach_notification_input_problems(Profile, Problems)`: the typed input check. Problems is `[]` when the profile is well-formed. Implements THE INPUT CHECK.
+Each line gives the signature, what the predicate does, and its citations.
 
-### Package facade (scaffold names kept)
+- `notification_obligation(Profile, Obligation)`: the party's duties as ONE list in article order, a single solution, never []; or one status (THE LIMBS: NOTIFICATION_OBLIGATION). Cites Art 33(1), 33(2), 33(5), 34(1), 34(3)(a)-(c) and 34(4).
+- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations)`: scores the controller's Art 33(1) notification. CITES is [cite(eu_reg_2016_679_art_33_1)] for a final VERDICT and [] otherwise. Cites Art 33(1).
+- `authority_notification_deadline(AwarenessDate, Deadline, Hours)`: Hours is always 72. Deadline is AWARE plus 3 calendar days, or input_problems([wrong_type(awareness_date)]). Cites Art 33(1) and Regulation No 1182/71 Art 3(1), 3(2)(a), 3(3) and 3(4).
+- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`: PeriodEnd is period_end(date(Y, M, D), AwarenessHour + 1), or input_problems(PROBLEMS) with wrong_type(awareness_date) and then wrong_type(awareness_hour), for each argument at fault. Cites Art 33(1) and Regulation No 1182/71 Art 3.
+- `authority_notification_content_check(Profile, Result)`: checks a notification against Art 33(3)(a)-(d) and Art 33(4). Cites Art 33(3) and 33(4).
+- `data_subject_communication_check(Profile, Result)`: checks a communication against the Art 34(1) timing and the Art 34(2) content. Cites Art 34(1), 34(2) and 33(3)(d).
+- `gdpr_arts33_34_breach_notification_input_problems(Profile, Problems)`: THE INPUT CHECK. Problems is [] when the profile is well-formed. Cites Art 33(1) and 34(1), through reading (8).
+- `decide_breach_notification_verdict(Case, breach_notification_verdict_result(Verdict, Citations))`: the facade. Case is notification_case(Profile, HoursElapsed). It delegates to breach_notification_verdict/4. Cites Art 33(1).
+- `breach_notification_verdict_status(Case, Verdict)`: the Verdict alone, from the same route. Cites Art 33(1).
+- `breach_notification_verdict_checklist(Case, Checklist)`: an explanatory list of item(RequirementId, Status, cite(KEY)) for the requirements the route read, built with eval_requirements/4. It is [] on input problems. Cites Art 33(1).
+- `gdpr_arts33_34_breach_notification_what_if(Case, Key, Value, Result)`: replaces every occurrence of Key with ONE attribute(Key, Value) using profile_set/3 (after first removing duplicates of Key). It then re-decides, Result being breach_notification_verdict_result(Verdict, Citations). Cites Art 33(1).
+- `gdpr_arts33_34_breach_notification_fixture(Name, Query, Expected)` and `gdpr_arts33_34_breach_notification_fixture_names(Names)`: named profiles with their expected answers, used by the regression and what-if tests.
 
-Case is `breach_case(Profile, HoursElapsed)`.
+## Module layout (unchanged)
 
-- `decide_breach_notification_verdict(Case, Decision)`: Decision is `breach_notification_verdict(Verdict, Citations)`, delegating to breach_notification_verdict/4. Cites eu_reg_2016_679_art_33_1.
-- `breach_notification_verdict_status(Case, Status)`: Status is the Verdict alone. Cites eu_reg_2016_679_art_33_1.
-- `breach_notification_verdict_checklist(Case, Checklist)`: a list of `item(RequirementId, Status, cite(KEY))`, built with `eval_requirements/4` over `breach_notification_requirement/4`. RequirementId is one of:
-  - `risk_threshold_article_33_1`
-  - `within_period_article_33_1`
-  - `without_undue_delay_article_33_1`
-  - `reasons_for_delay_article_33_1`
-  - `delay_justified_article_33_1`
+The layout is kernel -> citations -> parameters -> breach_notification_verdict -> queries -> fixtures -> package facade. File names and module names are kept.
 
-  Status is one of `met`, `unmet(Reason)` or `unknown(Keys)`. It is an explanatory view only; the verdict is decided by the limbs. Cites eu_reg_2016_679_art_33_1.
-- `gdpr_arts33_34_breach_notification_what_if(Case, Key, Value, Decision)`: Decision for Case with Key overridden. A profile key is replaced through `profile_set/3`; Key `hours_elapsed` replaces the argument. Exactly one solution.
-- **Fixtures** (fixtures.clausal):
-  - `breach_notification_fixture(FixtureName, Case, ExpectedDecision)`
-  - `obligation_fixture(FixtureName, Profile, ExpectedObligation)`
-  - `deadline_fixture(FixtureName, AwarenessDate, AwarenessHour, ExpectedDeadline, ExpectedPeriodEnd)`
-  - `content_fixture(FixtureName, Query, Profile, ExpectedResult)`
+### kernel.clausal (the shared floor; generic, with no statutory figure)
 
-  Fixtures include the PERIODS worked boundaries (2025-10-31, 2032-02-26, 2032-02-27, 2025-12-30 at hour 23, and 9999-12-28 / 9999-12-29) and HOURS_ELAPSED 72 and 73.
+- `key_reading(Profile, Key, Reading)`: Reading is absent (from profile_lacks/2) or present(Value) (from profile_has/2 then profile_get/3). There is exactly one solution, because the input check has already run.
+- `contract_input_problems(Contract, Profile, Problems)`: a generic engine that takes the typed contract as an argument. The kernel must not import parameters.
+  - not_attribute_list/1 and attribute_list/1 are mutually exclusive. Not an attribute list means: a variable, a partial list, an unbound element, an element that is not attribute/2, or a KEY that is a compound holding a variable.
+  - The per-key results are, in this order: duplicate_key(KEY), else wrong_type(KEY).
+  - unknown_key(KEY) is given by first occurrence, compared with == through identical_member/2 and not_identical_member/2.
+  - contradictory_inputs(KEYS) is given only when both keys occur once and are well-typed.
+- `real_calendar_day(Date)` and `not_real_calendar_day(Date)`: mutually exclusive. A real day has integer Y from 1 to 9999, integer M from 1 to 12, and integer D from 1 to the last day from month_last_day/3.
+- `calendar_days_after(Date, Days, Later)`: date/4 object, then timedelta(Days, 0, Delta), then date_add/3, then back to date(Y, M, D) integers. It is called only with bound inputs (FORWARD-ONLY).
+- `integer_in_range(Value, Low, High)` and `not_integer_in_range(Value, Low, High)`: mutually exclusive, false for a float, a variable or a non-number.
+- `context_elsewhere(Pairs, Clause, Citations, Context)`: gives [inputs_relied_on(Pairs), provenance(Clause, Citations)].
+- `timing_context(HoursElapsed, Pairs, Context)`: gives [inputs_relied_on([hours_elapsed-HoursElapsed | Pairs])] and NEVER carries provenance.
 
-## Planned reuse (manifest `uses:`)
+### citations.clausal
 
-- **formalize_lib:**
-  - `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`
-  - `not_member/2`, `memberd/2`
-  - `eval_requirements/4`
-  - `item/3`, `attribute/2`, `unmet/1`, `unknown/1`
-- **date_time / library(datetime):** `timedelta/3` and `date_add/3`, the native three-day addition. The engine has date/4 only, so the plan is:
-  1. Validate the integer triple first.
-  2. Construct with `date(Y, M, D, Object)`.
-  3. Add `timedelta(3, 0, Delta)`.
-  4. Read the result back element-wise into a `date(Y, M, D)` of integers.
+The citation_vocabulary rows of the Citation keys section, one per key.
 
-  Fallback, if the date/4 read-back is unavailable: kit/deadline_lib `next_day/2` three times. Comparisons of dates use `@<` / `@=<`, never `<`.
-- **kit/deadline_lib:** `month_last_day/3` for the pure validity check of a real calendar day, so the check never raises. Year 1..9999 and the 9999-12-29 to 31 cap are checked against parameters constants.
-- **kit/query_combinators:** `what_if/5`, backing gdpr_arts33_34_breach_notification_what_if/4 with a closure over the verdict.
-- **validate_props (tests):**
-  - `run_props/1`
-  - `prop_totality/3`, `prop_determinism/3`
-  - `prop_citation_complete/3`
-  - `prop_boundary_coverage/2`
-  - `prop_missing_key_coverage/3`
-  - `bad_citation/1`
-- **Not used:** compliance_lib, rolling_window, currency_vocab, vat_category, country.
-  - Breach notification has no money or VAT.
-  - The deny-overrides lattice does not fit the ordered limbs.
+### parameters.clausal (the typed input contract; no statutory figure)
 
-## Kernel (kernel.clausal) — shared floor only
+- `contract_key(Position, Key, Type)` for the 25 keys. Type is judgement, crisp or enumeration(Atoms).
+- `argument_contract(Name, Type)` for awareness_date (calendar_day), awareness_hour (integer from 0 to 23) and hours_elapsed (non-negative integer).
+- `contradictory_combination(Order, [KeyOne-ValueOne, KeyTwo-ValueTwo])`, where Order 1 is [breach_unlikely_to_result_in_risk-true, breach_likely_to_result_in_high_risk-true] and Order 2 is [delay_justified_by_reasons-true, notification_accompanied_by_reasons_for_delay-false].
+- `root_exports_order(Keys)`.
 
-There is a single slice. The kernel holds only what queries.clausal, the facade and the slice all call:
+### queries.clausal
 
-- `contract_key(Key, Type)`: the 25 keys in root_exports order. Type is `judgement`, `crisp` or `enumeration(Atoms)`.
-- `judgement_value/1`, `crisp_value/1`, `enumeration_value/2`: type membership, with ground atoms only.
-- `profile_is_attribute_list/1`, which rejects:
-  - an unbound variable or partial list;
-  - an unbound element;
-  - a non-attribute element;
-  - a compound key holding a variable.
-- The input-check engine behind `gdpr_arts33_34_breach_notification_input_problems/2`, which reports in this order:
-  1. For each contract key in order, `duplicate_key` or `wrong_type`.
-  2. `unknown_key` in first-occurrence order, comparing keys by identity and leaving values unchecked.
-  3. `contradictory_inputs` for the two pairs of contradictory_combinations.
-- `argument_problems/…` checkers:
-  - `awareness_date_problem/2`
-  - `awareness_hour_problem/2`
-  - `hours_elapsed_problem/2`
+Exports the seven contract queries and delegates each to the slice.
 
-  Profile problems come first, then argument problems in input-contract order.
-- `judgement_pairs/3`: builds PAIRS from the list of judgement keys read, in root_exports order.
+### fixtures.clausal
 
-## Slice: breach_notification_verdict.clausal (self-contained)
+The named cases. These are listed in the slice section.
 
-### VALUE facts owned here
+### Package facade
 
-| Constant | Value | Source |
-|---|---|---|
-| `authority_notification_period_hours` | 72 | Art 33(1) |
-| `authority_notification_period_calendar_days` | 3 | 72 hours ending at the same full hour, PERIODS |
-| `awareness_hour_maximum` | 23 | AWARENESS_HOUR range |
-| `end_hour_offset` | 1 | Regulation No 1182/71 Art 3(1): the hour of awareness is not counted |
-| `calendar_year_minimum` | 1 | date range |
-| `calendar_year_maximum` | 9999 | date range |
-| `last_awareness_date` | date(9999, 12, 28) | date range, open question (o) |
+Re-exports the public surface and the result constructors.
 
-### Rules and requirements
+## Determination slice: breach_notification_verdict.clausal
 
-**R1 Deadline and period end (Art 33(1); Regulation No 1182/71 Art 3(1), 3(2)(a), 3(3), 3(4))**
+This one self-contained slice owns the whole Articles 33 and 34 determination: the period, the verdict, the obligation list and the two content checks. It imports kernel, citations and parameters only. It SHARES nothing with another slice. Its only shared needs are the generic kernel helpers listed above.
 
-- DEADLINE is AWARE plus calendar days; HOURS is 72.
-- PERIOD_END is `period_end(DEADLINE, AWARENESS_HOUR + end_hour_offset)`.
-- There is no shift for non-working days.
+### Value facts owned here
 
-**R2 Notification obligation, limbs (0) to (6)**
+- `:- constant_value(authority_notification_period_hours, 72).` (Art 33(1))
+- `:- constant_value(authority_notification_period_calendar_days, 3).` (PERIODS: 72 hours from the end of the hour of awareness)
+- `:- constant_value(end_hour_offset_hours, 1).` (Regulation No 1182/71 Art 3(1) and 3(2)(a): the hour of awareness is not counted)
+- `:- constant_value(awareness_hour_lowest, 0).` and `:- constant_value(awareness_hour_highest, 23).`
+- `:- constant_value(earliest_representable_year, 1).` and `:- constant_value(latest_representable_year, 9999).` (THE DATE RANGE)
 
-Helpers:
+Two checks apply to these values:
+- A unit test asserts that `#authority_notification_period_hours =:= #authority_notification_period_calendar_days * 24`.
+- No day-of-week or public-holiday fact exists (Art 3(3) and 3(4)).
 
-- `authority_reading(Profile, Authority, Defaulted)`: absent gives no_decision and defaulted; present gives the value and stated.
-- `article_34_outcome(Profile, J1, Authority, Outcome)`: Outcome is one of:
-  - `term(Term)`
-  - `missing(Key)`
-  - `refer(Key, Citation, KeysRead)`
-  - `no_term_from_exemptions` (no term from the exemptions)
-- `article_33_1_term/2`: the Art 33(1) term from J1.
-- `obligation_list/4`: assembles the list in article order. It inserts `no_communication_required(cite(eu_reg_2016_679_art_34_1))` under reading (16) and appends the default item under reading (15).
+### Deadline and period end
 
-Steps:
+**authority_notification_deadline/3:**
+- With `real_calendar_day(Aware)` and Aware not in 29-31 December 9999: Deadline is calendar_days_after(Aware, 3), and Hours is 72.
+- Otherwise: input_problems([wrong_type(awareness_date)]), and Hours is 72.
 
-- **(1)** party_role.
-- **(2)** J1 is always read; the authority is read or defaulted.
-- **(3)** J2 is read only when the authority is no_decision and J1 is false or unsure.
-- **(4)** Exemptions A, then B, then the first absent of A, B, C, then unsure, then the TERM from C.
-- **(5)** Referral on the first unsure of J1, J2, A, B, C. PAIRS includes the default pair in place 7 of root_exports.
-- **(6)** Final list.
+**authority_notification_period_end/3:**
+- PROBLEMS is wrong_type(awareness_date) if the date is at fault, then wrong_type(awareness_hour) if the hour is not an integer from 0 to 23.
+- A non-empty PROBLEMS gives input_problems(PROBLEMS).
+- Otherwise the answer is period_end(Deadline, Hour + 1).
 
-**R3 Breach notification verdict, steps (0) to (4)**
+**Boundary tests:**
 
-- **(0)** Input problems, with CITES [].
-- **(1)** J1 absent gives indeterminate.
-- **(2)** J1 true gives ineligible, with CITES [cite(art_33_1)].
-- **(3)** HOURS_ELAPSED =< 72:
-  1. The undue-delay key absent gives indeterminate.
-  2. J1 unsure refers on J1.
-  3. Otherwise undue delay unsure refers with the TIMING CONTEXT; true gives eligible; false gives notification_requirement_not_met(without_undue_delay).
-- **(4)** HOURS_ELAPSED > 72:
-  1. The reasons fact absent gives indeterminate.
-  2. The reasons fact false gives a J1 referral if J1 is unsure, otherwise not_met(reasons_for_delay).
-  3. The reasons fact true reads justified: absent gives indeterminate; J1 unsure refers on J1; true gives eligible; false or unsure refers with the TIMING CONTEXT.
-- The comparison with 72 reads `constant(authority_notification_period_hours)`. The guards `=<` and `>` are disjoint.
+| AWARE | AWARENESS_HOUR | PERIOD_END |
+|-------|----------------|------------|
+| 2025-10-31 | 10 | period_end(date(2025,11,3), 11) |
+| 2032-02-26 | 10 | period_end(date(2032,2,29), 11) |
+| 2032-02-27 | 10 | period_end(date(2032,3,1), 11) |
+| 2025-12-30 | 23 | period_end(date(2026,1,2), 24) |
+| 9999-12-28 | any valid hour | an answer |
+| 9999-12-29 | any | wrong_type(awareness_date) |
 
-**R4 Authority notification content check, steps (0) to (5)**
+Further boundary cases:
+- 2023-02-29 is wrong_type(awareness_date).
+- An AWARENESS_HOUR of 24, -1 or 10.0 is wrong_type(awareness_hour).
 
-- `item_could_be_included/2`, `item_already_included/2`, `needed_content_keys/2` and `missing_content_keys/2` cover step (1), naming every absent key independently.
-- Step (2) handles the phases key when there is a single candidate item.
-- Step (3) is the first unsure judgement.
-- Step (4) collects ITEMS in their order.
-- Step (5) reads phases: unsure refers, true gives in_phases, false gives requirements_not_met.
+### breach_notification_verdict/4 — the limbs
 
-**R5 Data subject communication check, steps (0) to (3)**
+The limbs are one clause per disjoint route, with the ground VERDICT and CITES in the head. The steps are:
 
-As stated in THE CONTENT CHECKS. It does not read J1, J2, party_role or the authority.
+- **Step 0.** The profile problems, then wrong_type(hours_elapsed) for a HoursElapsed that is not a non-negative integer. A non-empty list gives input_problems(P) and CITES [].
+- **Step 1.** J1 absent gives indeterminate([breach_unlikely_to_result_in_risk]) and CITES [].
+- **Step 2.** J1 true gives ineligible, with CITES [cite(eu_reg_2016_679_art_33_1)], whatever HoursElapsed is.
+- **Step 3.** J1 false or unsure, and HoursElapsed =< 72:
+  - notification_made_without_undue_delay (call it U) absent gives indeterminate([notification_made_without_undue_delay]);
+  - else J1 unsure gives needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), CONTEXT ELSEWHERE with PAIRS [breach_unlikely_to_result_in_risk-unsure]);
+  - else (J1 false):
+    - U unsure gives needs_legal_review(open_textured(notification_made_without_undue_delay, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-H, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])]);
+    - U true gives eligible;
+    - U false gives notification_requirement_not_met(without_undue_delay).
+- **Step 4.** J1 false or unsure, and HoursElapsed > 72:
+  - notification_accompanied_by_reasons_for_delay (call it R) absent gives indeterminate([notification_accompanied_by_reasons_for_delay]);
+  - R false gives the J1 referral if J1 is unsure, else notification_requirement_not_met(reasons_for_delay);
+  - R true reads delay_justified_by_reasons (call it DJ):
+    - DJ absent gives indeterminate([delay_justified_by_reasons]);
+    - else J1 unsure gives the J1 referral;
+    - else DJ true gives eligible;
+    - else DJ false or unsure gives needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-H, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-VALUE])]).
+- **Not read by this predicate:** J2, party_role, AUTHORITY, notification_made_without_undue_delay after 72 hours, and the Art 34 and content keys.
 
-**R6 Checklist requirements**
+The verdict atoms are those of the Status atoms section.
 
-`breach_notification_requirement(RequirementId, Case, Status, Citation)`. RequirementId comes first, and each requirement has three exclusive clauses: met, unmet and unknown. They mirror R3 for explanation only.
+**Checklist requirement ids.** The checklist (requirement/4, with RequirementId first) has three exclusive clauses per check: met, unmet(Reason) and unknown(Keys).
+- `article_33_1_risk_threshold`, through check_tri_neg/4 on J1.
+- `article_33_1_seventy_two_hours`: met when H =< 72.
+- `article_33_1_without_undue_delay`, through check_tri/4.
+- `article_33_1_reasons_for_delay`.
+- `article_33_1_delay_justified`, through check_tri/4.
 
-### Verdict atoms of this slice
+Each item is cite(eu_reg_2016_679_art_33_1). The checklist list holds only the ids the route read.
 
-All STATUS atoms above. Constructors are exported from this slice and re-exported by the facade.
+### notification_obligation/2 — the limbs
 
-### Predicates shared with another slice
+- **Step 0.** Input problems give input_problems(P).
+- **Step 1.** party_role:
+  - absent gives indeterminate([party_role]);
+  - processor gives [notify_controller(cite(eu_reg_2016_679_art_33_2))];
+  - controller goes on.
+- **Step 2.** J1 absent gives indeterminate([breach_unlikely_to_result_in_risk]). AUTHORITY is read with an absent key giving no_decision, with Defaulted true. AUTHORITY is never named in MISSING_KEYS.
+- **Step 3.** AUTHORITY is a decision, or no_decision with J1 true: J2 and the exemptions are not read. AUTHORITY no_decision with J1 false or unsure reads J2:
+  - J2 absent gives indeterminate([breach_likely_to_result_in_high_risk]);
+  - J2 false skips step 4;
+  - J2 true or unsure goes to step 4.
+- **Step 4.** The exemptions:
+  - A true gives the TERM no_communication_required(cite(eu_reg_2016_679_art_34_3_a));
+  - else B true gives no_communication_required(cite(eu_reg_2016_679_art_34_3_b));
+  - else the first absent of A, B and C gives indeterminate([that key]);
+  - else any unsure one leaves no TERM;
+  - else C true gives public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c));
+  - else C false gives communicate_to_data_subject(cite(eu_reg_2016_679_art_34_1)).
+- **Step 5.** The first unsure judgement read, in the order J1, J2, A, B, C (A, B and C only if step 4 read them and no true A or B decided), gives needs_legal_review(open_textured(KEY, CITATION), [inputs_relied_on(PAIRS)] optionally followed by provenance). The CITATION keys are art_33_1, art_34_1, art_34_3_a, art_34_3_b and art_34_3_c respectively. PAIRS holds the judgements read, up to and including the referring one, in root_exports order. When Defaulted is true, the pair supervisory_authority_decision_on_communication-no_decision is inserted after J1 and J2 and before A, B and C. This holds even when J1 is the referring judgement.
+- **Step 6.** The final list, in this order:
+  1. The Art 33(1) term: no_notification_required(cite(eu_reg_2016_679_art_33_1)) if J1 is true, or notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)) if J1 is false.
+  2. document_breach(cite(eu_reg_2016_679_art_33_5)).
+  3. The Art 34 term:
+     - required_communication gives communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4));
+     - decided_point_a_condition_met or decided_point_b_condition_met gives no_communication_required(cite(eu_reg_2016_679_art_34_4));
+     - decided_point_c_condition_met gives public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_4));
+     - no_decision gives no_communication_required(cite(eu_reg_2016_679_art_34_1)) when J1 is true or J2 is false, and the step 4 TERM when J2 is true.
+  4. If Defaulted is true, the last item inputs_relied_on([supervisory_authority_decision_on_communication-no_decision]).
 
-None beyond the kernel list: the input check, the contract key catalogue and `judgement_pairs/3`. Everything else is local to this slice.
+### authority_notification_content_check/2 — the limbs
 
-## Test plan (seven modes, v2 manifest)
+- **Step 0.** Input problems.
+- **Step 1.** The keys needed, read independently of one another:
+  - keys 11, 14, 15 and 16 always;
+  - key 12 unless key 13 is present-false;
+  - key 17 unless key 18 is present-false;
+  - key 13 when key 12 is false;
+  - key 18 when key 17 is false;
+  - key 19 when an item is ALREADY INCLUDED, or at least two items COULD BE INCLUDED.
+- **Step 2.** Key 19 absent, with exactly one item that could be included, and that item being the categories or mitigation item with its crisp key false and its judgement unsure: indeterminate([information_not_possible_to_provide_at_the_same_time]).
+- **Step 3.** The first unsure of key 13 (cite(eu_reg_2016_679_art_33_3_a)) and key 18 (cite(eu_reg_2016_679_art_33_3_d)) refers.
+- **Step 4.** ITEMS, in the item order. Empty ITEMS gives all_requirements_met.
+- **Step 5.** Key 19:
+  - unsure gives needs_legal_review(open_textured(information_not_possible_to_provide_at_the_same_time, cite(eu_reg_2016_679_art_33_4)), CONTEXT);
+  - true gives information_to_follow_in_phases(ITEMS);
+  - false gives requirements_not_met(ITEMS).
 
-1. Unit tests per limb.
-2. Boundary tests: HOURS_ELAPSED 72 and 73; END_HOUR 24; leap day; year end; the 9999 cap.
-3. Missing-key coverage (<<DNUM>>; the authority default never named).
-4. Input-problem matrix: duplicate, wrong_type, unknown variable keys, contradictory pairs, non-list profile.
-5. Determinism: exactly one solution, checked with findall and length 1.
-6. Citation completeness: every cite KEY is in citation_vocabulary.
-7. Fixtures round-trip through the facade and what_if.
+In PAIRS, keys 13, 18 and 19 are carried as read (DR3).
 
-Every `test(..., fail)` is paired with a positive test on the same case.
+### data_subject_communication_check/2 — the limbs
+
+- **Step 0.** Input problems.
+- **Step 1.** The keys needed:
+  - keys 20 to 24 always;
+  - key 25 unless key 18 is present-false;
+  - key 18 when key 25 is false.
+  Every absent key is named, except that key 18 behind an absent key 25 is not named.
+- **Step 2.** The first unsure judgement in root order refers: key 18 (cite(eu_reg_2016_679_art_33_3_d)), then key 20 (cite(eu_reg_2016_679_art_34_1)), then key 21 (cite(eu_reg_2016_679_art_34_2)).
+- **Step 3.** ITEMS, in the item order. Empty ITEMS gives all_requirements_met; otherwise requirements_not_met(ITEMS).
+
+Neither content check reads J1, J2, party_role or AUTHORITY.
+
+### Fixtures (fixtures.clausal)
+
+- **controller_high_risk_point_c:** J1 false, J2 true, AUTHORITY no_decision, A false, B false, C true. Expected list: [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c))].
+- **controller_unlikely_defaulted:** J1 true, AUTHORITY absent. Expected list: [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1)), inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])].
+- **processor:** expected [notify_controller(cite(eu_reg_2016_679_art_33_2))].
+- **authority_required:** J1 false, AUTHORITY required_communication.
+- **Verdict at the timing boundary:** H 72 and 73.
+- **Late with no reasons, late justified, late unjustified.**
+- **Contradictory pairs:** each of the two pairs of reading (8).
+- **Unbound variable as a key.**
+- **Content check, phases true:** information_to_follow_in_phases([contact_point]).
+- **Communication missing the contact point.**
+
+## Tests (seven modes, v2 manifest)
+
+1. **Unit, per rule:** each limb step in its own test.
+2. **Boundary:** H 0, 72 and 73; hours 0, 23 and 24; month end, leap day and year end; 9999-12-28 and 9999-12-29; a negative or float hours_elapsed.
+4. **Input check:**
+   - duplicate keys never giving wrong_type;
+   - wrong_type;
+   - unknown keys: an atom, a number, a string, a compound, two distinct variables, the same variable twice;
+   - a compound key holding a variable, a partial list and a variable profile, each giving [wrong_type(profile)];
+   - the contradictory pairs;
+   - argument problems coming after profile problems.
+5. **Counting and determinism:** findall over each query gives length 1, through prop_determinism/3 and prop_totality/3 over the fixture generators.
+6. **Citation completeness:** every cite(KEY) in every answer is in citation_vocabulary (prop_citation_complete/3, bad_citation/1), and CITES is final-only.
+7. **Regression, what-if and consistency:** fixtures with their expected answers; what_if on J1 and on hours; checklist and verdict consistency through prop_consistency/4.
+
+Every fail-test is paired with a positive test over the same case.
+
+## Planned reuse (manifest uses:)
+
+- **formalize_lib:** profile_get/3, profile_has/2, profile_lacks/2, profile_set/3, check_tri/4, check_tri_neg/4, eval_requirements/4, not_member/2, item/3, unmet/1, unknown/1, attribute/2. The vocabulary atom met needs no import.
+- **kit/deadline_lib:** month_last_day/3, for calendar-day validity. next_day/2 is the fallback only (DR1).
+  - deadline/4 and add_business_days/3 are NOT used. They model a period in days, which would read the unread second subparagraph of Art 3(1), and this period is never extended for working days.
+- **library(datetime):** timedelta/3 and date_add/3, through date/4 objects. date/3 is never given to the library.
+- **validate_props:** run_props/1, prop_totality/3, prop_determinism/3, prop_consistency/4, prop_citation_complete/3, prop_boundary_coverage/2, prop_missing_key_coverage/3, bad_citation/1.
+- **Not used, and why:**
+  - compliance_lib and rolling_window: no modality lattice, plan or look-back window is needed.
+  - query_combinators what_if/5: profile_set/3 over the attribute list is used instead. P2 adopts what_if/5 if it accepts attribute lists.
+  - currency_vocab, vat_category and country: no money, VAT or Member State key.
+- **Local and proposed for the kit** (NOTES, note on recurring modules): the hours-resolution period, and the attribute-list input-check engine with identity-compared unknown keys.

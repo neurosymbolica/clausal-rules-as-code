@@ -4,91 +4,92 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [is_list/1]).
-:- use_module(m__eu_ai_act_gpai_models_gpai_models, [decide_gpai_models/2, gpai_models_status_values/1, systemic_risk_classification_status/4, provider_obligation_status/5]).
+:- use_module(m__eu_ai_act_gpai_models_gpai_models, [decide_gpai_models/2, systemic_risk_classification_status/4, systemic_risk_notification_status/5, provider_obligation_status/5]).
 :- use_module(m__eu_ai_act_gpai_models_fixtures, [gpai_models_subject/1, gpai_models_profile_for/2]).
+:- use_module(m__eu_ai_act_gpai_models_citations, [citation/2]).
+
+all_subjects(SubjectSet) :-
+    findall(Subject, gpai_models_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet).
 
 subject_classifies(Subject) :-
     gpai_models_subject(Subject),
     gpai_models_profile_for(Subject, Request),
     decide_gpai_models(Request, _Verdict).
 
-subject_verdict_count(Subject, Count) :-
+subject_is_deterministic(Subject) :-
+    gpai_models_subject(Subject),
     gpai_models_profile_for(Subject, Request),
-    findall(Verdict, decide_gpai_models(Request, Verdict), Verdicts),
-    length(Verdicts, Count).
+    findall(Verdict, decide_gpai_models(Request, Verdict), [_]).
 
-result_form(indeterminate(_), not_final).
-result_form(needs_legal_review(_, _), not_final).
-result_form(input_problems(_), not_final).
-result_form(Status, final) :-
-    atom(Status),
-    gpai_models_status_values(StatusValues),
-    member(Status, StatusValues).
-result_form([Element|Elements], element_list) :-
-    is_list([Element|Elements]).
-
-citations_fit(not_final, []).
-citations_fit(final, [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-citations_fit(element_list, [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-
-citation_term(cite(CitationKey)) :-
-    atom(CitationKey).
-
-subject_consistent(Subject) :-
+subject_is_well_cited(Subject) :-
     gpai_models_subject(Subject),
     gpai_models_profile_for(Subject, Request),
     decide_gpai_models(Request, gpai_models_verdict(Status, Citations)),
-    result_form(Status, ResultForm),
-    citations_fit(ResultForm, Citations).
+    cited_shape(Status, Citations),
+    all_recorded(Citations),
+    sort(Citations, Distinct),
+    length(Citations, Count),
+    length(Distinct, Count).
 
-classification_at_computation(Computation, Status) :-
-    systemic_risk_classification_status([attribute(general_purpose_ai_model, true), attribute(used_for_research_development_or_prototyping_before_being_placed_on_the_market, false), attribute(cumulative_training_computation_in_floating_point_operations, Computation), attribute(high_impact_capabilities, false), attribute(designated_by_a_commission_decision_as_a_model_with_systemic_risk, false), attribute(commission_accepted_the_providers_arguments_that_the_model_presents_no_systemic_risks, false)], date(2026, 1, 15), Status, _).
+cited_shape(indeterminate(_), []).
+cited_shape(needs_legal_review(_, _), []).
+cited_shape(input_problems(_), []).
+cited_shape(Status, [_|_]) :-
+    atom(Status).
+cited_shape([_|_], [_|_]).
 
-designated_status(Computation, HighImpact, Accepted, Status) :-
-    systemic_risk_classification_status([attribute(general_purpose_ai_model, true), attribute(used_for_research_development_or_prototyping_before_being_placed_on_the_market, false), attribute(cumulative_training_computation_in_floating_point_operations, Computation), attribute(high_impact_capabilities, HighImpact), attribute(designated_by_a_commission_decision_as_a_model_with_systemic_risk, true), attribute(commission_accepted_the_providers_arguments_that_the_model_presents_no_systemic_risks, Accepted)], date(2026, 1, 15), Status, _).
-
-obligation_for(Obligation, Licence, Public, Computation, Status) :-
-    provider_obligation_status([attribute(general_purpose_ai_model, true), attribute(used_for_research_development_or_prototyping_before_being_placed_on_the_market, false), attribute(cumulative_training_computation_in_floating_point_operations, Computation), attribute(high_impact_capabilities, false), attribute(designated_by_a_commission_decision_as_a_model_with_systemic_risk, false), attribute(commission_accepted_the_providers_arguments_that_the_model_presents_no_systemic_risks, false), attribute(released_under_a_free_and_open_source_licence_allowing_access_usage_modification_and_distribution, Licence), attribute(parameters_weights_architecture_and_usage_information_made_publicly_available, Public), attribute(provider_established_in_a_third_country, false), attribute(placed_on_the_market_before_2_august_2025, false)], Obligation, date(2026, 1, 15), Status, _).
+all_recorded([]).
+all_recorded([cite(Key)|Citations]) :-
+    citation(Key, _),
+    all_recorded(Citations).
 
 test(totality_every_subject_classifies) :-
-    findall(Subject, gpai_models_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
+    all_subjects(SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 test(determinism_every_subject_yields_exactly_one_verdict) :-
-    findall(Count, (gpai_models_subject(Subject), subject_verdict_count(Subject, Count)), Counts),
-    Counts = [_|_],
-    maplist(=(1), Counts).
-test(consistency_citations_follow_the_finality_of_the_answer) :-
-    findall(Subject, gpai_models_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, subject_consistent(Subject), ConsistentSubjects),
-    sort(ConsistentSubjects, SubjectSet).
-test(the_threshold_is_monotone_and_strict) :-
-    maplist(classification_at_computation, [0, 9999999999999999999999999, 10000000000000000000000000, 10000000000000000000000001, 100000000000000000000000000], Statuses),
-    Statuses == [general_purpose_ai_model_without_systemic_risk, general_purpose_ai_model_without_systemic_risk, general_purpose_ai_model_without_systemic_risk, general_purpose_ai_model_with_systemic_risk, general_purpose_ai_model_with_systemic_risk].
-test(a_designation_classifies_whatever_the_arguments) :-
-    findall(Status, (member(Computation, [0, 10000000000000000000000001]), member(HighImpact, [true, false]), member(Accepted, [true, false]), designated_status(Computation, HighImpact, Accepted, Status)), Statuses),
-    length(Statuses, 8),
-    maplist(==(general_purpose_ai_model_with_systemic_risk), Statuses).
-test(duties_without_an_exception_always_apply) :-
-    findall(Status, (member(Obligation, [copyright_policy, training_content_summary, cooperation_with_authorities]), member(Licence, [true, false]), member(Public, [true, false]), member(Computation, [0, 10000000000000000000000001]), obligation_for(Obligation, Licence, Public, Computation, Status)), Statuses),
-    length(Statuses, 24),
-    maplist(==(obligation_applies), Statuses).
-test(article_55_duties_do_not_apply_without_systemic_risk) :-
-    findall(Status, (member(Obligation, [model_evaluation, systemic_risk_assessment_and_mitigation, serious_incident_reporting, cybersecurity_protection]), member(Licence, [true, false]), obligation_for(Obligation, Licence, true, 0, Status)), Statuses),
-    length(Statuses, 8),
-    maplist(==(obligation_does_not_apply), Statuses).
-test(article_55_duties_apply_with_systemic_risk) :-
-    findall(Status, (member(Obligation, [model_evaluation, systemic_risk_assessment_and_mitigation, serious_incident_reporting, cybersecurity_protection]), member(Licence, [true, false]), obligation_for(Obligation, Licence, true, 10000000000000000000000001, Status)), Statuses),
-    length(Statuses, 8),
-    maplist(==(obligation_applies), Statuses).
+    all_subjects(SubjectSet),
+    findall(Subject, subject_is_deterministic(Subject), DeterministicSubjects),
+    sort(DeterministicSubjects, SubjectSet).
+test(citations_are_recorded_and_shaped) :-
+    all_subjects(SubjectSet),
+    findall(Subject, subject_is_well_cited(Subject), CitedSubjects),
+    sort(CitedSubjects, SubjectSet).
+test(a_designation_always_classifies) :-
+    findall(Result, designation_result(Result), Results),
+    length(Results, 6),
+    sort(Results, Distinct),
+    Distinct == [general_purpose_ai_model_with_systemic_risk].
+test(obligations_without_exception_apply_to_a_plain_model) :-
+    gpai_models_profile_for(obligation_representative_open_source, obligation(Profile, _, AssessmentDate)),
+    provider_obligation_status(Profile, copyright_policy, AssessmentDate, obligation_applies, _),
+    provider_obligation_status(Profile, training_content_summary, AssessmentDate, obligation_applies, _),
+    provider_obligation_status(Profile, cooperation_with_authorities, AssessmentDate, obligation_applies, _).
+test(the_notification_does_not_read_the_research_key) :-
+    systemic_risk_notification_status([attribute(general_purpose_ai_model, true), attribute(used_for_research_development_or_prototyping_before_being_placed_on_the_market, true), attribute(cumulative_training_computation_in_floating_point_operations, 10000000000000000000000001), attribute(high_impact_capabilities, false), attribute(placed_on_the_market_before_2_august_2025, false)], date(2026, 3, 1), date(2026, 3, 10), notification_within_the_time_limit, _).
+test(the_notification_ignores_a_designation) :-
+    systemic_risk_notification_status([attribute(general_purpose_ai_model, true), attribute(designated_by_a_commission_decision_as_a_model_with_systemic_risk, true), attribute(cumulative_training_computation_in_floating_point_operations, 0), attribute(high_impact_capabilities, false)], date(2026, 3, 1), date(2026, 3, 10), no_notification_duty, _).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_yields_exactly_one_verdict, consistency_citations_follow_the_finality_of_the_answer, the_threshold_is_monotone_and_strict, a_designation_classifies_whatever_the_arguments, duties_without_an_exception_always_apply, article_55_duties_do_not_apply_without_systemic_risk, article_55_duties_apply_with_systemic_risk]).
-cp_test_fail_names([]).
+designated_profile(Computation, Accepted, [attribute(general_purpose_ai_model, true), attribute(used_for_research_development_or_prototyping_before_being_placed_on_the_market, false), attribute(cumulative_training_computation_in_floating_point_operations, Computation), attribute(high_impact_capabilities, false), attribute(designated_by_a_commission_decision_as_a_model_with_systemic_risk, true), attribute(commission_accepted_the_providers_arguments_that_the_model_presents_no_systemic_risks, Accepted)]).
+
+designation_result(Result) :-
+    member(Computation, [0, 10000000000000000000000000, 10000000000000000000000001]),
+    member(Accepted, [true, false]),
+    designated_profile(Computation, Accepted, Profile),
+    systemic_risk_classification_status(Profile, date(2026, 1, 1), Result, _).
+
+obligation_subject_without_exception(Profile, AssessmentDate) :-
+    gpai_models_subject(Subject),
+    gpai_models_profile_for(Subject, obligation(Profile, _, AssessmentDate)).
+
+test(obligations_without_exception_never_lapse, fail) :-
+    obligation_subject_without_exception(Profile, AssessmentDate),
+    member(Obligation, [copyright_policy, training_content_summary, cooperation_with_authorities]),
+    provider_obligation_status(Profile, Obligation, AssessmentDate, obligation_does_not_apply, _).
+
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_yields_exactly_one_verdict, citations_are_recorded_and_shaped, a_designation_always_classifies, obligations_without_exception_apply_to_a_plain_model, the_notification_does_not_read_the_research_key, the_notification_ignores_a_designation]).
+cp_test_fail_names([obligations_without_exception_never_lapse]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

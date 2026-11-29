@@ -1,0 +1,841 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/ai_act/ai_office_enforcement
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "ai_office_enforcement"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via the package facade.
+public_interface:
+  # -- kernel.clausal -- (its input check is re-exported by queries.clausal)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- ai_office_enforcement.clausal --
+  - "information_request_content/4"
+  - "inspection_information/4"
+  - "inspection_power/4"
+  - "investigation_step/4"
+  - "commitments_decision/4"
+  - "commitment_proceedings_reopening/4"
+  - "non_compliance_procedure/4"
+  - "measures_description_duty/4"
+  - "fine_tier/4"
+  - "periodic_penalty_payment/4"
+  - "limitation_period_start/4"
+  - "file_access/4"
+  - "decision_publication/4"
+  - "decide_ai_office_enforcement/2"
+  - "ai_office_enforcement_status/2"
+  - "ai_office_enforcement_checklist/2"
+  - "ai_office_enforcement_decision_resolvable/1"
+  - "ai_office_enforcement_status_values/1"
+  # -- queries.clausal --
+  - "ai_office_enforcement_profile_keys/1"
+  - "ai_office_enforcement_input_problems/2"
+  - "ai_office_enforcement_what_if/4"
+  - "not_applicable_on_date/0"
+  - "request_does_not_state_what_article_75a_3_requires/0"
+  - "request_content_complete_and_copy_still_to_be_sent/0"
+  - "request_meets_article_75a_3/0"
+  - "provider_not_informed_as_article_75a_4_requires/0"
+  - "prior_information_of_the_market_surveillance_authority_missing/0"
+  - "inspection_information_duties_met/0"
+  - "officials_may_enter/0"
+  - "no_power_to_enter_under_article_75a_4_a/0"
+  - "officials_may_examine/0"
+  - "no_power_to_examine_under_article_75a_4_b/0"
+  - "officials_may_take_or_obtain_copies_or_extracts/0"
+  - "officials_may_ask_for_explanations_and_record_the_answers/0"
+  - "no_power_to_ask_under_article_75a_4_d/0"
+  - "officials_may_seal/0"
+  - "no_power_to_seal_under_article_75a_4_e/0"
+  - "operator_to_be_notified_of_the_investigation/0"
+  - "notification_duty_under_article_75a_2_met/0"
+  - "may_adopt_a_decision_to_start_an_investigation/0"
+  - "no_investigation_decision_under_article_75a_2/0"
+  - "no_commitments_to_decide_on/0"
+  - "commitments_to_be_rejected_in_a_reasoned_decision/0"
+  - "commitments_may_be_made_binding_by_decision/0"
+  - "no_commitment_decision_to_reopen/0"
+  - "may_reopen_the_proceedings/0"
+  - "no_ground_to_reopen_under_article_75b/0"
+  - "proceeding_to_be_closed_by_decision/0"
+  - "preliminary_findings_to_be_communicated_first/0"
+  - "preliminary_findings_to_explain_the_measures/0"
+  - "non_compliance_decision_to_be_adopted/0"
+  - "no_measures_ordered_in_the_decision/0"
+  - "description_of_the_measures_taken_now_due/0"
+  - "description_due_upon_implementation_of_the_measures/0"
+  - "subject_to_administrative_fines_as_referred_to_in_article_99_5/0"
+  - "subject_to_administrative_fines_as_referred_to_in_article_99_4/0"
+  - "no_periodic_penalty_payment_under_article_75c_5/0"
+  - "periodic_penalty_payment_may_be_imposed/0"
+  - "five_years_from_the_day_the_infringement_is_committed/0"
+  - "five_years_from_the_day_the_infringement_ceases/0"
+  - "five_years_from_the_day_the_decision_becomes_final/0"
+  - "access_under_the_terms_of_a_negotiated_disclosure/0"
+  - "not_covered_by_the_right_of_access_to_the_file/0"
+  - "no_publication_duty_under_article_75d_4/0"
+  - "publication_states_what_article_75d_4_requires/0"
+  - "publication_does_not_state_what_article_75d_4_requires/0"
+  - "date/3"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- fixtures.clausal --
+  - "ai_office_enforcement_subject/1"
+  - "ai_office_enforcement_profile_for/2"
+  - "ai_office_enforcement_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. It imports none (only the kit's formalize_lib).
+uses: []
+
+scope: >-
+  Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text
+  02024R1689-20260727 as amended by Regulation (EU) 2026/1744: the enforcement
+  proceedings of the AI Office for ONE AI system that the caller states is under its
+  exclusive competence under Art 75(1) and ONE operator that competence reaches (a
+  premise, decided in the order powers-and-confidentiality). Decided here, from the
+  general date of Art 113 (2 August 2026; drafter's date inference): whether a request
+  for information states what Art 75a(3) requires and its copy has been sent; whether
+  the information owed on an inspection was given (Art 75a(4), second and third
+  sentences); which acts the officials are empowered to do during an inspection
+  (Art 75a(4), points (a) to (e)); the decision to start an investigation and the
+  notification of the owner (Art 75a(2)); what the AI Office does with commitments
+  and whether it may reopen the proceedings (Art 75b); the step due after its finding
+  (Art 75c(1), (2), (9)); the owner's description of the measures taken (Art
+  75c(3), second sentence); to which paragraph of Art 99 a fine is referred (Art
+  75c(4)); what a periodic penalty payment may compel (Art 75c(5)); the length and
+  first day of the limitation periods (Art 75c(8)); access to the file (Art 75d(2));
+  and the publication of decisions (Art 75d(4)). Out of scope: the AI Office's
+  competence, whether the Regulation applies, whether an infringement occurred, the
+  amount of any fine or periodic penalty payment (the order penalties), the counting
+  and interruption of limitation periods, every deadline, Regulation (EU) 2019/1020,
+  and the safeguard procedures of Arts 79(8) and 81 (open, Q18). Drafter's readings,
+  not a lawyer's.
+
+sources:
+  - >-
+    Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June
+    2024 laying down harmonised rules on artificial intelligence (Artificial
+    Intelligence Act), OJ L, 2024/1689, 12.7.2024; consolidated text
+    02024R1689-20260727 (valid from 27 July 2026), Formex pin in
+    eu/ai_act/ai_office_enforcement/sources: Art 3, points (3), (4), (8), (26), (47)
+    and (48); Art 75a(2), (3) and (4); Art 75b; Art 75c(1) to (5), (8) and (9); Art
+    75d(2) and (4); Art 99(3) to (5) (read only for which paragraph names what); Art
+    113.
+  - >-
+    Regulation (EU) 2026/1744 amending Regulation (EU) 2024/1689, which inserted Arts
+    75a to 75d; not pinned, read through the consolidated text.
+
+query_interface:
+  3: "ai_office_enforcement_status/2"        # status_determination: the query's result
+  14: "non_compliance_procedure/4"           # obligation_surfacing: the step due of the AI Office
+  15: "limitation_period_start/4"            # deadline: length and first day of a limitation period
+  1: "fine_tier/4"                           # factual_lookup: which paragraph of Art 99 a fine is referred to
+  7: "ai_office_enforcement_checklist/2"     # justification: cite(...) per checklist item
+  16: "ai_office_enforcement_what_if/4"      # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_headings_and_lead_words
+  units:
+  - 02024R1689-20260727#art_003
+  - 02024R1689-20260727#art_075
+  - 02024R1689-20260727#art_075A
+  - 02024R1689-20260727#art_075C
+  - 02024R1689-20260727#art_075D
+  - 02024R1689-20260727#art_088
+  - 02024R1689-20260727#art_089
+  - 02024R1689-20260727#art_090
+  - 02024R1689-20260727#art_091
+  - 02024R1689-20260727#art_092
+  - 02024R1689-20260727#art_093
+  not_formalized_because: structural
+  declaration: not_an_exception
+  reason: 'The titles of Articles 3, 75, 75a, 75c, 75d and 88 to 93 and the lead words
+    of Article 3 (''For the purposes of this Regulation, the following definitions
+    apply'') carry no rule of their own: document structure. Deferred so every unit
+    of the pinned extract is accounted for.'
+  consequence: 'None for a caller: they carry no rule.'
+- what: chapter_ix_heading_units
+  units:
+  - 02024R1689-20260727#division_chapter_ix
+  - 02024R1689-20260727#division_chapter_ix-section_3
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: The heading units of Chapter IX and of its Section 3, which lists the article
+    numbers and titles of Arts 74 to 84, carry no rule; they are read only for where
+    Arts 75a to 75d stand, so that the general date of Art 113, second paragraph,
+    applies to them (reading (3)).
+  consequence: None for these answers beyond the date of reading (3).
+- what: other_sections_of_chapter_ix
+  units:
+  - 02024R1689-20260727#division_chapter_ix-section_1
+  - 02024R1689-20260727#division_chapter_ix-section_2
+  - 02024R1689-20260727#division_chapter_ix-section_4
+  - 02024R1689-20260727#division_chapter_ix-section_5
+  not_formalized_because: structural
+  declaration: not_an_exception
+  reason: 'The headings of Chapter IX, Sections 1, 2, 4 and 5, with the article number
+    and title lines under them, are pinned with the table of contents of the chapter;
+    no reading of this order rests on them: document structure.'
+  consequence: None for these answers.
+- what: definitions_not_read_by_this_order
+  units:
+  - 02024R1689-20260727#point_003_1
+  - 02024R1689-20260727#point_003_2
+  - 02024R1689-20260727#point_003_5
+  - 02024R1689-20260727#point_003_6
+  - 02024R1689-20260727#point_003_7
+  - 02024R1689-20260727#point_003_9
+  - 02024R1689-20260727#point_003_10
+  - 02024R1689-20260727#point_003_11
+  - 02024R1689-20260727#point_003_12
+  - 02024R1689-20260727#point_003_13
+  - 02024R1689-20260727#point_003_14
+  - 02024R1689-20260727#point_003_14a
+  - 02024R1689-20260727#point_003_14b
+  - 02024R1689-20260727#point_003_15
+  - 02024R1689-20260727#point_003_16
+  - 02024R1689-20260727#point_003_17
+  - 02024R1689-20260727#point_003_18
+  - 02024R1689-20260727#point_003_19
+  - 02024R1689-20260727#point_003_20
+  - 02024R1689-20260727#point_003_21
+  - 02024R1689-20260727#point_003_22
+  - 02024R1689-20260727#point_003_23
+  - 02024R1689-20260727#point_003_24
+  - 02024R1689-20260727#point_003_25
+  - 02024R1689-20260727#point_003_27
+  - 02024R1689-20260727#point_003_28
+  - 02024R1689-20260727#point_003_29
+  - 02024R1689-20260727#point_003_30
+  - 02024R1689-20260727#point_003_31
+  - 02024R1689-20260727#point_003_32
+  - 02024R1689-20260727#point_003_33
+  - 02024R1689-20260727#point_003_34
+  - 02024R1689-20260727#point_003_35
+  - 02024R1689-20260727#point_003_36
+  - 02024R1689-20260727#point_003_37
+  - 02024R1689-20260727#point_003_38
+  - 02024R1689-20260727#point_003_39
+  - 02024R1689-20260727#point_003_40
+  - 02024R1689-20260727#point_003_41
+  - 02024R1689-20260727#point_003_42
+  - 02024R1689-20260727#point_003_43
+  - 02024R1689-20260727#point_003_44
+  - 02024R1689-20260727#point_003_45
+  - 02024R1689-20260727#point_003_45_a
+  - 02024R1689-20260727#point_003_45_b
+  - 02024R1689-20260727#point_003_46
+  - 02024R1689-20260727#point_003_49
+  - 02024R1689-20260727#point_003_49_a
+  - 02024R1689-20260727#point_003_49_b
+  - 02024R1689-20260727#point_003_49_c
+  - 02024R1689-20260727#point_003_49_d
+  - 02024R1689-20260727#point_003_50
+  - 02024R1689-20260727#point_003_51
+  - 02024R1689-20260727#point_003_52
+  - 02024R1689-20260727#point_003_53
+  - 02024R1689-20260727#point_003_54
+  - 02024R1689-20260727#point_003_55
+  - 02024R1689-20260727#point_003_56
+  - 02024R1689-20260727#point_003_57
+  - 02024R1689-20260727#point_003_58
+  - 02024R1689-20260727#point_003_59
+  - 02024R1689-20260727#point_003_60
+  - 02024R1689-20260727#point_003_61
+  - 02024R1689-20260727#point_003_61_a
+  - 02024R1689-20260727#point_003_61_a_i
+  - 02024R1689-20260727#point_003_61_a_ii
+  - 02024R1689-20260727#point_003_61_a_iii
+  - 02024R1689-20260727#point_003_61_b
+  - 02024R1689-20260727#point_003_62
+  - 02024R1689-20260727#point_003_63
+  - 02024R1689-20260727#point_003_64
+  - 02024R1689-20260727#point_003_65
+  - 02024R1689-20260727#point_003_66
+  - 02024R1689-20260727#point_003_67
+  - 02024R1689-20260727#point_003_68
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 3 is pinned whole; its points other than (3), (4), (8), (26), (47) and
+    (48) define terms no query of this order reads. 75 units.
+  consequence: None for these answers.
+- what: definitions_read_into_the_keys
+  units:
+  - 02024R1689-20260727#point_003_3
+  - 02024R1689-20260727#point_003_4
+  - 02024R1689-20260727#point_003_8
+  - 02024R1689-20260727#point_003_26
+  - 02024R1689-20260727#point_003_47
+  - 02024R1689-20260727#point_003_48
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 3, points (3) provider, (4) deployer, (8) operator, (26) market surveillance
+    authority, (47) AI Office and (48) national competent authority are read into
+    the meaning of the keys and atoms that name them (INTERFACE - THE PROFILE AND
+    THE ATOMS); no limb reads them as a rule of their own.
+  consequence: The caller applies the definitions when it gives the keys.
+- what: exclusive_competence_of_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075.001
+  - 02024R1689-20260727#point_075.001_a
+  - 02024R1689-20260727#point_075.001_a_i
+  - 02024R1689-20260727#point_075.001_a_ii
+  - 02024R1689-20260727#point_075.001_a_iii
+  - 02024R1689-20260727#point_075.001_a_iv
+  - 02024R1689-20260727#point_075.001_b
+  debt: true
+  declaration: answered_with_caveat
+  open: not formalised in this order and not to be formalised in it; decided in the
+    order powers-and-confidentiality, named in text; the debt marker says only that
+    this order has no rule for these pinned units; the deferral stands for this run.
+  reason: Art 75(1) with its points (a), (a)(i) to (iv) and (b) says for which AI
+    systems and operators the AI Office is exclusively competent. The order powers-and-confidentiality
+    decides it (query ai_office_competence/5), so nothing more is owed for it in this
+    order; this order takes that competence as the caller's premise and has no key
+    and no rule of its own for it (reading (2), Q1).
+  consequence: A caller asks the order powers-and-confidentiality whether the AI Office
+    is exclusively competent, before it asks this order.
+- what: serious_incidents_reported_to_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075.001A
+  debt: true
+  declaration: answered_with_caveat
+  open: not formalised in this order and not to be formalised in it; decided in the
+    order serious-incident-reporting, named in text; the debt marker says only that
+    this order has no rule for this pinned unit; the deferral stands for this run.
+  reason: 'Art 75(1a): by derogation from Art 73, providers of high-risk AI systems
+    under the competence of the AI Office report serious incidents to the AI Office.
+    The order serious-incident-reporting decides it and gives its one reading, so
+    nothing more is owed for it in this order; this order gives no second reading.'
+  consequence: A caller asks the order serious-incident-reporting to whom a serious
+    incident is reported.
+- what: cooperation_and_assistance_with_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075.001B
+  - 02024R1689-20260727#parag_075.001C
+  - 02024R1689-20260727#parag_075.001D
+  - 02024R1689-20260727#parag_075.002
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 75(1b) (authorities cooperate with and assist the AI Office), Art 75(1c)
+    (the AI Office is assisted when it acts on a public authority's data or AI system),
+    Art 75(1d) (the AI Office notifies the market surveillance authority before a
+    prohibiting, restricting, withdrawal or recall decision, and consults where appropriate)
+    and Art 75(2) (market surveillance authorities cooperate with the AI Office on
+    general-purpose AI systems usable for a high-risk purpose) bind the authorities
+    and the AI Office among themselves and set no condition of an answer here.
+  consequence: None for these answers.
+- what: conformity_assessment_by_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075.001E
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75(1e): the AI Office is responsible for the third-party conformity
+    assessments and tests of high-risk AI systems referred to in Art 75(1) before
+    they are placed on the market or put into service. It belongs with the conformity
+    assessment rules, not with the enforcement proceedings of this order; no query
+    reads it.'
+  consequence: The answers do not say who carries out the conformity assessment of
+    such a system.
+- what: requests_of_market_surveillance_authorities_to_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075.002A
+  - 02024R1689-20260727#point_075.002A_a
+  - 02024R1689-20260727#point_075.002A_b
+  - 02024R1689-20260727#point_075.002A_c
+  - 02024R1689-20260727#parag_075.003
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75(2a) with points (a) to (c) (a market surveillance authority''s reasoned
+    request to the AI Office to assess a suspected infringement, its content, and
+    the AI Office''s answer within four months) and Art 75(3) (a reasoned request
+    for information on a general-purpose AI model, supplied within 30 days) are not
+    formalised in this order: their open words (''well-founded and sufficient reasons'',
+    ''all appropriate efforts'') and their periods (Q20) are left for a later change.'
+  consequence: The answers do not say whether such a request is well made or answered
+    in time.
+- what: powers_of_a_market_surveillance_authority_and_costs
+  units:
+  - 02024R1689-20260727#parag_075A.001
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75a(1) gives the AI Office all the powers of a market surveillance authority
+    provided for in Section 3 and in Art 14(4) and Art 16(3) of Regulation (EU) 2019/1020,
+    lets it reclaim the costs of its supervision and enforcement activities in accordance
+    with Art 15 of that Regulation, and applies Art 17 of that Regulation mutatis
+    mutandis. That Regulation is not pinned; the paragraph is read only for the premise
+    of reading (2) and no query answers a power or a cost claim.
+  consequence: The answers do not say which powers of a market surveillance authority
+    the AI Office has or which costs it may reclaim.
+- what: powers_before_an_investigation_and_requests_to_assess
+  units:
+  - 02024R1689-20260727#parag_075A.002
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75a(2) is cited for its first and second sentences (reading (7)); the
+    words 'in accordance with Article 14(4), point (f) of Regulation (EU) 2019/1020',
+    its third sentence (the AI Office may exercise its powers on its own initiative
+    or following a complaint under Art 85, even before starting an investigation)
+    and its fourth sentence (a market surveillance authority may send a request to
+    the AI Office to assess the matter) are not formalised.
+  consequence: The answers do not say whether the AI Office may act before an investigation
+    or must assess a request.
+- what: powers_exercised_by_simple_request_or_by_decision
+  units:
+  - 02024R1689-20260727#parag_075A.003
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(3) is cited for its second to fifth sentences (reading (4)); its
+    first sentence (the AI Office may exercise the powers listed in Art 14(4), points
+    (a), (b) and (c) of Regulation (EU) 2019/1020 and Art 74(12) and (13) by simple
+    request or by decision) is not formalised: those provisions are not pinned.'
+  consequence: The answers do not say for which powers a simple request or a decision
+    may be used.
+- what: conduct_of_inspections_and_judicial_authorisation
+  units:
+  - 02024R1689-20260727#parag_075A.004
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(4) is cited for its second and third sentences and for the lead
+    words of its points (readings (5) and (6)); its first sentence (the AI Office
+    may conduct all necessary remote or on-site inspections pursuant to Art 14(4),
+    points (d) and (e) of Regulation (EU) 2019/1020 and Art 74(5)) and the sentences
+    after the points (assistance of the national competent authority and of the police
+    where a person opposes or obstructs an inspection; application for the authorisation
+    of a judicial authority where national law requires it; what the national judicial
+    authority verifies; review of the legality of the decision only by the Court of
+    Justice) are not formalised: ''necessary'' is open, national law and Regulation
+    (EU) 2019/1020 are not pinned.'
+  consequence: The answers do not say whether an inspection may be conducted, whether
+    a judicial authorisation is needed or what assistance is owed.
+- what: investigations_by_national_authorities_on_behalf_of_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075A.005
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(5): at the request of the AI Office the competent market surveillance
+    authority of a Member State may carry out investigations, inspections or other
+    fact-finding measures in its own territory on behalf and for the account of the
+    AI Office; its officials exercise their powers in accordance with their national
+    law. A permission between authorities that turns on national law; no query reads
+    it.'
+  consequence: The answers do not say what a national authority may do on behalf of
+    the AI Office.
+- what: further_powers_of_the_ai_office
+  units:
+  - 02024R1689-20260727#parag_075A.006
+  - 02024R1689-20260727#point_075A.006_a
+  - 02024R1689-20260727#point_075A.006_b
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(6): in addition, the AI Office may (a) order operators to provide
+    access to, and explanations relating to, their AI systems and (b) impose an obligation
+    on an operator to retain all data and documents ''deemed to be necessary'' to
+    assess the implementation of and compliance with the obligations under the Regulation.
+    Discretionary powers (''may'') without a condition a query could check; ''deemed
+    to be necessary'' is open.'
+  consequence: The answers do not say whether the AI Office may order access or retention
+    in a case.
+- what: experts_and_auditors
+  units:
+  - 02024R1689-20260727#parag_075A.007
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(7): the AI Office may appoint independent external experts and
+    auditors, and experts, investigative teams and auditors from the competent authorities
+    of the Member States with the agreement of the authority concerned; information
+    obtained is shared with the relevant competent authorities. No query reads it.'
+  consequence: The answers do not say whether an expert or auditor may be appointed.
+- what: use_of_the_information_collected
+  units:
+  - 02024R1689-20260727#parag_075A.008
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75a(8): information collected pursuant to Art 75a shall be used only
+    for the purpose of the Regulation. A limit on the use of information that no query
+    of this order answers.'
+  consequence: The answers do not say whether a use of collected information is allowed.
+- what: declaration_and_initiative_in_article_75b
+  units:
+  - 02024R1689-20260727#art_075B
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75b is cited whole (readings (8) and (9)); its heading line, the words
+    'and declare that there are no further grounds for action' of the first sentence
+    of the first paragraph and 'upon request or on its own initiative' of the second
+    sentence of the first paragraph are not formalised, and 'when concluding the proceedings'
+    of the second paragraph is not timed.
+  consequence: The answers do not say what the decision declares, who may ask for
+    reopening or when the proceedings are concluded.
+- what: content_of_the_non_compliance_decision_and_structured_dialogue
+  units:
+  - 02024R1689-20260727#parag_075C.003
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75c(3) is cited for its second sentence (reading (11)); its first sentence
+    (in the decision the AI Office, ''where relevant'', orders the owner to take
+    ''the necessary measures'' within ''a reasonable period'' and to provide information
+    on the measures it intends to take) and its third and fourth sentences (the AI
+    Office may engage in a structured dialogue, during which the owner may propose
+    commitments) are not formalised: open words and discretion.'
+  consequence: The answers do not say what a non-compliance decision must order or
+    by when.
+- what: application_of_article_99_3_to_7
+  units:
+  - 02024R1689-20260727#parag_075C.004
+  - 02024R1689-20260727#point_075C.004_a
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75c(4) and its point (a) are cited for the paragraph of Art 99 to which
+    the fine is referred (reading (12)); that a decision under Art 75c(1) 'may be
+    accompanied by the imposition of penalties in accordance with Article 99(3) to
+    (7), which provisions shall apply mutatis mutandis', and how point (a) stands
+    to Art 99(3) for an infringement of Art 5 (Q3), are not formalised.
+  consequence: The answers do not say whether a fine may be imposed, in what amount,
+    or how an infringement of Art 5 is fined.
+- what: ceiling_of_periodic_penalty_payments
+  units:
+  - 02024R1689-20260727#parag_075C.005
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75c(5) is cited for what a periodic penalty payment may compel (reading
+    (13)); its last sentence (the payments shall be effective and proportionate and,
+    where applicable, shall not exceed 5 % of the average daily income or worldwide
+    annual turnover in the preceding financial year per day, calculated from the date
+    appointed by the decision) is not formalised (Q4).
+  consequence: The answers give no amount or ceiling of a periodic penalty payment.
+- what: review_by_the_court_of_justice_and_destination_of_funds
+  units:
+  - 02024R1689-20260727#parag_075C.006
+  - 02024R1689-20260727#parag_075C.007
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: Art 75c(6) (the Court of Justice of the European Union has unlimited jurisdiction
+    to review decisions fixing a fine or periodic penalty payment and may cancel,
+    reduce or increase it) and Art 75c(7) (the funds collected contribute to the general
+    budget of the Union) concern the Court and the Union budget and set no condition
+    of an answer here.
+  consequence: None for these answers.
+- what: counting_and_interruption_of_limitation_periods
+  units:
+  - 02024R1689-20260727#parag_075C.008
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75c(8) is cited for the length of the two limitation periods and the
+    day each begins to run (reading (14)); the counting of the five years, the day
+    a period ends and its last sentence (an implementing act specifies the two subparagraphs,
+    including the circumstances in which the limitation periods are interrupted) are
+    not formalised (Q5).
+  consequence: The answers do not say whether a limitation period has run out.
+- what: immediate_effect_of_the_closing_decision
+  units:
+  - 02024R1689-20260727#parag_075C.009
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75c(9) is cited for its first sentence (reading (10)); its second sentence
+    (the closing decision applies with immediate effect) is not formalised.
+  consequence: The answers do not say from when a closing decision applies.
+- what: procedural_rights_of_regulation_2019_1020
+  units:
+  - 02024R1689-20260727#parag_075D.001
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75d(1): Art 18 of Regulation (EU) 2019/1020 applies mutatis mutandis
+    to operators subject to the competence of the AI Office, without prejudice to
+    more specific procedural rights. That Regulation is not pinned; no query reads
+    it.'
+  consequence: The answers do not say which procedural rights of Regulation (EU) 2019/1020
+    an operator has.
+- what: rights_of_defence_and_terms_of_disclosure
+  units:
+  - 02024R1689-20260727#parag_075D.002
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 75d(2) is cited for the right of access to the file and what it does
+    not extend to (its second, fourth and fifth sentences, reading (15)); its first
+    sentence (the rights of defence and of access to the file shall be fully respected),
+    the words on the legitimate interest in the protection of business secrets, its
+    third sentence (the AI Office may adopt decisions setting out the terms of disclosure)
+    and its last sentence (nothing prevents the AI Office from disclosing and using
+    information necessary to prove an infringement) are not formalised.
+  consequence: The answers do not say on what terms access is given or what the AI
+    Office may disclose.
+- what: implementing_acts_on_access_to_the_file
+  units:
+  - 02024R1689-20260727#parag_075D.003
+  not_formalized_because: institutional
+  declaration: not_an_exception
+  reason: 'Art 75d(3): the Commission may adopt implementing acts on the practical
+    arrangements for access to the file and the negotiated disclosure. It empowers
+    the Commission and sets no condition of an answer here.'
+  consequence: None for these answers.
+- what: confidential_information_in_the_publication
+  units:
+  - 02024R1689-20260727#parag_075D.004
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Art 75d(4) is cited for its first and second sentences (reading (16));
+    its third sentence (the publication shall have regard to the rights and legitimate
+    interests of any person concerned in the protection of their confidential information)
+    is not formalised: ''have regard'' is open.'
+  consequence: The answers do not say what may be left out of a publication.
+- what: supervision_of_providers_of_general_purpose_ai_models
+  units:
+  - 02024R1689-20260727#parag_088.001
+  - 02024R1689-20260727#parag_088.002
+  - 02024R1689-20260727#parag_089.001
+  - 02024R1689-20260727#parag_089.002
+  - 02024R1689-20260727#point_089.002_a
+  - 02024R1689-20260727#point_089.002_b
+  - 02024R1689-20260727#point_089.002_c
+  - 02024R1689-20260727#parag_090.001
+  - 02024R1689-20260727#point_090.001_a
+  - 02024R1689-20260727#point_090.001_b
+  - 02024R1689-20260727#parag_090.002
+  - 02024R1689-20260727#parag_090.003
+  - 02024R1689-20260727#point_090.003_a
+  - 02024R1689-20260727#point_090.003_b
+  - 02024R1689-20260727#point_090.003_c
+  - 02024R1689-20260727#parag_091.001
+  - 02024R1689-20260727#parag_091.002
+  - 02024R1689-20260727#parag_091.003
+  - 02024R1689-20260727#parag_091.004
+  - 02024R1689-20260727#parag_091.005
+  - 02024R1689-20260727#parag_092.001
+  - 02024R1689-20260727#point_092.001_a
+  - 02024R1689-20260727#point_092.001_b
+  - 02024R1689-20260727#parag_092.002
+  - 02024R1689-20260727#parag_092.003
+  - 02024R1689-20260727#parag_092.004
+  - 02024R1689-20260727#parag_092.005
+  - 02024R1689-20260727#parag_092.006
+  - 02024R1689-20260727#parag_092.007
+  - 02024R1689-20260727#parag_093.001
+  - 02024R1689-20260727#point_093.001_a
+  - 02024R1689-20260727#point_093.001_b
+  - 02024R1689-20260727#point_093.001_c
+  - 02024R1689-20260727#parag_093.002
+  - 02024R1689-20260727#parag_093.003
+  - 02024R1689-20260727#art_094
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'Arts 88 to 94 (Chapter IX, Section 5: the Commission''s exclusive powers
+    over providers of general-purpose AI models, monitoring and complaints of downstream
+    providers, alerts of the scientific panel, requests for documentation and information,
+    evaluations, requested measures and procedural rights) are pinned here and are
+    to be formalised in a later order of their own; they concern providers of general-purpose
+    AI models, not the AI systems of Art 75(1), and no query of this order reads them
+    (reading (19)). 36 units.'
+  consequence: The answers say nothing about the supervision of providers of general-purpose
+    AI models.
+- what: penalties_article_99
+  units:
+  - 02024R1689-20260727#art_099
+  - 02024R1689-20260727#parag_099.001
+  - 02024R1689-20260727#parag_099.002
+  - 02024R1689-20260727#parag_099.003
+  - 02024R1689-20260727#parag_099.004
+  - 02024R1689-20260727#parag_099.005
+  - 02024R1689-20260727#parag_099.006
+  - 02024R1689-20260727#parag_099.006A
+  - 02024R1689-20260727#parag_099.007
+  - 02024R1689-20260727#parag_099.008
+  - 02024R1689-20260727#parag_099.009
+  - 02024R1689-20260727#parag_099.010
+  - 02024R1689-20260727#parag_099.011
+  - 02024R1689-20260727#point_099.004_a
+  - 02024R1689-20260727#point_099.004_b
+  - 02024R1689-20260727#point_099.004_c
+  - 02024R1689-20260727#point_099.004_d
+  - 02024R1689-20260727#point_099.004_da
+  - 02024R1689-20260727#point_099.004_e
+  - 02024R1689-20260727#point_099.004_f
+  - 02024R1689-20260727#point_099.004_g
+  - 02024R1689-20260727#point_099.007_a
+  - 02024R1689-20260727#point_099.007_b
+  - 02024R1689-20260727#point_099.007_c
+  - 02024R1689-20260727#point_099.007_d
+  - 02024R1689-20260727#point_099.007_e
+  - 02024R1689-20260727#point_099.007_f
+  - 02024R1689-20260727#point_099.007_g
+  - 02024R1689-20260727#point_099.007_h
+  - 02024R1689-20260727#point_099.007_i
+  - 02024R1689-20260727#point_099.007_j
+  debt: true
+  declaration: answered_with_caveat
+  open: not formalised in this order and not to be formalised in it; the amounts of
+    the fines are decided in the order penalties, named in text; the debt marker says
+    only that this order has no rule for these pinned units; the deferral stands for
+    this run.
+  reason: Art 99 is pinned because Art 75a(3) and (4) and Art 75c(4) name its paragraphs;
+    paragraphs (3) and (5) and the lead words of paragraph (4) are quoted only to
+    show which paragraph names what; no query of this order reads Art 99. The order
+    penalties decides the amounts of the fines and this order does not restate them
+    (reading (12)), so nothing more is owed for them in this order; the debt marker
+    stands for what this order leaves unformalised of Art 99, all 31 units.
+  consequence: The answers name the paragraph of Art 99 only; the caller asks the
+    order penalties for the amounts.
+- what: entry_into_force_of_article_113
+  units:
+  - 02024R1689-20260727#art_113
+  debt: true
+  partial: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: The article unit of Art 113 is cited at the date step; of its text only
+    the general date of the second paragraph is read (reading (3)); the entry into
+    force in the first paragraph and the lead word of the third paragraph are not
+    formalised.
+  consequence: None for these answers beyond the date of reading (3).
+- what: other_dates_of_article_113
+  units:
+  - 02024R1689-20260727#point_113_a
+  - 02024R1689-20260727#point_113_b
+  - 02024R1689-20260727#point_113_c
+  - 02024R1689-20260727#point_113_c_i
+  - 02024R1689-20260727#point_113_c_ii
+  - 02024R1689-20260727#point_113_d
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: Art 113, third paragraph, points (a), (b), (c) with (i) and (ii), and (d)
+    date other parts of the Regulation; they are quoted so that it can be checked
+    that none of them names Chapter IX or Arts 75a to 75d (reading (3)), and no limb
+    reads them.
+  consequence: None for these answers.
+
+excluded_set:
+- what: scope_of_the_regulation
+  instrument: Regulation (EU) 2024/1689 Art 2 (not in this pin; the order scope-and-roles)
+  cites:
+  - 02024R1689-20260727#art_002
+  reason: Art 2 says to whom and to what the Regulation applies; it is formalised
+    in the order scope-and-roles. This order answers for a system and an operator
+    to which the Regulation applies (reading (1)).
+  consequence: The caller first checks that the Regulation applies to the case under
+    Art 2; the answers assume it does.
+- what: regulation_2019_1020
+  instrument: Regulation (EU) 2019/1020 Arts 14 to 18 (not pinned)
+  cites:
+  - 32019R1020#art_014
+  - 32019R1020#art_015
+  - 32019R1020#art_016
+  - 32019R1020#art_017
+  - 32019R1020#art_018
+  reason: Arts 75a, 75c and 75d name the powers of Art 14(4) and Art 16 of Regulation
+    (EU) 2019/1020, the recovery of costs under its Art 15, its Art 17 and the procedural
+    rights of its Art 18; that Regulation is not pinned and no answer of this order
+    reads it (reading (19)).
+  consequence: The powers, costs and procedural rights of Regulation (EU) 2019/1020
+    are not answered here.
+- what: market_surveillance_powers_of_article_74
+  instrument: Regulation (EU) 2024/1689 Art 74 (not in this pin; the order powers-and-confidentiality)
+  cites:
+  - 02024R1689-20260727#art_074
+  reason: Art 75a(3) names the powers of Art 74(12) and (13) and Art 75a(4) those
+    of Art 74(5); Art 74 is formalised for national market surveillance authorities
+    in the order powers-and-confidentiality and is not read here (reading (4)).
+  consequence: The answers do not say whether the conditions of Art 74(12) or (13)
+    for access to documentation or source code are met.
+- what: complaints_to_a_market_surveillance_authority
+  instrument: Regulation (EU) 2024/1689 Art 85 (not in this pin)
+  cites:
+  - 02024R1689-20260727#art_085
+  reason: Art 75a(2) lets the AI Office act following a complaint received pursuant
+    to Art 85; that sentence is not formalised and Art 85 is not read (reading (7)).
+  consequence: The answers do not say how a complaint is handled.
+- what: national_and_union_safeguard_procedures
+  instrument: Regulation (EU) 2024/1689 Arts 79 and 81 (not in this pin; the order
+    market-surveillance-procedures)
+  cites:
+  - 02024R1689-20260727#art_079
+  - 02024R1689-20260727#art_081
+  reason: Whether the objection and Union safeguard procedure of Arts 79(8) and 81
+    applies to measures of the AI Office is not answered by this order (reading (19),
+    Q18); Arts 79 to 83 are formalised for national authorities in the order market-surveillance-procedures.
+  consequence: The answers do not say whether a measure of the AI Office can be objected
+    to under those Articles.

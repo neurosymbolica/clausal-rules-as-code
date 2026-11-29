@@ -1,10 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_ai_act_high_risk_requirements_kernel, [high_risk_requirements_input_problems/2, high_risk_requirements_settle/6, high_risk_requirements_valid_date_t/2, high_risk_requirements_valid_date/1, high_risk_requirements_day_before_t/3, high_risk_requirements_day_before/2]).
+:- module(m__eu_ai_act_high_risk_requirements_kernel, [high_risk_requirements_input_problems/2, real_calendar_day_t/2, real_calendar_day/1, day_key/2, day_before/2, day_on_or_after/2, day_before_t/3, status_rule/6]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(pairs), [pairs_values/2, group_pairs_by_key/2]).
+:- use_module(library(pairs), [pairs_values/2]).
 :- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
 :- use_module(formalize_lib, [profile_get/3]).
@@ -144,290 +144,241 @@ in_some_type_t([Type|Types], Value, T) :-
 truth_or(true, _, true).
 truth_or(false, T, T).
 
-high_risk_requirements_settle(QueryKeys, Profile, Ladder, Referral, Result, Citations) :-
-    maplist(key_entry(Profile), QueryKeys, Entries),
-    free_entries(Entries, 0, FreeEntries),
-    length(FreeEntries, FreeCount),
-    findall(Values - Answer, completion_answer(Entries, FreeCount, Ladder, Values, Answer), Rows),
-    pairs_values(Rows, Answers),
-    sort(Answers, DistinctAnswers),
-    settled_status(DistinctAnswers, FreeEntries, Rows, QueryKeys, Profile, Referral, Result, Citations).
-
-key_entry(Profile, Key, entry(Key, State)) :-
-    key_occurrences(Profile, Key, Occurrences),
-    state_from_occurrences(Occurrences, Profile, Key, State).
-
-state_from_occurrences(none, _, _, absent).
-state_from_occurrences(one, Profile, Key, State) :-
-    profile_get(Profile, Key, Value),
-    key_type(Key, Type),
-    value_state(Type, Value, State).
-
-value_state(boolean, Value, fixed(Value)).
-value_state(judgement, Value, State) :-
-    memberd_t(Value, [unsure], IsUnsure),
-    judgement_state(IsUnsure, Value, State).
-
-judgement_state(true, _, unsure).
-judgement_state(false, Value, fixed(Value)).
-
-free_entries([], _, []).
-free_entries([entry(_, fixed(_))|Entries], Index, FreeEntries) :-
-    free_entries(Entries, Index, FreeEntries).
-free_entries([entry(Key, absent)|Entries], Index, [free(Key, absent, Index)|FreeEntries]) :-
-    NextIndex #= Index + 1,
-    free_entries(Entries, NextIndex, FreeEntries).
-free_entries([entry(Key, unsure)|Entries], Index, [free(Key, unsure, Index)|FreeEntries]) :-
-    NextIndex #= Index + 1,
-    free_entries(Entries, NextIndex, FreeEntries).
-
-completion_answer(Entries, FreeCount, Ladder, Values, answer(Result, SortedCitations)) :-
-    length(Values, FreeCount),
-    maplist(boolean_value, Values),
-    completion(Entries, Values, CompleteProfile),
-    call(Ladder, CompleteProfile, Result, Citations),
-    sort(Citations, SortedCitations).
-
-boolean_value(true).
-boolean_value(false).
-
-completion([], [], []).
-completion([entry(Key, fixed(Value))|Entries], Values, [attribute(Key, Value)|Attributes]) :-
-    completion(Entries, Values, Attributes).
-completion([entry(Key, absent)|Entries], [Value|Values], [attribute(Key, Value)|Attributes]) :-
-    completion(Entries, Values, Attributes).
-completion([entry(Key, unsure)|Entries], [Value|Values], [attribute(Key, Value)|Attributes]) :-
-    completion(Entries, Values, Attributes).
-
-settled_status([answer(Result, Citations)], _, _, _, _, _, Result, Citations).
-settled_status([_, _|_], FreeEntries, Rows, QueryKeys, Profile, Referral, Result, Citations) :-
-    maplist(free_information(Rows), FreeEntries, Informations),
-    open_status(Informations, QueryKeys, Profile, Referral, Result, Citations).
-
-free_information(Rows, free(Key, Kind, Index), information(Key, Kind, Index, Matters, Witnesses)) :-
-    witnesses(Index, Rows, Witnesses),
-    matters_t(Witnesses, Matters).
-
-witnesses(Index, Rows, Witnesses) :-
-    findall(OtherValues - (Value - Answer), (member(Values - Answer, Rows), remove_at(Index, Values, Value, OtherValues)), Keyed),
-    keysort(Keyed, Sorted),
-    group_pairs_by_key(Sorted, Groups),
-    findall(WitnessValues, (member(WitnessValues - Group, Groups), member(true - AnswerTrue, Group), member(false - AnswerFalse, Group), AnswerTrue \== AnswerFalse), Found),
-    sort(Found, Witnesses).
-
-remove_at(0, [Value|Values], Value, Values).
-remove_at(Index, [Item|Items], Value, [Item|Rest]) :-
-    Index #> 0,
-    PreviousIndex #= Index - 1,
-    remove_at(PreviousIndex, Items, Value, Rest).
-
-matters_t([], false).
-matters_t([_|_], true).
-
-open_status(Informations, QueryKeys, Profile, Referral, Result, Citations) :-
-    absent_informations(Informations, AbsentInformations),
-    maplist(missing_candidate(AbsentInformations), AbsentInformations, Candidates),
-    first_missing(Candidates, Found),
-    missing_status(Found, Informations, AbsentInformations, QueryKeys, Profile, Referral, Result, Citations).
-
-missing_status(found(Key), _, _, _, _, _, indeterminate([Key]), []).
-missing_status(none, Informations, AbsentInformations, QueryKeys, Profile, Referral, Result, Citations) :-
-    first_mattering(AbsentInformations, Found),
-    fallback_status(Found, Informations, QueryKeys, Profile, Referral, Result, Citations).
-
-fallback_status(found(Key), _, _, _, _, indeterminate([Key]), []).
-fallback_status(none, Informations, QueryKeys, Profile, Referral, needs_legal_review(open_textured(Judgement, cite(CitationKey)), [inputs_relied_on(Pairs)]), []) :-
-    unsure_informations(Informations, UnsureInformations),
-    first_mattering(UnsureInformations, found(Judgement)),
-    call(Referral, Judgement, CitationKey),
-    judgement_pairs(QueryKeys, Profile, Pairs).
-
-absent_informations([], []).
-absent_informations([information(Key, absent, Index, Matters, Witnesses)|Informations], [information(Key, absent, Index, Matters, Witnesses)|AbsentInformations]) :-
-    absent_informations(Informations, AbsentInformations).
-absent_informations([information(_, unsure, _, _, _)|Informations], AbsentInformations) :-
-    absent_informations(Informations, AbsentInformations).
-
-unsure_informations([], []).
-unsure_informations([information(Key, unsure, Index, Matters, Witnesses)|Informations], [information(Key, unsure, Index, Matters, Witnesses)|UnsureInformations]) :-
-    unsure_informations(Informations, UnsureInformations).
-unsure_informations([information(_, absent, _, _, _)|Informations], UnsureInformations) :-
-    unsure_informations(Informations, UnsureInformations).
-
-missing_candidate(AbsentInformations, information(Key, Kind, Index, Matters, Witnesses), candidate(Key, Matters, Behind)) :-
-    behind_any_t(information(Key, Kind, Index, Matters, Witnesses), AbsentInformations, Behind).
-
-first_missing([], none).
-first_missing([candidate(Key, true, false)|_], found(Key)).
-first_missing([candidate(_, true, true)|Candidates], Found) :-
-    first_missing(Candidates, Found).
-first_missing([candidate(_, false, _)|Candidates], Found) :-
-    first_missing(Candidates, Found).
-
-first_mattering([], none).
-first_mattering([information(Key, _, _, true, _)|_], found(Key)).
-first_mattering([information(_, _, _, false, _)|Informations], Found) :-
-    first_mattering(Informations, Found).
-
-behind_any_t(_, [], false).
-behind_any_t(Information, [Other|Others], Truth) :-
-    pair_behind_t(Information, Other, PairTruth),
-    behind_any_t(Information, Others, RestTruth),
-    truth_or(PairTruth, RestTruth, Truth).
-
-pair_behind_t(information(_, _, Index, _, _), information(_, _, OtherIndex, _, _), false) :-
-    Index =:= OtherIndex.
-pair_behind_t(information(_, _, Index, _, Witnesses), information(_, _, OtherIndex, _, OtherWitnesses), Truth) :-
-    Index =\= OtherIndex,
-    other_position(Index, OtherIndex, OtherPosition),
-    other_position(OtherIndex, Index, OwnPosition),
-    values_at(OtherPosition, Witnesses, OtherValues),
-    values_at(OwnPosition, OtherWitnesses, OwnValues),
-    sort(OtherValues, OtherValueSet),
-    sort(OwnValues, OwnValueSet),
-    one_value_t(OtherValueSet, OneValue),
-    both_values_t(OwnValueSet, BothValues),
-    truth_and(OneValue, BothValues, Truth).
-
-other_position(Removed, Index, Index) :-
-    Index #< Removed.
-other_position(Removed, Index, Position) :-
-    Index #> Removed,
-    Position #= Index - 1.
-
-values_at(Position, Witnesses, Values) :-
-    findall(Value, (member(Witness, Witnesses), nth0(Position, Witness, Value)), Values).
-
-one_value_t([], false).
-one_value_t([_], true).
-one_value_t([_, _|_], false).
-
-both_values_t([], false).
-both_values_t([_], false).
-both_values_t([false, true], true).
-
-judgement_pairs([], _, []).
-judgement_pairs([Key|Keys], Profile, Pairs) :-
-    key_type(Key, Type),
-    key_occurrences(Profile, Key, Occurrences),
-    judgement_pairs(Keys, Profile, LaterPairs),
-    judgement_pair(Type, Occurrences, Profile, Key, LaterPairs, Pairs).
-
-judgement_pair(boolean, _, _, _, Pairs, Pairs).
-judgement_pair(judgement, none, _, _, Pairs, Pairs).
-judgement_pair(judgement, one, Profile, Key, Pairs, [Key - Value|Pairs]) :-
-    profile_get(Profile, Key, Value).
-
-high_risk_requirements_valid_date_t(Term, false) :-
-    var(Term).
-high_risk_requirements_valid_date_t(Term, Truth) :-
-    nonvar(Term),
-    functor(Term, Name, Arity),
-    date_shape_t(Name, Arity, Term, Truth).
-
-high_risk_requirements_valid_date(Term) :-
-    high_risk_requirements_valid_date_t(Term, true).
-
-date_shape_t(date, 3, date(Year, Month, Day), Truth) :-
-    integers_t([Year, Month, Day], AreIntegers),
-    date_range_t(AreIntegers, Year, Month, Day, Truth).
-date_shape_t(Name, Arity, _, false) :-
-    dif(Name - Arity, date - 3).
-
-integers_t([], true).
-integers_t([Item|Items], Truth) :-
-    integer_t(Item, ItemTruth),
-    integers_t(Items, ItemsTruth),
-    truth_and(ItemTruth, ItemsTruth, Truth).
-
-integer_t(Item, true) :-
-    integer(Item).
-integer_t(Item, false) :-
-    var(Item).
-integer_t(Item, false) :-
-    float(Item).
-integer_t(Item, false) :-
-    atom(Item).
-integer_t(Item, false) :-
-    compound(Item).
-
-date_range_t(false, _, _, _, false).
-date_range_t(true, Year, Month, Day, Truth) :-
-    InRange #<==> Year #>= 1 #/\ Year #=< 9999 #/\ Month #>= 1 #/\ Month #=< 12,
-    month_in_range(InRange, Year, Month, Day, Truth).
-
-month_in_range(0, _, _, _, false).
-month_in_range(1, Year, Month, Day, Truth) :-
-    month_last_day(Year, Month, LastDay),
-    DayInRange #<==> Day #>= 1 #/\ Day #=< LastDay,
-    bit_truth(DayInRange, Truth).
+truth_not(true, false).
+truth_not(false, true).
 
 bit_truth(1, true).
 bit_truth(0, false).
 
-high_risk_requirements_day_before_t(date(EarlierYear, EarlierMonth, EarlierDay), date(LaterYear, LaterMonth, LaterDay), Truth) :-
-    Before #<==> EarlierYear #< LaterYear #\/ EarlierYear #= LaterYear #/\ (EarlierMonth #< LaterMonth #\/ EarlierMonth #= LaterMonth #/\ EarlierDay #< LaterDay),
-    bit_truth(Before, Truth).
+real_calendar_day(Term) :-
+    real_calendar_day_t(Term, true).
 
-high_risk_requirements_day_before(Earlier, Later) :-
-    high_risk_requirements_day_before_t(Earlier, Later, true).
+real_calendar_day_t(Term, Truth) :-
+    term_variables(Term, Variables),
+    instantiated_day_t(Variables, Term, Truth).
 
-annex_iii_ladder(Profile, Result, [cite(eu_reg_2024_1689_art_8_1)]) :-
-    profile_get(Profile, system_is_a_high_risk_ai_system_listed_in_annex_iii, Value),
-    annex_iii_result(Value, Result).
+instantiated_day_t([_|_], _, false).
+instantiated_day_t([], Term, Truth) :-
+    date_shape_t(Term, IsShaped),
+    shaped_day_t(IsShaped, Term, Truth).
 
-annex_iii_result(true, requirement_applies).
-annex_iii_result(false, not_a_high_risk_ai_system).
+date_shape_t(Term, false) :-
+    Term \= date(_, _, _).
+date_shape_t(date(Year, Month, Day), Truth) :-
+    integer_t(Year, YearIsInteger),
+    integer_t(Month, MonthIsInteger),
+    integer_t(Day, DayIsInteger),
+    truth_and(YearIsInteger, MonthIsInteger, PartTruth),
+    truth_and(PartTruth, DayIsInteger, Truth).
 
-changes_ladder(Profile, Result, []) :-
-    profile_get(Profile, significant_changes_in_design_as_from_the_chapter_iii_date, Changes),
-    profile_get(Profile, intended_to_be_used_by_public_authorities, Public),
-    changes_result(Changes, Public, Result).
+integer_t(Term, Truth) :-
+    findall(Term, integer(Term), Integers),
+    integer_found(Integers, Truth).
 
-changes_result(true, _, requirement_applies).
-changes_result(false, true, compliance_required_by_2_august_2030).
-changes_result(false, false, existing_system_without_significant_changes_not_covered).
+integer_found([], false).
+integer_found([_], true).
 
-test_referral(_, eu_reg_2024_1689_art_111_2).
+shaped_day_t(false, _, false).
+shaped_day_t(true, date(Year, Month, Day), Truth) :-
+    year_and_month_t(Year, Month, InRange),
+    day_of_month_t(InRange, Year, Month, Day, Truth).
 
-test(a_well_formed_profile_has_no_problem) :-
-    high_risk_requirements_input_problems([attribute(intended_to_be_used_by_public_authorities, unsure)], []).
-test(a_duplicate_key_and_an_unknown_key_are_named) :-
-    high_risk_requirements_input_problems([attribute(system_is_a_component_of_products, true), attribute(system_is_a_component_of_products, true), attribute(colour, red)], Problems),
-    Problems == [duplicate_key(system_is_a_component_of_products), unknown_key(colour)].
-test(a_crisp_key_given_unsure_is_a_wrong_type) :-
-    high_risk_requirements_input_problems([attribute(system_is_a_component_of_products, unsure)], [wrong_type(system_is_a_component_of_products)]).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    high_risk_requirements_input_problems(_, [wrong_type(profile)]).
-test(a_leap_day_is_a_real_day) :-
-    high_risk_requirements_valid_date_t(date(2028, 2, 29), true).
-test(february_29_of_2027_is_not_a_day) :-
-    high_risk_requirements_valid_date_t(date(2027, 2, 29), false).
-test(month_thirteen_is_not_a_day) :-
-    high_risk_requirements_valid_date_t(date(2027, 13, 1), false).
-test(year_ten_thousand_is_out_of_range) :-
-    high_risk_requirements_valid_date_t(date(10000, 1, 1), false).
-test(a_word_day_is_not_a_bare_integer) :-
-    high_risk_requirements_valid_date_t(date(2027, 12, second), false).
-test(an_unbound_date_is_not_a_date) :-
-    high_risk_requirements_valid_date_t(_, false).
-test(the_day_before_is_before) :-
-    high_risk_requirements_day_before_t(date(2027, 12, 1), date(2027, 12, 2), true).
-test(the_day_itself_is_not_before) :-
-    high_risk_requirements_day_before_t(date(2027, 12, 2), date(2027, 12, 2), false).
-test(a_later_year_is_not_before_an_earlier_one) :-
-    high_risk_requirements_day_before_t(date(2028, 1, 1), date(2027, 12, 31), false).
-test(settle_answers_a_complete_profile) :-
-    high_risk_requirements_settle([system_is_a_high_risk_ai_system_listed_in_annex_iii], [attribute(system_is_a_high_risk_ai_system_listed_in_annex_iii, true)], annex_iii_ladder, test_referral, requirement_applies, [cite(eu_reg_2024_1689_art_8_1)]).
-test(settle_names_the_missing_key) :-
-    high_risk_requirements_settle([system_is_a_high_risk_ai_system_listed_in_annex_iii], [], annex_iii_ladder, test_referral, indeterminate([system_is_a_high_risk_ai_system_listed_in_annex_iii]), []).
-test(settle_refers_an_unsure_judgement_that_matters) :-
-    high_risk_requirements_settle([significant_changes_in_design_as_from_the_chapter_iii_date, intended_to_be_used_by_public_authorities], [attribute(significant_changes_in_design_as_from_the_chapter_iii_date, unsure), attribute(intended_to_be_used_by_public_authorities, false)], changes_ladder, test_referral, Result, Citations),
-    Result == needs_legal_review(open_textured(significant_changes_in_design_as_from_the_chapter_iii_date, cite(eu_reg_2024_1689_art_111_2)), [inputs_relied_on([significant_changes_in_design_as_from_the_chapter_iii_date - unsure, intended_to_be_used_by_public_authorities - false])]),
-    Citations == [].
-test(settle_never_names_a_key_behind_another) :-
-    high_risk_requirements_settle([intended_to_be_used_by_public_authorities, significant_changes_in_design_as_from_the_chapter_iii_date], [], changes_ladder, test_referral, Result, []),
-    Result == indeterminate([significant_changes_in_design_as_from_the_chapter_iii_date]).
+year_and_month_t(Year, Month, Truth) :-
+    InRangeBit #<==> Year #>= 1 #/\ Year #=< 9999 #/\ Month #>= 1 #/\ Month #=< 12,
+    bit_truth(InRangeBit, Truth).
 
-test(settle_does_not_name_the_behind_key, fail) :-
-    high_risk_requirements_settle([intended_to_be_used_by_public_authorities, significant_changes_in_design_as_from_the_chapter_iii_date], [], changes_ladder, test_referral, indeterminate([intended_to_be_used_by_public_authorities]), []).
+day_of_month_t(false, _, _, _, false).
+day_of_month_t(true, Year, Month, Day, Truth) :-
+    month_last_day(Year, Month, LastDay),
+    DayBit #<==> Day #>= 1 #/\ Day #=< LastDay,
+    bit_truth(DayBit, Truth).
+
+day_key(date(Year, Month, Day), Key) :-
+    Key #= Year * 10000 + Month * 100 + Day.
+
+day_before(Day, Bound) :-
+    day_key(Day, DayKey),
+    day_key(Bound, BoundKey),
+    DayKey #< BoundKey.
+
+day_on_or_after(Day, Bound) :-
+    day_key(Day, DayKey),
+    day_key(Bound, BoundKey),
+    DayKey #>= BoundKey.
+
+day_before_t(Day, Bound, Truth) :-
+    day_key(Day, DayKey),
+    day_key(Bound, BoundKey),
+    BeforeBit #<==> DayKey #< BoundKey,
+    bit_truth(BeforeBit, Truth).
+
+status_rule(Profile, QueryKeys, Referrals, Ladder, Result, Citations) :-
+    free_keys(QueryKeys, Profile, FreeKeys, AbsentKeys, UnsureKeys),
+    completion_answers(Profile, FreeKeys, Ladder, Leaves),
+    pairs_values(Leaves, Answers),
+    sort(Answers, DistinctAnswers),
+    rule_answer(DistinctAnswers, completion_state(Profile, QueryKeys, Referrals, FreeKeys, AbsentKeys, UnsureKeys, Leaves), Result, Citations).
+
+rule_answer([Result - Citations], _, Result, Citations).
+rule_answer([_, _|_], State, Result, []) :-
+    State = completion_state(_, _, _, FreeKeys, AbsentKeys, _, Leaves),
+    length(FreeKeys, Count),
+    witness_table(FreeKeys, 0, Count, Leaves, Table),
+    missing_key_choice(AbsentKeys, AbsentKeys, Table, Choice),
+    unsettled_answer(Choice, State, Table, Result).
+
+unsettled_answer(found(Key), _, _, indeterminate([Key])).
+unsettled_answer(none, completion_state(Profile, QueryKeys, Referrals, _, _, UnsureKeys, _), Table, needs_legal_review(open_textured(Judgement, cite(CitationKey)), [inputs_relied_on(Pairs)])) :-
+    referral_choice(UnsureKeys, Table, found(Judgement)),
+    member(referral(Judgement, CitationKey), Referrals),
+    judgement_pairs(QueryKeys, Profile, Pairs).
+
+key_state(Profile, Key, State) :-
+    findall(Value, profile_get(Profile, Key, Value), Values),
+    values_state(Values, State).
+
+values_state([], absent).
+values_state([unsure], unsure).
+values_state([true], given).
+values_state([false], given).
+
+free_keys([], _, [], [], []).
+free_keys([Key|Keys], Profile, FreeKeys, AbsentKeys, UnsureKeys) :-
+    key_state(Profile, Key, State),
+    free_keys(Keys, Profile, LaterFree, LaterAbsent, LaterUnsure),
+    add_free_key(State, Key, LaterFree, LaterAbsent, LaterUnsure, FreeKeys, AbsentKeys, UnsureKeys).
+
+add_free_key(given, _, FreeKeys, AbsentKeys, UnsureKeys, FreeKeys, AbsentKeys, UnsureKeys).
+add_free_key(absent, Key, FreeKeys, AbsentKeys, UnsureKeys, [Key|FreeKeys], [Key|AbsentKeys], UnsureKeys).
+add_free_key(unsure, Key, FreeKeys, AbsentKeys, UnsureKeys, [Key|FreeKeys], AbsentKeys, [Key|UnsureKeys]).
+
+completion_answers(Profile, FreeKeys, Ladder, Leaves) :-
+    keys_removed(Profile, FreeKeys, Kept),
+    findall(Assignment - Answer, completion_answer(Kept, FreeKeys, Ladder, Assignment, Answer), Leaves).
+
+completion_answer(Kept, FreeKeys, Ladder, Assignment, Result - SortedCitations) :-
+    key_assignment(FreeKeys, Assignment),
+    assignment_attributes(Assignment, Added),
+    append(Kept, Added, Completed),
+    call(Ladder, Completed, Result, Citations),
+    sort(Citations, SortedCitations).
+
+key_assignment([], []).
+key_assignment([Key|Keys], [Key - Value|Values]) :-
+    member(Value, [false, true]),
+    key_assignment(Keys, Values).
+
+assignment_attributes([], []).
+assignment_attributes([Key - Value|Values], [attribute(Key, Value)|Attributes]) :-
+    assignment_attributes(Values, Attributes).
+
+keys_removed([], _, []).
+keys_removed([attribute(Key, Value)|Elements], FreeKeys, Kept) :-
+    memberd_t(Key, FreeKeys, IsFree),
+    keys_removed(Elements, FreeKeys, LaterKept),
+    keep_attribute(IsFree, attribute(Key, Value), LaterKept, Kept).
+
+keep_attribute(true, _, Kept, Kept).
+keep_attribute(false, Attribute, Kept, [Attribute|Kept]).
+
+witness_table([], _, _, _, []).
+witness_table([Key|Keys], Position, Count, Leaves, [Key - Witnesses|Table]) :-
+    key_witnesses(Leaves, Position, Count, Witnesses),
+    NextPosition #= Position + 1,
+    witness_table(Keys, NextPosition, Count, Leaves, Table).
+
+key_witnesses(Leaves, Position, Count, Witnesses) :-
+    Exponent #= Count - Position - 1,
+    HalfSize #= 2 ^ Exponent,
+    block_witnesses(Leaves, HalfSize, Witnesses).
+
+block_witnesses([], _, []).
+block_witnesses([Leaf|Leaves], HalfSize, Witnesses) :-
+    length(FalseHalf, HalfSize),
+    append(FalseHalf, AfterFalse, [Leaf|Leaves]),
+    length(TrueHalf, HalfSize),
+    append(TrueHalf, LaterBlocks, AfterFalse),
+    half_witnesses(FalseHalf, TrueHalf, BlockWitnesses),
+    block_witnesses(LaterBlocks, HalfSize, LaterWitnesses),
+    append(BlockWitnesses, LaterWitnesses, Witnesses).
+
+half_witnesses([], [], []).
+half_witnesses([_ - FalseAnswer|FalseLeaves], [_ - TrueAnswer|TrueLeaves], Witnesses) :-
+    FalseAnswer == TrueAnswer,
+    half_witnesses(FalseLeaves, TrueLeaves, Witnesses).
+half_witnesses([Assignment - FalseAnswer|FalseLeaves], [_ - TrueAnswer|TrueLeaves], [Assignment|Witnesses]) :-
+    FalseAnswer \== TrueAnswer,
+    half_witnesses(FalseLeaves, TrueLeaves, Witnesses).
+
+table_witnesses(Table, Key, Witnesses) :-
+    member(Key - Witnesses, Table).
+
+matters_t([], false).
+matters_t([_|_], true).
+
+missing_key_choice([], _, _, none).
+missing_key_choice([Key|Keys], AbsentKeys, Table, Choice) :-
+    table_witnesses(Table, Key, Witnesses),
+    matters_t(Witnesses, Matters),
+    behind_some_t(Key, Witnesses, AbsentKeys, Table, Behind),
+    truth_not(Behind, NotBehind),
+    truth_and(Matters, NotBehind, IsChoice),
+    next_missing_key(IsChoice, Key, Keys, AbsentKeys, Table, Choice).
+
+next_missing_key(true, Key, _, _, _, found(Key)).
+next_missing_key(false, _, Keys, AbsentKeys, Table, Choice) :-
+    missing_key_choice(Keys, AbsentKeys, Table, Choice).
+
+behind_some_t(_, _, [], _, false).
+behind_some_t(Key, Witnesses, [Other|Others], Table, Truth) :-
+    Other == Key,
+    behind_some_t(Key, Witnesses, Others, Table, Truth).
+behind_some_t(Key, Witnesses, [Other|Others], Table, Truth) :-
+    Other \== Key,
+    table_witnesses(Table, Other, OtherWitnesses),
+    behind_t(Key, Witnesses, Other, OtherWitnesses, IsBehind),
+    behind_some_t(Key, Witnesses, Others, Table, LaterBehind),
+    truth_or(IsBehind, LaterBehind, Truth).
+
+behind_t(Key, Witnesses, Other, OtherWitnesses, Truth) :-
+    witness_values(Witnesses, Other, OtherValues),
+    witness_values(OtherWitnesses, Key, KeyValues),
+    one_value_t(OtherValues, OneValue),
+    every_value_t(KeyValues, EveryValue),
+    truth_and(OneValue, EveryValue, Truth).
+
+witness_values(Witnesses, Key, Values) :-
+    findall(Value, (member(Assignment, Witnesses), member(Key - Value, Assignment)), AllValues),
+    sort(AllValues, Values).
+
+one_value_t(Values, Truth) :-
+    length(Values, Count),
+    SingleBit #<==> Count #= 1,
+    bit_truth(SingleBit, Truth).
+
+every_value_t([false, true], true).
+every_value_t(Values, false) :-
+    dif(Values, [false, true]).
+
+referral_choice([], _, none).
+referral_choice([Key|Keys], Table, Choice) :-
+    table_witnesses(Table, Key, Witnesses),
+    matters_t(Witnesses, Matters),
+    next_referral(Matters, Key, Keys, Table, Choice).
+
+next_referral(true, Key, _, _, found(Key)).
+next_referral(false, _, Keys, Table, Choice) :-
+    referral_choice(Keys, Table, Choice).
+
+judgement_pairs([], _, []).
+judgement_pairs([Key|Keys], Profile, Pairs) :-
+    key_type(Key, Type),
+    key_state(Profile, Key, State),
+    judgement_pairs(Keys, Profile, LaterPairs),
+    add_judgement_pair(Type, State, Key, Profile, LaterPairs, Pairs).
+
+add_judgement_pair(boolean, _, _, _, Pairs, Pairs).
+add_judgement_pair(judgement, absent, _, _, Pairs, Pairs).
+add_judgement_pair(judgement, unsure, Key, _, Pairs, [Key - unsure|Pairs]).
+add_judgement_pair(judgement, given, Key, Profile, Pairs, [Key - Value|Pairs]) :-
+    profile_get(Profile, Key, Value).

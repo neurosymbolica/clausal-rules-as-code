@@ -1,26 +1,27 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative subjects for eu/data_protection/gdpr_arts33_34_breach_notification.
-% A TOP-LAYER consumer: it imports only the slice's PUBLIC predicate it calls.
-% Profile keys and subject ids are atoms and need no import.
+% A TOP-LAYER consumer: it imports the slice's PUBLIC predicates it calls.
 %
-% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...]. Each subject is
-% breach_fixture(Subject, Profile, HoursElapsed); its case is
-% case(Profile, HoursElapsed), the case of the slice facade. Each route of
-% breach_notification_verdict/4 has a positive subject and a one-unit
-% near-miss control:
-% - timely_at_the_period_end (72 hours, eligible) and
-%   late_one_hour_past_without_reasons (73 hours, no reasons for the delay,
-%   notification_requirement_not_met(reasons_for_delay));
-% - unlikely_risk_notified_late (ineligible) and
-%   risk_notified_late_with_justified_reasons (J1 false, eligible);
-% - late_with_unjustified_reasons (justified false, a referral);
-% - notified_inside_the_period_without_undue_delay (eligible) and
-%   notified_inside_the_period_with_undue_delay
-%   (notification_requirement_not_met(without_undue_delay));
-% - risk_judgement_missing (indeterminate) and risk_judgement_unsure (a
-%   referral on J1);
-% - negative_hours_elapsed and contradictory_risk_judgements (input problems).
+% A subject's case is notification(PROFILE, HOURS_ELAPSED), the facade
+% subject of the slice: PROFILE is an ATTRIBUTE LIST [attribute(Key, Value), ...]
+% and HOURS_ELAPSED the hours of the period begun at the notification (a
+% partial hour rounded UP). The obligation and content-check queries read
+% the PROFILE part of the same case.
+%
+% Every route has a positive case and a one-unit near-miss control:
+%   on_time_at_the_last_hour (72) / late_by_one_hour (73), same profile;
+%   hours_elapsed_zero (0) / hours_elapsed_negative (-1);
+%   risk_not_ruled_out / unlikely_to_result_in_risk / unduly_delayed_within_the_period
+%     / risk_judgement_missing / risk_judgement_unsure (one key changed);
+%   late_with_justified_reasons / late_with_unjustified_reasons;
+%   contradictory_risk_judgements / unlikely_risk_beside_an_unsure_high_risk;
+%   controller_high_risk_point_c / controller_high_risk_no_exemption;
+%   controller_unlikely_defaulted / controller_unlikely_decision_stated;
+%   processor_notifies_controller; authority_required_communication;
+%   notification_content_in_phases / notification_content_not_in_phases;
+%   communication_missing_contact_point / communication_complete;
+%   unbound_variable_as_key.
 % =====================================================================
 
 :- module(fixtures, [
@@ -31,89 +32,188 @@
 
 :- use_module(eu/data_protection/gdpr_arts33_34_breach_notification/breach_notification_verdict, [decide_breach_notification_verdict/2]).
 
-% ---- Subjects: profile and hours elapsed -----------------------------
-% The 72-hour boundary: at 72 hours the reasons key is not read, so it is
-% left out (a stated false would make a probe that sets
-% delay_justified_by_reasons true a contradictory pair of reading (8)).
-breach_fixture(timely_at_the_period_end, [
-    attribute(party_role, controller),
-    attribute(breach_unlikely_to_result_in_risk, false),
-    attribute(notification_made_without_undue_delay, true)
-], 72).
-% Near miss: one hour later, with no reasons for the delay.
-breach_fixture(late_one_hour_past_without_reasons, [
-    attribute(party_role, controller),
+% ---- Subject registry ------------------------------------------------
+gdpr_arts33_34_breach_notification_subject(on_time_at_the_last_hour).
+gdpr_arts33_34_breach_notification_subject(late_by_one_hour).
+gdpr_arts33_34_breach_notification_subject(hours_elapsed_zero).
+gdpr_arts33_34_breach_notification_subject(hours_elapsed_negative).
+gdpr_arts33_34_breach_notification_subject(risk_not_ruled_out).
+gdpr_arts33_34_breach_notification_subject(unlikely_to_result_in_risk).
+gdpr_arts33_34_breach_notification_subject(unduly_delayed_within_the_period).
+gdpr_arts33_34_breach_notification_subject(risk_judgement_missing).
+gdpr_arts33_34_breach_notification_subject(risk_judgement_unsure).
+gdpr_arts33_34_breach_notification_subject(late_with_justified_reasons).
+gdpr_arts33_34_breach_notification_subject(late_with_unjustified_reasons).
+gdpr_arts33_34_breach_notification_subject(contradictory_risk_judgements).
+gdpr_arts33_34_breach_notification_subject(unlikely_risk_beside_an_unsure_high_risk).
+gdpr_arts33_34_breach_notification_subject(controller_high_risk_point_c).
+gdpr_arts33_34_breach_notification_subject(controller_high_risk_no_exemption).
+gdpr_arts33_34_breach_notification_subject(controller_unlikely_defaulted).
+gdpr_arts33_34_breach_notification_subject(controller_unlikely_decision_stated).
+gdpr_arts33_34_breach_notification_subject(processor_notifies_controller).
+gdpr_arts33_34_breach_notification_subject(authority_required_communication).
+gdpr_arts33_34_breach_notification_subject(notification_content_in_phases).
+gdpr_arts33_34_breach_notification_subject(notification_content_not_in_phases).
+gdpr_arts33_34_breach_notification_subject(communication_missing_contact_point).
+gdpr_arts33_34_breach_notification_subject(communication_complete).
+gdpr_arts33_34_breach_notification_subject(unbound_variable_as_key).
+
+% ---- Cases -----------------------------------------------------------
+% The 72-hour boundary: the same profile at the last hour and one hour later.
+gdpr_arts33_34_breach_notification_profile_for(on_time_at_the_last_hour, notification([
     attribute(breach_unlikely_to_result_in_risk, false),
     attribute(notification_made_without_undue_delay, true),
     attribute(notification_accompanied_by_reasons_for_delay, false)
-], 73).
-% J1 true: no Art 33(1) duty, whatever the hours.
-breach_fixture(unlikely_risk_notified_late, [
-    attribute(party_role, controller),
+], 72)).
+gdpr_arts33_34_breach_notification_profile_for(late_by_one_hour, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_accompanied_by_reasons_for_delay, false)
+], 73)).
+% The lower end of HOURS_ELAPSED.
+gdpr_arts33_34_breach_notification_profile_for(hours_elapsed_zero, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true)
+], 0)).
+gdpr_arts33_34_breach_notification_profile_for(hours_elapsed_negative, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true)
+], -1)).
+% The risk judgement and the undue-delay judgement, one key changed each.
+gdpr_arts33_34_breach_notification_profile_for(risk_not_ruled_out, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true)
+], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unlikely_to_result_in_risk, notification([
     attribute(breach_unlikely_to_result_in_risk, true),
-    attribute(notification_accompanied_by_reasons_for_delay, true),
-    attribute(delay_justified_by_reasons, true)
-], 100).
-% Near miss: J1 false, the reasons justify the delay.
-breach_fixture(risk_notified_late_with_justified_reasons, [
-    attribute(party_role, controller),
+    attribute(notification_made_without_undue_delay, true)
+], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unduly_delayed_within_the_period, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, false)
+], 10)).
+gdpr_arts33_34_breach_notification_profile_for(risk_judgement_missing, notification([
+    attribute(notification_made_without_undue_delay, true)
+], 10)).
+gdpr_arts33_34_breach_notification_profile_for(risk_judgement_unsure, notification([
+    attribute(breach_unlikely_to_result_in_risk, unsure),
+    attribute(notification_made_without_undue_delay, true)
+], 10)).
+% After the 72 hours, reasons given: justified or not (reading (1)).
+gdpr_arts33_34_breach_notification_profile_for(late_with_justified_reasons, notification([
     attribute(breach_unlikely_to_result_in_risk, false),
     attribute(notification_accompanied_by_reasons_for_delay, true),
     attribute(delay_justified_by_reasons, true)
-], 100).
-% The reasons do not justify the delay: never ineligible, a referral.
-breach_fixture(late_with_unjustified_reasons, [
-    attribute(party_role, controller),
+], 100)).
+gdpr_arts33_34_breach_notification_profile_for(late_with_unjustified_reasons, notification([
     attribute(breach_unlikely_to_result_in_risk, false),
     attribute(notification_accompanied_by_reasons_for_delay, true),
     attribute(delay_justified_by_reasons, false)
-], 100).
-% Inside the period, without undue delay.
-breach_fixture(notified_inside_the_period_without_undue_delay, [
-    attribute(party_role, controller),
-    attribute(breach_unlikely_to_result_in_risk, false),
-    attribute(notification_made_without_undue_delay, true)
-], 10).
-% Near miss: inside the period, but unduly delayed (reading (4)).
-breach_fixture(notified_inside_the_period_with_undue_delay, [
-    attribute(party_role, controller),
-    attribute(breach_unlikely_to_result_in_risk, false),
-    attribute(notification_made_without_undue_delay, false)
-], 10).
-% The always needed judgement is absent.
-breach_fixture(risk_judgement_missing, [
-    attribute(party_role, controller),
-    attribute(notification_made_without_undue_delay, true)
-], 10).
-% Near miss: the judgement is present but unsure.
-breach_fixture(risk_judgement_unsure, [
-    attribute(party_role, controller),
-    attribute(breach_unlikely_to_result_in_risk, unsure),
-    attribute(notification_made_without_undue_delay, true)
-], 10).
-% Input problems: a negative argument, and the contradictory risk pair.
-breach_fixture(negative_hours_elapsed, [
-    attribute(party_role, controller),
-    attribute(breach_unlikely_to_result_in_risk, false),
-    attribute(notification_made_without_undue_delay, true)
-], -1).
-breach_fixture(contradictory_risk_judgements, [
-    attribute(party_role, controller),
+], 100)).
+% Reading (8): the contradictory pair, and the unsure control beside it.
+gdpr_arts33_34_breach_notification_profile_for(contradictory_risk_judgements, notification([
     attribute(breach_unlikely_to_result_in_risk, true),
     attribute(breach_likely_to_result_in_high_risk, true)
-], 10).
-
-% ---- Subject registry ------------------------------------------------
-gdpr_arts33_34_breach_notification_subject(Subject) :-
-    breach_fixture(Subject, _, _).
-
-% ---- Profiles --------------------------------------------------------
-gdpr_arts33_34_breach_notification_profile_for(Subject, Profile) :-
-    breach_fixture(Subject, Profile, _).
+], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unlikely_risk_beside_an_unsure_high_risk, notification([
+    attribute(breach_unlikely_to_result_in_risk, true),
+    attribute(breach_likely_to_result_in_high_risk, unsure)
+], 10)).
+% Obligations: Art 34(3)(c) substitute duty, and the communication itself.
+gdpr_arts33_34_breach_notification_profile_for(controller_high_risk_point_c, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(breach_likely_to_result_in_high_risk, true),
+    attribute(party_role, controller),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(supervisory_authority_decision_on_communication, no_decision),
+    attribute(appropriate_protection_measures_applied_to_affected_data, false),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, true)
+], 20)).
+gdpr_arts33_34_breach_notification_profile_for(controller_high_risk_no_exemption, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(breach_likely_to_result_in_high_risk, true),
+    attribute(party_role, controller),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(supervisory_authority_decision_on_communication, no_decision),
+    attribute(appropriate_protection_measures_applied_to_affected_data, false),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, false)
+], 20)).
+% Reading (15): the absent decision defaulted and shown; the stated one not shown.
+gdpr_arts33_34_breach_notification_profile_for(controller_unlikely_defaulted, notification([
+    attribute(breach_unlikely_to_result_in_risk, true),
+    attribute(party_role, controller)
+], 5)).
+gdpr_arts33_34_breach_notification_profile_for(controller_unlikely_decision_stated, notification([
+    attribute(breach_unlikely_to_result_in_risk, true),
+    attribute(party_role, controller),
+    attribute(supervisory_authority_decision_on_communication, no_decision)
+], 5)).
+% Reading (9): the processor's duty.
+gdpr_arts33_34_breach_notification_profile_for(processor_notifies_controller, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(party_role, processor),
+    attribute(notification_made_without_undue_delay, true)
+], 5)).
+% Reading (7): a requirement of the authority governs.
+gdpr_arts33_34_breach_notification_profile_for(authority_required_communication, notification([
+    attribute(breach_unlikely_to_result_in_risk, true),
+    attribute(party_role, controller),
+    attribute(supervisory_authority_decision_on_communication, required_communication)
+], 5)).
+% Art 33(3) and 33(4): the contact point missing, in phases or not.
+gdpr_arts33_34_breach_notification_profile_for(notification_content_in_phases, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_categories_and_approximate_numbers, true),
+    attribute(notification_gives_contact_point, false),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_describes_mitigation_measures, true),
+    attribute(information_not_possible_to_provide_at_the_same_time, true)
+], 1)).
+gdpr_arts33_34_breach_notification_profile_for(notification_content_not_in_phases, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_categories_and_approximate_numbers, true),
+    attribute(notification_gives_contact_point, false),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_describes_mitigation_measures, true),
+    attribute(information_not_possible_to_provide_at_the_same_time, false)
+], 1)).
+% Art 34(2): the communication missing the contact point, and complete.
+gdpr_arts33_34_breach_notification_profile_for(communication_missing_contact_point, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(communication_made_without_undue_delay, true),
+    attribute(communication_describes_nature_in_clear_and_plain_language, true),
+    attribute(communication_gives_contact_point, false),
+    attribute(communication_describes_likely_consequences, true),
+    attribute(communication_describes_measures_taken_or_proposed, true),
+    attribute(communication_describes_mitigation_measures, true)
+], 1)).
+gdpr_arts33_34_breach_notification_profile_for(communication_complete, notification([
+    attribute(breach_unlikely_to_result_in_risk, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(communication_made_without_undue_delay, true),
+    attribute(communication_describes_nature_in_clear_and_plain_language, true),
+    attribute(communication_gives_contact_point, true),
+    attribute(communication_describes_likely_consequences, true),
+    attribute(communication_describes_measures_taken_or_proposed, true),
+    attribute(communication_describes_mitigation_measures, true)
+], 1)).
+% THE INPUT CHECK: an unbound variable as a KEY is unknown_key(KEY), KEY itself.
+gdpr_arts33_34_breach_notification_profile_for(unbound_variable_as_key, notification([
+    attribute(_UnboundKey, true)
+], 5)).
 
 % ---- Convenience wrapper ---------------------------------------------
 gdpr_arts33_34_breach_notification_assess(Subject, Result) :-
-    breach_fixture(Subject, Profile, HoursElapsed),
-    decide_breach_notification_verdict(case(Profile, HoursElapsed), Result).
+    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
+    decide_breach_notification_verdict(Case, Result).
 
 :- end_module(fixtures).

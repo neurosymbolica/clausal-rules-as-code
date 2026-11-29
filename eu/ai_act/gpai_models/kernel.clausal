@@ -5,65 +5,53 @@
 % PREDICATES that two or more files CALL.
 %
 % Source: Regulation (EU) 2024/1689 (Artificial Intelligence Act), pinned
-% consolidated text 02024R1689-20260727 (as amended by Regulation (EU)
-% 2026/1744, valid from 27 July 2026; Formex, cut by the build process on
-% 2026-11-14): Art 3, point (63); Arts 51, 52, 53, 54 and 55; Art 111(3);
-% Art 113, third paragraph, point (b); Annexes XI and XII. The one shared
-% predicate below, the input check gpai_models_input_problems/2, applies no
-% provision of the Act: it is the typed input contract of the order
-% (INTERFACE - THE INPUT CHECK), written here by the scaffold and exported
-% for the slice and the queries to import:
-%   :- use_module(eu/ai_act/gpai_models/kernel, [gpai_models_input_problems/2]).
+% consolidated text 02024R1689-20260727: Art 3, point (63); Art 51(1)
+% and (2); Art 52(1) to (4); Art 53(1) to (3); Art 54(1), (2) and (6);
+% Art 55(1); Art 111(3); Art 113, third paragraph, point (b); Annex XI;
+% Annex XII. The input check below enforces the order's typed input
+% contract and applies no provision, so it carries no implements/1 marker.
 %
-% deontic family: STATUS is a modal vocabulary (which duties apply to the
-% provider, not their content and not whether they are met).
+% SHARED HERE (and only this):
+%   gpai_models_input_problems/2 -- THE INPUT CHECK of the order
+%   (INTERFACE - THE INPUT CHECK). The slice gpai_models.clausal, the
+%   queries module and the facade all call it; queries.clausal
+%   re-exports it as the scaffold wrote it. Import it by full path:
+%     :- use_module(eu/ai_act/gpai_models/kernel, [gpai_models_input_problems/2]).
+% Every statutory figure (the 10^25 threshold of Art 51(2), the two-week
+% period of Art 52(1), the dates of Art 113(b) and Art 111(3)), every
+% table and every named test lives in the slice gpai_models.clausal.
 %
-% Atoms and data terms need NO declaration and NO import. The block below
-% only RECORDS the result terms, so every file spells them alike.
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
 %
-% NOTHING SINGLE-CALLER LIVES HERE. The statutory values (the threshold of
-% Art 51(2), the two weeks of Art 52(1), the dates of Art 113(b) and
-% Art 111(3)), the tables of obligations, citations and Annex elements, the
-% named tests, the ladders and the status rule over completions are read by
-% the one determination slice gpai_models.clausal alone, and live there.
-%
-% ---- Result terms ----------------------------------------------------
-% The four contract queries (the slice gpai_models.clausal builds them):
-%   systemic_risk_classification_status(PROFILE, ASSESSMENT_DATE, RESULT, CITATIONS)
-%     RESULT: not_applicable_on_date | not_a_general_purpose_ai_model |
-%             general_purpose_ai_model_with_systemic_risk |
-%             general_purpose_ai_model_without_systemic_risk | a status compound.
-%   systemic_risk_notification_status(PROFILE, TRIGGER_DATE, NOTIFICATION_DATE, RESULT, CITATIONS)
-%     RESULT: not_a_general_purpose_ai_model | no_notification_duty |
-%             notification_after_the_time_limit |
-%             notification_within_the_time_limit | a status compound.
-%   provider_obligation_status(PROFILE, OBLIGATION, ASSESSMENT_DATE, RESULT, CITATIONS)
-%     RESULT: not_applicable_on_date | not_a_general_purpose_ai_model |
-%             obligation_does_not_apply | compliance_required_by_2_august_2027 |
-%             obligation_applies | a status compound.
-%   documentation_elements(DOCUMENT, ELEMENTS, CITATIONS)
-%     ELEMENTS: the flat list of bare element atoms in Annex order, or
-%               input_problems([wrong_type(document)]).
-%   In each, CITATIONS is ONE flat set-like list of cite(KEY) terms, KEY a
-%   key recorded in citations.clausal; [] whenever the answer is not final.
-%   Dates are the ground terms date(Year, Month, Day), never a list.
-%
-% The status compounds (RESULT itself, never inside a list):
-%   indeterminate([KEY])            -- exactly one bare missing key atom;
-%   needs_legal_review(open_textured(KEY, cite(CITATION)),
-%                      [inputs_relied_on(PAIRS)])
-%                                   -- PAIRS a flat list of KEY-VALUE terms;
-%                                      an unscored provenance(CLAUSE, CITATIONS)
-%                                      may follow inputs_relied_on(PAIRS);
-%   input_problems(PROBLEMS)        -- PROBLEMS a flat list of
-%                                      duplicate_key(KEY), wrong_type(KEY),
-%                                      unknown_key(KEY) terms.
-%   The bare atom indeterminate is never written.
-%
-% The facade verdict record of the slice (scaffold name kept):
-%   gpai_models_verdict(status, citations)
-%     status    -- the RESULT term of the query the request names;
-%     citations -- the CITATIONS list of that query.
+% RESULT TERMS.
+%   gpai_models_verdict(Status, Citations) -- the slice verdict term of
+%     the facade decide_gpai_models/2. Status is the RESULT of the
+%     wrapped contract query (for documentation(Document): its ELEMENTS
+%     list or input_problems([wrong_type(document)])); Citations is that
+%     query's CITATIONS, a set-like flat list of cite(Key).
+%   The contract queries give RESULT as ONE term:
+%     systemic_risk_classification_status/4: not_applicable_on_date |
+%       not_a_general_purpose_ai_model |
+%       general_purpose_ai_model_with_systemic_risk |
+%       general_purpose_ai_model_without_systemic_risk
+%     systemic_risk_notification_status/5: not_a_general_purpose_ai_model |
+%       no_notification_duty | notification_after_the_time_limit |
+%       notification_within_the_time_limit
+%     provider_obligation_status/5: not_applicable_on_date |
+%       not_a_general_purpose_ai_model | obligation_does_not_apply |
+%       compliance_required_by_2_august_2027 | obligation_applies
+%   or a NOT-FINAL status compound itself, with CITATIONS []:
+%     indeterminate([Key])                   -- one bare missing key atom
+%     needs_legal_review(open_textured(Key, cite(Citation)),
+%                        [inputs_relied_on(Pairs)])
+%                                            -- Pairs a list of Key-Value
+%     input_problems(Problems)               -- Problems a flat list of
+%       duplicate_key(Key), wrong_type(Key), unknown_key(Key) terms
+%   documentation_elements/3 gives ELEMENTS as a flat list of element
+%   atoms in Annex order, or input_problems([wrong_type(document)]).
+%   The checklist row is item(StepId, Status, cite(Key)) of formalize_lib.
 % =====================================================================
 
 :- module(kernel, [gpai_models_input_problems/2]).

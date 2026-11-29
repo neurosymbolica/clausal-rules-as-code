@@ -1,8 +1,8 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_queries.clausal -- tests for the query layer: every combinator and
-% re-export of queries.clausal, and the predicates registered in manifest
-% query_interface (#2, #14, #15, #16).
+% test_queries.clausal -- PROPERTY tests for the query layer: the key
+% schema, the re-exported input check, and the what-if combinator over
+% the fixture subjects (one route flipped per case).
 % Run: python -m clausal.testing eu/data_protection/gdpr_arts33_34_breach_notification/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
@@ -11,55 +11,53 @@
     gdpr_arts33_34_breach_notification_input_problems/2,
     gdpr_arts33_34_breach_notification_what_if/4
 ]).
-:- use_module(eu/data_protection/gdpr_arts33_34_breach_notification/breach_notification_verdict, [
-    breach_notification_verdict/4,
-    notification_obligation/2,
-    authority_notification_deadline/3
-]).
 :- use_module(eu/data_protection/gdpr_arts33_34_breach_notification/fixtures, [gdpr_arts33_34_breach_notification_profile_for/2]).
 
 test(profile_keys_are_the_contract_keys) :-
     gdpr_arts33_34_breach_notification_profile_keys(ProfileKeys),
     ProfileKeys == [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, delay_justified_by_reasons, party_role, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, supervisory_authority_decision_on_communication, appropriate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort, notification_describes_nature_of_breach, notification_gives_categories_and_approximate_numbers, categories_and_approximate_numbers_possible, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_describes_mitigation_measures, mitigation_measures_appropriate, information_not_possible_to_provide_at_the_same_time, communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language, communication_gives_contact_point, communication_describes_likely_consequences, communication_describes_measures_taken_or_proposed, communication_describes_mitigation_measures].
 
-test(the_reexported_input_check_passes_a_good_profile) :-
-    gdpr_arts33_34_breach_notification_input_problems([attribute(party_role, controller)], Problems),
+test(every_schema_key_is_accepted_with_a_well_typed_value) :-
+    gdpr_arts33_34_breach_notification_input_problems([attribute(party_role, processor), attribute(supervisory_authority_decision_on_communication, decided_point_b_condition_met), attribute(mitigation_measures_appropriate, unsure)], Problems),
     Problems == [].
-test(the_reexported_input_check_refuses_a_non_list) :-
-    gdpr_arts33_34_breach_notification_input_problems(profile, Problems),
-    Problems == [wrong_type(profile)].
 
-test(what_if_the_hours_cross_the_period_end) :-
-    gdpr_arts33_34_breach_notification_profile_for(timely_at_the_period_end, Profile),
-    gdpr_arts33_34_breach_notification_what_if(case(Profile, 72), hours_elapsed, 73, Status),
-    Status == indeterminate([notification_accompanied_by_reasons_for_delay]).
-test(what_if_the_hours_stay_inside_the_period) :-
-    gdpr_arts33_34_breach_notification_profile_for(timely_at_the_period_end, Profile),
-    gdpr_arts33_34_breach_notification_what_if(case(Profile, 72), hours_elapsed, 0, Status),
-    Status == eligible.
-test(what_if_the_justification_becomes_unsure) :-
-    gdpr_arts33_34_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 100), delay_justified_by_reasons, unsure, Status),
-    Status == needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-100, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-unsure])]).
-test(what_if_creates_a_contradiction) :-
-    gdpr_arts33_34_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, false)], 100), delay_justified_by_reasons, true, Status),
-    Status == input_problems([contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])]).
-test(what_if_replaces_a_duplicated_key) :-
-    gdpr_arts33_34_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_unlikely_to_result_in_risk, true)], 10), breach_unlikely_to_result_in_risk, true, Status),
-    Status == ineligible.
-test(what_if_has_one_answer_per_override) :-
-    findall(Status, gdpr_arts33_34_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false)], 10), hours_elapsed, 20, Status), Statuses),
-    Statuses == [indeterminate([notification_made_without_undue_delay])].
+test(the_re_exported_input_check_refuses_the_contradiction) :-
+    gdpr_arts33_34_breach_notification_profile_for(contradictory_risk_judgements, notification(Profile, _)),
+    gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
+    Problems == [contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])].
 
-test(query_type_2_eligibility_answers) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 10, Verdict, Citations),
-    Verdict == ineligible,
-    Citations == [cite(eu_reg_2016_679_art_33_1)].
-test(query_type_14_obligation_answers) :-
-    notification_obligation([attribute(party_role, processor)], Obligation),
-    Obligation == [notify_controller(cite(eu_reg_2016_679_art_33_2))].
-test(query_type_15_deadline_answers) :-
-    authority_notification_deadline(date(2025, 10, 31), Deadline, Hours),
-    Deadline = date(2025, 11, 3),
-    Hours == 72.
+test(what_if_reasons_were_given_the_justification_is_needed) :-
+    gdpr_arts33_34_breach_notification_profile_for(late_by_one_hour, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, notification_accompanied_by_reasons_for_delay, true, Result),
+    Result == breach_notification_verdict_verdict(indeterminate([delay_justified_by_reasons]), []).
+
+test(what_if_the_risk_is_not_ruled_out_the_notification_is_eligible) :-
+    gdpr_arts33_34_breach_notification_profile_for(unlikely_to_result_in_risk, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, breach_unlikely_to_result_in_risk, false, Result),
+    Result == breach_notification_verdict_verdict(eligible, [cite(eu_reg_2016_679_art_33_1)]).
+
+test(what_if_the_justified_reasons_are_doubted_the_answer_refers) :-
+    gdpr_arts33_34_breach_notification_profile_for(late_with_justified_reasons, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, delay_justified_by_reasons, unsure, Result),
+    Result == breach_notification_verdict_verdict(needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-100, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-unsure])]), []).
+
+test(what_if_resolves_a_contradiction) :-
+    gdpr_arts33_34_breach_notification_profile_for(contradictory_risk_judgements, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, breach_likely_to_result_in_high_risk, false, Result),
+    Result == breach_notification_verdict_verdict(ineligible, [cite(eu_reg_2016_679_art_33_1)]).
+
+test(what_if_a_key_outside_the_contract_is_named) :-
+    gdpr_arts33_34_breach_notification_profile_for(risk_not_ruled_out, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, colour, red, Result),
+    Result == breach_notification_verdict_verdict(input_problems([unknown_key(colour)]), []).
+
+test(what_if_has_exactly_one_answer_per_fixture) :-
+    gdpr_arts33_34_breach_notification_profile_for(late_with_unjustified_reasons, Case),
+    findall(Result, gdpr_arts33_34_breach_notification_what_if(Case, delay_justified_by_reasons, true, Result), Results),
+    Results == [breach_notification_verdict_verdict(eligible, [cite(eu_reg_2016_679_art_33_1)])].
+
+test(what_if_never_makes_a_late_notification_ineligible, fail) :-
+    gdpr_arts33_34_breach_notification_profile_for(late_with_unjustified_reasons, Case),
+    gdpr_arts33_34_breach_notification_what_if(Case, delay_justified_by_reasons, false, breach_notification_verdict_verdict(ineligible, _)).
 
 :- end_module(test_queries).

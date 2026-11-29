@@ -1,19 +1,22 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% powers_and_confidentiality.clausal -- the powers_and_confidentiality DETERMINATION for
+% powers_and_confidentiality.clausal -- the "powers_and_confidentiality" DETERMINATION for
 % eu/ai_act/powers_and_confidentiality, self-contained top to bottom: its statutory VALUE
-% facts (the Art 113 dates), its date helpers, the eight ladders of THE LIMBS, THE STATUS
-% RULE engine (completions, matters, behind, PAIRS), its checklist, its verdict assembly
-% and its per-rule tests.
+% facts (the dates of application of Art 113), its tests, its eight ladders,
+% the status rule, the PAIRS rule, its checklist and its verdict assembly.
 %
-% Source: Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text
-% 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744): Art 74(1), (3), (6),
-% (7) first subparagraph, (8) first sentence, (9), (12), (13); Art 75(1); Art 76(3),
-% (4); Art 77(1) first sentence, (1a), (3); Art 78(1), (3) first sentence; Art 113.
-% Drafter readings, not a lawyer. Nothing here is public.
+% Source: Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated
+% text 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744): Art 74(1),
+% (3), (6), (7) first subparagraph, (8) first sentence, (9), (12), (13); Art 75(1);
+% Art 76(3), (4); Art 77(1) first sentence, (1a), (3); Art 78(1) lead words, (3)
+% first sentence; Art 113 (dates). Drafter's readings, not a lawyer's.
 %
-% Dates are compared on calendar days through an ordinal YYYYMMDD integer, after the
-% step (0) check has proved ASSESSMENT_DATE a real date(Y, M, D) of integers.
+% Shape: each ladder is a list of reified step tests evaluated on a COMPLETE
+% valuation of the query's keys; the first true step names a step row
+% (step_answer/5) carrying the RESULT, the BASIS keys and the CITATIONS.
+% The status rule enumerates the completions of the profile, finds the keys
+% that matter (and the test BEHIND), and gives indeterminate/1 or
+% needs_legal_review/2 when the completions do not agree.
 % =====================================================================
 
 :- module(powers_and_confidentiality, [
@@ -34,58 +37,48 @@
 
 :- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2, not_member/2]).
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
 :- use_module(eu/ai_act/powers_and_confidentiality/kernel, [powers_and_confidentiality_input_problems/2]).
 :- use_module(eu/ai_act/powers_and_confidentiality/citations, [implements/1]).
 
-% ---- statutory VALUE facts: the Art 113 dates of application ----------
-% application_date(Name, Year, Month, Day, Citation).
-application_date(general_date_of_application, 2026, 8, 2, cite(eu_reg_2024_1689_art_113)).
-application_date(article_78, 2025, 8, 2, cite(eu_reg_2024_1689_art_113_b)).
-application_date(high_risk_under_annex_iii, 2027, 12, 2, cite(eu_reg_2024_1689_art_113_c_i)).
-application_date(high_risk_under_annex_i_only, 2028, 8, 2, cite(eu_reg_2024_1689_art_113_c_ii)).
+% ---- statutory VALUE facts: dates of application (Art 113) -----------
+% Arts 74 to 77 stand in Chapter IX, not named in Art 113, third paragraph:
+% general date of the second paragraph. Art 78: point (b). Classification of
+% Chapter III, Section 1: point (c)(i) and (c)(ii).
+application_date(enforcement_chapter_ix, date(2026, 8, 2), cite(eu_reg_2024_1689_art_113)).
+application_date(confidentiality_article_78, date(2025, 8, 2), cite(eu_reg_2024_1689_art_113_b)).
+application_date(annex_iii_classification, date(2027, 12, 2), cite(eu_reg_2024_1689_art_113_c_i)).
+application_date(annex_i_classification, date(2028, 8, 2), cite(eu_reg_2024_1689_art_113_c_ii)).
 
-% The deontic status vocabulary of the slice verdict.
-powers_and_confidentiality_status_values([required, permitted, not_required, competence_allocated, competence_not_allocated, compliant, non_compliant, not_applicable, indeterminate, needs_legal_review, input_problems]).
-
-% ---- the order's referral rows and outside-fact rows (ready-made cites) ----
-referral_row(ai_office_competence, in_direct_connection_with_the_provision_of_financial_services, cite(eu_reg_2024_1689_art_75_1_a_iii)).
-referral_row(market_surveillance_authority, in_direct_connection_with_the_provision_of_financial_services, cite(eu_reg_2024_1689_art_74_6)).
-referral_row(provider_material_access, access_necessary_to_fulfil_the_tasks, cite(eu_reg_2024_1689_art_74_12)).
-referral_row(provider_material_access, source_code_access_necessary_to_assess_conformity, cite(eu_reg_2024_1689_art_74_13_a)).
-referral_row(provider_material_access, verification_on_data_and_documentation_exhausted_or_insufficient, cite(eu_reg_2024_1689_art_74_13_b)).
-referral_row(fundamental_rights_body_access, access_necessary_for_the_mandate_within_the_jurisdiction, cite(eu_reg_2024_1689_art_77_1)).
-referral_row(fundamental_rights_body_access, documentation_insufficient_to_ascertain_an_infringement, cite(eu_reg_2024_1689_art_77_3)).
-referral_row(real_world_testing_measure, grounds_that_the_testing_conditions_are_not_met, cite(eu_reg_2024_1689_art_76_3)).
-referral_row(confidential_disclosure_consultation, disclosure_would_jeopardise_public_and_national_security_interests, cite(eu_reg_2024_1689_art_78_3)).
-
+% ---- the outside facts (key, citation, target) ------------------------
 outside_fact_row(part_of_a_designated_very_large_online_platform_or_search_engine, cite(eu_reg_2024_1689_art_75_1_b), cite(designation_of_a_very_large_online_platform_or_search_engine_under_regulation_2022_2065)).
 outside_fact_row(member_state_designated_another_authority_under_article_74_3, cite(eu_reg_2024_1689_art_74_3), cite(member_state_designation_of_a_market_surveillance_authority_under_article_74_3)).
 outside_fact_row(member_state_identified_another_authority_under_article_74_7, cite(eu_reg_2024_1689_art_74_7), cite(member_state_identification_of_a_market_surveillance_authority_under_article_74_7)).
 
-% ---- THE QUERY'S KEYS, in decision (root_exports) order ----------------
-query_keys(ai_office_competence, [supervised_operator_is_the_provider_or_in_the_providers_undertaking, based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, part_of_a_designated_very_large_online_platform_or_search_engine, high_risk_classification, annex_iii_area, annex_i_product, provider_category, in_direct_connection_with_the_provision_of_financial_services]).
-query_keys(market_surveillance_authority, [union_institution_status, high_risk_classification, annex_iii_area, annex_i_product, placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, in_direct_connection_with_the_provision_of_financial_services, member_state_designated_another_authority_under_article_74_3, member_state_identified_another_authority_under_article_74_7]).
-query_keys(provider_material_access, [high_risk_classification, access_necessary_to_fulfil_the_tasks, reasoned_request_for_source_code_made, source_code_access_necessary_to_assess_conformity, verification_on_data_and_documentation_exhausted_or_insufficient]).
-query_keys(fundamental_rights_body_access, [high_risk_classification, body_supervises_or_enforces_union_law_protecting_fundamental_rights, information_created_or_maintained_under_this_regulation, access_necessary_for_the_mandate_within_the_jurisdiction, reasoned_request_for_testing_made, documentation_insufficient_to_ascertain_an_infringement]).
-query_keys(real_world_testing_measure, [informed_of_a_serious_incident, grounds_that_the_testing_conditions_are_not_met]).
-query_keys(testing_decision_statement, [decision_indicates_the_grounds, decision_indicates_how_to_challenge_it]).
-query_keys(confidentiality_duty, [involved_in_the_application_of_this_regulation, obtained_in_carrying_out_its_tasks_and_activities]).
-query_keys(confidential_disclosure_consultation, [high_risk_classification, annex_iii_area, exchanged_on_a_confidential_basis_between_competent_authorities, used_by_law_enforcement_border_control_immigration_or_asylum_authorities, disclosure_would_jeopardise_public_and_national_security_interests]).
+% ---- the referral rows of open_textured (query, judgement, citation) ---
+referral_citation(ai_office_competence, in_direct_connection_with_the_provision_of_financial_services, eu_reg_2024_1689_art_75_1_a_iii).
+referral_citation(market_surveillance_authority, in_direct_connection_with_the_provision_of_financial_services, eu_reg_2024_1689_art_74_6).
+referral_citation(provider_material_access, access_necessary_to_fulfil_the_tasks, eu_reg_2024_1689_art_74_12).
+referral_citation(provider_material_access, source_code_access_necessary_to_assess_conformity, eu_reg_2024_1689_art_74_13_a).
+referral_citation(provider_material_access, verification_on_data_and_documentation_exhausted_or_insufficient, eu_reg_2024_1689_art_74_13_b).
+referral_citation(fundamental_rights_body_access, access_necessary_for_the_mandate_within_the_jurisdiction, eu_reg_2024_1689_art_77_1).
+referral_citation(fundamental_rights_body_access, documentation_insufficient_to_ascertain_an_infringement, eu_reg_2024_1689_art_77_3).
+referral_citation(real_world_testing_measure, grounds_that_the_testing_conditions_are_not_met, eu_reg_2024_1689_art_76_3).
+referral_citation(confidential_disclosure_consultation, disclosure_would_jeopardise_public_and_national_security_interests, eu_reg_2024_1689_art_78_3).
 
-% ---- key kinds and domains ----------------------------------------------
-key_kind(union_institution_status, enumeration).
+% ---- the kind of each key ---------------------------------------------
+key_kind(union_institution_status, enumeration([not_a_union_institution_body_office_or_agency, union_institution_body_office_or_agency, court_of_justice_acting_in_its_judicial_capacity])).
 key_kind(supervised_operator_is_the_provider_or_in_the_providers_undertaking, crisp).
 key_kind(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, crisp).
-key_kind(part_of_a_designated_very_large_online_platform_or_search_engine, outside_fact).
-key_kind(high_risk_classification, enumeration).
-key_kind(annex_iii_area, enumeration).
-key_kind(annex_i_product, enumeration).
-key_kind(provider_category, enumeration).
+key_kind(part_of_a_designated_very_large_online_platform_or_search_engine, outside).
+key_kind(high_risk_classification, enumeration([high_risk_under_annex_iii, high_risk_under_annex_i_only, not_high_risk])).
+key_kind(annex_iii_area, enumeration([annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_1_other_use, annex_iii_point_2, annex_iii_point_3, annex_iii_point_4, annex_iii_point_5, annex_iii_point_6, annex_iii_point_7, annex_iii_point_8_administration_of_justice, annex_iii_point_8_other_part, not_referred_to_in_annex_iii])).
+key_kind(annex_i_product, enumeration([annex_i_section_a, annex_i_section_b, not_related_to_an_annex_i_product])).
+key_kind(provider_category, enumeration([law_enforcement_or_border_management_authority, regulated_financial_institution, other_provider])).
 key_kind(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, crisp).
 key_kind(in_direct_connection_with_the_provision_of_financial_services, judgement).
-key_kind(member_state_designated_another_authority_under_article_74_3, outside_fact).
-key_kind(member_state_identified_another_authority_under_article_74_7, outside_fact).
+key_kind(member_state_designated_another_authority_under_article_74_3, outside).
+key_kind(member_state_identified_another_authority_under_article_74_7, outside).
 key_kind(access_necessary_to_fulfil_the_tasks, judgement).
 key_kind(reasoned_request_for_source_code_made, crisp).
 key_kind(source_code_access_necessary_to_assess_conformity, judgement).
@@ -105,1180 +98,1058 @@ key_kind(exchanged_on_a_confidential_basis_between_competent_authorities, crisp)
 key_kind(used_by_law_enforcement_border_control_immigration_or_asylum_authorities, crisp).
 key_kind(disclosure_would_jeopardise_public_and_national_security_interests, judgement).
 
-enumeration_values(union_institution_status, [not_a_union_institution_body_office_or_agency, union_institution_body_office_or_agency, court_of_justice_acting_in_its_judicial_capacity]).
-enumeration_values(high_risk_classification, [high_risk_under_annex_iii, high_risk_under_annex_i_only, not_high_risk]).
-enumeration_values(annex_iii_area, [annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_1_other_use, annex_iii_point_2, annex_iii_point_3, annex_iii_point_4, annex_iii_point_5, annex_iii_point_6, annex_iii_point_7, annex_iii_point_8_administration_of_justice, annex_iii_point_8_other_part, not_referred_to_in_annex_iii]).
-enumeration_values(annex_i_product, [annex_i_section_a, annex_i_section_b, not_related_to_an_annex_i_product]).
-enumeration_values(provider_category, [law_enforcement_or_border_management_authority, regulated_financial_institution, other_provider]).
-
-key_domain(ProfileKey, Domain) :-
-    key_kind(ProfileKey, Kind),
-    kind_domain(Kind, ProfileKey, Domain).
-
-kind_domain(crisp, _, [true, false]).
-kind_domain(judgement, _, [true, false]).
-kind_domain(outside_fact, _, [true, false]).
-kind_domain(enumeration, ProfileKey, Domain) :-
-    enumeration_values(ProfileKey, Domain).
-
-% ---- truth helpers -------------------------------------------------------
-same_atom_t(Value, Value, true).
-same_atom_t(Value, Other, false) :-
-    dif(Value, Other).
-
-not_t(true, false).
-not_t(false, true).
-
-all_t([], true).
-all_t([Truth|Truths], AllTruth) :-
-    all_rest_t(Truth, Truths, AllTruth).
-
-all_rest_t(true, Truths, AllTruth) :-
-    all_t(Truths, AllTruth).
-all_rest_t(false, _, false).
-
-any_t([], false).
-any_t([Truth|Truths], AnyTruth) :-
-    any_rest_t(Truth, Truths, AnyTruth).
-
-any_rest_t(true, _, true).
-any_rest_t(false, Truths, AnyTruth) :-
-    any_t(Truths, AnyTruth).
-
-assigned(Assignment, ProfileKey, Value) :-
-    member(ProfileKey-Value, Assignment).
-
-key_t(Assignment, ProfileKey, Wanted, Truth) :-
-    assigned(Assignment, ProfileKey, Value),
-    same_atom_t(Value, Wanted, Truth).
-
-key_among_t(Assignment, ProfileKey, WantedValues, Truth) :-
-    assigned(Assignment, ProfileKey, Value),
-    memberd_t(Value, WantedValues, Truth).
-
-% ---- dates ----------------------------------------------------------------
-date_ordinal(date(YearNumber, MonthNumber, DayNumber), Ordinal) :-
-    Ordinal #= YearNumber * 10000 + MonthNumber * 100 + DayNumber.
-
-application_ordinal(ApplicationName, StartOrdinal) :-
-    implements(eu_reg_2024_1689_art_113),
-    application_date(ApplicationName, YearNumber, MonthNumber, DayNumber, _),
-    StartOrdinal #= YearNumber * 10000 + MonthNumber * 100 + DayNumber.
-
-before_t(Ordinal, StartOrdinal, true) :-
-    Ordinal #< StartOrdinal.
-before_t(Ordinal, StartOrdinal, false) :-
-    Ordinal #>= StartOrdinal.
-
-% A DATE LITERAL before is strict: on the day named the provision applies.
-not_yet_applicable_t(ApplicationName, Ordinal, Truth) :-
-    implements(eu_reg_2024_1689_art_113),
-    application_ordinal(ApplicationName, StartOrdinal),
-    before_t(Ordinal, StartOrdinal, Truth).
-
-% Arts 74 to 77 stand in Chapter IX, Section 3: the general date. Art 78: point (b).
-query_start(ai_office_competence, general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(market_surveillance_authority, general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(provider_material_access(_), general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(fundamental_rights_body_access(_), general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(real_world_testing_measure, general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(testing_decision_statement, general_date_of_application) :-
-    implements(eu_reg_2024_1689_chapter_ix_section_3).
-query_start(confidentiality_duty, article_78) :-
-    implements(eu_reg_2024_1689_art_113_b).
-query_start(confidential_disclosure_consultation, article_78) :-
-    implements(eu_reg_2024_1689_art_113_b).
-
-query_name(ai_office_competence, ai_office_competence).
-query_name(market_surveillance_authority, market_surveillance_authority).
-query_name(provider_material_access(_), provider_material_access).
-query_name(fundamental_rights_body_access(_), fundamental_rights_body_access).
-query_name(real_world_testing_measure, real_world_testing_measure).
-query_name(testing_decision_statement, testing_decision_statement).
-query_name(confidentiality_duty, confidentiality_duty).
-query_name(confidential_disclosure_consultation, confidential_disclosure_consultation).
-
-% ---- THE HIGH-RISK TEST and the classification gate (reading (3)) --------
-high_risk_test_t(Ordinal, Assignment, Truth) :-
-    assigned(Assignment, high_risk_classification, Classification),
-    classification_in_force_t(Classification, Ordinal, Truth).
-
-classification_in_force_t(not_high_risk, _, false) :-
-    implements(eu_reg_2024_1689_chapter_iii_section_1).
-classification_in_force_t(high_risk_under_annex_iii, Ordinal, Truth) :-
-    implements(eu_reg_2024_1689_art_113_c_i),
-    not_yet_applicable_t(high_risk_under_annex_iii, Ordinal, Before),
-    not_t(Before, Truth).
-classification_in_force_t(high_risk_under_annex_i_only, Ordinal, Truth) :-
-    implements(eu_reg_2024_1689_art_113_c_ii),
-    not_yet_applicable_t(high_risk_under_annex_i_only, Ordinal, Before),
-    not_t(Before, Truth).
-
-classification_gate(not_high_risk, _, not_high_risk) :-
-    implements(eu_reg_2024_1689_chapter_iii_section_1).
-classification_gate(high_risk_under_annex_iii, Ordinal, Gate) :-
-    implements(eu_reg_2024_1689_art_113_c_i),
-    not_yet_applicable_t(high_risk_under_annex_iii, Ordinal, Before),
-    annex_iii_gate(Before, Gate).
-classification_gate(high_risk_under_annex_i_only, Ordinal, Gate) :-
-    implements(eu_reg_2024_1689_art_113_c_ii),
-    not_yet_applicable_t(high_risk_under_annex_i_only, Ordinal, Before),
-    annex_i_gate(Before, Gate).
-
-annex_iii_gate(true, not_yet_classified_under_annex_iii).
-annex_iii_gate(false, classified_high_risk).
-
-annex_i_gate(true, not_yet_classified_under_annex_i).
-annex_i_gate(false, classified_high_risk).
-
-% ---- (A) ai_office_competence: THE LADDER --------------------------------
-ladder(ai_office_competence, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    ai_office_dated(Before, Ordinal, Assignment, Result, Citations).
-
-ai_office_dated(true, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-ai_office_dated(false, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_75_1),
-    assigned(Assignment, supervised_operator_is_the_provider_or_in_the_providers_undertaking, Supervised),
-    ai_office_operator(Supervised, Ordinal, Assignment, Result, Citations).
-
-ai_office_operator(false, _, _, ai_office_not_competent_for_this_deployer, [cite(eu_reg_2024_1689_art_75_1)]) :-
-    implements(eu_reg_2024_1689_art_75_1).
-ai_office_operator(true, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_75_1_a),
-    point_a_met_t(Ordinal, Assignment, PointA),
-    ai_office_point_a(PointA, Assignment, Result, Citations).
-
-ai_office_point_a(true, _, ai_office_exclusively_competent_under_article_75_1_a, [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a)]) :-
-    implements(eu_reg_2024_1689_art_75_1_a).
-ai_office_point_a(false, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_75_1_b),
-    assigned(Assignment, part_of_a_designated_very_large_online_platform_or_search_engine, Platform),
-    ai_office_point_b(Platform, Result, Citations).
-
-ai_office_point_b(true, ai_office_exclusively_competent_under_article_75_1_b, [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_b)]) :-
-    implements(eu_reg_2024_1689_art_75_1_b).
-ai_office_point_b(false, ai_office_not_exclusively_competent, [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a), cite(eu_reg_2024_1689_art_75_1_a_i), cite(eu_reg_2024_1689_art_75_1_a_ii), cite(eu_reg_2024_1689_art_75_1_a_iii), cite(eu_reg_2024_1689_art_75_1_a_iv), cite(eu_reg_2024_1689_art_75_1_b)]) :-
-    implements(eu_reg_2024_1689_art_75_1).
-
-% Point (a): the same provider, and no exception of points (i) to (iv) (defeaters).
-point_a_met_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a),
-    key_t(Assignment, based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true, SameProvider),
-    point_a_exception_t(Ordinal, Assignment, Excepted),
-    not_t(Excepted, NotExcepted),
-    all_t([SameProvider, NotExcepted], Truth).
-
-point_a_exception_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a),
-    annex_i_product_exception_t(Assignment, ProductException),
-    critical_infrastructure_exception_t(Assignment, InfrastructureException),
-    provider_exception_t(Ordinal, Assignment, ProviderException),
-    administration_of_justice_exception_t(Assignment, JusticeException),
-    any_t([ProductException, InfrastructureException, ProviderException, JusticeException], Truth).
-
-annex_i_product_exception_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a_i),
-    key_among_t(Assignment, annex_i_product, [annex_i_section_a, annex_i_section_b], Truth).
-
-critical_infrastructure_exception_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a_ii),
-    key_t(Assignment, annex_iii_area, annex_iii_point_2, Truth).
-
-provider_exception_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a_iii),
-    key_t(Assignment, provider_category, law_enforcement_or_border_management_authority, PublicAuthority),
-    key_t(Assignment, provider_category, regulated_financial_institution, FinancialInstitution),
-    high_risk_test_t(Ordinal, Assignment, HighRisk),
-    key_t(Assignment, in_direct_connection_with_the_provision_of_financial_services, true, DirectConnection),
-    all_t([FinancialInstitution, HighRisk, DirectConnection], FinancialException),
-    any_t([PublicAuthority, FinancialException], Truth).
-
-administration_of_justice_exception_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_75_1_a_iv),
-    key_t(Assignment, annex_iii_area, annex_iii_point_8_administration_of_justice, Truth).
-
-% ---- (B) market_surveillance_authority: THE LADDER -----------------------
-ladder(market_surveillance_authority, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    authority_dated(Before, Ordinal, Assignment, Result, Citations).
-
-authority_dated(true, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-authority_dated(false, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_9),
-    assigned(Assignment, union_institution_status, InstitutionStatus),
-    authority_for_institution(InstitutionStatus, Ordinal, Assignment, Result, Citations).
-
-authority_for_institution(court_of_justice_acting_in_its_judicial_capacity, _, _, no_market_surveillance_authority_for_the_court_of_justice_in_its_judicial_capacity, [cite(eu_reg_2024_1689_art_74_9)]) :-
-    implements(eu_reg_2024_1689_art_74_9).
-authority_for_institution(union_institution_body_office_or_agency, _, _, european_data_protection_supervisor, [cite(eu_reg_2024_1689_art_74_9)]) :-
-    implements(eu_reg_2024_1689_art_74_9).
-authority_for_institution(not_a_union_institution_body_office_or_agency, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_8),
-    data_protection_allocation_t(Ordinal, Assignment, DataProtection),
-    authority_after_data_protection(DataProtection, Ordinal, Assignment, Result, Citations).
-
-data_protection_allocation_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_8),
-    key_t(Assignment, high_risk_classification, high_risk_under_annex_iii, AnnexIii),
-    not_yet_applicable_t(high_risk_under_annex_iii, Ordinal, Before),
-    not_t(Before, InForce),
-    key_among_t(Assignment, annex_iii_area, [annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_6, annex_iii_point_7, annex_iii_point_8_administration_of_justice, annex_iii_point_8_other_part], Listed),
-    all_t([AnnexIii, InForce, Listed], Truth).
-
-authority_after_data_protection(true, _, _, data_protection_supervisory_authority_or_authority_under_articles_41_to_44_of_directive_2016_680, [cite(eu_reg_2024_1689_art_74_8)]) :-
-    implements(eu_reg_2024_1689_art_74_8).
-authority_after_data_protection(false, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_6),
-    financial_allocation_t(Ordinal, Assignment, Financial),
-    authority_after_financial(Financial, Ordinal, Assignment, Result, Citations).
-
-financial_allocation_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_6),
-    high_risk_test_t(Ordinal, Assignment, HighRisk),
-    key_t(Assignment, placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, true, FinancialInstitution),
-    key_t(Assignment, in_direct_connection_with_the_provision_of_financial_services, true, DirectConnection),
-    all_t([HighRisk, FinancialInstitution, DirectConnection], Truth).
-
-authority_after_financial(true, _, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_7),
-    assigned(Assignment, member_state_identified_another_authority_under_article_74_7, Identified),
-    financial_authority(Identified, Result, Citations).
-authority_after_financial(false, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_3),
-    section_a_allocation_t(Ordinal, Assignment, SectionA),
-    authority_after_section_a(SectionA, Assignment, Result, Citations).
-
-financial_authority(true, authority_identified_by_the_member_state_under_article_74_7, [cite(eu_reg_2024_1689_art_74_6), cite(eu_reg_2024_1689_art_74_7)]) :-
-    implements(eu_reg_2024_1689_art_74_7).
-financial_authority(false, national_financial_supervisory_authority, [cite(eu_reg_2024_1689_art_74_6)]) :-
-    implements(eu_reg_2024_1689_art_74_6).
-
-section_a_allocation_t(Ordinal, Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_3),
-    high_risk_test_t(Ordinal, Assignment, HighRisk),
-    key_t(Assignment, annex_i_product, annex_i_section_a, SectionAProduct),
-    all_t([HighRisk, SectionAProduct], Truth).
-
-authority_after_section_a(true, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_3),
-    assigned(Assignment, member_state_designated_another_authority_under_article_74_3, Designated),
-    sectoral_authority(Designated, Result, Citations).
-authority_after_section_a(false, _, national_market_surveillance_authority, [cite(eu_reg_2024_1689_art_74_1)]) :-
-    implements(eu_reg_2024_1689_art_74_1).
-
-sectoral_authority(true, authority_designated_by_the_member_state_under_article_74_3, [cite(eu_reg_2024_1689_art_74_3)]) :-
-    implements(eu_reg_2024_1689_art_74_3).
-sectoral_authority(false, sectoral_market_surveillance_authority_under_annex_i_section_a, [cite(eu_reg_2024_1689_art_74_3)]) :-
-    implements(eu_reg_2024_1689_art_74_3).
-
-% ---- (C) provider_material_access: THE LADDER ----------------------------
-ladder(provider_material_access(Item), Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    material_access_dated(Before, Item, Ordinal, Assignment, Result, Citations).
-
-material_access_dated(true, _, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-material_access_dated(false, Item, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_chapter_iii_section_1),
-    assigned(Assignment, high_risk_classification, Classification),
-    classification_gate(Classification, Ordinal, Gate),
-    material_access_gated(Gate, Item, Assignment, Result, Citations).
-
-material_access_gated(not_high_risk, _, _, not_a_high_risk_ai_system, [cite(eu_reg_2024_1689_art_74_12), cite(eu_reg_2024_1689_art_74_13)]) :-
-    implements(eu_reg_2024_1689_art_74_12).
-material_access_gated(not_yet_classified_under_annex_iii, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]) :-
-    implements(eu_reg_2024_1689_art_113_c_i).
-material_access_gated(not_yet_classified_under_annex_i, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_ii)]) :-
-    implements(eu_reg_2024_1689_art_113_c_ii).
-material_access_gated(classified_high_risk, Item, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_12),
-    material_item(Item, Assignment, Result, Citations).
-
-material_item(documentation_and_data_sets, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_12),
-    assigned(Assignment, access_necessary_to_fulfil_the_tasks, Necessary),
-    documentation_access(Necessary, Result, Citations).
-material_item(source_code, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_74_13),
-    source_code_conditions_t(Assignment, Conditions),
-    source_code_access(Conditions, Result, Citations).
-
-documentation_access(true, full_access_to_be_granted_by_the_provider, [cite(eu_reg_2024_1689_art_74_12)]) :-
-    implements(eu_reg_2024_1689_art_74_12).
-documentation_access(false, no_access_right_under_article_74_12, [cite(eu_reg_2024_1689_art_74_12)]) :-
-    implements(eu_reg_2024_1689_art_74_12).
-
-source_code_conditions_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_13),
-    key_t(Assignment, reasoned_request_for_source_code_made, true, ReasonedRequest),
-    source_code_necessity_t(Assignment, Necessary),
-    verification_exhausted_t(Assignment, Exhausted),
-    all_t([ReasonedRequest, Necessary, Exhausted], Truth).
-
-source_code_necessity_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_13_a),
-    key_t(Assignment, source_code_access_necessary_to_assess_conformity, true, Truth).
-
-verification_exhausted_t(Assignment, Truth) :-
-    implements(eu_reg_2024_1689_art_74_13_b),
-    key_t(Assignment, verification_on_data_and_documentation_exhausted_or_insufficient, true, Truth).
-
-source_code_access(true, source_code_access_to_be_granted, [cite(eu_reg_2024_1689_art_74_13), cite(eu_reg_2024_1689_art_74_13_a), cite(eu_reg_2024_1689_art_74_13_b)]) :-
-    implements(eu_reg_2024_1689_art_74_13).
-source_code_access(false, no_source_code_access_under_article_74_13, [cite(eu_reg_2024_1689_art_74_13), cite(eu_reg_2024_1689_art_74_13_a), cite(eu_reg_2024_1689_art_74_13_b)]) :-
-    implements(eu_reg_2024_1689_art_74_13).
-
-% ---- (D) fundamental_rights_body_access: THE LADDER ----------------------
-ladder(fundamental_rights_body_access(Request), Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    body_access_dated(Before, Request, Ordinal, Assignment, Result, Citations).
-
-body_access_dated(true, _, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-body_access_dated(false, Request, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_77_1),
-    assigned(Assignment, body_supervises_or_enforces_union_law_protecting_fundamental_rights, Supervising),
-    body_access_for_body(Supervising, Request, Ordinal, Assignment, Result, Citations).
-
-body_access_for_body(false, _, _, _, not_a_body_under_article_77_1, [cite(eu_reg_2024_1689_art_77_1)]) :-
-    implements(eu_reg_2024_1689_art_77_1).
-body_access_for_body(true, Request, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_77_1),
-    body_request(Request, Ordinal, Assignment, Result, Citations).
-
-body_request(information_or_documentation, _, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_77_1a),
-    key_t(Assignment, information_created_or_maintained_under_this_regulation, true, Created),
-    key_t(Assignment, access_necessary_for_the_mandate_within_the_jurisdiction, true, Necessary),
-    all_t([Created, Necessary], Granted),
-    information_access(Granted, Result, Citations).
-body_request(testing_of_the_high_risk_ai_system, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_77_3),
-    assigned(Assignment, high_risk_classification, Classification),
-    classification_gate(Classification, Ordinal, Gate),
-    testing_gated(Gate, Assignment, Result, Citations).
-
-information_access(true, access_to_be_granted_by_the_market_surveillance_authority, [cite(eu_reg_2024_1689_art_77_1), cite(eu_reg_2024_1689_art_77_1a)]) :-
-    implements(eu_reg_2024_1689_art_77_1a).
-information_access(false, no_access_right_under_article_77_1, [cite(eu_reg_2024_1689_art_77_1), cite(eu_reg_2024_1689_art_77_1a)]) :-
-    implements(eu_reg_2024_1689_art_77_1).
-
-testing_gated(not_high_risk, _, not_a_high_risk_ai_system, [cite(eu_reg_2024_1689_art_77_3)]) :-
-    implements(eu_reg_2024_1689_art_77_3).
-testing_gated(not_yet_classified_under_annex_iii, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]) :-
-    implements(eu_reg_2024_1689_art_113_c_i).
-testing_gated(not_yet_classified_under_annex_i, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_ii)]) :-
-    implements(eu_reg_2024_1689_art_113_c_ii).
-testing_gated(classified_high_risk, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_77_3),
-    key_t(Assignment, reasoned_request_for_testing_made, true, RequestMade),
-    key_t(Assignment, documentation_insufficient_to_ascertain_an_infringement, true, Insufficient),
-    all_t([RequestMade, Insufficient], Organised),
-    testing_duty(Organised, Result, Citations).
-
-testing_duty(true, testing_to_be_organised_by_the_market_surveillance_authority, [cite(eu_reg_2024_1689_art_77_3)]) :-
-    implements(eu_reg_2024_1689_art_77_3).
-testing_duty(false, no_testing_duty_under_article_77_3, [cite(eu_reg_2024_1689_art_77_3)]) :-
-    implements(eu_reg_2024_1689_art_77_3).
-
-% ---- (E) real_world_testing_measure: THE LADDER --------------------------
-ladder(real_world_testing_measure, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    testing_measure_dated(Before, Assignment, Result, Citations).
-
-testing_measure_dated(true, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-testing_measure_dated(false, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_76_3),
-    key_t(Assignment, informed_of_a_serious_incident, true, Informed),
-    key_t(Assignment, grounds_that_the_testing_conditions_are_not_met, true, Grounds),
-    any_t([Informed, Grounds], Measure),
-    testing_measure(Measure, Result, Citations).
-
-testing_measure(true, may_suspend_terminate_or_require_modification, [cite(eu_reg_2024_1689_art_76_3), cite(eu_reg_2024_1689_art_76_3_a), cite(eu_reg_2024_1689_art_76_3_b)]) :-
-    implements(eu_reg_2024_1689_art_76_3).
-testing_measure(false, no_measure_under_article_76_3, [cite(eu_reg_2024_1689_art_76_3), cite(eu_reg_2024_1689_art_76_3_a), cite(eu_reg_2024_1689_art_76_3_b)]) :-
-    implements(eu_reg_2024_1689_art_76_3).
-
-% ---- (F) testing_decision_statement: THE LADDER --------------------------
-ladder(testing_decision_statement, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(general_date_of_application, Ordinal, Before),
-    decision_statement_dated(Before, Assignment, Result, Citations).
-
-decision_statement_dated(true, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113)]) :-
-    implements(eu_reg_2024_1689_art_113).
-decision_statement_dated(false, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_76_4),
-    assigned(Assignment, decision_indicates_the_grounds, Grounds),
-    assigned(Assignment, decision_indicates_how_to_challenge_it, Challenge),
-    decision_statement(Grounds, Challenge, Result, Citations).
-
-decision_statement(true, true, meets_article_76_4, [cite(eu_reg_2024_1689_art_76_4)]) :-
-    implements(eu_reg_2024_1689_art_76_4).
-decision_statement(true, false, does_not_indicate_how_to_challenge_it, [cite(eu_reg_2024_1689_art_76_4)]) :-
-    implements(eu_reg_2024_1689_art_76_4).
-decision_statement(false, true, does_not_indicate_the_grounds, [cite(eu_reg_2024_1689_art_76_4)]) :-
-    implements(eu_reg_2024_1689_art_76_4).
-decision_statement(false, false, indicates_neither_the_grounds_nor_how_to_challenge_it, [cite(eu_reg_2024_1689_art_76_4)]) :-
-    implements(eu_reg_2024_1689_art_76_4).
-
-% ---- (G) confidentiality_duty: THE LADDER --------------------------------
-ladder(confidentiality_duty, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(article_78, Ordinal, Before),
-    confidentiality_dated(Before, Assignment, Result, Citations).
-
-confidentiality_dated(true, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_b)]) :-
-    implements(eu_reg_2024_1689_art_113_b).
-confidentiality_dated(false, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_78_1),
-    key_t(Assignment, involved_in_the_application_of_this_regulation, true, Involved),
-    key_t(Assignment, obtained_in_carrying_out_its_tasks_and_activities, true, Obtained),
-    all_t([Involved, Obtained], Bound),
-    confidentiality(Bound, Result, Citations).
-
-confidentiality(true, bound_to_respect_confidentiality_under_article_78_1, [cite(eu_reg_2024_1689_art_78_1)]) :-
-    implements(eu_reg_2024_1689_art_78_1).
-confidentiality(false, not_bound_by_article_78_1, [cite(eu_reg_2024_1689_art_78_1)]) :-
-    implements(eu_reg_2024_1689_art_78_1).
-
-% ---- (H) confidential_disclosure_consultation: THE LADDER ----------------
-ladder(confidential_disclosure_consultation, Ordinal, Assignment, Result, Citations) :-
-    not_yet_applicable_t(article_78, Ordinal, Before),
-    disclosure_dated(Before, Ordinal, Assignment, Result, Citations).
-
-disclosure_dated(true, _, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_b)]) :-
-    implements(eu_reg_2024_1689_art_113_b).
-disclosure_dated(false, Ordinal, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_113_c_i),
-    key_t(Assignment, high_risk_classification, high_risk_under_annex_iii, AnnexIii),
-    not_yet_applicable_t(high_risk_under_annex_iii, Ordinal, Before),
-    all_t([AnnexIii, Before], Pending),
-    disclosure_classified(Pending, Assignment, Result, Citations).
-
-disclosure_classified(true, _, not_applicable_on_date, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]) :-
-    implements(eu_reg_2024_1689_art_113_c_i).
-disclosure_classified(false, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_78_3),
-    assigned(Assignment, exchanged_on_a_confidential_basis_between_competent_authorities, Exchanged),
-    disclosure_exchanged(Exchanged, Assignment, Result, Citations).
-
-disclosure_exchanged(false, _, no_prior_consultation_required_under_article_78_3, [cite(eu_reg_2024_1689_art_78_3)]) :-
-    implements(eu_reg_2024_1689_art_78_3).
-disclosure_exchanged(true, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_78_3),
-    key_t(Assignment, high_risk_classification, high_risk_under_annex_iii, AnnexIii),
-    key_among_t(Assignment, annex_iii_area, [annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_1_other_use, annex_iii_point_6, annex_iii_point_7], Listed),
-    all_t([AnnexIii, Listed], Covered),
-    disclosure_covered(Covered, Assignment, Result, Citations).
-
-disclosure_covered(false, _, no_prior_consultation_required_under_article_78_3, [cite(eu_reg_2024_1689_art_78_3)]) :-
-    implements(eu_reg_2024_1689_art_78_3).
-disclosure_covered(true, Assignment, Result, Citations) :-
-    implements(eu_reg_2024_1689_art_78_3),
-    key_t(Assignment, used_by_law_enforcement_border_control_immigration_or_asylum_authorities, true, UsedByAuthorities),
-    key_t(Assignment, disclosure_would_jeopardise_public_and_national_security_interests, true, Jeopardise),
-    all_t([UsedByAuthorities, Jeopardise], Required),
-    disclosure_consultation(Required, Result, Citations).
-
-disclosure_consultation(true, prior_consultation_of_the_originating_authority_and_the_deployer_required, [cite(eu_reg_2024_1689_art_78_3)]) :-
-    implements(eu_reg_2024_1689_art_78_3).
-disclosure_consultation(false, no_prior_consultation_required_under_article_78_3, [cite(eu_reg_2024_1689_art_78_3)]) :-
-    implements(eu_reg_2024_1689_art_78_3).
-
-% ---- BASIS (reading (26)) --------------------------------------------------
-result_basis(ai_office_exclusively_competent_under_article_75_1_b, Profile, [outside_fact(part_of_a_designated_very_large_online_platform_or_search_engine, Attested)]) :-
-    implements(eu_reg_2024_1689_art_75_1_b),
-    profile_get(Profile, part_of_a_designated_very_large_online_platform_or_search_engine, Attested).
-result_basis(authority_identified_by_the_member_state_under_article_74_7, Profile, [outside_fact(member_state_identified_another_authority_under_article_74_7, Attested)]) :-
-    implements(eu_reg_2024_1689_art_74_7),
-    profile_get(Profile, member_state_identified_another_authority_under_article_74_7, Attested).
-result_basis(authority_designated_by_the_member_state_under_article_74_3, Profile, [outside_fact(member_state_designated_another_authority_under_article_74_3, Attested)]) :-
-    implements(eu_reg_2024_1689_art_74_3),
-    profile_get(Profile, member_state_designated_another_authority_under_article_74_3, Attested).
-result_basis(Result, _, []) :-
-    not_member(Result, [ai_office_exclusively_competent_under_article_75_1_b, authority_identified_by_the_member_state_under_article_74_7, authority_designated_by_the_member_state_under_article_74_3]).
-
-% ---- STEP (0): input problems ---------------------------------------------
-query_problems(Profile, ArgumentChecks, AssessmentDate, Problems) :-
+kind_domain(enumeration(Atoms), Atoms).
+kind_domain(crisp, [true, false]).
+kind_domain(judgement, [true, false]).
+kind_domain(outside, [true, false]).
+
+% ---- THE QUERY'S KEYS, in decision order (root_exports order) ----------
+query_keys(ai_office_competence, [
+    supervised_operator_is_the_provider_or_in_the_providers_undertaking,
+    based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking,
+    part_of_a_designated_very_large_online_platform_or_search_engine,
+    high_risk_classification,
+    annex_iii_area,
+    annex_i_product,
+    provider_category,
+    in_direct_connection_with_the_provision_of_financial_services
+]).
+query_keys(market_surveillance_authority, [
+    union_institution_status,
+    high_risk_classification,
+    annex_iii_area,
+    annex_i_product,
+    placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution,
+    in_direct_connection_with_the_provision_of_financial_services,
+    member_state_designated_another_authority_under_article_74_3,
+    member_state_identified_another_authority_under_article_74_7
+]).
+query_keys(provider_material_access, [
+    high_risk_classification,
+    access_necessary_to_fulfil_the_tasks,
+    reasoned_request_for_source_code_made,
+    source_code_access_necessary_to_assess_conformity,
+    verification_on_data_and_documentation_exhausted_or_insufficient
+]).
+query_keys(fundamental_rights_body_access, [
+    high_risk_classification,
+    body_supervises_or_enforces_union_law_protecting_fundamental_rights,
+    information_created_or_maintained_under_this_regulation,
+    access_necessary_for_the_mandate_within_the_jurisdiction,
+    reasoned_request_for_testing_made,
+    documentation_insufficient_to_ascertain_an_infringement
+]).
+query_keys(real_world_testing_measure, [
+    informed_of_a_serious_incident,
+    grounds_that_the_testing_conditions_are_not_met
+]).
+query_keys(testing_decision_statement, [
+    decision_indicates_the_grounds,
+    decision_indicates_how_to_challenge_it
+]).
+query_keys(confidentiality_duty, [
+    involved_in_the_application_of_this_regulation,
+    obtained_in_carrying_out_its_tasks_and_activities
+]).
+query_keys(confidential_disclosure_consultation, [
+    high_risk_classification,
+    annex_iii_area,
+    exchanged_on_a_confidential_basis_between_competent_authorities,
+    used_by_law_enforcement_border_control_immigration_or_asylum_authorities,
+    disclosure_would_jeopardise_public_and_national_security_interests
+]).
+
+% ---- the step rows of THE LIMBS: query, step, RESULT, BASIS keys, CITATIONS ----
+step_answer(ai_office_competence, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(ai_office_competence, other_deployer, ai_office_not_competent_for_this_deployer, [], [cite(eu_reg_2024_1689_art_75_1)]).
+step_answer(ai_office_competence, point_a, ai_office_exclusively_competent_under_article_75_1_a, [], [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a)]).
+step_answer(ai_office_competence, point_b, ai_office_exclusively_competent_under_article_75_1_b, [part_of_a_designated_very_large_online_platform_or_search_engine], [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_b)]).
+step_answer(ai_office_competence, otherwise, ai_office_not_exclusively_competent, [], [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a), cite(eu_reg_2024_1689_art_75_1_a_i), cite(eu_reg_2024_1689_art_75_1_a_ii), cite(eu_reg_2024_1689_art_75_1_a_iii), cite(eu_reg_2024_1689_art_75_1_a_iv), cite(eu_reg_2024_1689_art_75_1_b)]).
+
+step_answer(market_surveillance_authority, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(market_surveillance_authority, court_of_justice, no_market_surveillance_authority_for_the_court_of_justice_in_its_judicial_capacity, [], [cite(eu_reg_2024_1689_art_74_9)]).
+step_answer(market_surveillance_authority, union_body, european_data_protection_supervisor, [], [cite(eu_reg_2024_1689_art_74_9)]).
+step_answer(market_surveillance_authority, data_protection, data_protection_supervisory_authority_or_authority_under_articles_41_to_44_of_directive_2016_680, [], [cite(eu_reg_2024_1689_art_74_8)]).
+step_answer(market_surveillance_authority, financial_identified, authority_identified_by_the_member_state_under_article_74_7, [member_state_identified_another_authority_under_article_74_7], [cite(eu_reg_2024_1689_art_74_6), cite(eu_reg_2024_1689_art_74_7)]).
+step_answer(market_surveillance_authority, financial, national_financial_supervisory_authority, [], [cite(eu_reg_2024_1689_art_74_6)]).
+step_answer(market_surveillance_authority, section_a_designated, authority_designated_by_the_member_state_under_article_74_3, [member_state_designated_another_authority_under_article_74_3], [cite(eu_reg_2024_1689_art_74_3)]).
+step_answer(market_surveillance_authority, section_a, sectoral_market_surveillance_authority_under_annex_i_section_a, [], [cite(eu_reg_2024_1689_art_74_3)]).
+step_answer(market_surveillance_authority, otherwise, national_market_surveillance_authority, [], [cite(eu_reg_2024_1689_art_74_1)]).
+
+step_answer(provider_material_access, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(provider_material_access, not_high_risk, not_a_high_risk_ai_system, [], [cite(eu_reg_2024_1689_art_74_12), cite(eu_reg_2024_1689_art_74_13)]).
+step_answer(provider_material_access, annex_iii_early, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
+step_answer(provider_material_access, annex_i_early, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_ii)]).
+step_answer(provider_material_access, documentation_granted, full_access_to_be_granted_by_the_provider, [], [cite(eu_reg_2024_1689_art_74_12)]).
+step_answer(provider_material_access, documentation_refused, no_access_right_under_article_74_12, [], [cite(eu_reg_2024_1689_art_74_12)]).
+step_answer(provider_material_access, source_code_granted, source_code_access_to_be_granted, [], [cite(eu_reg_2024_1689_art_74_13), cite(eu_reg_2024_1689_art_74_13_a), cite(eu_reg_2024_1689_art_74_13_b)]).
+step_answer(provider_material_access, otherwise, no_source_code_access_under_article_74_13, [], [cite(eu_reg_2024_1689_art_74_13), cite(eu_reg_2024_1689_art_74_13_a), cite(eu_reg_2024_1689_art_74_13_b)]).
+
+step_answer(fundamental_rights_body_access, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(fundamental_rights_body_access, not_a_body, not_a_body_under_article_77_1, [], [cite(eu_reg_2024_1689_art_77_1)]).
+step_answer(fundamental_rights_body_access, information_granted, access_to_be_granted_by_the_market_surveillance_authority, [], [cite(eu_reg_2024_1689_art_77_1), cite(eu_reg_2024_1689_art_77_1a)]).
+step_answer(fundamental_rights_body_access, information_refused, no_access_right_under_article_77_1, [], [cite(eu_reg_2024_1689_art_77_1), cite(eu_reg_2024_1689_art_77_1a)]).
+step_answer(fundamental_rights_body_access, not_high_risk, not_a_high_risk_ai_system, [], [cite(eu_reg_2024_1689_art_77_3)]).
+step_answer(fundamental_rights_body_access, annex_iii_early, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
+step_answer(fundamental_rights_body_access, annex_i_early, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_ii)]).
+step_answer(fundamental_rights_body_access, testing_organised, testing_to_be_organised_by_the_market_surveillance_authority, [], [cite(eu_reg_2024_1689_art_77_3)]).
+step_answer(fundamental_rights_body_access, otherwise, no_testing_duty_under_article_77_3, [], [cite(eu_reg_2024_1689_art_77_3)]).
+
+step_answer(real_world_testing_measure, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(real_world_testing_measure, measure, may_suspend_terminate_or_require_modification, [], [cite(eu_reg_2024_1689_art_76_3), cite(eu_reg_2024_1689_art_76_3_a), cite(eu_reg_2024_1689_art_76_3_b)]).
+step_answer(real_world_testing_measure, otherwise, no_measure_under_article_76_3, [], [cite(eu_reg_2024_1689_art_76_3), cite(eu_reg_2024_1689_art_76_3_a), cite(eu_reg_2024_1689_art_76_3_b)]).
+
+step_answer(testing_decision_statement, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
+step_answer(testing_decision_statement, both_stated, meets_article_76_4, [], [cite(eu_reg_2024_1689_art_76_4)]).
+step_answer(testing_decision_statement, grounds_only, does_not_indicate_how_to_challenge_it, [], [cite(eu_reg_2024_1689_art_76_4)]).
+step_answer(testing_decision_statement, challenge_only, does_not_indicate_the_grounds, [], [cite(eu_reg_2024_1689_art_76_4)]).
+step_answer(testing_decision_statement, otherwise, indicates_neither_the_grounds_nor_how_to_challenge_it, [], [cite(eu_reg_2024_1689_art_76_4)]).
+
+step_answer(confidentiality_duty, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_b)]).
+step_answer(confidentiality_duty, bound, bound_to_respect_confidentiality_under_article_78_1, [], [cite(eu_reg_2024_1689_art_78_1)]).
+step_answer(confidentiality_duty, otherwise, not_bound_by_article_78_1, [], [cite(eu_reg_2024_1689_art_78_1)]).
+
+step_answer(confidential_disclosure_consultation, before_application, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_b)]).
+step_answer(confidential_disclosure_consultation, annex_iii_early, not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
+step_answer(confidential_disclosure_consultation, not_exchanged, no_prior_consultation_required_under_article_78_3, [], [cite(eu_reg_2024_1689_art_78_3)]).
+step_answer(confidential_disclosure_consultation, not_listed_system, no_prior_consultation_required_under_article_78_3, [], [cite(eu_reg_2024_1689_art_78_3)]).
+step_answer(confidential_disclosure_consultation, consultation, prior_consultation_of_the_originating_authority_and_the_deployer_required, [], [cite(eu_reg_2024_1689_art_78_3)]).
+step_answer(confidential_disclosure_consultation, otherwise, no_prior_consultation_required_under_article_78_3, [], [cite(eu_reg_2024_1689_art_78_3)]).
+
+% ---- the argument shape of each query ----------------------------------
+query_argument(ai_office_competence, none).
+query_argument(market_surveillance_authority, none).
+query_argument(provider_material_access, item(_)).
+query_argument(fundamental_rights_body_access, request(_)).
+query_argument(real_world_testing_measure, none).
+query_argument(testing_decision_statement, none).
+query_argument(confidentiality_duty, none).
+query_argument(confidential_disclosure_consultation, none).
+
+% =====================================================================
+% THE PUBLIC QUERIES
+% =====================================================================
+ai_office_competence(Profile, AssessmentDate, Result, Basis, Citations) :-
+    run_query(ai_office_competence, Profile, none, AssessmentDate, Result, Basis, Citations).
+
+market_surveillance_authority(Profile, AssessmentDate, Result, Basis, Citations) :-
+    run_query(market_surveillance_authority, Profile, none, AssessmentDate, Result, Basis, Citations).
+
+provider_material_access(Profile, ItemArgument, AssessmentDate, Result, Citations) :-
+    run_query(provider_material_access, Profile, item(ItemArgument), AssessmentDate, Result, _Basis, Citations).
+
+fundamental_rights_body_access(Profile, RequestArgument, AssessmentDate, Result, Citations) :-
+    run_query(fundamental_rights_body_access, Profile, request(RequestArgument), AssessmentDate, Result, _Basis, Citations).
+
+real_world_testing_measure(Profile, AssessmentDate, Result, Citations) :-
+    run_query(real_world_testing_measure, Profile, none, AssessmentDate, Result, _Basis, Citations).
+
+testing_decision_statement(Profile, AssessmentDate, Result, Citations) :-
+    run_query(testing_decision_statement, Profile, none, AssessmentDate, Result, _Basis, Citations).
+
+confidentiality_duty(Profile, AssessmentDate, Result, Citations) :-
+    run_query(confidentiality_duty, Profile, none, AssessmentDate, Result, _Basis, Citations).
+
+confidential_disclosure_consultation(Profile, AssessmentDate, Result, Citations) :-
+    run_query(confidential_disclosure_consultation, Profile, none, AssessmentDate, Result, _Basis, Citations).
+
+run_query(Query, Profile, Arguments, AssessmentDate, Result, Basis, Citations) :-
+    query_problems(Profile, Arguments, AssessmentDate, Problems),
+    answer_for(Problems, Query, Profile, Arguments, AssessmentDate, Result, Basis, Citations).
+
+% ---- STEP (0): input problems ------------------------------------------
+query_problems(Profile, Arguments, AssessmentDate, Problems) :-
     powers_and_confidentiality_input_problems(Profile, ProfileProblems),
-    append(ArgumentChecks, [assessment_date(AssessmentDate)], Checks),
-    argument_problems(Checks, ArgumentProblems),
-    append(ProfileProblems, ArgumentProblems, Problems).
+    argument_problems(Arguments, ArgumentProblems),
+    date_problems(AssessmentDate, DateProblems),
+    append(ProfileProblems, ArgumentProblems, EarlierProblems),
+    append(EarlierProblems, DateProblems, Problems).
 
-argument_problems([], []).
-argument_problems([Check|Checks], Problems) :-
-    argument_check(Check, Outcome),
-    argument_problems(Checks, LaterProblems),
-    add_problem(Outcome, LaterProblems, Problems).
+answer_for([], Query, Profile, Arguments, AssessmentDate, Result, Basis, Citations) :-
+    determine(Query, Profile, Arguments, AssessmentDate, Result, Basis, Citations).
+answer_for([Problem|Problems], _, _, _, _, input_problems([Problem|Problems]), [], []).
 
-add_problem(fine, Problems, Problems).
-add_problem(problem(Problem), Problems, [Problem|Problems]).
+argument_problems(none, []).
+argument_problems(item(ItemArgument), Problems) :-
+    atom_in_t(ItemArgument, [documentation_and_data_sets, source_code], Known),
+    argument_problem(Known, wrong_type(item), Problems).
+argument_problems(request(RequestArgument), Problems) :-
+    atom_in_t(RequestArgument, [information_or_documentation, testing_of_the_high_risk_ai_system], Known),
+    argument_problem(Known, wrong_type(request), Problems).
 
-argument_check(item(Item), Outcome) :-
-    atom_argument_t(Item, [documentation_and_data_sets, source_code], Truth),
-    argument_outcome(Truth, item, Outcome).
-argument_check(request(Request), Outcome) :-
-    atom_argument_t(Request, [information_or_documentation, testing_of_the_high_risk_ai_system], Truth),
-    argument_outcome(Truth, request, Outcome).
-argument_check(assessment_date(AssessmentDate), Outcome) :-
-    assessment_date_t(AssessmentDate, Truth),
-    argument_outcome(Truth, assessment_date, Outcome).
+argument_problem(true, _, []).
+argument_problem(false, Problem, [Problem]).
 
-argument_outcome(true, _, fine).
-argument_outcome(false, ArgumentName, problem(wrong_type(ArgumentName))).
+atom_in_t(GivenTerm, _, false) :-
+    var(GivenTerm).
+atom_in_t(GivenTerm, Atoms, Truth) :-
+    nonvar(GivenTerm),
+    memberd_t(GivenTerm, Atoms, Truth).
 
-atom_argument_t(Value, _, false) :-
-    var(Value).
-atom_argument_t(Value, Allowed, Truth) :-
-    nonvar(Value),
-    memberd_t(Value, Allowed, Truth).
+% ASSESSMENT_DATE: a ground date(Y, M, D) of integers, a real calendar day,
+% Y from 1 to 9999.
+date_problems(AssessmentDate, []) :-
+    calendar_day_t(AssessmentDate, true).
+date_problems(AssessmentDate, [wrong_type(assessment_date)]) :-
+    calendar_day_t(AssessmentDate, false).
 
-assessment_date_t(Value, false) :-
-    var(Value).
-assessment_date_t(Value, false) :-
-    nonvar(Value),
-    Value \= date(_, _, _).
-assessment_date_t(Value, Truth) :-
-    nonvar(Value),
-    Value = date(YearNumber, MonthNumber, DayNumber),
+calendar_day_t(GivenTerm, false) :-
+    var(GivenTerm).
+calendar_day_t(GivenTerm, Truth) :-
+    nonvar(GivenTerm),
+    functor(GivenTerm, FunctorName, FunctorArity),
+    date_shape_t(FunctorName, FunctorArity, Shape),
+    shaped_day_t(Shape, GivenTerm, Truth).
+
+date_shape_t(FunctorName, FunctorArity, Truth) :-
+    equal_t(FunctorName, date, NameTruth),
+    equal_t(FunctorArity, 3, ArityTruth),
+    truth_and(NameTruth, ArityTruth, Truth).
+
+shaped_day_t(false, _, false).
+shaped_day_t(true, date(YearNumber, MonthNumber, DayNumber), Truth) :-
     integer_t(YearNumber, YearInteger),
     integer_t(MonthNumber, MonthInteger),
     integer_t(DayNumber, DayInteger),
     all_t([YearInteger, MonthInteger, DayInteger], Integers),
-    calendar_day_t(Integers, YearNumber, MonthNumber, DayNumber, Truth).
+    integer_day_t(Integers, YearNumber, MonthNumber, DayNumber, Truth).
 
-integer_t(Value, Truth) :-
-    catch(must_be(integer, Value), error(_, _), Raised = raised),
-    raised_truth(Raised, Truth).
+integer_t(GivenTerm, false) :-
+    var(GivenTerm).
+integer_t(GivenTerm, Truth) :-
+    nonvar(GivenTerm),
+    findall(found, integer(GivenTerm), Found),
+    found_truth(Found, Truth).
 
-raised_truth(Raised, true) :-
-    var(Raised).
-raised_truth(Raised, false) :-
-    nonvar(Raised).
+found_truth([], false).
+found_truth([found], true).
 
-calendar_day_t(false, _, _, _, false).
-calendar_day_t(true, YearNumber, MonthNumber, DayNumber, Truth) :-
-    in_range_t(1, 9999, YearNumber, YearValid),
-    in_range_t(1, 12, MonthNumber, MonthValid),
-    all_t([YearValid, MonthValid], YearMonthValid),
-    day_in_month_t(YearMonthValid, YearNumber, MonthNumber, DayNumber, Truth).
+integer_day_t(false, _, _, _, false).
+integer_day_t(true, YearNumber, MonthNumber, DayNumber, Truth) :-
+    range_t(YearNumber, 1, 9999, YearTruth),
+    range_t(MonthNumber, 1, 12, MonthTruth),
+    month_day_t(MonthTruth, YearNumber, MonthNumber, DayNumber, DayTruth),
+    truth_and(YearTruth, DayTruth, Truth).
 
-day_in_month_t(false, _, _, _, false).
-day_in_month_t(true, YearNumber, MonthNumber, DayNumber, Truth) :-
-    last_day_of_month(YearNumber, MonthNumber, LastDay),
-    in_range_t(1, LastDay, DayNumber, Truth).
+month_day_t(false, _, _, _, false).
+month_day_t(true, YearNumber, MonthNumber, DayNumber, Truth) :-
+    leap_year_t(YearNumber, LeapYear),
+    month_length(MonthNumber, LeapYear, LastDay),
+    range_t(DayNumber, 1, LastDay, Truth).
 
-in_range_t(Lowest, Highest, Number, true) :-
-    Number #>= Lowest,
-    Number #=< Highest.
-in_range_t(Lowest, _, Number, false) :-
-    Number #< Lowest.
-in_range_t(_, Highest, Number, false) :-
-    Number #> Highest.
+leap_year_t(YearNumber, Truth) :-
+    FourRemainder #= YearNumber mod 4,
+    HundredRemainder #= YearNumber mod 100,
+    FourHundredRemainder #= YearNumber mod 400,
+    leap_from_remainders(FourRemainder, HundredRemainder, FourHundredRemainder, Truth).
 
-month_length(1, 31).
-month_length(3, 31).
-month_length(4, 30).
-month_length(5, 31).
-month_length(6, 30).
-month_length(7, 31).
-month_length(8, 31).
-month_length(9, 30).
-month_length(10, 31).
-month_length(11, 30).
-month_length(12, 31).
+leap_from_remainders(_, _, 0, true).
+leap_from_remainders(_, 0, FourHundredRemainder, false) :-
+    FourHundredRemainder #> 0.
+leap_from_remainders(0, HundredRemainder, _, true) :-
+    HundredRemainder #> 0.
+leap_from_remainders(FourRemainder, _, _, false) :-
+    FourRemainder #> 0.
 
-last_day_of_month(_, MonthNumber, LastDay) :-
-    month_length(MonthNumber, LastDay).
-last_day_of_month(YearNumber, 2, LastDay) :-
-    leap_year_t(YearNumber, Leap),
-    february_length(Leap, LastDay).
+month_length(2, true, 29).
+month_length(2, false, 28).
+month_length(MonthNumber, _, 31) :-
+    member(MonthNumber, [1, 3, 5, 7, 8, 10, 12]).
+month_length(MonthNumber, _, 30) :-
+    member(MonthNumber, [4, 6, 9, 11]).
 
-february_length(true, 29).
-february_length(false, 28).
+range_t(Number, LowBound, HighBound, true) :-
+    Number #>= LowBound,
+    Number #=< HighBound.
+range_t(Number, LowBound, _, false) :-
+    Number #< LowBound.
+range_t(Number, _, HighBound, false) :-
+    Number #> HighBound.
 
-leap_year_t(YearNumber, true) :-
-    0 #= YearNumber mod 400.
-leap_year_t(YearNumber, true) :-
-    0 #= YearNumber mod 4,
-    0 #\= YearNumber mod 100.
-leap_year_t(YearNumber, false) :-
-    0 #\= YearNumber mod 4.
-leap_year_t(YearNumber, false) :-
-    0 #= YearNumber mod 100,
-    0 #\= YearNumber mod 400.
+% =====================================================================
+% THE STATUS RULE (S1 to S4) over the completions of the profile
+% =====================================================================
+determine(Query, Profile, Arguments, AssessmentDate, Result, Basis, Citations) :-
+    query_keys(Query, QueryKeys),
+    maplist(key_entry(Profile), QueryKeys, Entries),
+    findall(completion_answer(Valuation, AnswerKey, Answer),
+            (completion(Entries, Valuation),
+             ladder(Query, Valuation, Arguments, AssessmentDate, Answer),
+             answer_key(Answer, AnswerKey)),
+            Completions),
+    findall(AnswerKey,
+            member(completion_answer(_, AnswerKey, _), Completions),
+            AnswerKeys),
+    sort(AnswerKeys, DistinctAnswers),
+    settle(DistinctAnswers, Query, Profile, Entries, Completions, Result, Basis, Citations).
 
-% ---- answering: step (0), then the date, then THE STATUS RULE ------------
-answer_with_basis([], Query, Profile, AssessmentDate, Result, Basis, Citations) :-
-    determined_answer(Query, Profile, AssessmentDate, Result, Basis, Citations).
-answer_with_basis([Problem|Problems], _, _, _, input_problems([Problem|Problems]), [], []).
+key_entry(Profile, KeyName, entry(KeyName, KeyKind, State, Choices)) :-
+    key_kind(KeyName, KeyKind),
+    key_state(Profile, KeyName, State),
+    choices(KeyKind, State, Choices).
 
-answer_without_basis(Problems, Query, Profile, AssessmentDate, Result, Citations) :-
-    answer_with_basis(Problems, Query, Profile, AssessmentDate, Result, _Basis, Citations).
+key_state(Profile, KeyName, absent) :-
+    profile_lacks(Profile, KeyName).
+key_state(Profile, KeyName, present(Value)) :-
+    profile_get(Profile, KeyName, Value).
 
-determined_answer(Query, Profile, AssessmentDate, Result, Basis, Citations) :-
-    date_ordinal(AssessmentDate, Ordinal),
-    query_start(Query, ApplicationName),
-    not_yet_applicable_t(ApplicationName, Ordinal, Before),
-    determined_by_date(Before, Query, Ordinal, Profile, Result, Basis, Citations).
-
-% Before the query applies every completion gives step (1): settled.
-determined_by_date(true, Query, Ordinal, _, Result, [], Citations) :-
-    ladder(Query, Ordinal, [], Result, Citations).
-determined_by_date(false, Query, Ordinal, Profile, Result, Basis, Citations) :-
-    status_rule(Query, Ordinal, Profile, Result, Basis, Citations).
-
-status_rule(Query, Ordinal, Profile, Result, Basis, Citations) :-
-    query_name(Query, QueryName),
-    query_keys(QueryName, ProfileKeys),
-    key_readings(ProfileKeys, Profile, Readings),
-    variable_keys(Readings, Variables),
-    findall(Values-Answer, completed_answer(Query, Ordinal, Readings, Values, Answer), Completions),
-    findall(Answer, member(_-Answer, Completions), Answers),
-    sort(Answers, DistinctAnswers),
-    settled_or_open(DistinctAnswers, QueryName, ProfileKeys, Variables, Completions, Profile, Result, Basis, Citations).
-
-% (S1) settled, else (S2) to (S4).
-settled_or_open([answer(Result, Citations)], _, _, _, _, Profile, Result, Basis, Citations) :-
-    result_basis(Result, Profile, Basis).
-settled_or_open([_, _|_], QueryName, ProfileKeys, Variables, Completions, Profile, Result, [], []) :-
-    witness_table(Variables, 0, Completions, Entries),
-    open_status(Entries, QueryName, ProfileKeys, Profile, Result).
-
-key_readings([], _, []).
-key_readings([ProfileKey|ProfileKeys], Profile, [ProfileKey-Reading|Readings]) :-
-    key_reading(Profile, ProfileKey, Reading),
-    key_readings(ProfileKeys, Profile, Readings).
-
-key_reading(Profile, ProfileKey, absent) :-
-    profile_lacks(Profile, ProfileKey).
-key_reading(Profile, ProfileKey, Reading) :-
-    profile_get(Profile, ProfileKey, Value),
-    key_kind(ProfileKey, Kind),
-    present_reading(Kind, Value, Reading).
-
-present_reading(outside_fact, attested(Value, _), given(Value)).
-present_reading(judgement, unsure, unsure).
-present_reading(judgement, Value, given(Value)) :-
+choices(KeyKind, absent, Domain) :-
+    kind_domain(KeyKind, Domain).
+choices(judgement, present(unsure), [true, false]).
+choices(judgement, present(Value), [Value]) :-
     dif(Value, unsure).
-present_reading(crisp, Value, given(Value)).
-present_reading(enumeration, Value, given(Value)).
+choices(crisp, present(Value), [Value]).
+choices(enumeration(_), present(Value), [Value]).
+choices(outside, present(attested(Value, _)), [Value]).
 
-variable_keys([], []).
-variable_keys([ProfileKey-Reading|Readings], Variables) :-
-    variable_keys(Readings, LaterVariables),
-    add_variable(Reading, ProfileKey, LaterVariables, Variables).
+completion([], []).
+completion([entry(KeyName, _, _, Choices)|Entries], [KeyName-Value|Valuation]) :-
+    member(Value, Choices),
+    completion(Entries, Valuation).
 
-add_variable(given(_), _, Variables, Variables).
-add_variable(absent, ProfileKey, Variables, [variable(ProfileKey, absent)|Variables]).
-add_variable(unsure, ProfileKey, Variables, [variable(ProfileKey, unsure)|Variables]).
+answer_key(answer(Result, _, Citations), Result-SortedCitations) :-
+    sort(Citations, SortedCitations).
 
-completed_answer(Query, Ordinal, Readings, Values, answer(Result, CitationSet)) :-
-    completion_values(Readings, Assignment, Values),
-    ladder(Query, Ordinal, Assignment, Result, Citations),
-    sort(Citations, CitationSet).
+% (S1) SETTLED: every completion has the same ANSWER.
+settle([_], _, Profile, _, [completion_answer(_, _, answer(Result, BasisKeys, Citations))|_], Result, Basis, Citations) :-
+    maplist(basis_term(Profile), BasisKeys, Basis).
+settle([_, _|_], Query, _, Entries, Completions, Result, [], []) :-
+    status_result(Query, Entries, Completions, Result).
 
-completion_values([], [], []).
-completion_values([ProfileKey-Reading|Readings], [ProfileKey-Value|Assignment], VariableValues) :-
-    reading_value(Reading, ProfileKey, Value, VariableValues, Remaining),
-    completion_values(Readings, Assignment, Remaining).
+basis_term(Profile, KeyName, outside_fact(KeyName, Attested)) :-
+    profile_get(Profile, KeyName, Attested).
 
-reading_value(given(Value), _, Value, Remaining, Remaining).
-reading_value(absent, ProfileKey, Value, [Value|Remaining], Remaining) :-
-    key_domain(ProfileKey, Domain),
-    member(Value, Domain).
-reading_value(unsure, _, Value, [Value|Remaining], Remaining) :-
-    member(Value, [true, false]).
+status_result(Query, Entries, Completions, Result) :-
+    findall(free_key(KeyName, KeyKind, Freedom, Rests),
+            (member(Entry, Entries),
+             free_entry(Entry, KeyName, KeyKind, Freedom),
+             witness_rests(Completions, KeyName, Rests)),
+            FreeKeys),
+    findall(free_key(KeyName, KeyKind, absent, Rests),
+            (member(free_key(KeyName, KeyKind, absent, Rests), FreeKeys),
+             dif(KeyKind, outside),
+             Rests = [_|_]),
+            MissingCandidates),
+    missing_status(MissingCandidates, Query, Entries, FreeKeys, Result).
 
-% A WITNESS group: completions agreeing on every other variable key, with
-% different answers. Masks are the variable values with the key masked.
-witness_table([], _, _, []).
-witness_table([variable(ProfileKey, Reading)|Variables], Index, Completions, [entry(Index, ProfileKey, Reading, Masks)|Entries]) :-
-    witness_masks(Completions, Index, Masks),
-    NextIndex #= Index + 1,
-    witness_table(Variables, NextIndex, Completions, Entries).
+free_entry(entry(KeyName, KeyKind, absent, _), KeyName, KeyKind, absent).
+free_entry(entry(KeyName, judgement, present(unsure), _), KeyName, judgement, unsure).
 
-witness_masks(Completions, Index, Masks) :-
-    findall(Masked-Answer, masked_completion(Completions, Index, Masked, Answer), Pairs),
-    sort(Pairs, SortedPairs),
+% The witnesses of a key: the groups of completions that agree on every other
+% key and do not all have the same ANSWER. Each is kept as the other keys' values.
+witness_rests(Completions, KeyName, Rests) :-
+    findall(Remainder-(Value-AnswerKey),
+            (member(completion_answer(Valuation, AnswerKey, _), Completions),
+             select(KeyName-Value, Valuation, Remainder)),
+            Pairs),
+    keysort(Pairs, SortedPairs),
     group_pairs_by_key(SortedPairs, Groups),
-    findall(Masked, member(Masked-[_, _|_], Groups), Masks).
+    findall(Remainder,
+            (member(Remainder-Members, Groups),
+             answers_differ(Members)),
+            Rests).
 
-masked_completion(Completions, Index, Masked, Answer) :-
-    member(Values-Answer, Completions),
-    masked_values(Values, Index, Masked).
+answers_differ(Members) :-
+    pairs_values(Members, AnswerKeys),
+    sort(AnswerKeys, [_, _|_]).
 
-masked_values([_|Values], 0, [masked|Values]).
-masked_values([Value|Values], Index, [Value|Masked]) :-
-    Index #> 0,
-    NextIndex #= Index - 1,
-    masked_values(Values, NextIndex, Masked).
+% (S2) THE MISSING KEY.
+missing_status([Candidate|Candidates], _, _, _, indeterminate([KeyName])) :-
+    named_missing_key([Candidate|Candidates], KeyName).
+missing_status([], Query, Entries, FreeKeys, Result) :-
+    findall(KeyName,
+            member(free_key(KeyName, outside, absent, [_|_]), FreeKeys),
+            AbsentOutsideFacts),
+    outside_status(AbsentOutsideFacts, Query, Entries, FreeKeys, Result).
 
-entry_role(entry(_, _, _, []), irrelevant).
-entry_role(entry(_, ProfileKey, absent, [_|_]), Role) :-
-    key_kind(ProfileKey, Kind),
-    absent_role(Kind, Role).
-entry_role(entry(_, _, unsure, [_|_]), unsure_judgement).
+named_missing_key(Candidates, KeyName) :-
+    findall(CandidateKey,
+            (member(Candidate, Candidates),
+             Candidate = free_key(CandidateKey, _, _, _),
+             behind_some_t(Candidate, Candidates, false)),
+            NotBehind),
+    first_named(NotBehind, Candidates, KeyName).
 
-absent_role(outside_fact, absent_outside_fact).
-absent_role(crisp, missing_key).
-absent_role(judgement, missing_key).
-absent_role(enumeration, missing_key).
+first_named([KeyName|_], _, KeyName).
+first_named([], [free_key(KeyName, _, _, _)|_], KeyName).
 
-open_status(Entries, QueryName, ProfileKeys, Profile, Result) :-
-    findall(Entry, entry_with_role(Entries, missing_key, Entry), MissingEntries),
-    findall(Entry, entry_with_role(Entries, absent_outside_fact, Entry), OutsideEntries),
-    findall(Entry, entry_with_role(Entries, unsure_judgement, Entry), UnsureEntries),
-    open_answer(MissingEntries, OutsideEntries, UnsureEntries, QueryName, ProfileKeys, Profile, Result).
+behind_some_t(Candidate, Candidates, Truth) :-
+    findall(Behind,
+            (member(Other, Candidates),
+             behind_t(Candidate, Other, Behind)),
+            Truths),
+    any_t(Truths, Truth).
 
-entry_with_role(Entries, Role, Entry) :-
-    member(Entry, Entries),
-    entry_role(Entry, Role).
+behind_t(free_key(KeyName, KeyKind, _, Rests), free_key(OtherKey, OtherKind, _, OtherRests), Truth) :-
+    equal_t(KeyName, OtherKey, SameKey),
+    behind_pair_t(SameKey, KeyName, KeyKind, Rests, OtherKey, OtherKind, OtherRests, Truth).
 
-% (S2) the missing key; (S3) the absent outside fact; (S4) the referral.
-open_answer([FirstEntry|OtherEntries], _, _, _, _, _, indeterminate([ProfileKey])) :-
-    front_entries([FirstEntry|OtherEntries], [FirstEntry|OtherEntries], FrontEntries),
-    chosen_entry(FrontEntries, [FirstEntry|OtherEntries], entry(_, ProfileKey, _, _)).
-open_answer([], [entry(_, ProfileKey, _, _)|_], _, _, ProfileKeys, Profile, needs_legal_review(cross_reference_unresolved(Citation, Target), [resolution(Target, not_attempted), inputs_relied_on(Pairs)])) :-
-    outside_fact_row(ProfileKey, Citation, Target),
-    relied_pairs(ProfileKeys, Profile, ProfileKey, Pairs).
-open_answer([], [], [entry(_, ProfileKey, _, _)|_], QueryName, ProfileKeys, Profile, needs_legal_review(open_textured(ProfileKey, Citation), [inputs_relied_on(Pairs)])) :-
-    referral_row(QueryName, ProfileKey, Citation),
-    relied_pairs(ProfileKeys, Profile, no_outside_fact, Pairs).
+% K is BEHIND L: the witnesses of K give L fewer than all of L's values, while
+% the witnesses of L give K every value of K (reading (29)).
+behind_pair_t(true, _, _, _, _, _, _, false).
+behind_pair_t(false, KeyName, KeyKind, Rests, OtherKey, OtherKind, OtherRests, Truth) :-
+    witness_values(Rests, OtherKey, OtherValues),
+    kind_domain(OtherKind, OtherDomain),
+    length(OtherValues, OtherValueCount),
+    length(OtherDomain, OtherDomainCount),
+    less_t(OtherValueCount, OtherDomainCount, OnlySome),
+    witness_values(OtherRests, KeyName, Values),
+    kind_domain(KeyKind, Domain),
+    length(Values, ValueCount),
+    length(Domain, DomainCount),
+    equal_t(ValueCount, DomainCount, Every),
+    truth_and(OnlySome, Every, Truth).
 
-front_entries([], _, []).
-front_entries([Entry|Entries], Candidates, FrontEntries) :-
-    behind_any_t(Entry, Candidates, Behind),
-    front_entry(Behind, Entry, LaterFront, FrontEntries),
-    front_entries(Entries, Candidates, LaterFront).
+witness_values(Rests, KeyName, Values) :-
+    findall(Value,
+            (member(Remainder, Rests),
+             member(KeyName-Value, Remainder)),
+            Found),
+    sort(Found, Values).
 
-front_entry(true, _, FrontEntries, FrontEntries).
-front_entry(false, Entry, FrontEntries, [Entry|FrontEntries]).
+less_t(Smaller, Larger, true) :-
+    Smaller #< Larger.
+less_t(Smaller, Larger, false) :-
+    Smaller #>= Larger.
 
-chosen_entry([Entry|_], _, Entry).
-chosen_entry([], [Entry|_], Entry).
+% (S3) THE ABSENT OUTSIDE FACT.
+outside_status([KeyName|_], _, Entries, _, needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)), [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)])) :-
+    outside_fact_row(KeyName, cite(Citation), cite(Target)),
+    relied_pairs(Entries, KeyName, Pairs).
+outside_status([], Query, Entries, FreeKeys, Result) :-
+    findall(KeyName,
+            member(free_key(KeyName, judgement, unsure, [_|_]), FreeKeys),
+            UnsureJudgements),
+    referral_status(UnsureJudgements, Query, Entries, Result).
 
-behind_any_t(_, [], false).
-behind_any_t(Entry, [Other|Others], Truth) :-
-    behind_t(Entry, Other, Behind),
-    behind_any_rest_t(Behind, Entry, Others, Truth).
+% (S4) THE REFERRAL.
+referral_status([KeyName|_], Query, Entries, needs_legal_review(open_textured(KeyName, cite(Citation)), [inputs_relied_on(Pairs)])) :-
+    referral_citation(Query, KeyName, Citation),
+    relied_pairs(Entries, none, Pairs).
 
-behind_any_rest_t(true, _, _, true).
-behind_any_rest_t(false, Entry, Others, Truth) :-
-    behind_any_t(Entry, Others, Truth).
+% THE PAIRS RULE: present judgement keys of the query with their values, and
+% the absent outside fact referred on as KEY-absent, in root_exports order.
+relied_pairs(Entries, Referred, Pairs) :-
+    findall(Pair,
+            (member(Entry, Entries),
+             entry_pair(Entry, Referred, Pair)),
+            Pairs).
 
-% K is BEHIND L: the witnesses of K give L only some of its values, while the
-% witnesses of L give K every value of K.
-behind_t(entry(IndexK, KeyK, _, MasksK), entry(IndexL, KeyL, _, MasksL), Truth) :-
-    distinct_t(IndexK, IndexL, Distinct),
-    behind_pair_t(Distinct, IndexK, KeyK, MasksK, IndexL, KeyL, MasksL, Truth).
+entry_pair(entry(KeyName, judgement, present(Value), _), _, KeyName-Value).
+entry_pair(entry(KeyName, outside, absent, _), KeyName, KeyName-absent).
 
-distinct_t(Index, Index, false).
-distinct_t(IndexK, IndexL, true) :-
-    IndexK #\= IndexL.
+% =====================================================================
+% THE LIMBS: one ladder per query, on a complete valuation
+% =====================================================================
+ladder(Query, Valuation, Arguments, AssessmentDate, answer(Result, BasisKeys, Citations)) :-
+    ladder_step(Query, Valuation, Arguments, AssessmentDate, StepName),
+    step_answer(Query, StepName, Result, BasisKeys, Citations).
 
-behind_pair_t(false, _, _, _, _, _, _, false).
-behind_pair_t(true, IndexK, KeyK, MasksK, IndexL, KeyL, MasksL, Truth) :-
-    values_at(MasksK, IndexL, ValuesOfL),
-    sort(ValuesOfL, SetOfL),
-    length(SetOfL, CountOfL),
-    key_domain(KeyL, DomainOfL),
-    length(DomainOfL, SizeOfL),
-    fewer_t(CountOfL, SizeOfL, Partial),
-    values_at(MasksL, IndexK, ValuesOfK),
-    sort(ValuesOfK, SetOfK),
-    length(SetOfK, CountOfK),
-    key_domain(KeyK, DomainOfK),
-    length(DomainOfK, SizeOfK),
-    equal_count_t(CountOfK, SizeOfK, Full),
-    all_t([Partial, Full], Truth).
+first_true([step(true, StepName)|_], StepName).
+first_true([step(false, _)|Steps], StepName) :-
+    first_true(Steps, StepName).
 
-values_at(Masks, Index, Values) :-
-    findall(Value, value_in_mask(Masks, Index, Value), Values).
+% ---- (A) Art 75(1): exclusive competence of the AI Office ---------------
+% The AI Office is the Commission's function (Art 3(47)). The competence
+% answered here is the one Art 75(1a) reads; Art 75(1a) itself is left to the
+% order serious-incident-reporting (reading (27)).
+ladder_step(ai_office_competence, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_75_1),
+    implements(eu_reg_2024_1689_art_3_47),
+    implements(eu_reg_2024_1689_art_75_1a),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    other_deployer_t(Valuation, OtherDeployer),
+    point_a_t(Valuation, AssessmentDate, PointA),
+    point_b_t(Valuation, PointB),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(OtherDeployer, other_deployer),
+        step(PointA, point_a),
+        step(PointB, point_b),
+        step(true, otherwise)
+    ], StepName).
 
-value_in_mask(Masks, Index, Value) :-
-    member(Masked, Masks),
-    nth0(Index, Masked, Value).
+% ---- (B) Art 74(1), (3), (6) to (9): the market surveillance authority --
+% Art 3(26) defines the national market surveillance authority of the default
+% answer; Art 3(48) is read against Art 74(9) (reading (10)).
+ladder_step(market_surveillance_authority, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_74_1),
+    implements(eu_reg_2024_1689_art_3_26),
+    implements(eu_reg_2024_1689_art_3_48),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    court_of_justice_t(Valuation, CourtOfJustice),
+    union_body_t(Valuation, UnionBody),
+    data_protection_allocation_t(Valuation, AssessmentDate, DataProtection),
+    financial_allocation_t(Valuation, AssessmentDate, Financial),
+    member_state_identified_t(Valuation, Identified),
+    truth_and(Financial, Identified, FinancialIdentified),
+    section_a_allocation_t(Valuation, AssessmentDate, SectionA),
+    member_state_designated_t(Valuation, Designated),
+    truth_and(SectionA, Designated, SectionADesignated),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(CourtOfJustice, court_of_justice),
+        step(UnionBody, union_body),
+        step(DataProtection, data_protection),
+        step(FinancialIdentified, financial_identified),
+        step(Financial, financial),
+        step(SectionADesignated, section_a_designated),
+        step(SectionA, section_a),
+        step(true, otherwise)
+    ], StepName).
 
-fewer_t(Count, Size, true) :-
-    Count #< Size.
-fewer_t(Count, Size, false) :-
-    Count #>= Size.
+% ---- (C) Art 74(12), (13): access by the market surveillance authority --
+ladder_step(provider_material_access, Valuation, item(ItemArgument), AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_74_12),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    not_high_risk_t(Valuation, NotHighRisk),
+    classification_not_yet_t(Valuation, high_risk_under_annex_iii, annex_iii_classification, AssessmentDate, AnnexThreeEarly),
+    classification_not_yet_t(Valuation, high_risk_under_annex_i_only, annex_i_classification, AssessmentDate, AnnexOneEarly),
+    equal_t(ItemArgument, documentation_and_data_sets, DocumentationItem),
+    documentation_access_t(Valuation, DocumentationAccess),
+    truth_and(DocumentationItem, DocumentationAccess, DocumentationGranted),
+    source_code_access_t(Valuation, SourceCodeGranted),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(NotHighRisk, not_high_risk),
+        step(AnnexThreeEarly, annex_iii_early),
+        step(AnnexOneEarly, annex_i_early),
+        step(DocumentationGranted, documentation_granted),
+        step(DocumentationItem, documentation_refused),
+        step(SourceCodeGranted, source_code_granted),
+        step(true, otherwise)
+    ], StepName).
 
-equal_count_t(Count, Size, true) :-
-    Count #= Size.
-equal_count_t(Count, Size, false) :-
-    Count #\= Size.
+% ---- (D) Art 77(1), (1a), (3): fundamental-rights bodies ----------------
+ladder_step(fundamental_rights_body_access, Valuation, request(RequestArgument), AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_77_1),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    not_a_body_t(Valuation, NotABody),
+    equal_t(RequestArgument, information_or_documentation, InformationRequest),
+    information_access_t(Valuation, InformationAccess),
+    truth_and(InformationRequest, InformationAccess, InformationGranted),
+    not_high_risk_t(Valuation, NotHighRisk),
+    classification_not_yet_t(Valuation, high_risk_under_annex_iii, annex_iii_classification, AssessmentDate, AnnexThreeEarly),
+    classification_not_yet_t(Valuation, high_risk_under_annex_i_only, annex_i_classification, AssessmentDate, AnnexOneEarly),
+    testing_duty_t(Valuation, TestingOrganised),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(NotABody, not_a_body),
+        step(InformationGranted, information_granted),
+        step(InformationRequest, information_refused),
+        step(NotHighRisk, not_high_risk),
+        step(AnnexThreeEarly, annex_iii_early),
+        step(AnnexOneEarly, annex_i_early),
+        step(TestingOrganised, testing_organised),
+        step(true, otherwise)
+    ], StepName).
 
-% THE PAIRS RULE: present judgement keys of the query, and Key-absent for the
-% outside fact referred on, in root_exports order.
-relied_pairs([], _, _, []).
-relied_pairs([ProfileKey|ProfileKeys], Profile, Referred, Pairs) :-
-    pair_for(ProfileKey, Profile, Referred, Found),
-    relied_pairs(ProfileKeys, Profile, Referred, LaterPairs),
-    add_pair(Found, LaterPairs, Pairs).
+% ---- (E) Art 76(3): suspending, terminating or modifying a test ---------
+ladder_step(real_world_testing_measure, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_76_3),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    measure_ground_t(Valuation, Measure),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(Measure, measure),
+        step(true, otherwise)
+    ], StepName).
 
-pair_for(ProfileKey, Profile, Referred, Found) :-
-    same_atom_t(ProfileKey, Referred, IsReferred),
-    pair_for_key(IsReferred, ProfileKey, Profile, Found).
+% ---- (F) Art 76(4): what a decision or objection must say ---------------
+ladder_step(testing_decision_statement, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_76_4),
+    not_yet_applicable_t(enforcement_chapter_ix, AssessmentDate, BeforeApplication),
+    grounds_stated_t(Valuation, GroundsStated),
+    challenge_stated_t(Valuation, ChallengeStated),
+    truth_and(GroundsStated, ChallengeStated, BothStated),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(BothStated, both_stated),
+        step(GroundsStated, grounds_only),
+        step(ChallengeStated, challenge_only),
+        step(true, otherwise)
+    ], StepName).
 
-pair_for_key(true, ProfileKey, _, pair(ProfileKey-absent)).
-pair_for_key(false, ProfileKey, Profile, Found) :-
-    key_kind(ProfileKey, Kind),
-    judgement_pair(Kind, ProfileKey, Profile, Found).
+% ---- (G) Art 78(1): who is bound by confidentiality ---------------------
+ladder_step(confidentiality_duty, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_78_1),
+    not_yet_applicable_t(confidentiality_article_78, AssessmentDate, BeforeApplication),
+    bound_t(Valuation, Bound),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(Bound, bound),
+        step(true, otherwise)
+    ], StepName).
 
-judgement_pair(judgement, ProfileKey, Profile, none) :-
-    profile_lacks(Profile, ProfileKey).
-judgement_pair(judgement, ProfileKey, Profile, pair(ProfileKey-Value)) :-
-    profile_get(Profile, ProfileKey, Value).
-judgement_pair(Kind, _, _, none) :-
-    dif(Kind, judgement).
+% ---- (H) Art 78(3), first sentence: prior consultation ------------------
+ladder_step(confidential_disclosure_consultation, Valuation, none, AssessmentDate, StepName) :-
+    implements(eu_reg_2024_1689_art_78_3),
+    not_yet_applicable_t(confidentiality_article_78, AssessmentDate, BeforeApplication),
+    classification_not_yet_t(Valuation, high_risk_under_annex_iii, annex_iii_classification, AssessmentDate, AnnexThreeEarly),
+    not_exchanged_t(Valuation, NotExchanged),
+    listed_system_t(Valuation, ListedSystem),
+    truth_not(ListedSystem, NotListedSystem),
+    consultation_t(Valuation, Consultation),
+    first_true([
+        step(BeforeApplication, before_application),
+        step(AnnexThreeEarly, annex_iii_early),
+        step(NotExchanged, not_exchanged),
+        step(NotListedSystem, not_listed_system),
+        step(Consultation, consultation),
+        step(true, otherwise)
+    ], StepName).
 
-add_pair(none, Pairs, Pairs).
-add_pair(pair(Pair), Pairs, [Pair|Pairs]).
+% =====================================================================
+% THE TESTS of the ladders, each with its provision
+% =====================================================================
 
-% ---- THE CALLED CONTRACT: the eight public queries ------------------------
-ai_office_competence(Profile, AssessmentDate, Result, Basis, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_with_basis(Problems, ai_office_competence, Profile, AssessmentDate, Result, Basis, Citations).
+% Art 113: the DATE LITERAL 'before' is strict. Arts 74 to 77 stand in
+% Chapter IX, Section 3, which neither point (a) (Chapters I and II) nor
+% point (d) (Arts 102 to 110) of the third paragraph dates, so the general
+% date of the second paragraph applies (reading (2)).
+not_yet_applicable_t(Rule, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_113),
+    implements(eu_reg_2024_1689_art_113_a),
+    implements(eu_reg_2024_1689_art_113_d),
+    implements(eu_reg_2024_1689_chapter_ix_section_3),
+    application_date(Rule, Start, _),
+    before_t(AssessmentDate, Start, Truth).
 
-market_surveillance_authority(Profile, AssessmentDate, Result, Basis, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_with_basis(Problems, market_surveillance_authority, Profile, AssessmentDate, Result, Basis, Citations).
+% THE HIGH-RISK TEST (reading (3)): the caller's classification, from its date.
+high_risk_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_113_c),
+    valuation_value(Valuation, high_risk_classification, Classification),
+    classification_in_force_t(Classification, AssessmentDate, Truth).
 
-provider_material_access(Profile, Item, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [item(Item)], AssessmentDate, Problems),
-    answer_without_basis(Problems, provider_material_access(Item), Profile, AssessmentDate, Result, Citations).
+classification_in_force_t(high_risk_under_annex_iii, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_113_c_i),
+    not_yet_applicable_t(annex_iii_classification, AssessmentDate, Early),
+    truth_not(Early, Truth).
+classification_in_force_t(high_risk_under_annex_i_only, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_113_c_ii),
+    not_yet_applicable_t(annex_i_classification, AssessmentDate, Early),
+    truth_not(Early, Truth).
+classification_in_force_t(not_high_risk, _, false) :-
+    implements(eu_reg_2024_1689_chapter_iii_section_1).
 
-fundamental_rights_body_access(Profile, Request, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [request(Request)], AssessmentDate, Problems),
-    answer_without_basis(Problems, fundamental_rights_body_access(Request), Profile, AssessmentDate, Result, Citations).
+classification_not_yet_t(Valuation, Classification, Rule, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_113_c),
+    key_is_t(Valuation, high_risk_classification, Classification, Classified),
+    not_yet_applicable_t(Rule, AssessmentDate, Early),
+    truth_and(Classified, Early, Truth).
 
-real_world_testing_measure(Profile, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_without_basis(Problems, real_world_testing_measure, Profile, AssessmentDate, Result, Citations).
+not_high_risk_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_chapter_iii_section_1),
+    key_is_t(Valuation, high_risk_classification, not_high_risk, Truth).
 
-testing_decision_statement(Profile, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_without_basis(Problems, testing_decision_statement, Profile, AssessmentDate, Result, Citations).
+% Art 75(1), second subparagraph: a deployer outside the provider's undertaking
+% (provider, deployer and operator as defined in Art 3(3), (4) and (8)).
+other_deployer_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1),
+    implements(eu_reg_2024_1689_art_3_3),
+    implements(eu_reg_2024_1689_art_3_4),
+    implements(eu_reg_2024_1689_art_3_8),
+    key_is_t(Valuation, supervised_operator_is_the_provider_or_in_the_providers_undertaking, false, Truth).
 
-confidentiality_duty(Profile, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_without_basis(Problems, confidentiality_duty, Profile, AssessmentDate, Result, Citations).
+% Art 75(1)(a): a system on a general-purpose AI model (Art 3(63)) of the same
+% provider, not within an exception.
+point_a_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a),
+    implements(eu_reg_2024_1689_art_3_63),
+    key_is_t(Valuation, based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true, Based),
+    point_a_exception_t(Valuation, AssessmentDate, Excepted),
+    truth_not(Excepted, NotExcepted),
+    truth_and(Based, NotExcepted, Truth).
 
-confidential_disclosure_consultation(Profile, AssessmentDate, Result, Citations) :-
-    query_problems(Profile, [], AssessmentDate, Problems),
-    answer_without_basis(Problems, confidential_disclosure_consultation, Profile, AssessmentDate, Result, Citations).
+point_a_exception_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a),
+    annex_i_exception_t(Valuation, AnnexOne),
+    point_two_exception_t(Valuation, PointTwo),
+    provider_exception_t(Valuation, AssessmentDate, Provider),
+    justice_exception_t(Valuation, Justice),
+    any_t([AnnexOne, PointTwo, Provider, Justice], Truth).
 
-% ---- verdict assembly ------------------------------------------------------
-% Request is the query asked, written with its arguments, for example
-% provider_material_access(Profile, source_code, date(2028, 1, 1)).
-decide_powers_and_confidentiality(Request, powers_and_confidentiality_verdict(Status, Result, Basis, Citations)) :-
-    request_answer(Request, Result, Basis, Citations),
-    result_status(Result, Status).
+annex_i_exception_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a_i),
+    key_in_t(Valuation, annex_i_product, [annex_i_section_a, annex_i_section_b], Truth).
 
-request_answer(ai_office_competence(Profile, AssessmentDate), Result, Basis, Citations) :-
-    ai_office_competence(Profile, AssessmentDate, Result, Basis, Citations).
-request_answer(market_surveillance_authority(Profile, AssessmentDate), Result, Basis, Citations) :-
-    market_surveillance_authority(Profile, AssessmentDate, Result, Basis, Citations).
-request_answer(provider_material_access(Profile, Item, AssessmentDate), Result, [], Citations) :-
-    provider_material_access(Profile, Item, AssessmentDate, Result, Citations).
-request_answer(fundamental_rights_body_access(Profile, Request, AssessmentDate), Result, [], Citations) :-
-    fundamental_rights_body_access(Profile, Request, AssessmentDate, Result, Citations).
-request_answer(real_world_testing_measure(Profile, AssessmentDate), Result, [], Citations) :-
-    real_world_testing_measure(Profile, AssessmentDate, Result, Citations).
-request_answer(testing_decision_statement(Profile, AssessmentDate), Result, [], Citations) :-
-    testing_decision_statement(Profile, AssessmentDate, Result, Citations).
-request_answer(confidentiality_duty(Profile, AssessmentDate), Result, [], Citations) :-
-    confidentiality_duty(Profile, AssessmentDate, Result, Citations).
-request_answer(confidential_disclosure_consultation(Profile, AssessmentDate), Result, [], Citations) :-
-    confidential_disclosure_consultation(Profile, AssessmentDate, Result, Citations).
+point_two_exception_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a_ii),
+    key_is_t(Valuation, annex_iii_area, annex_iii_point_2, Truth).
 
-request_umbrella(ai_office_competence(_, _), cite(eu_reg_2024_1689_art_75_1)).
-request_umbrella(market_surveillance_authority(_, _), cite(eu_reg_2024_1689_art_74_1)).
-request_umbrella(provider_material_access(_, _, _), cite(eu_reg_2024_1689_art_74_12)).
-request_umbrella(fundamental_rights_body_access(_, _, _), cite(eu_reg_2024_1689_art_77_1)).
-request_umbrella(real_world_testing_measure(_, _), cite(eu_reg_2024_1689_art_76_3)).
-request_umbrella(testing_decision_statement(_, _), cite(eu_reg_2024_1689_art_76_4)).
-request_umbrella(confidentiality_duty(_, _), cite(eu_reg_2024_1689_art_78_1)).
-request_umbrella(confidential_disclosure_consultation(_, _), cite(eu_reg_2024_1689_art_78_3)).
+provider_exception_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a_iii),
+    key_is_t(Valuation, provider_category, law_enforcement_or_border_management_authority, Authority),
+    financial_institution_exception_t(Valuation, AssessmentDate, Institution),
+    truth_or(Authority, Institution, Truth).
 
-result_status(not_applicable_on_date, not_applicable).
-result_status(ai_office_not_competent_for_this_deployer, competence_not_allocated).
-result_status(ai_office_exclusively_competent_under_article_75_1_a, competence_allocated).
-result_status(ai_office_exclusively_competent_under_article_75_1_b, competence_allocated).
-result_status(ai_office_not_exclusively_competent, competence_not_allocated).
-result_status(no_market_surveillance_authority_for_the_court_of_justice_in_its_judicial_capacity, competence_not_allocated).
-result_status(european_data_protection_supervisor, competence_allocated).
-result_status(data_protection_supervisory_authority_or_authority_under_articles_41_to_44_of_directive_2016_680, competence_allocated).
-result_status(authority_identified_by_the_member_state_under_article_74_7, competence_allocated).
-result_status(national_financial_supervisory_authority, competence_allocated).
-result_status(authority_designated_by_the_member_state_under_article_74_3, competence_allocated).
-result_status(sectoral_market_surveillance_authority_under_annex_i_section_a, competence_allocated).
-result_status(national_market_surveillance_authority, competence_allocated).
-result_status(not_a_high_risk_ai_system, not_applicable).
-result_status(full_access_to_be_granted_by_the_provider, required).
-result_status(no_access_right_under_article_74_12, not_required).
-result_status(source_code_access_to_be_granted, required).
-result_status(no_source_code_access_under_article_74_13, not_required).
-result_status(not_a_body_under_article_77_1, not_applicable).
-result_status(access_to_be_granted_by_the_market_surveillance_authority, required).
-result_status(no_access_right_under_article_77_1, not_required).
-result_status(testing_to_be_organised_by_the_market_surveillance_authority, required).
-result_status(no_testing_duty_under_article_77_3, not_required).
-result_status(may_suspend_terminate_or_require_modification, permitted).
-result_status(no_measure_under_article_76_3, not_applicable).
-result_status(meets_article_76_4, compliant).
-result_status(does_not_indicate_how_to_challenge_it, non_compliant).
-result_status(does_not_indicate_the_grounds, non_compliant).
-result_status(indicates_neither_the_grounds_nor_how_to_challenge_it, non_compliant).
-result_status(bound_to_respect_confidentiality_under_article_78_1, required).
-result_status(not_bound_by_article_78_1, not_required).
-result_status(no_prior_consultation_required_under_article_78_3, not_required).
-result_status(prior_consultation_of_the_originating_authority_and_the_deployer_required, required).
-result_status(indeterminate(_), indeterminate).
-result_status(needs_legal_review(_, _), needs_legal_review).
-result_status(input_problems(_), input_problems).
+% Art 75(1)(a)(iii) read with Art 74(6): provided by a regulated financial
+% institution, high-risk, in direct connection with its financial services.
+financial_institution_exception_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_74_6),
+    key_is_t(Valuation, provider_category, regulated_financial_institution, Institution),
+    high_risk_t(Valuation, AssessmentDate, HighRisk),
+    key_is_t(Valuation, in_direct_connection_with_the_provision_of_financial_services, true, Direct),
+    all_t([Institution, HighRisk, Direct], Truth).
 
-% ---- projection: Status only ----------------------------------------------
+justice_exception_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_a_iv),
+    key_is_t(Valuation, annex_iii_area, annex_iii_point_8_administration_of_justice, Truth).
+
+point_b_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_75_1_b),
+    key_is_t(Valuation, part_of_a_designated_very_large_online_platform_or_search_engine, true, Truth).
+
+% Art 74(9): Union institutions, and the Court of Justice in its judicial capacity.
+court_of_justice_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_9),
+    key_is_t(Valuation, union_institution_status, court_of_justice_acting_in_its_judicial_capacity, Truth).
+
+union_body_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_9),
+    key_is_t(Valuation, union_institution_status, union_institution_body_office_or_agency, Truth).
+
+% Art 74(8), first sentence.
+data_protection_allocation_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_74_8),
+    key_is_t(Valuation, high_risk_classification, high_risk_under_annex_iii, AnnexThree),
+    not_yet_applicable_t(annex_iii_classification, AssessmentDate, Early),
+    truth_not(Early, InForce),
+    key_in_t(Valuation, annex_iii_area, [annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_6, annex_iii_point_7, annex_iii_point_8_administration_of_justice, annex_iii_point_8_other_part], Area),
+    all_t([AnnexThree, InForce, Area], Truth).
+
+% Art 74(6), read with the placing on the market and the putting into service
+% of Art 3(9) and (11).
+financial_allocation_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_74_6),
+    implements(eu_reg_2024_1689_art_3_9),
+    implements(eu_reg_2024_1689_art_3_11),
+    high_risk_t(Valuation, AssessmentDate, HighRisk),
+    key_is_t(Valuation, placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, true, Institution),
+    key_is_t(Valuation, in_direct_connection_with_the_provision_of_financial_services, true, Direct),
+    all_t([HighRisk, Institution, Direct], Truth).
+
+% Art 74(7), first subparagraph: the outside fact of the identification.
+member_state_identified_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_7),
+    key_is_t(Valuation, member_state_identified_another_authority_under_article_74_7, true, Truth).
+
+% Art 74(3).
+section_a_allocation_t(Valuation, AssessmentDate, Truth) :-
+    implements(eu_reg_2024_1689_art_74_3),
+    high_risk_t(Valuation, AssessmentDate, HighRisk),
+    key_is_t(Valuation, annex_i_product, annex_i_section_a, SectionA),
+    truth_and(HighRisk, SectionA, Truth).
+
+member_state_designated_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_3),
+    key_is_t(Valuation, member_state_designated_another_authority_under_article_74_3, true, Truth).
+
+% Art 74(12): where relevant and limited to what is necessary.
+documentation_access_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_12),
+    key_is_t(Valuation, access_necessary_to_fulfil_the_tasks, true, Truth).
+
+% Art 74(13): reasoned request, points (a) and (b).
+source_code_access_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_13),
+    key_is_t(Valuation, reasoned_request_for_source_code_made, true, Reasoned),
+    conformity_need_t(Valuation, Conformity),
+    verification_exhausted_t(Valuation, Exhausted),
+    all_t([Reasoned, Conformity, Exhausted], Truth).
+
+conformity_need_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_13_a),
+    key_is_t(Valuation, source_code_access_necessary_to_assess_conformity, true, Truth).
+
+verification_exhausted_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_74_13_b),
+    key_is_t(Valuation, verification_on_data_and_documentation_exhausted_or_insufficient, true, Truth).
+
+% Art 77(1), first sentence: the body described.
+not_a_body_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_77_1),
+    key_is_t(Valuation, body_supervises_or_enforces_union_law_protecting_fundamental_rights, false, Truth).
+
+% Art 77(1) and (1a): access to the information or documentation.
+information_access_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_77_1a),
+    key_is_t(Valuation, information_created_or_maintained_under_this_regulation, true, Created),
+    key_is_t(Valuation, access_necessary_for_the_mandate_within_the_jurisdiction, true, Necessary),
+    truth_and(Created, Necessary, Truth).
+
+% Art 77(3).
+testing_duty_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_77_3),
+    key_is_t(Valuation, reasoned_request_for_testing_made, true, Reasoned),
+    key_is_t(Valuation, documentation_insufficient_to_ascertain_an_infringement, true, Insufficient),
+    truth_and(Reasoned, Insufficient, Truth).
+
+% Art 76(3), read with Art 76(1) for testing based on Art 60a, with the
+% serious incident of Art 3(49), the sandbox of Art 3(55) and the testing in
+% real-world conditions of Art 3(57).
+measure_ground_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_76_3),
+    implements(eu_reg_2024_1689_art_76_1),
+    implements(eu_reg_2024_1689_art_3_49),
+    implements(eu_reg_2024_1689_art_3_55),
+    implements(eu_reg_2024_1689_art_3_57),
+    key_is_t(Valuation, informed_of_a_serious_incident, true, Informed),
+    key_is_t(Valuation, grounds_that_the_testing_conditions_are_not_met, true, Grounds),
+    truth_or(Informed, Grounds, Truth).
+
+% Art 76(4).
+grounds_stated_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_76_4),
+    key_is_t(Valuation, decision_indicates_the_grounds, true, Truth).
+
+challenge_stated_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_76_4),
+    key_is_t(Valuation, decision_indicates_how_to_challenge_it, true, Truth).
+
+% Art 78(1), lead words (read with Art 74(14) and Art 77(4)).
+bound_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_78_1),
+    implements(eu_reg_2024_1689_art_74_14),
+    implements(eu_reg_2024_1689_art_77_4),
+    key_is_t(Valuation, involved_in_the_application_of_this_regulation, true, Involved),
+    key_is_t(Valuation, obtained_in_carrying_out_its_tasks_and_activities, true, Obtained),
+    truth_and(Involved, Obtained, Truth).
+
+% Art 78(3), first sentence.
+not_exchanged_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_78_3),
+    key_is_t(Valuation, exchanged_on_a_confidential_basis_between_competent_authorities, false, Truth).
+
+listed_system_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_78_3),
+    key_is_t(Valuation, high_risk_classification, high_risk_under_annex_iii, AnnexThree),
+    key_in_t(Valuation, annex_iii_area, [annex_iii_point_1_used_for_law_enforcement_border_management_or_justice_and_democracy, annex_iii_point_1_other_use, annex_iii_point_6, annex_iii_point_7], Area),
+    truth_and(AnnexThree, Area, Truth).
+
+consultation_t(Valuation, Truth) :-
+    implements(eu_reg_2024_1689_art_78_3),
+    key_is_t(Valuation, used_by_law_enforcement_border_control_immigration_or_asylum_authorities, true, Used),
+    key_is_t(Valuation, disclosure_would_jeopardise_public_and_national_security_interests, true, Jeopardise),
+    truth_and(Used, Jeopardise, Truth).
+
+% ---- valuation and truth plumbing (decides nothing statutory) ----------
+valuation_value(Valuation, KeyName, Value) :-
+    member(KeyName-Value, Valuation).
+
+key_is_t(Valuation, KeyName, Expected, Truth) :-
+    valuation_value(Valuation, KeyName, Value),
+    equal_t(Value, Expected, Truth).
+
+key_in_t(Valuation, KeyName, Allowed, Truth) :-
+    valuation_value(Valuation, KeyName, Value),
+    memberd_t(Value, Allowed, Truth).
+
+equal_t(Left, Left, true).
+equal_t(Left, Right, false) :-
+    dif(Left, Right).
+
+before_t(Earlier, Later, Truth) :-
+    date_number(Earlier, EarlierNumber),
+    date_number(Later, LaterNumber),
+    less_t(EarlierNumber, LaterNumber, Truth).
+
+date_number(date(YearNumber, MonthNumber, DayNumber), Number) :-
+    Number #= YearNumber * 10000 + MonthNumber * 100 + DayNumber.
+
+truth_and(true, Truth, Truth).
+truth_and(false, _, false).
+
+truth_or(true, _, true).
+truth_or(false, Truth, Truth).
+
+truth_not(true, false).
+truth_not(false, true).
+
+all_t([], true).
+all_t([Truth|Truths], Result) :-
+    all_t(Truths, Later),
+    truth_and(Truth, Later, Result).
+
+any_t([], false).
+any_t([Truth|Truths], Result) :-
+    any_t(Truths, Later),
+    truth_or(Truth, Later, Result).
+
+% =====================================================================
+% FACADE: verdict, status projection, checklist
+% A request is query(Query, Profile, Arguments, AssessmentDate), Arguments
+% none, item(Item) or request(Request) as the query takes.
+% =====================================================================
+powers_and_confidentiality_status_values([
+    not_applicable_on_date,
+    ai_office_not_competent_for_this_deployer,
+    ai_office_exclusively_competent_under_article_75_1_a,
+    ai_office_exclusively_competent_under_article_75_1_b,
+    ai_office_not_exclusively_competent,
+    no_market_surveillance_authority_for_the_court_of_justice_in_its_judicial_capacity,
+    european_data_protection_supervisor,
+    data_protection_supervisory_authority_or_authority_under_articles_41_to_44_of_directive_2016_680,
+    authority_identified_by_the_member_state_under_article_74_7,
+    national_financial_supervisory_authority,
+    authority_designated_by_the_member_state_under_article_74_3,
+    sectoral_market_surveillance_authority_under_annex_i_section_a,
+    national_market_surveillance_authority,
+    not_a_high_risk_ai_system,
+    full_access_to_be_granted_by_the_provider,
+    no_access_right_under_article_74_12,
+    source_code_access_to_be_granted,
+    no_source_code_access_under_article_74_13,
+    not_a_body_under_article_77_1,
+    access_to_be_granted_by_the_market_surveillance_authority,
+    no_access_right_under_article_77_1,
+    testing_to_be_organised_by_the_market_surveillance_authority,
+    no_testing_duty_under_article_77_3,
+    may_suspend_terminate_or_require_modification,
+    no_measure_under_article_76_3,
+    meets_article_76_4,
+    does_not_indicate_how_to_challenge_it,
+    does_not_indicate_the_grounds,
+    indicates_neither_the_grounds_nor_how_to_challenge_it,
+    bound_to_respect_confidentiality_under_article_78_1,
+    not_bound_by_article_78_1,
+    no_prior_consultation_required_under_article_78_3,
+    prior_consultation_of_the_originating_authority_and_the_deployer_required
+]).
+
+decide_powers_and_confidentiality(query(Query, Profile, Arguments, AssessmentDate), powers_and_confidentiality_verdict(Result, Citations)) :-
+    query_argument(Query, Arguments),
+    run_query(Query, Profile, Arguments, AssessmentDate, Result, _Basis, Citations).
+
 powers_and_confidentiality_status(Request, Status) :-
-    decide_powers_and_confidentiality(Request, powers_and_confidentiality_verdict(Status, _Result, _Basis, _Citations)).
+    decide_powers_and_confidentiality(Request, powers_and_confidentiality_verdict(Status, _Citations)).
 
-% ---- checklist: one row per ground, each with its cite --------------------
-powers_and_confidentiality_checklist(Request, Checklist) :-
-    decide_powers_and_confidentiality(Request, powers_and_confidentiality_verdict(_Status, Result, _Basis, Citations)),
-    request_umbrella(Request, Umbrella),
-    answer_checklist(Result, Citations, Umbrella, Checklist).
-
-answer_checklist(Result, Citations, _, Checklist) :-
-    atom(Result),
-    findall(item(Result, met, Citation), member(Citation, Citations), Checklist).
-answer_checklist(indeterminate([ProfileKey]), _, Umbrella, [item(ProfileKey, unknown([ProfileKey]), Umbrella)]).
-answer_checklist(needs_legal_review(open_textured(ProfileKey, Citation), _), _, _, [item(ProfileKey, unknown([ProfileKey]), Citation)]).
-answer_checklist(needs_legal_review(cross_reference_unresolved(Citation, Target), _), _, _, [item(ProfileKey, unknown([ProfileKey]), Citation)]) :-
-    outside_fact_row(ProfileKey, Citation, Target).
-answer_checklist(input_problems(_), _, Umbrella, [item(input_check, unmet(failed), Umbrella)]).
+powers_and_confidentiality_checklist(query(Query, Profile, Arguments, AssessmentDate), [item(Query, Status, Citations)]) :-
+    decide_powers_and_confidentiality(query(Query, Profile, Arguments, AssessmentDate), powers_and_confidentiality_verdict(Status, Citations)).
 
 powers_and_confidentiality_decision_resolvable(Request) :-
     decide_powers_and_confidentiality(Request, _Verdict).
 
-% ---- test fixtures ----------------------------------------------------------
-statement(Value, attested(Value, attestation(host_service, recorded_moment, statement_supplied, none))).
+% =====================================================================
+% TESTS
+% =====================================================================
+sample_attestation(attestation(host, at, reason, none)).
 
-ordinary_system([attribute(high_risk_classification, not_high_risk), attribute(annex_iii_area, not_referred_to_in_annex_iii), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(provider_category, other_provider), attribute(in_direct_connection_with_the_provision_of_financial_services, false)]).
+sample_ai_office_profile([
+    attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true),
+    attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true),
+    attribute(part_of_a_designated_very_large_online_platform_or_search_engine, attested(false, attestation(host, at, reason, none))),
+    attribute(high_risk_classification, not_high_risk),
+    attribute(annex_iii_area, not_referred_to_in_annex_iii),
+    attribute(annex_i_product, not_related_to_an_annex_i_product),
+    attribute(provider_category, other_provider),
+    attribute(in_direct_connection_with_the_provision_of_financial_services, false)
+]).
 
-ordinary_authority_case(InstitutionStatus, [attribute(union_institution_status, InstitutionStatus), attribute(high_risk_classification, not_high_risk), attribute(annex_iii_area, not_referred_to_in_annex_iii), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, false), attribute(in_direct_connection_with_the_provision_of_financial_services, false)]).
+test(ai_office_point_a_on_the_day_of_application) :-
+    sample_ai_office_profile(Profile),
+    ai_office_competence(Profile, date(2026, 8, 2), ai_office_exclusively_competent_under_article_75_1_a, [], Citations),
+    sort(Citations, [cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a)]).
 
-behind_case(Profile) :-
-    statement(false, Platform),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true), attribute(part_of_a_designated_very_large_online_platform_or_search_engine, Platform), attribute(annex_iii_area, annex_iii_point_3), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(in_direct_connection_with_the_provision_of_financial_services, true)].
+test(ai_office_the_day_before_is_not_applicable) :-
+    sample_ai_office_profile(Profile),
+    ai_office_competence(Profile, date(2026, 8, 1), not_applicable_on_date, [], [cite(eu_reg_2024_1689_art_113)]).
 
-% ---- tests ------------------------------------------------------------------
-test(ai_office_not_applicable_before_the_general_date) :-
-    ai_office_competence([], date(2026, 8, 1), Result, Basis, Citations),
-    Result == not_applicable_on_date,
-    Basis == [],
-    Citations == [cite(eu_reg_2024_1689_art_113)].
+test(ai_office_the_day_before_is_not_point_a, fail) :-
+    sample_ai_office_profile(Profile),
+    ai_office_competence(Profile, date(2026, 8, 1), ai_office_exclusively_competent_under_article_75_1_a, _, _).
 
-test(ai_office_names_the_missing_operator_key) :-
-    ordinary_system(Profile),
-    ai_office_competence(Profile, date(2026, 9, 1), Result, Basis, Citations),
-    Result == indeterminate([supervised_operator_is_the_provider_or_in_the_providers_undertaking]),
-    Basis == [],
+test(market_identified_authority_carries_its_basis) :-
+    sample_attestation(Attestation),
+    Profile = [
+        attribute(union_institution_status, not_a_union_institution_body_office_or_agency),
+        attribute(high_risk_classification, high_risk_under_annex_iii),
+        attribute(annex_iii_area, annex_iii_point_5),
+        attribute(annex_i_product, not_related_to_an_annex_i_product),
+        attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, true),
+        attribute(in_direct_connection_with_the_provision_of_financial_services, true),
+        attribute(member_state_designated_another_authority_under_article_74_3, attested(false, Attestation)),
+        attribute(member_state_identified_another_authority_under_article_74_7, attested(true, Attestation))
+    ],
+    market_surveillance_authority(Profile, date(2028, 1, 1), authority_identified_by_the_member_state_under_article_74_7, Basis, Citations),
+    Basis == [outside_fact(member_state_identified_another_authority_under_article_74_7, attested(true, Attestation))],
+    sort(Citations, [cite(eu_reg_2024_1689_art_74_6), cite(eu_reg_2024_1689_art_74_7)]).
+
+test(market_absent_designation_is_referred_on) :-
+    sample_attestation(Attestation),
+    Profile = [
+        attribute(union_institution_status, not_a_union_institution_body_office_or_agency),
+        attribute(high_risk_classification, high_risk_under_annex_i_only),
+        attribute(annex_iii_area, not_referred_to_in_annex_iii),
+        attribute(annex_i_product, annex_i_section_a),
+        attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, false),
+        attribute(in_direct_connection_with_the_provision_of_financial_services, false),
+        attribute(member_state_identified_another_authority_under_article_74_7, attested(false, Attestation))
+    ],
+    market_surveillance_authority(Profile, date(2028, 9, 1), Result, [], []),
+    Result == needs_legal_review(cross_reference_unresolved(cite(eu_reg_2024_1689_art_74_3), cite(member_state_designation_of_a_market_surveillance_authority_under_article_74_3)), [resolution(cite(member_state_designation_of_a_market_surveillance_authority_under_article_74_3), not_attempted), inputs_relied_on([in_direct_connection_with_the_provision_of_financial_services-false, member_state_designated_another_authority_under_article_74_3-absent])]).
+
+test(provider_source_code_granted_without_the_unread_key) :-
+    Profile = [
+        attribute(high_risk_classification, high_risk_under_annex_iii),
+        attribute(reasoned_request_for_source_code_made, true),
+        attribute(source_code_access_necessary_to_assess_conformity, true),
+        attribute(verification_on_data_and_documentation_exhausted_or_insufficient, true)
+    ],
+    provider_material_access(Profile, source_code, date(2028, 1, 1), source_code_access_to_be_granted, _).
+
+test(input_problems_in_their_order) :-
+    provider_material_access(foo, bad_item, date(2026, 2, 30), Result, Citations),
+    Result == input_problems([wrong_type(profile), wrong_type(item), wrong_type(assessment_date)]),
     Citations == [].
 
-test(ai_office_names_the_missing_model_key) :-
-    ordinary_system(System),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true)|System],
-    ai_office_competence(Profile, date(2026, 9, 1), Result, _, _),
-    Result == indeterminate([based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking]).
+test(fundamental_rights_testing_of_a_system_not_high_risk) :-
+    Profile = [
+        attribute(body_supervises_or_enforces_union_law_protecting_fundamental_rights, true),
+        attribute(high_risk_classification, not_high_risk)
+    ],
+    fundamental_rights_body_access(Profile, testing_of_the_high_risk_ai_system, date(2026, 9, 1), not_a_high_risk_ai_system, [cite(eu_reg_2024_1689_art_77_3)]).
 
-test(ai_office_refers_an_absent_platform_designation) :-
-    ordinary_system(System),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, false)|System],
-    ai_office_competence(Profile, date(2026, 9, 1), Result, Basis, Citations),
-    Result == needs_legal_review(cross_reference_unresolved(cite(eu_reg_2024_1689_art_75_1_b), cite(designation_of_a_very_large_online_platform_or_search_engine_under_regulation_2022_2065)), [resolution(cite(designation_of_a_very_large_online_platform_or_search_engine_under_regulation_2022_2065), not_attempted), inputs_relied_on([part_of_a_designated_very_large_online_platform_or_search_engine-absent, in_direct_connection_with_the_provision_of_financial_services-false])]),
-    Basis == [],
-    Citations == [].
+test(real_world_unsure_grounds_are_referred) :-
+    Profile = [
+        attribute(informed_of_a_serious_incident, false),
+        attribute(grounds_that_the_testing_conditions_are_not_met, unsure)
+    ],
+    real_world_testing_measure(Profile, date(2026, 9, 1), Result, []),
+    Result == needs_legal_review(open_textured(grounds_that_the_testing_conditions_are_not_met, cite(eu_reg_2024_1689_art_76_3)), [inputs_relied_on([grounds_that_the_testing_conditions_are_not_met-unsure])]).
 
-test(ai_office_point_a_is_settled_without_the_platform) :-
-    ordinary_system(System),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true)|System],
-    ai_office_competence(Profile, date(2026, 9, 1), Result, Basis, Citations),
-    Result == ai_office_exclusively_competent_under_article_75_1_a,
-    Basis == [],
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_75_1), cite(eu_reg_2024_1689_art_75_1_a)], CitationSet).
+test(real_world_serious_incident_settles_an_unsure_judgement) :-
+    Profile = [
+        attribute(informed_of_a_serious_incident, true),
+        attribute(grounds_that_the_testing_conditions_are_not_met, unsure)
+    ],
+    real_world_testing_measure(Profile, date(2026, 9, 1), may_suspend_terminate_or_require_modification, _).
 
-test(ai_office_point_a_is_not_the_deployer_answer, fail) :-
-    ordinary_system(System),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true)|System],
-    ai_office_competence(Profile, date(2026, 9, 1), ai_office_not_competent_for_this_deployer, _, _).
+test(decision_with_grounds_only) :-
+    Profile = [
+        attribute(decision_indicates_the_grounds, true),
+        attribute(decision_indicates_how_to_challenge_it, false)
+    ],
+    testing_decision_statement(Profile, date(2026, 9, 1), does_not_indicate_how_to_challenge_it, [cite(eu_reg_2024_1689_art_76_4)]).
 
-test(ai_office_platform_answer_carries_the_statement) :-
-    ordinary_system(System),
-    statement(true, Platform),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, false), attribute(part_of_a_designated_very_large_online_platform_or_search_engine, Platform)|System],
-    ai_office_competence(Profile, date(2026, 9, 1), Result, Basis, _),
-    Result == ai_office_exclusively_competent_under_article_75_1_b,
-    Basis == [outside_fact(part_of_a_designated_very_large_online_platform_or_search_engine, Platform)].
+test(confidentiality_names_the_missing_key) :-
+    Profile = [attribute(involved_in_the_application_of_this_regulation, true)],
+    confidentiality_duty(Profile, date(2026, 1, 1), indeterminate([obtained_in_carrying_out_its_tasks_and_activities]), []).
 
-test(ai_office_refers_an_unsure_financial_connection) :-
-    statement(false, Platform),
-    Profile = [attribute(supervised_operator_is_the_provider_or_in_the_providers_undertaking, true), attribute(based_on_a_general_purpose_ai_model_of_the_same_provider_or_undertaking, true), attribute(part_of_a_designated_very_large_online_platform_or_search_engine, Platform), attribute(high_risk_classification, high_risk_under_annex_iii), attribute(annex_iii_area, annex_iii_point_3), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(provider_category, regulated_financial_institution), attribute(in_direct_connection_with_the_provision_of_financial_services, unsure)],
-    ai_office_competence(Profile, date(2028, 1, 1), Result, Basis, Citations),
-    Result == needs_legal_review(open_textured(in_direct_connection_with_the_provision_of_financial_services, cite(eu_reg_2024_1689_art_75_1_a_iii)), [inputs_relied_on([in_direct_connection_with_the_provision_of_financial_services-unsure])]),
-    Basis == [],
-    Citations == [].
+test(confidentiality_missing_key_is_not_final, fail) :-
+    Profile = [attribute(involved_in_the_application_of_this_regulation, true)],
+    confidentiality_duty(Profile, date(2026, 1, 1), bound_to_respect_confidentiality_under_article_78_1, _).
 
-test(ai_office_never_names_a_key_behind_another) :-
-    behind_case(Profile),
-    findall(Result, ai_office_competence(Profile, date(2028, 9, 1), Result, _, _), Results),
-    Results == [indeterminate([provider_category])].
+test(disclosure_before_annex_iii_classification) :-
+    Profile = [attribute(high_risk_classification, high_risk_under_annex_iii)],
+    confidential_disclosure_consultation(Profile, date(2026, 1, 1), not_applicable_on_date, Citations),
+    sort(Citations, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
 
-test(authority_ordinary_system_is_national) :-
-    ordinary_authority_case(not_a_union_institution_body_office_or_agency, Profile),
-    market_surveillance_authority(Profile, date(2026, 9, 1), Result, Basis, Citations),
-    Result == national_market_surveillance_authority,
-    Basis == [],
-    Citations == [cite(eu_reg_2024_1689_art_74_1)].
-
-test(authority_court_of_justice_has_none) :-
-    ordinary_authority_case(court_of_justice_acting_in_its_judicial_capacity, Profile),
-    market_surveillance_authority(Profile, date(2026, 9, 1), Result, _, Citations),
-    Result == no_market_surveillance_authority_for_the_court_of_justice_in_its_judicial_capacity,
-    Citations == [cite(eu_reg_2024_1689_art_74_9)].
-
-test(authority_court_of_justice_is_not_the_supervisor, fail) :-
-    ordinary_authority_case(court_of_justice_acting_in_its_judicial_capacity, Profile),
-    market_surveillance_authority(Profile, date(2026, 9, 1), european_data_protection_supervisor, _, _).
-
-test(authority_identified_for_a_financial_institution) :-
-    statement(true, Identified),
-    Profile = [attribute(union_institution_status, not_a_union_institution_body_office_or_agency), attribute(high_risk_classification, high_risk_under_annex_i_only), attribute(annex_iii_area, not_referred_to_in_annex_iii), attribute(annex_i_product, annex_i_section_b), attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, true), attribute(in_direct_connection_with_the_provision_of_financial_services, true), attribute(member_state_identified_another_authority_under_article_74_7, Identified)],
-    market_surveillance_authority(Profile, date(2028, 9, 1), Result, Basis, Citations),
-    Result == authority_identified_by_the_member_state_under_article_74_7,
-    Basis == [outside_fact(member_state_identified_another_authority_under_article_74_7, Identified)],
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_74_6), cite(eu_reg_2024_1689_art_74_7)], CitationSet).
-
-test(authority_annex_iii_point_6_goes_to_data_protection) :-
-    Profile = [attribute(union_institution_status, not_a_union_institution_body_office_or_agency), attribute(high_risk_classification, high_risk_under_annex_iii), attribute(annex_iii_area, annex_iii_point_6), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, false), attribute(in_direct_connection_with_the_provision_of_financial_services, false)],
-    market_surveillance_authority(Profile, date(2028, 1, 1), Result, _, Citations),
-    Result == data_protection_supervisory_authority_or_authority_under_articles_41_to_44_of_directive_2016_680,
-    Citations == [cite(eu_reg_2024_1689_art_74_8)].
-
-test(authority_annex_iii_point_6_before_its_date_is_national) :-
-    Profile = [attribute(union_institution_status, not_a_union_institution_body_office_or_agency), attribute(high_risk_classification, high_risk_under_annex_iii), attribute(annex_iii_area, annex_iii_point_6), attribute(annex_i_product, not_related_to_an_annex_i_product), attribute(placed_on_the_market_put_into_service_or_used_by_a_regulated_financial_institution, false), attribute(in_direct_connection_with_the_provision_of_financial_services, false)],
-    market_surveillance_authority(Profile, date(2027, 6, 1), Result, _, _),
-    Result == national_market_surveillance_authority.
-
-test(material_access_documentation_granted) :-
-    provider_material_access([attribute(high_risk_classification, high_risk_under_annex_iii), attribute(access_necessary_to_fulfil_the_tasks, true)], documentation_and_data_sets, date(2028, 1, 1), Result, Citations),
-    Result == full_access_to_be_granted_by_the_provider,
-    Citations == [cite(eu_reg_2024_1689_art_74_12)].
-
-test(material_access_documentation_not_refused, fail) :-
-    provider_material_access([attribute(high_risk_classification, high_risk_under_annex_iii), attribute(access_necessary_to_fulfil_the_tasks, true)], documentation_and_data_sets, date(2028, 1, 1), no_access_right_under_article_74_12, _).
-
-test(material_access_waits_for_the_annex_iii_date) :-
-    provider_material_access([attribute(high_risk_classification, high_risk_under_annex_iii)], documentation_and_data_sets, date(2027, 1, 1), Result, Citations),
-    Result == not_applicable_on_date,
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)], CitationSet).
-
-test(material_access_not_a_high_risk_system) :-
-    provider_material_access([attribute(high_risk_classification, not_high_risk)], source_code, date(2028, 1, 1), Result, _),
-    Result == not_a_high_risk_ai_system.
-
-test(material_access_wrong_item) :-
-    provider_material_access([], drawings, date(2026, 9, 1), Result, Citations),
-    Result == input_problems([wrong_type(item)]),
-    Citations == [].
-
-test(input_problems_come_in_order) :-
-    provider_material_access([attribute(colour, blue)], drawings, someday, Result, _),
-    Result == input_problems([unknown_key(colour), wrong_type(item), wrong_type(assessment_date)]).
-
-test(an_impossible_date_is_a_problem) :-
-    ai_office_competence([], date(2026, 2, 29), Result, Basis, Citations),
-    Result == input_problems([wrong_type(assessment_date)]),
-    Basis == [],
-    Citations == [].
-
-test(a_leap_day_is_a_date) :-
-    real_world_testing_measure([attribute(informed_of_a_serious_incident, true)], date(2028, 2, 29), Result, _),
-    Result == may_suspend_terminate_or_require_modification.
-
-test(an_unknown_key_is_a_problem) :-
-    ai_office_competence([attribute(colour, blue)], date(2026, 9, 1), Result, _, _),
-    Result == input_problems([unknown_key(colour)]).
-
-test(body_outside_article_77) :-
-    fundamental_rights_body_access([attribute(body_supervises_or_enforces_union_law_protecting_fundamental_rights, false)], information_or_documentation, date(2026, 9, 1), Result, Citations),
-    Result == not_a_body_under_article_77_1,
-    Citations == [cite(eu_reg_2024_1689_art_77_1)].
-
-test(body_information_granted) :-
-    fundamental_rights_body_access([attribute(body_supervises_or_enforces_union_law_protecting_fundamental_rights, true), attribute(information_created_or_maintained_under_this_regulation, true), attribute(access_necessary_for_the_mandate_within_the_jurisdiction, true)], information_or_documentation, date(2026, 9, 1), Result, Citations),
-    Result == access_to_be_granted_by_the_market_surveillance_authority,
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_77_1), cite(eu_reg_2024_1689_art_77_1a)], CitationSet).
-
-test(body_testing_of_a_system_that_is_not_high_risk) :-
-    fundamental_rights_body_access([attribute(body_supervises_or_enforces_union_law_protecting_fundamental_rights, true), attribute(high_risk_classification, not_high_risk)], testing_of_the_high_risk_ai_system, date(2026, 9, 1), Result, Citations),
-    Result == not_a_high_risk_ai_system,
-    Citations == [cite(eu_reg_2024_1689_art_77_3)].
-
-test(testing_measure_refers_unsure_grounds) :-
-    real_world_testing_measure([attribute(informed_of_a_serious_incident, false), attribute(grounds_that_the_testing_conditions_are_not_met, unsure)], date(2026, 9, 1), Result, Citations),
-    Result == needs_legal_review(open_textured(grounds_that_the_testing_conditions_are_not_met, cite(eu_reg_2024_1689_art_76_3)), [inputs_relied_on([grounds_that_the_testing_conditions_are_not_met-unsure])]),
-    Citations == [].
-
-test(testing_measure_names_a_missing_fact_before_a_referral) :-
-    real_world_testing_measure([attribute(grounds_that_the_testing_conditions_are_not_met, unsure)], date(2026, 9, 1), Result, _),
-    Result == indeterminate([informed_of_a_serious_incident]).
-
-test(decision_statement_without_the_challenge) :-
-    testing_decision_statement([attribute(decision_indicates_the_grounds, true), attribute(decision_indicates_how_to_challenge_it, false)], date(2026, 9, 1), Result, _),
-    Result == does_not_indicate_how_to_challenge_it.
-
-test(confidentiality_before_article_78_applies) :-
-    confidentiality_duty([], date(2025, 8, 1), Result, Citations),
-    Result == not_applicable_on_date,
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_b)], CitationSet).
-
-test(confidentiality_binds_on_the_day_article_78_applies) :-
-    confidentiality_duty([attribute(involved_in_the_application_of_this_regulation, true), attribute(obtained_in_carrying_out_its_tasks_and_activities, true)], date(2025, 8, 2), Result, Citations),
-    Result == bound_to_respect_confidentiality_under_article_78_1,
-    Citations == [cite(eu_reg_2024_1689_art_78_1)].
-
-test(disclosure_needs_prior_consultation) :-
-    confidential_disclosure_consultation([attribute(high_risk_classification, high_risk_under_annex_iii), attribute(annex_iii_area, annex_iii_point_6), attribute(exchanged_on_a_confidential_basis_between_competent_authorities, true), attribute(used_by_law_enforcement_border_control_immigration_or_asylum_authorities, true), attribute(disclosure_would_jeopardise_public_and_national_security_interests, true)], date(2028, 1, 1), Result, Citations),
-    Result == prior_consultation_of_the_originating_authority_and_the_deployer_required,
-    Citations == [cite(eu_reg_2024_1689_art_78_3)].
-
-test(disclosure_waits_for_the_annex_iii_date) :-
-    confidential_disclosure_consultation([attribute(high_risk_classification, high_risk_under_annex_iii)], date(2026, 1, 1), Result, Citations),
-    Result == not_applicable_on_date,
-    sort(Citations, CitationSet),
-    sort([cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)], CitationSet).
-
-test(verdict_carries_the_deontic_status) :-
-    decide_powers_and_confidentiality(confidentiality_duty([attribute(involved_in_the_application_of_this_regulation, true), attribute(obtained_in_carrying_out_its_tasks_and_activities, true)], date(2026, 1, 1)), Verdict),
-    Verdict == powers_and_confidentiality_verdict(required, bound_to_respect_confidentiality_under_article_78_1, [], [cite(eu_reg_2024_1689_art_78_1)]).
-
-test(checklist_carries_a_citation_per_row) :-
-    powers_and_confidentiality_checklist(testing_decision_statement([attribute(decision_indicates_the_grounds, true), attribute(decision_indicates_how_to_challenge_it, true)], date(2026, 9, 1)), Checklist),
-    Checklist == [item(meets_article_76_4, met, cite(eu_reg_2024_1689_art_76_4))].
+test(facade_checklist_carries_citations) :-
+    Profile = [
+        attribute(involved_in_the_application_of_this_regulation, true),
+        attribute(obtained_in_carrying_out_its_tasks_and_activities, true)
+    ],
+    powers_and_confidentiality_checklist(query(confidentiality_duty, Profile, none, date(2026, 1, 1)), [item(confidentiality_duty, bound_to_respect_confidentiality_under_article_78_1, [cite(eu_reg_2024_1689_art_78_1)])]).
 
 :- end_module(powers_and_confidentiality).

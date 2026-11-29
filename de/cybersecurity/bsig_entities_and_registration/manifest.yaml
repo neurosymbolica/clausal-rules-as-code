@@ -1,0 +1,369 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: de/cybersecurity/bsig_entities_and_registration
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "bsig_entities_and_registration"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
+# sync with the :- module(...) export lists re-exported via __init__.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # -- citations.clausal --
+  - "citation/2"
+  # -- bsig_entities_and_registration.clausal --
+  - "decide_bsig_entities_and_registration/2"
+  - "bsig_entities_and_registration_status/2"
+  - "bsig_entities_and_registration_checklist/2"
+  - "bsig_entities_and_registration_decision_resolvable/1"
+  - "bsig_entities_and_registration_status_values/1"
+  - "bsig_entity_class/3"
+  - "bsig_registration_duty/3"
+  - "bsig_registration_deadline/5"
+  - "bsig_registration_change_deadline/5"
+  - "bsig_registration_content/4"
+  - "besonders_wichtige_einrichtung/0"
+  - "wichtige_einrichtung/0"
+  - "einrichtung_der_bundesverwaltung/0"
+  - "not_covered/0"
+  - "outside_the_act/0"
+  - "registration_duty_section_33/0"
+  - "registration_duty_sections_33_and_34/0"
+  - "registration_duty_section_34/0"
+  - "no_registration_duty/0"
+  - "name_legal_form_and_commercial_register_number/0"
+  - "address_and_current_contact_details_with_public_ip_address_ranges/0"
+  - "relevant_sector_or_branche/0"
+  - "member_states_in_which_services_of_the_einrichtungsarten_are_provided/0"
+  - "competent_federal_and_land_supervisory_authorities/0"
+  - "name_of_the_einrichtung/0"
+  - "sector_branche_and_einrichtungsart_as_in_anlage_1/0"
+  - "address_of_main_establishment_and_other_establishments_or_of_representative/0"
+  - "current_contact_details_of_the_einrichtung_and_of_its_representative/0"
+  - "member_states_in_which_the_einrichtung_provides_services/0"
+  - "public_ip_address_ranges_of_the_einrichtung/0"
+  - "register_by/1"
+  - "notify_without_undue_delay_and_at_the_latest_by/1"
+  - "content/1"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- queries.clausal --
+  - "bsig_entities_and_registration_profile_keys/1"
+  - "bsig_entities_and_registration_input_problems/2"
+  - "bsig_entities_and_registration_what_if/4"
+  # -- fixtures.clausal --
+  - "bsig_entities_and_registration_subject/1"
+  - "bsig_entities_and_registration_profile_for/2"
+  - "bsig_entities_and_registration_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Shared backbone packages this domain imports (kit modules are not listed).
+uses: []
+
+scope: >-
+  For ONE Einrichtung under the German BSI-Gesetz of 2 December 2025 (BSIG, the
+  Act transposing Directive (EU) 2022/2555): its class under § 28 with Anlagen 1
+  and 2 and § 29 (besonders wichtige Einrichtung, wichtige Einrichtung,
+  Einrichtung der Bundesverwaltung, not covered, or outside the Act under § 28
+  Abs. 8); whether it has the registration duty of § 33 Abs. 1, of § 34 Abs. 1,
+  both or neither (with § 29 Abs. 2 and Abs. 3 Satz 1); the last day for the
+  registration (three months, § 33 Abs. 1 and § 34 Abs. 1); the last day for
+  reporting a change of the registered information (two weeks under § 33 Abs. 5,
+  three months under § 34 Abs. 2, without deciding what unverzueglich requires);
+  and the items a registration holds. Out of scope and handed to the caller or a
+  lawyer: what a critical facility is (KRITIS-Dachgesetz), which Einrichtungsarten
+  § 60 names, the size figures under Recommendation 2003/361/EC, the assignment to
+  an Anlage row, whether activities are negligible under § 28 Abs. 3 (an open
+  judgement referred to a lawyer when unsure), the duties that follow from a
+  class, supervision and fines, and the general German rules on periods.
+
+sources:
+  - "BSI-Gesetz (BSIG) of 2 December 2025, consolidated text of gesetze-im-internet.de, fetched 2026-11-28, Stand: zuletzt geaendert durch Art. 1 G v. 20.11.2026 I Nr. 355 (pin de-bsig-2025); German text authoritative"
+  - "BSIG § 2 (definitions Nr. 3, 4, 5, 8, 9, 12, 19, 20, 22, 25, 26, 28, 29, 30, 34, 35, 42, 44, 45)"
+  - "BSIG § 28 Abs. 1 to 4 and 8 (besonders wichtige and wichtige Einrichtungen, size tests, negligible activities, exclusion)"
+  - "BSIG § 29 Abs. 1 to 3 (Einrichtungen der Bundesverwaltung)"
+  - "BSIG § 33 Abs. 1 and 5 (registration duty, its content and changes)"
+  - "BSIG § 34 Abs. 1 and 2 (special registration duty, its content and changes)"
+  - "BSIG Anlage 1 and Anlage 2 (Sektoren, Branchen and Einrichtungsarten)"
+
+query_interface:
+  3: "bsig_entity_class/3"                          # status_determination: the class under § 28 and § 29
+  14: "bsig_registration_duty/3"                    # obligation_surfacing: the registration duties of § 33 and § 34
+  15: "bsig_registration_deadline/5"                # deadline: the last day for the registration
+  16: "bsig_entities_and_registration_what_if/4"    # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: headings_and_paragraph_numbers
+  units:
+  - de-bsig-2025#sec2
+  - de-bsig-2025#sec28
+  - de-bsig-2025#sec28-p1
+  - de-bsig-2025#sec28-p2
+  - de-bsig-2025#sec28-p3
+  - de-bsig-2025#sec28-p4
+  - de-bsig-2025#sec28-p5
+  - de-bsig-2025#sec28-p6
+  - de-bsig-2025#sec28-p7
+  - de-bsig-2025#sec28-p8
+  - de-bsig-2025#sec29
+  - de-bsig-2025#sec29-p1
+  - de-bsig-2025#sec29-p2
+  - de-bsig-2025#sec29-p3
+  - de-bsig-2025#sec33
+  - de-bsig-2025#sec33-p1
+  - de-bsig-2025#sec33-p2
+  - de-bsig-2025#sec33-p3
+  - de-bsig-2025#sec33-p4
+  - de-bsig-2025#sec33-p5
+  - de-bsig-2025#sec33-p6
+  - de-bsig-2025#sec34
+  - de-bsig-2025#sec34-p1
+  - de-bsig-2025#sec34-p2
+  - de-bsig-2025#sec34-p3
+  - de-bsig-2025#sec34-p4
+  reason: The headings of §§ 2, 28, 29, 33 and 34 ('§ 2 Begriffsbestimmungen', '§
+    28 Besonders wichtige Einrichtungen und wichtige Einrichtungen', '§ 29 Einrichtungen
+    der Bundesverwaltung', '§ 33 Registrierungspflicht', '§ 34 Besondere Registrierungspflicht
+    für bestimmte Einrichtungsarten') and the units that hold only a paragraph number
+    ('(1)' and so on) carry no rule of their own.
+  consequence: None for a caller.
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: definitions_of_section_2_not_used
+  units:
+  - de-bsig-2025#sec2-s1-i1
+  - de-bsig-2025#sec2-s1-i2
+  - de-bsig-2025#sec2-s1-i2-la
+  - de-bsig-2025#sec2-s1-i2-lb
+  - de-bsig-2025#sec2-s1-i2-lc
+  - de-bsig-2025#sec2-s1-i2-ld
+  - de-bsig-2025#sec2-s1-i2-le
+  - de-bsig-2025#sec2-s1-i6
+  - de-bsig-2025#sec2-s1-i7
+  - de-bsig-2025#sec2-s1-i10
+  - de-bsig-2025#sec2-s1-i11
+  - de-bsig-2025#sec2-s1-i11-la
+  - de-bsig-2025#sec2-s1-i11-lb
+  - de-bsig-2025#sec2-s1-i11-x1
+  - de-bsig-2025#sec2-s1-i13
+  - de-bsig-2025#sec2-s1-i14
+  - de-bsig-2025#sec2-s1-i15
+  - de-bsig-2025#sec2-s1-i16
+  - de-bsig-2025#sec2-s1-i17
+  - de-bsig-2025#sec2-s1-i18
+  - de-bsig-2025#sec2-s1-i21
+  - de-bsig-2025#sec2-s1-i23
+  - de-bsig-2025#sec2-s1-i24
+  - de-bsig-2025#sec2-s1-i27
+  - de-bsig-2025#sec2-s1-i31
+  - de-bsig-2025#sec2-s1-i31-la
+  - de-bsig-2025#sec2-s1-i31-lb
+  - de-bsig-2025#sec2-s1-i31-x1
+  - de-bsig-2025#sec2-s1-i32
+  - de-bsig-2025#sec2-s1-i33
+  - de-bsig-2025#sec2-s1-i36
+  - de-bsig-2025#sec2-s1-i37
+  - de-bsig-2025#sec2-s1-i38
+  - de-bsig-2025#sec2-s1-i39
+  - de-bsig-2025#sec2-s1-i39-la
+  - de-bsig-2025#sec2-s1-i39-lb
+  - de-bsig-2025#sec2-s1-i40
+  - de-bsig-2025#sec2-s1-i41
+  - de-bsig-2025#sec2-s1-i43
+  - de-bsig-2025#sec2-s1-i46
+  reason: § 2 Nr. 1, 2, 6, 7, 10, 11, 13, 14, 15, 16, 17, 18, 21, 23, 24, 27, 31,
+    32, 33, 36, 37, 38, 39, 40, 41, 43, 46 define terms (incidents and threats, ICT
+    products and services, protocol data, Geschäftsleitung, the federal communications
+    technology, critical components and services, the NIS-2-Richtlinie, trust services,
+    vulnerabilities, certification and others) that no rule and no key meaning of
+    this order uses.
+  consequence: No answer of this order turns on these terms.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: exemptions_from_other_duties_in_section_28_absatz_5_to_7
+  units:
+  - de-bsig-2025#sec28-p5-s1
+  - de-bsig-2025#sec28-p5-s1-i1
+  - de-bsig-2025#sec28-p5-s1-i2
+  - de-bsig-2025#sec28-p5-s2
+  - de-bsig-2025#sec28-p5-s3
+  - de-bsig-2025#sec28-p5-s4
+  - de-bsig-2025#sec28-p6-s1
+  - de-bsig-2025#sec28-p6-s1-i1
+  - de-bsig-2025#sec28-p6-s1-i2
+  - de-bsig-2025#sec28-p7-s1
+  reason: § 28 Abs. 5, 6 and 7 say that §§ 30, 31, 32, 35, 36, 38 and 39 (in Abs.
+    5 also §§ 61 and 62; in Abs. 7 only § 32) do not apply to certain entities (telecommunications
+    and energy operators, financial undertakings under Regulation (EU) 2022/2554,
+    the telematics infrastructure), with exceptions to that in Abs. 5 Satz 2 to 4.
+    Their lead words are quoted in the sources; § 33 and § 34 are not among the sections
+    they name and they do not change the class (reading (13)). They belong to the
+    duties that follow from a class, which this order does not answer.
+  consequence: A class answer does not say that some duties of the class are switched
+    off for the entity by § 28 Abs. 5 to 7.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: administrative_provision_of_the_auswaertiges_amt
+  units:
+  - de-bsig-2025#sec29-p3-s2
+  reason: '§ 29 Abs. 3 Satz 2 has the Auswärtiges Amt issue a general administrative
+    provision, in agreement with the Bundesministerium für Digitales und Staatsmodernisierung,
+    to implement the aims of the NIS-2-Richtlinie in its remit by equivalent measures:
+    an act of an authority.'
+  consequence: None for a caller of this order.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: registration_of_critical_facilities
+  units:
+  - de-bsig-2025#sec33-p2-s1
+  reason: § 33 Abs. 2 says that the registration of critical facilities takes place
+    under § 8 of the KRITIS-Dachgesetz, which is not pinned. It is quoted for reading
+    (13) and open question (Q7); the registration of the facility is not answered.
+  consequence: No answer says whether, when or with what content a critical facility
+    is registered under the KRITIS-Dachgesetz.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: registration_by_the_bundesamt_itself
+  units:
+  - de-bsig-2025#sec33-p3-s1
+  reason: '§ 33 Abs. 3 lets the Bundesamt, in agreement with the competent supervisory
+    authorities, make the registration itself when the duty to register is not fulfilled:
+    a power of an authority.'
+  consequence: A duty answer does not say that the Bundesamt may register the entity
+    itself.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: documents_and_information_on_demand
+  units:
+  - de-bsig-2025#sec33-p4-s1
+  reason: '§ 33 Abs. 4 obliges an entity, where facts justify the assumption that
+    it does not fulfil its duty to register under Abs. 1 or 2, to present on demand
+    of the Bundesamt the records, documents and other material the Bundesamt needs
+    for the assessment and to give information, unless interests of secrecy or overriding
+    security interests stand against it: a separate duty on demand, not formalised.'
+  consequence: No answer says what an entity must present or disclose when the Bundesamt
+    demands it.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: details_of_the_registration_procedure
+  units:
+  - de-bsig-2025#sec33-p6-s1
+  - de-bsig-2025#sec33-p6-s2
+  reason: '§ 33 Abs. 6 has the Bundesamt lay down the details of the registration
+    procedure in agreement with the Bundesamt für Bevölkerungsschutz und Katastrophenhilfe,
+    by a public notice on its website: an act of an authority.'
+  consequence: No answer says how the registration is made technically.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: forwarding_and_reporting_channel_of_section_34
+  units:
+  - de-bsig-2025#sec34-p3-s1
+  - de-bsig-2025#sec34-p4-s1
+  reason: '§ 34 Abs. 3 has the Bundesamt forward the information transmitted under
+    § 34, except that of Abs. 1 Nr. 6, to the European Union Agency for Cybersecurity;
+    § 34 Abs. 4 lets the Bundesamt provide a suitable reporting channel: acts of an
+    authority.'
+  consequence: None for a caller of this order.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: einrichtungsarten_of_section_60
+  instrument: BSI-Gesetz of 2 December 2025, § 60 (not pinned in this domain)
+  units: []
+  reason: '§ 34 Abs. 1 and 2 address ''eine Einrichtung der in § 60 Absatz 1 Satz
+    1 genannten Einrichtungsart'', and § 34 Abs. 1 Nr. 3 and 4 name § 60 Abs. 2 and
+    3. § 60 is not pinned in this domain and is not read: the caller states the crisp
+    key einrichtungsart_named_in_section_60_absatz_1_satz_1 (reading (14)). Once §
+    60 is pinned the key can become a rule over the Einrichtungsart.'
+  consequence: The § 34 answers are only as good as the caller's reading of § 60.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: critical_facilities_and_their_registration
+  instrument: KRITIS-Dachgesetz § 2 Nummer 3 and 4 and § 8
+  cites:
+  - de-kritis-dachg#sec2
+  - de-kritis-dachg#sec8
+  reason: Not pinned in this domain. What a critical facility is and who operates
+    one (§ 2 Nr. 22 points there) is the caller's classification in the key operator_of_critical_facility;
+    the registration of the facility under § 8 is not answered (reading (13)).
+  consequence: The caller decides whether the entity is an operator of a critical
+    facility.
+- what: size_figures_of_the_recommendation
+  instrument: Commission Recommendation 2003/361/EC, Annex Articles 3 to 6
+  cites:
+  - 32003H0361#art_003
+  - 32003H0361#art_004
+  - 32003H0361#art_005
+  - 32003H0361#art_006
+  reason: Not pinned in this domain. § 28 Abs. 4 applies the Recommendation, without
+    Article 3(4) of its Annex, to the number of employees, the turnover and the balance
+    sheet total; the caller applies it and gives the final figures (reading (8)).
+  consequence: The size tests are only as good as the figures given; the order adds
+    up no figures of partner or linked enterprises.
+- what: trust_service_definitions
+  instrument: Regulation (EU) No 910/2014 Article 3
+  cites:
+  - 32014R0910#art_003
+  reason: Not pinned in this domain. § 2 Nr. 34 and 44 define the qualified trust
+    service provider and the trust service provider by this Regulation; the caller
+    states the Einrichtungsart and the key qualified_trust_service_provider.
+  consequence: The caller decides whether the entity is a trust service provider and
+    whether it is qualified.
+- what: sector_statutes_named_in_the_anlagen
+  instrument: the statutes and Union acts that the cells of Anlagen 1 and 2 name (among
+    them the Energiewirtschaftsgesetz § 3)
+  cites:
+  - de-enwg#sec3
+  reason: Not pinned in this domain. Many Einrichtungsarten are defined by reference
+    to other statutes and Union acts; whether the entity fits such a cell is the caller's
+    classification in the key einrichtungsart (reading (4)).
+  consequence: The caller assigns the entity to an Einrichtungsart.
+- what: general_rules_on_periods
+  instrument: Bürgerliches Gesetzbuch §§ 187, 188 and 193; Verwaltungsverfahrensgesetz
+    § 31
+  cites:
+  - de-bgb#sec187
+  - de-bgb#sec188
+  - de-bgb#sec193
+  - de-vwvfg#sec31
+  reason: Not pinned in this domain. The order counts the three months and the two
+    weeks as readings (15) and (16) state and moves no last day for a Saturday, a
+    Sunday or a public holiday (open question (Q9)).
+  consequence: A last day that falls on a Saturday, a Sunday or a public holiday is
+    given as it falls.
+- what: land_law_referring_to_section_28_absatz_8
+  instrument: the provisions of Land law that refer to § 28 Abs. 8 BSI-Gesetz
+  cites:
+  - de-land-law#bsig-sec28-p8
+  reason: Not pinned in this domain. Whether comparable provisions of Land law regulate
+    the entity with reference to § 28 Abs. 8 is part of the caller's test for the
+    key excluded_under_section_28_absatz_8 (reading (11)).
+  consequence: The caller decides whether § 28 Abs. 8 takes the entity out of the
+    Act.

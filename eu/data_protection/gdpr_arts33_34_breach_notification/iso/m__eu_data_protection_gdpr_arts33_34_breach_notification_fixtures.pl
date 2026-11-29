@@ -6,24 +6,56 @@
 :- use_module(library(dif)).
 :- use_module(m__eu_data_protection_gdpr_arts33_34_breach_notification_breach_notification_verdict, [decide_breach_notification_verdict/2]).
 
-breach_fixture(timely_at_the_period_end, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 72).
-breach_fixture(late_one_hour_past_without_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 73).
-breach_fixture(unlikely_risk_notified_late, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 100).
-breach_fixture(risk_notified_late_with_justified_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 100).
-breach_fixture(late_with_unjustified_reasons, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 100).
-breach_fixture(notified_inside_the_period_without_undue_delay, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 10).
-breach_fixture(notified_inside_the_period_with_undue_delay, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, false)], 10).
-breach_fixture(risk_judgement_missing, [attribute(party_role, controller), attribute(notification_made_without_undue_delay, true)], 10).
-breach_fixture(risk_judgement_unsure, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure), attribute(notification_made_without_undue_delay, true)], 10).
-breach_fixture(negative_hours_elapsed, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], -1).
-breach_fixture(contradictory_risk_judgements, [attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)], 10).
+gdpr_arts33_34_breach_notification_subject(on_time_at_the_last_hour).
+gdpr_arts33_34_breach_notification_subject(late_by_one_hour).
+gdpr_arts33_34_breach_notification_subject(hours_elapsed_zero).
+gdpr_arts33_34_breach_notification_subject(hours_elapsed_negative).
+gdpr_arts33_34_breach_notification_subject(risk_not_ruled_out).
+gdpr_arts33_34_breach_notification_subject(unlikely_to_result_in_risk).
+gdpr_arts33_34_breach_notification_subject(unduly_delayed_within_the_period).
+gdpr_arts33_34_breach_notification_subject(risk_judgement_missing).
+gdpr_arts33_34_breach_notification_subject(risk_judgement_unsure).
+gdpr_arts33_34_breach_notification_subject(late_with_justified_reasons).
+gdpr_arts33_34_breach_notification_subject(late_with_unjustified_reasons).
+gdpr_arts33_34_breach_notification_subject(contradictory_risk_judgements).
+gdpr_arts33_34_breach_notification_subject(unlikely_risk_beside_an_unsure_high_risk).
+gdpr_arts33_34_breach_notification_subject(controller_high_risk_point_c).
+gdpr_arts33_34_breach_notification_subject(controller_high_risk_no_exemption).
+gdpr_arts33_34_breach_notification_subject(controller_unlikely_defaulted).
+gdpr_arts33_34_breach_notification_subject(controller_unlikely_decision_stated).
+gdpr_arts33_34_breach_notification_subject(processor_notifies_controller).
+gdpr_arts33_34_breach_notification_subject(authority_required_communication).
+gdpr_arts33_34_breach_notification_subject(notification_content_in_phases).
+gdpr_arts33_34_breach_notification_subject(notification_content_not_in_phases).
+gdpr_arts33_34_breach_notification_subject(communication_missing_contact_point).
+gdpr_arts33_34_breach_notification_subject(communication_complete).
+gdpr_arts33_34_breach_notification_subject(unbound_variable_as_key).
 
-gdpr_arts33_34_breach_notification_subject(Subject) :-
-    breach_fixture(Subject, _, _).
-
-gdpr_arts33_34_breach_notification_profile_for(Subject, Profile) :-
-    breach_fixture(Subject, Profile, _).
+gdpr_arts33_34_breach_notification_profile_for(on_time_at_the_last_hour, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 72)).
+gdpr_arts33_34_breach_notification_profile_for(late_by_one_hour, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 73)).
+gdpr_arts33_34_breach_notification_profile_for(hours_elapsed_zero, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 0)).
+gdpr_arts33_34_breach_notification_profile_for(hours_elapsed_negative, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], -1)).
+gdpr_arts33_34_breach_notification_profile_for(risk_not_ruled_out, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unlikely_to_result_in_risk, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(notification_made_without_undue_delay, true)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unduly_delayed_within_the_period, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, false)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(risk_judgement_missing, notification([attribute(notification_made_without_undue_delay, true)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(risk_judgement_unsure, notification([attribute(breach_unlikely_to_result_in_risk, unsure), attribute(notification_made_without_undue_delay, true)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(late_with_justified_reasons, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 100)).
+gdpr_arts33_34_breach_notification_profile_for(late_with_unjustified_reasons, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 100)).
+gdpr_arts33_34_breach_notification_profile_for(contradictory_risk_judgements, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(unlikely_risk_beside_an_unsure_high_risk, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, unsure)], 10)).
+gdpr_arts33_34_breach_notification_profile_for(controller_high_risk_point_c, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(party_role, controller), attribute(notification_made_without_undue_delay, true), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)], 20)).
+gdpr_arts33_34_breach_notification_profile_for(controller_high_risk_no_exemption, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(party_role, controller), attribute(notification_made_without_undue_delay, true), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)], 20)).
+gdpr_arts33_34_breach_notification_profile_for(controller_unlikely_defaulted, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(party_role, controller)], 5)).
+gdpr_arts33_34_breach_notification_profile_for(controller_unlikely_decision_stated, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(party_role, controller), attribute(supervisory_authority_decision_on_communication, no_decision)], 5)).
+gdpr_arts33_34_breach_notification_profile_for(processor_notifies_controller, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(party_role, processor), attribute(notification_made_without_undue_delay, true)], 5)).
+gdpr_arts33_34_breach_notification_profile_for(authority_required_communication, notification([attribute(breach_unlikely_to_result_in_risk, true), attribute(party_role, controller), attribute(supervisory_authority_decision_on_communication, required_communication)], 5)).
+gdpr_arts33_34_breach_notification_profile_for(notification_content_in_phases, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, false), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], 1)).
+gdpr_arts33_34_breach_notification_profile_for(notification_content_not_in_phases, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, false), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], 1)).
+gdpr_arts33_34_breach_notification_profile_for(communication_missing_contact_point, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, false), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], 1)).
+gdpr_arts33_34_breach_notification_profile_for(communication_complete, notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], 1)).
+gdpr_arts33_34_breach_notification_profile_for(unbound_variable_as_key, notification([attribute(_UnboundKey, true)], 5)).
 
 gdpr_arts33_34_breach_notification_assess(Subject, Result) :-
-    breach_fixture(Subject, Profile, HoursElapsed),
-    decide_breach_notification_verdict(case(Profile, HoursElapsed), Result).
+    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
+    decide_breach_notification_verdict(Case, Result).

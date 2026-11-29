@@ -4,120 +4,128 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_ai_act_gpai_models_gpai_models, [systemic_risk_classification_status/4, systemic_risk_notification_status/5, provider_obligation_status/5, documentation_elements/3, gpai_models_status/2]).
+:- use_module(m__eu_ai_act_gpai_models_gpai_models, [gpai_models_status/2, gpai_models_status_values/1, systemic_risk_classification_status/4, systemic_risk_notification_status/5, provider_obligation_status/5, documentation_elements/3]).
 :- use_module(m__eu_ai_act_gpai_models_kernel, [gpai_models_input_problems/2]).
 :- use_module(m__eu_ai_act_gpai_models_fixtures, [gpai_models_profile_for/2]).
 
-test(classification_holds_with_systemic_risk_bound) :-
-    gpai_models_profile_for(classification_above_threshold, systemic_risk_classification(Profile, AssessmentDate)),
-    systemic_risk_classification_status(Profile, AssessmentDate, general_purpose_ai_model_with_systemic_risk, [_|_]).
-test(classification_holds_without_systemic_risk_bound_at_threshold) :-
-    gpai_models_profile_for(classification_at_threshold, systemic_risk_classification(Profile, AssessmentDate)),
-    systemic_risk_classification_status(Profile, AssessmentDate, general_purpose_ai_model_without_systemic_risk, [_|_]).
-test(notification_holds_within_bound_on_the_two_week_day) :-
-    gpai_models_profile_for(notification_on_two_week_day, systemic_risk_notification(Profile, TriggerDate, NotificationDate)),
-    systemic_risk_notification_status(Profile, TriggerDate, NotificationDate, notification_within_the_time_limit, [cite(eu_reg_2024_1689_art_52_1), cite(eu_reg_2024_1689_art_111_3), cite(eu_reg_2024_1689_art_113_b)]).
-test(obligation_does_not_apply_bound_for_open_source_documentation) :-
-    gpai_models_profile_for(obligation_open_source_technical_documentation, provider_obligation(Profile, Obligation, AssessmentDate)),
-    provider_obligation_status(Profile, Obligation, AssessmentDate, obligation_does_not_apply, [cite(eu_reg_2024_1689_art_53_1), cite(eu_reg_2024_1689_art_53_1_a), cite(eu_reg_2024_1689_art_53_2)]).
-test(facade_status_bound_compliance_by_2_august_2027) :-
-    gpai_models_profile_for(obligation_legacy_day_before_transition_end, Request),
-    gpai_models_status(Request, compliance_required_by_2_august_2027).
-test(documentation_bound_list_in_annex_order) :-
-    documentation_elements(additional_technical_documentation_for_models_with_systemic_risk, [evaluation_strategies_and_results, adversarial_testing_and_model_adaptation_measures, system_architecture], [_|_]).
-test(an_empty_profile_has_no_problem) :-
-    findall(Problems, gpai_models_input_problems([], Problems), Answers),
-    Answers == [[]].
+bound_status(Subject, Status) :-
+    gpai_models_profile_for(Subject, Request),
+    gpai_models_status(Request, Status).
+
+other_bound_status(Subject) :-
+    gpai_models_profile_for(Subject, Request),
+    findall(Status, gpai_models_status(Request, Status), [BaselineStatus]),
+    gpai_models_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    gpai_models_status(Request, Other).
+
+test(classification_not_applicable_holds_bound) :-
+    bound_status(classification_before_chapter_five_applies, not_applicable_on_date).
+test(classification_not_general_purpose_holds_bound) :-
+    bound_status(classification_research_model, not_a_general_purpose_ai_model).
+test(classification_with_systemic_risk_holds_bound) :-
+    bound_status(classification_above_the_computation_threshold, general_purpose_ai_model_with_systemic_risk).
+test(classification_without_systemic_risk_holds_bound) :-
+    bound_status(classification_at_the_computation_threshold, general_purpose_ai_model_without_systemic_risk).
+test(notification_not_general_purpose_holds_bound) :-
+    bound_status(notification_not_general_purpose, not_a_general_purpose_ai_model).
+test(notification_no_duty_holds_bound) :-
+    bound_status(notification_at_the_computation_threshold, no_notification_duty).
+test(notification_late_holds_bound) :-
+    bound_status(notification_the_day_after_the_two_week_day, notification_after_the_time_limit).
+test(notification_within_holds_bound) :-
+    bound_status(notification_on_the_two_week_day, notification_within_the_time_limit).
+test(obligation_not_applicable_holds_bound) :-
+    bound_status(obligation_copyright_policy_before_chapter_five, not_applicable_on_date).
+test(obligation_not_general_purpose_holds_bound) :-
+    bound_status(obligation_cooperation_research_model, not_a_general_purpose_ai_model).
+test(obligation_does_not_apply_holds_bound) :-
+    bound_status(obligation_representative_union_provider, obligation_does_not_apply).
+test(obligation_compliance_required_holds_bound) :-
+    bound_status(obligation_copyright_policy_on_1_august_2027, compliance_required_by_2_august_2027).
+test(obligation_applies_holds_bound) :-
+    bound_status(obligation_copyright_policy_on_2_august_2027, obligation_applies).
+test(the_citations_hold_bound) :-
+    gpai_models_profile_for(obligation_representative_union_provider, obligation(Profile, Obligation, AssessmentDate)),
+    provider_obligation_status(Profile, Obligation, AssessmentDate, obligation_does_not_apply, [cite(eu_reg_2024_1689_art_54_1), cite(eu_reg_2024_1689_art_54_6)]).
+test(the_elements_hold_bound) :-
+    documentation_elements(additional_technical_documentation_for_models_with_systemic_risk, [evaluation_strategies_and_results, adversarial_testing_and_model_adaptation_measures, system_architecture], [cite(eu_reg_2024_1689_annex_xi), cite(eu_reg_2024_1689_annex_xi_section_2), cite(eu_reg_2024_1689_annex_xi_section_2_1), cite(eu_reg_2024_1689_annex_xi_section_2_2), cite(eu_reg_2024_1689_annex_xi_section_2_3)]).
+test(a_well_formed_profile_has_no_problem) :-
+    gpai_models_input_problems([attribute(general_purpose_ai_model, true), attribute(high_impact_capabilities, unsure)], []).
+test(the_empty_profile_has_no_problem) :-
+    gpai_models_input_problems([], []).
 test(an_unbound_profile_is_not_an_attribute_list) :-
-    findall(Problems, gpai_models_input_problems(_UnboundProfile, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
+    gpai_models_input_problems(_, [wrong_type(profile)]).
 test(a_partial_list_is_not_an_attribute_list) :-
-    findall(Problems, gpai_models_input_problems([attribute(general_purpose_ai_model, true)|_OpenTail], Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_list_with_a_foreign_element_is_not_an_attribute_list) :-
-    findall(Problems, gpai_models_input_problems([attribute(general_purpose_ai_model, true), stray], Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_list_with_an_unbound_element_is_not_an_attribute_list) :-
-    findall(Problems, gpai_models_input_problems([attribute(general_purpose_ai_model, true), _UnboundElement], Problems), Answers),
-    Answers == [[wrong_type(profile)]].
+    gpai_models_input_problems([attribute(general_purpose_ai_model, true)|_], [wrong_type(profile)]).
 test(an_atom_is_not_an_attribute_list) :-
-    gpai_models_input_problems(not_a_list, [wrong_type(profile)]).
-test(a_key_outside_the_contract_is_named_once) :-
-    findall(Problems, gpai_models_input_problems([attribute(colour, red), attribute(colour, blue)], Problems), Answers),
-    Answers == [[unknown_key(colour)]].
+    gpai_models_input_problems(profile, [wrong_type(profile)]).
+test(a_foreign_element_makes_it_not_an_attribute_list) :-
+    gpai_models_input_problems([attribute(colour, blue), colour], [wrong_type(profile)]).
+test(an_unbound_element_makes_it_not_an_attribute_list) :-
+    gpai_models_input_problems([attribute(general_purpose_ai_model, true), _], [wrong_type(profile)]).
 test(a_number_key_is_an_unknown_key) :-
-    gpai_models_input_problems([attribute(42, true)], [unknown_key(42)]).
-test(a_compound_key_is_an_unknown_key_as_given) :-
-    findall(Problems, gpai_models_input_problems([attribute(colour(red), true)], Problems), Answers),
-    Answers == [[unknown_key(colour(red))]].
-test(a_repeated_contract_key_is_a_duplicate_whatever_its_values) :-
-    findall(Problems, gpai_models_input_problems([attribute(placed_on_the_market_before_2_august_2025, true), attribute(placed_on_the_market_before_2_august_2025, true)], Problems), Answers),
-    Answers == [[duplicate_key(placed_on_the_market_before_2_august_2025)]].
-test(a_repeated_key_with_a_bad_value_is_only_a_duplicate) :-
-    gpai_models_input_problems([attribute(general_purpose_ai_model, true), attribute(general_purpose_ai_model, maybe)], [duplicate_key(general_purpose_ai_model)]).
-test(a_crisp_key_given_unsure_is_wrong_type) :-
+    gpai_models_input_problems([attribute(7, true)], [unknown_key(7)]).
+test(an_unbound_value_is_a_wrong_type) :-
+    gpai_models_input_problems([attribute(high_impact_capabilities, _)], [wrong_type(high_impact_capabilities)]).
+test(a_crisp_key_given_unsure_is_a_wrong_type) :-
     gpai_models_input_problems([attribute(provider_established_in_a_third_country, unsure)], [wrong_type(provider_established_in_a_third_country)]).
-test(a_judgement_key_given_unsure_is_well_formed) :-
-    gpai_models_input_problems([attribute(high_impact_capabilities, unsure)], []).
-test(a_negative_computation_is_wrong_type) :-
+test(a_judgement_given_yes_is_a_wrong_type) :-
+    gpai_models_input_problems([attribute(general_purpose_ai_model, yes)], [wrong_type(general_purpose_ai_model)]).
+test(a_negative_computation_is_a_wrong_type) :-
     gpai_models_input_problems([attribute(cumulative_training_computation_in_floating_point_operations, -1)], [wrong_type(cumulative_training_computation_in_floating_point_operations)]).
-test(a_float_computation_is_wrong_type) :-
-    gpai_models_input_problems([attribute(cumulative_training_computation_in_floating_point_operations, 1.5)], [wrong_type(cumulative_training_computation_in_floating_point_operations)]).
-test(a_very_large_integer_computation_is_well_formed) :-
+test(a_float_computation_is_a_wrong_type) :-
+    gpai_models_input_problems([attribute(cumulative_training_computation_in_floating_point_operations, 1.0e+25)], [wrong_type(cumulative_training_computation_in_floating_point_operations)]).
+test(an_atom_computation_is_a_wrong_type) :-
+    gpai_models_input_problems([attribute(cumulative_training_computation_in_floating_point_operations, large)], [wrong_type(cumulative_training_computation_in_floating_point_operations)]).
+test(a_very_large_integer_is_well_typed) :-
     gpai_models_input_problems([attribute(cumulative_training_computation_in_floating_point_operations, 10000000000000000000000001)], []).
-test(problems_follow_the_contract_order_then_unknown_keys) :-
-    findall(Problems, gpai_models_input_problems([attribute(zebra, 1), attribute(high_impact_capabilities, 7), attribute(general_purpose_ai_model, maybe)], Problems), Answers),
-    Answers == [[wrong_type(general_purpose_ai_model), wrong_type(high_impact_capabilities), unknown_key(zebra)]].
+test(a_duplicate_with_equal_values_is_named_once) :-
+    gpai_models_input_problems([attribute(general_purpose_ai_model, true), attribute(general_purpose_ai_model, true)], [duplicate_key(general_purpose_ai_model)]).
+test(a_duplicate_is_never_also_a_wrong_type) :-
+    gpai_models_input_problems([attribute(placed_on_the_market_before_2_august_2025, maybe), attribute(placed_on_the_market_before_2_august_2025, true)], [duplicate_key(placed_on_the_market_before_2_august_2025)]).
+test(a_repeated_unknown_key_is_named_once) :-
+    gpai_models_input_problems([attribute(colour, blue), attribute(colour, red)], [unknown_key(colour)]).
+test(problems_come_in_contract_order_then_unknown_keys) :-
+    gpai_models_input_problems([attribute(colour, blue), attribute(placed_on_the_market_before_2_august_2025, maybe), attribute(general_purpose_ai_model, true), attribute(general_purpose_ai_model, true), attribute(size, big)], [duplicate_key(general_purpose_ai_model), wrong_type(placed_on_the_market_before_2_august_2025), unknown_key(colour), unknown_key(size)]).
+test(the_input_check_yields_one_solution) :-
+    findall(Problems, gpai_models_input_problems([attribute(colour, blue), attribute(general_purpose_ai_model, true)], Problems), Solutions),
+    Solutions == [[unknown_key(colour)]].
 test(classification_profile_problems_come_before_the_date) :-
-    findall(Result - Citations, systemic_risk_classification_status([attribute(colour, red)], tomorrow, Result, Citations), Answers),
-    Answers == [input_problems([unknown_key(colour), wrong_type(assessment_date)]) - []].
-test(classification_impossible_day_is_wrong_type) :-
-    systemic_risk_classification_status([], date(2025, 2, 29), input_problems([wrong_type(assessment_date)]), []).
-test(classification_leap_day_is_a_real_day) :-
-    systemic_risk_classification_status([], date(2028, 2, 29), indeterminate([general_purpose_ai_model]), []).
-test(classification_float_date_part_is_wrong_type) :-
-    systemic_risk_classification_status([], date(2026.0, 1, 15), input_problems([wrong_type(assessment_date)]), []).
-test(notification_both_dates_bad_in_order) :-
-    findall(Result - Citations, systemic_risk_notification_status([], yesterday, tomorrow, Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(trigger_date), wrong_type(notification_date)]) - []].
-test(notification_before_trigger_is_wrong_type) :-
-    systemic_risk_notification_status([], date(2026, 3, 1), date(2026, 2, 28), input_problems([wrong_type(notification_date)]), []).
-test(notification_on_the_trigger_day_is_well_formed) :-
-    systemic_risk_notification_status([], date(2026, 3, 1), date(2026, 3, 1), indeterminate([general_purpose_ai_model]), []).
-test(notification_checks_a_key_it_does_not_read) :-
-    systemic_risk_notification_status([attribute(provider_established_in_a_third_country, maybe)], date(2026, 3, 1), date(2026, 3, 2), input_problems([wrong_type(provider_established_in_a_third_country)]), []).
-test(obligation_unbound_is_wrong_type) :-
-    findall(Result - Citations, provider_obligation_status([], _UnboundObligation, date(2026, 1, 15), Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(obligation)]) - []].
-test(obligation_all_three_problems_in_order) :-
-    findall(Result - Citations, provider_obligation_status(not_a_list, swimming, tomorrow, Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(profile), wrong_type(obligation), wrong_type(assessment_date)]) - []].
-test(documentation_unbound_is_wrong_type) :-
-    findall(Elements - Citations, documentation_elements(_UnboundDocument, Elements, Citations), Answers),
-    Answers == [input_problems([wrong_type(document)]) - []].
-test(documentation_compound_is_wrong_type) :-
-    documentation_elements(document(technical_documentation), input_problems([wrong_type(document)]), []).
+    systemic_risk_classification_status([attribute(colour, blue)], not_a_date, input_problems([unknown_key(colour), wrong_type(assessment_date)]), []).
+test(classification_unbound_date_is_a_wrong_type) :-
+    systemic_risk_classification_status([], _, input_problems([wrong_type(assessment_date)]), []).
+test(classification_unbound_profile_is_a_wrong_type) :-
+    systemic_risk_classification_status(_, date(2026, 1, 1), input_problems([wrong_type(profile)]), []).
+test(classification_29_february_2027_is_not_a_day) :-
+    systemic_risk_classification_status([], date(2027, 2, 29), input_problems([wrong_type(assessment_date)]), []).
+test(obligation_problems_come_in_order) :-
+    provider_obligation_status([attribute(colour, blue)], swimming, not_a_date, input_problems([unknown_key(colour), wrong_type(obligation), wrong_type(assessment_date)]), []).
+test(notification_bad_trigger_only) :-
+    systemic_risk_notification_status([], not_a_date, date(2026, 3, 1), input_problems([wrong_type(trigger_date)]), []).
+test(notification_both_dates_bad) :-
+    systemic_risk_notification_status([], not_a_date, not_a_date, input_problems([wrong_type(trigger_date), wrong_type(notification_date)]), []).
+test(notification_before_trigger_is_the_added_check) :-
+    systemic_risk_notification_status([attribute(general_purpose_ai_model, true)], date(2026, 3, 1), date(2026, 2, 28), input_problems([wrong_type(notification_date)]), []).
+test(documentation_unknown_document) :-
+    documentation_elements(brochure, input_problems([wrong_type(document)]), []).
+test(documentation_obligation_atom_that_is_not_a_document) :-
+    documentation_elements(copyright_policy, input_problems([wrong_type(document)]), []).
 
-test(classification_rejects_without_systemic_risk_bound_above_threshold, fail) :-
-    gpai_models_profile_for(classification_above_threshold, systemic_risk_classification(Profile, AssessmentDate)),
-    systemic_risk_classification_status(Profile, AssessmentDate, general_purpose_ai_model_without_systemic_risk, _).
-test(classification_rejects_with_systemic_risk_bound_at_threshold, fail) :-
-    gpai_models_profile_for(classification_at_threshold, systemic_risk_classification(Profile, AssessmentDate)),
-    systemic_risk_classification_status(Profile, AssessmentDate, general_purpose_ai_model_with_systemic_risk, _).
-test(notification_rejects_late_bound_on_the_two_week_day, fail) :-
-    gpai_models_profile_for(notification_on_two_week_day, systemic_risk_notification(Profile, TriggerDate, NotificationDate)),
-    systemic_risk_notification_status(Profile, TriggerDate, NotificationDate, notification_after_the_time_limit, _).
-test(obligation_applies_bound_is_rejected_for_open_source_documentation, fail) :-
-    gpai_models_profile_for(obligation_open_source_technical_documentation, provider_obligation(Profile, Obligation, AssessmentDate)),
-    provider_obligation_status(Profile, Obligation, AssessmentDate, obligation_applies, _).
-test(facade_status_bound_obligation_applies_is_rejected_before_2_august_2027, fail) :-
-    gpai_models_profile_for(obligation_legacy_day_before_transition_end, Request),
-    gpai_models_status(Request, obligation_applies).
-test(documentation_bound_list_in_another_order_is_rejected, fail) :-
+test(no_other_status_holds_at_the_threshold, fail) :-
+    other_bound_status(classification_at_the_computation_threshold).
+test(no_other_status_holds_on_the_two_week_day, fail) :-
+    other_bound_status(notification_on_the_two_week_day).
+test(no_other_status_holds_for_the_union_provider, fail) :-
+    other_bound_status(obligation_representative_union_provider).
+test(the_elements_in_another_order_do_not_hold, fail) :-
     documentation_elements(additional_technical_documentation_for_models_with_systemic_risk, [system_architecture, evaluation_strategies_and_results, adversarial_testing_and_model_adaptation_measures], _).
+test(notification_on_the_trigger_day_passes_the_added_check, fail) :-
+    systemic_risk_notification_status([attribute(general_purpose_ai_model, true), attribute(cumulative_training_computation_in_floating_point_operations, 0), attribute(high_impact_capabilities, true), attribute(placed_on_the_market_before_2_august_2025, false)], date(2026, 3, 1), date(2026, 3, 1), input_problems(_), _).
 
-cp_test_names([classification_holds_with_systemic_risk_bound, classification_holds_without_systemic_risk_bound_at_threshold, notification_holds_within_bound_on_the_two_week_day, obligation_does_not_apply_bound_for_open_source_documentation, facade_status_bound_compliance_by_2_august_2027, documentation_bound_list_in_annex_order, an_empty_profile_has_no_problem, an_unbound_profile_is_not_an_attribute_list, a_partial_list_is_not_an_attribute_list, a_list_with_a_foreign_element_is_not_an_attribute_list, a_list_with_an_unbound_element_is_not_an_attribute_list, an_atom_is_not_an_attribute_list, a_key_outside_the_contract_is_named_once, a_number_key_is_an_unknown_key, a_compound_key_is_an_unknown_key_as_given, a_repeated_contract_key_is_a_duplicate_whatever_its_values, a_repeated_key_with_a_bad_value_is_only_a_duplicate, a_crisp_key_given_unsure_is_wrong_type, a_judgement_key_given_unsure_is_well_formed, a_negative_computation_is_wrong_type, a_float_computation_is_wrong_type, a_very_large_integer_computation_is_well_formed, problems_follow_the_contract_order_then_unknown_keys, classification_profile_problems_come_before_the_date, classification_impossible_day_is_wrong_type, classification_leap_day_is_a_real_day, classification_float_date_part_is_wrong_type, notification_both_dates_bad_in_order, notification_before_trigger_is_wrong_type, notification_on_the_trigger_day_is_well_formed, notification_checks_a_key_it_does_not_read, obligation_unbound_is_wrong_type, obligation_all_three_problems_in_order, documentation_unbound_is_wrong_type, documentation_compound_is_wrong_type]).
-cp_test_fail_names([classification_rejects_without_systemic_risk_bound_above_threshold, classification_rejects_with_systemic_risk_bound_at_threshold, notification_rejects_late_bound_on_the_two_week_day, obligation_applies_bound_is_rejected_for_open_source_documentation, facade_status_bound_obligation_applies_is_rejected_before_2_august_2027, documentation_bound_list_in_another_order_is_rejected]).
+cp_test_names([classification_not_applicable_holds_bound, classification_not_general_purpose_holds_bound, classification_with_systemic_risk_holds_bound, classification_without_systemic_risk_holds_bound, notification_not_general_purpose_holds_bound, notification_no_duty_holds_bound, notification_late_holds_bound, notification_within_holds_bound, obligation_not_applicable_holds_bound, obligation_not_general_purpose_holds_bound, obligation_does_not_apply_holds_bound, obligation_compliance_required_holds_bound, obligation_applies_holds_bound, the_citations_hold_bound, the_elements_hold_bound, a_well_formed_profile_has_no_problem, the_empty_profile_has_no_problem, an_unbound_profile_is_not_an_attribute_list, a_partial_list_is_not_an_attribute_list, an_atom_is_not_an_attribute_list, a_foreign_element_makes_it_not_an_attribute_list, an_unbound_element_makes_it_not_an_attribute_list, a_number_key_is_an_unknown_key, an_unbound_value_is_a_wrong_type, a_crisp_key_given_unsure_is_a_wrong_type, a_judgement_given_yes_is_a_wrong_type, a_negative_computation_is_a_wrong_type, a_float_computation_is_a_wrong_type, an_atom_computation_is_a_wrong_type, a_very_large_integer_is_well_typed, a_duplicate_with_equal_values_is_named_once, a_duplicate_is_never_also_a_wrong_type, a_repeated_unknown_key_is_named_once, problems_come_in_contract_order_then_unknown_keys, the_input_check_yields_one_solution, classification_profile_problems_come_before_the_date, classification_unbound_date_is_a_wrong_type, classification_unbound_profile_is_a_wrong_type, classification_29_february_2027_is_not_a_day, obligation_problems_come_in_order, notification_bad_trigger_only, notification_both_dates_bad, notification_before_trigger_is_the_added_check, documentation_unknown_document, documentation_obligation_atom_that_is_not_a_document]).
+cp_test_fail_names([no_other_status_holds_at_the_threshold, no_other_status_holds_on_the_two_week_day, no_other_status_holds_for_the_union_provider, the_elements_in_another_order_do_not_hold, notification_on_the_trigger_day_passes_the_added_check]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

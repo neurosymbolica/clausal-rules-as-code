@@ -4,7 +4,7 @@
 
 ## Scope
 
-For one general-purpose AI model and the provider the caller names, under Regulation (EU) 2024/1689 (Artificial Intelligence Act) as consolidated on 27 July 2026 (02024R1689-20260727): (1) whether on a day the model is a general-purpose AI model with systemic risk (Art 3(63), Art 51(1) and (2), Art 52(2) to (4)); (2) whether the provider's notification to the Commission under Art 52(1) came within the outer limit of two weeks, read with Art 111(3) and Art 113(b); (3) whether one of the ten duties of Art 53(1)(a) to (d), Art 53(3), Art 54(1) and (2) and Art 55(1)(a) to (d) applies to the provider on a day, with the open-source exceptions of Art 53(2) and Art 54(6), the transitional period of Art 111(3) and the date of Art 113(b); (4) the minimum elements Annex XI and Annex XII list for the technical documentation and the information to downstream providers. Out of scope and left to the caller or a lawyer: the scope of the Regulation under Art 2, who the provider is and when the model is placed on the market, the content of each duty and whether it is met (codes of practice under Art 56, harmonised standards), the words 'without delay' and the content of the notification, the ...
+For ONE general-purpose AI model and the provider the caller names, under Regulation (EU) 2024/1689 (AI Act), consolidated text 02024R1689-20260727: (1) whether on a day the model is a general-purpose AI model with systemic risk (Art 3(63), Art 51(1) and (2), Art 52(2) to (4), Art 113(b)); (2) whether the provider's notification to the Commission under Art 52(1) came within the two-week outer limit (Art 52(1), Art 111(3), Art 113(b)); (3) whether one of ten provider obligations of Arts 53(1)(a) to (d), 53(3), 54(1) and (2) and 55(1)(a) to (d) applies on a day, with the open-source exceptions of Art 53(2) and Art 54(6) and the transitional period of Art 111(3); (4) the minimum elements Annex XI and Annex XII list for the technical documentation and the information to downstream providers. Out of scope (caller or lawyer): the scope of the Regulation (Art 2), who the provider is and when the model is placed on the market, the content of each duty and how compliance is shown (codes of practice, harmonised standards, Art 53(4), Art 55(2), Art 56), the words 'without delay' and the content of the notification, delegated acts amending thresholds or Annexes, the criteria of Annex XIII, ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For one general-purpose AI model and the provider the caller names, under Regula
 
 ## What was checked
 
-- 282 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 286 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

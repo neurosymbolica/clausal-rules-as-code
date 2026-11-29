@@ -1,0 +1,56 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for de/cybersecurity/bsig_entities_and_registration.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Source: BSI-Gesetz of 2 December 2025 (BSIG, de-bsig-2025), §§ 28, 29, 33
+% and 34 with Anlagen 1 and 2; the German text of the pinned units governs.
+%
+% The three declared query types are served by the slice's own public
+% queries, re-exported by the package facade:
+%   #3  status_determination: bsig_entity_class/3 (§ 28, § 29)
+%   #14 obligation_surfacing: bsig_registration_duty/3 and
+%                             bsig_registration_content/4 (§ 33 Abs. 1, § 34 Abs. 1)
+%   #15 deadline:             bsig_registration_deadline/5 and
+%                             bsig_registration_change_deadline/5
+%                             (§ 33 Abs. 1 and 5, § 34 Abs. 1 and 2)
+% This layer adds:
+%   bsig_entities_and_registration_what_if/4      (#16 what-if): override one key, re-evaluate the class
+%   bsig_entities_and_registration_profile_keys/1: the twelve profile keys in the KEY ORDER
+%   bsig_entities_and_registration_input_problems/2: the input check of the kernel ([] = none)
+%
+% The profile is an ATTRIBUTE LIST, not a dict: the kit's override_key/4 works
+% on dicts only and raised type_error(dict, ...), so the override is done here
+% by attribute_override/4 over the attribute list (plumbing, no statutory test).
+% =====================================================================
+
+:- module(queries, [
+    bsig_entities_and_registration_profile_keys/1,
+    bsig_entities_and_registration_input_problems/2,
+    bsig_entities_and_registration_what_if/4
+]).
+
+:- use_module(de/cybersecurity/bsig_entities_and_registration/kernel, [bsig_entities_and_registration_input_problems/2]).
+:- use_module(de/cybersecurity/bsig_entities_and_registration/bsig_entities_and_registration, [bsig_entities_and_registration_status/2]).
+
+% The keys of the order's typed input contract, in the KEY ORDER.
+bsig_entities_and_registration_profile_keys([excluded_under_section_28_absatz_8, operator_of_critical_facility, entity_of_the_federal_administration, einrichtungsart, qualified_trust_service_provider, offers_goods_or_services_for_payment, activities_of_the_einrichtungsart_negligible, employee_count, annual_turnover_euro, annual_balance_sheet_total_euro, federal_body_named_in_section_29_absatz_3, einrichtungsart_named_in_section_60_absatz_1_satz_1]).
+
+% #16 what-if: the class with one key hypothetically overridden.
+% Side chosen: (a) THE LOGIC IS WRONG -- override_key/4 needs a dict; the test is right
+% (an operator made a non-operator with no listed Einrichtungsart is not_covered, (A9)).
+bsig_entities_and_registration_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    bsig_entities_and_registration_status(Hypothesis, NewStatus).
+
+% attribute_override(Profile, Key, Value, Hypothesis): the first attribute of Key
+% gets Value; an absent Key is added at the end. Complementary clauses: one answer.
+attribute_override([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+attribute_override([attribute(ElementKey, _OldValue)|Elements], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|Elements]) :-
+    ElementKey == OverriddenKey.
+attribute_override([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== OverriddenKey,
+    attribute_override(Elements, OverriddenKey, NewValue, Hypothesis).
+
+:- end_module(queries).
