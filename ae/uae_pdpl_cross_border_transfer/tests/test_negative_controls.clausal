@@ -1,0 +1,132 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss control (one
+% condition key moved off true -> a different verdict), proving the route
+% is LOAD-BEARING and a wrong answer is NOT produced. Also the
+% commencement boundary pair, the free-zone pair and the missing-key pair.
+% A negative states "no solution" as `test(Name, fail) :- Goal.`; every
+% near-miss also has a POSITIVE test of the verdict it DOES get, so a
+% misspelt atom shows up as a failing positive test.
+% Run: python -m clausal.testing ae/uae_pdpl_cross_border_transfer/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(ae/uae_pdpl_cross_border_transfer/uae_pdpl_cross_border_transfer, [
+    pdpl_transfer_route_available/3,
+    uae_pdpl_cross_border_transfer_status/2,
+    uae_pdpl_cross_border_transfer_status_values/1
+]).
+:- use_module(ae/uae_pdpl_cross_border_transfer/fixtures, [uae_pdpl_cross_border_transfer_profile_for/2]).
+
+subject_result(Subject, Result) :-
+    uae_pdpl_cross_border_transfer_profile_for(Subject, Profile),
+    pdpl_transfer_route_available(Profile, Result, _Citations).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    uae_pdpl_cross_border_transfer_status_values(StatusValues),
+    StatusValues = [_, _|_],
+    member(none_open, StatusValues),
+    member(routes_open, StatusValues).
+
+test(the_baseline_profile_yields_exactly_one_status) :-
+    uae_pdpl_cross_border_transfer_profile_for(every_route_closed, Profile),
+    findall(Status, uae_pdpl_cross_border_transfer_status(Profile, Status), [none_open]).
+
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    uae_pdpl_cross_border_transfer_profile_for(every_route_closed, Profile),
+    findall(Status, uae_pdpl_cross_border_transfer_status(Profile, Status), [BaselineStatus]),
+    uae_pdpl_cross_border_transfer_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    uae_pdpl_cross_border_transfer_status(Profile, Other).
+
+% ---- Art 31: the commencement boundary --------------------------------
+test(commencement_day_positive) :-
+    subject_result(in_force_on_commencement_day, none_open).
+test(commencement_day_is_not_not_in_force, fail) :-
+    subject_result(in_force_on_commencement_day, not_in_force).
+test(day_before_commencement_near_miss) :-
+    subject_result(day_before_commencement, not_in_force).
+test(day_before_commencement_is_not_none_open, fail) :-
+    subject_result(day_before_commencement, none_open).
+
+% ---- Art 2(2)(g): free zones ------------------------------------------
+test(free_zone_party_positive) :-
+    subject_result(free_zone_party_with_own_legislation, needs_legal_review(not_governed_here([cite(uae_pdpl_art_2_2), cite(uae_pdpl_art_2_2_g)]), [inputs_relied_on([free_zone_company_or_establishment_with_own_data_protection_legislation-true])])).
+test(free_zone_party_gets_no_route_answer, fail) :-
+    subject_result(free_zone_party_with_own_legislation, none_open).
+test(non_free_zone_party_near_miss) :-
+    subject_result(every_route_closed, none_open).
+test(non_free_zone_party_is_not_not_governed_here, fail) :-
+    subject_result(every_route_closed, needs_legal_review(not_governed_here(_), _)).
+
+% ---- R1, Art 22 item 1: the Bureau's approval is load-bearing ----------
+test(destination_legislation_route_positive) :-
+    subject_result(destination_legislation_route_open, routes_open([destination_protection_legislation])).
+test(destination_legislation_route_near_miss) :-
+    subject_result(destination_legislation_route_without_bureau_approval, none_open).
+test(destination_legislation_route_near_miss_opens_nothing, fail) :-
+    subject_result(destination_legislation_route_without_bureau_approval, routes_open(_)).
+
+% ---- R2, Art 22 item 2 ------------------------------------------------
+test(agreement_route_positive) :-
+    subject_result(agreement_route_open, routes_open([data_protection_agreement])).
+test(agreement_route_near_miss) :-
+    subject_result(agreement_route_without_bureau_approval, none_open).
+test(agreement_route_near_miss_opens_nothing, fail) :-
+    subject_result(agreement_route_without_bureau_approval, routes_open(_)).
+
+% ---- R3, Art 23(1)(a): no data protection laws is a condition ---------
+test(contract_route_positive) :-
+    subject_result(contract_route_open, routes_open([contract_with_decree_law_measures])).
+test(contract_route_near_miss) :-
+    subject_result(contract_route_destination_with_some_data_protection_law, none_open).
+test(contract_route_near_miss_opens_nothing, fail) :-
+    subject_result(contract_route_destination_with_some_data_protection_law, routes_open(_)).
+
+% ---- R4, Art 23(1)(b): the public or security interest proviso --------
+test(explicit_consent_route_positive) :-
+    subject_result(explicit_consent_route_open, routes_open([explicit_consent])).
+test(explicit_consent_route_near_miss) :-
+    subject_result(explicit_consent_route_contradicting_public_interest, none_open).
+test(explicit_consent_route_near_miss_opens_nothing, fail) :-
+    subject_result(explicit_consent_route_contradicting_public_interest, routes_open(_)).
+
+% ---- R5 to R8, Art 23(1)(c) to (f): an unsure necessity is referred ----
+test(judicial_route_positive) :-
+    subject_result(judicial_route_open, routes_open([judicial_obligations_and_rights])).
+test(judicial_route_near_miss) :-
+    subject_result(judicial_route_necessity_unsure, needs_legal_review(open_textured(transfer_necessary_for_obligations_and_rights_before_judicial_entities, cite(uae_pdpl_art_23_1_c)), [inputs_relied_on([transfer_necessary_for_obligations_and_rights_before_judicial_entities-unsure])])).
+test(judicial_route_near_miss_opens_nothing, fail) :-
+    subject_result(judicial_route_necessity_unsure, routes_open(_)).
+
+test(data_subject_contract_route_positive) :-
+    subject_result(data_subject_contract_route_open, routes_open([contract_with_or_for_data_subject])).
+test(data_subject_contract_route_near_miss) :-
+    subject_result(data_subject_contract_route_necessity_unsure, needs_legal_review(open_textured(transfer_necessary_for_contract_with_or_for_data_subject, cite(uae_pdpl_art_23_1_d)), [inputs_relied_on([transfer_necessary_for_contract_with_or_for_data_subject-unsure])])).
+test(data_subject_contract_route_near_miss_opens_nothing, fail) :-
+    subject_result(data_subject_contract_route_necessity_unsure, routes_open(_)).
+
+test(judicial_cooperation_route_positive) :-
+    subject_result(judicial_cooperation_route_open, routes_open([international_judicial_cooperation])).
+test(judicial_cooperation_route_near_miss) :-
+    subject_result(judicial_cooperation_route_necessity_unsure, needs_legal_review(open_textured(transfer_necessary_for_international_judicial_cooperation, cite(uae_pdpl_art_23_1_e)), [inputs_relied_on([transfer_necessary_for_international_judicial_cooperation-unsure])])).
+test(judicial_cooperation_route_near_miss_opens_nothing, fail) :-
+    subject_result(judicial_cooperation_route_necessity_unsure, routes_open(_)).
+
+test(public_interest_route_positive) :-
+    subject_result(public_interest_route_open, routes_open([public_interest])).
+test(public_interest_route_near_miss) :-
+    subject_result(public_interest_route_necessity_unsure, needs_legal_review(open_textured(transfer_necessary_to_protect_public_interest, cite(uae_pdpl_art_23_1_f)), [inputs_relied_on([transfer_necessary_to_protect_public_interest-unsure])])).
+test(public_interest_route_near_miss_opens_nothing, fail) :-
+    subject_result(public_interest_route_necessity_unsure, routes_open(_)).
+
+% ---- missing keys: named for a PENDING route, never for a CLOSED one ---
+test(pending_route_missing_key_positive) :-
+    subject_result(destination_legislation_route_bureau_approval_not_stated, indeterminate([bureau_approved_destination_legislation_case])).
+test(closed_route_missing_key_near_miss) :-
+    subject_result(closed_route_bureau_approval_not_stated, none_open).
+test(closed_route_missing_key_is_never_named, fail) :-
+    subject_result(closed_route_bureau_approval_not_stated, indeterminate(_)).
+
+:- end_module(test_negative_controls).

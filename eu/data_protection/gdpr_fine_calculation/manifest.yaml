@@ -1,0 +1,756 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/data_protection/gdpr_fine_calculation
+shape_family: numeric
+kit_version: '0.1.0'
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+modules:
+  - 'kernel'
+  - 'citations'
+  - 'parameters'
+  - 'gdpr_fine_calculation'
+  - 'queries'
+  - 'fixtures'
+# public_interface: name/arity PREDICATES, grouped per submodule -- in sync
+# with the :- module(...) export lists re-exported via __init__.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # -- citations.clausal --
+  - 'citation/2'
+  # -- gdpr_fine_calculation.clausal --
+  - 'fine_starting_amount/3'
+  - 'fine_legal_maximum_check/3'
+  - 'fine_adjustment_factor/4'
+  - 'decide_gdpr_fine_calculation/2'
+  - 'gdpr_fine_calculation_status/2'
+  - 'gdpr_fine_calculation_checklist/2'
+  - 'gdpr_fine_calculation_decision_resolvable/1'
+  - 'gdpr_fine_calculation_status_values/1'
+  - 'separate_fine_for_each_infringement/0'
+  - 'single_infringement/0'
+  - 'gravest_of_several_infringements/0'
+  - 'lower_maximum_tier/0'
+  - 'higher_maximum_tier/0'
+  - 'fixed_amount/0'
+  - 'percentage_of_turnover/0'
+  - 'fixed_amount_for_non_undertaking/0'
+  - 'low_seriousness/0'
+  - 'medium_seriousness/0'
+  - 'high_seriousness/0'
+  - 'no_turnover_adjustment_above_500_million_euros/0'
+  - 'no_turnover_adjustment_stated_for_non_undertaking/0'
+  - 'may_be_mitigating/0'
+  - 'mitigating/0'
+  - 'may_be_aggravating/0'
+  - 'likely_aggravating_or_neutral/0'
+  - 'neutral/0'
+  - 'not_mitigating/0'
+  - 'may_be_aggravating_or_separate_infringement/0'
+  - 'no_effect_stated/0'
+  - 'circumstance_does_not_arise/0'
+  - 'requirement_met/0'
+  - 'further_adjustment_necessary/0'
+  - 'increase_may_be_considered/0'
+  - 'reduction_may_be_considered/0'
+  - 'no_reduction_for_inability_to_pay/0'
+  - 'starting_amount/3'
+  - 'legal_maximum/4'
+  - 'seriousness_range/3'
+  - 'turnover_adjustment_range/2'
+  - 'amount_within_legal_maximum/1'
+  - 'amount_exceeds_legal_maximum/1'
+  - 'indeterminate/1'
+  - 'needs_legal_review/2'
+  - 'open_textured/2'
+  - 'not_governed_here/1'
+  - 'inputs_relied_on/1'
+  - 'input_problems/1'
+  - 'unknown_key/1'
+  - 'wrong_type/1'
+  - 'duplicate_key/1'
+  # -- queries.clausal --
+  - 'gdpr_fine_calculation_profile_keys/1'
+  - 'gdpr_fine_calculation_input_problems/2'
+  - 'gdpr_fine_calculation_what_if/4'
+  # -- fixtures.clausal --
+  - 'gdpr_fine_calculation_subject/1'
+  - 'gdpr_fine_calculation_profile_for/2'
+  - 'gdpr_fine_calculation_assess/2'
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# No shared backbone package is imported (formalize_lib is the kit, not a
+# domain backbone).
+uses: []
+
+scope: >-
+  The method for setting the amount of an administrative fine under Article
+  83(1) to (6) of Regulation (EU) 2016/679 (GDPR), read with the EDPB
+  Guidelines 04/2022 on the calculation of administrative fines, version 2.1
+  (guidance of the European Data Protection Board, not law). Decided here:
+  the legal maximum (tier by infringed provision under Art 83(4) to (6), the
+  fixed amount or the percentage of the undertaking's turnover whichever is
+  higher, and the maximum of the gravest infringement under Art 83(3)), the
+  range of the starting amount for the caller's stated level of seriousness
+  (Guidelines para 60), the optional turnover adjustment range (paras 65 and
+  66), whether a proposed amount stays within the legal maximum (para 113),
+  and the direction the Guidelines state for each of twelve aggravating,
+  mitigating and final-review factors (Art 83(1) and (2)(c) to (f), (h) to
+  (k)). Every amount is an integer number of euro cents. Never decided: the
+  fine itself, whether a fine may be imposed, the point inside a range, the
+  weight of a circumstance, whether the infringer is an undertaking and what
+  its turnover is, the level of seriousness, concurrence of offences, fixed
+  amounts, fines on public authorities or natural persons under Member State
+  law, and procedure; these are caller judgements, open questions for a
+  lawyer (needs_legal_review) or rows of the deferred set.
+
+sources:
+  - 'Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, consolidated text 02016R0679-20160504: Article 83(1), 83(2) points (a) to (k), 83(3), 83(4) points (a) to (c), 83(5) points (a) to (e), 83(6)'
+  - 'EDPB Guidelines 04/2022 on the calculation of administrative fines under the GDPR, version 2.1 (guidance, not law): paragraphs 39, 43, 45, 60, 65, 66, 75, 81, 94, 96, 97, 98, 99, 102, 103, 105, 106, 110, 113, 132, 134, 135, 139, 140, 141, 144'
+
+query_interface:
+  2: 'gdpr_fine_calculation_status/2'      # status verdict of the check against the legal maximum
+  7: 'gdpr_fine_calculation_checklist/2'   # justification: every row carries its cite(...) terms
+  16: 'gdpr_fine_calculation_what_if/4'    # what_if: re-evaluate under an overridden key
+  23: 'fine_starting_amount/3'             # calculation: integer euro-cent maximum and starting-amount ranges
+
+deferred_set:
+- what: article_83_heading
+  units:
+  - 02016R0679-20160504#art_083
+  reason: 'The title of Article 83 carries no obligation: document structure.'
+  consequence: 'None for a caller: the title carries no obligation.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: guidelines_headings
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#h_executive_summary
+  - edpb-guidelines-04-2022-v2-1-adopted#h_preamble
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_1_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_1_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_1_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_1_4
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_2_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_2_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_2_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_diagram
+  - edpb-guidelines-04-2022-v2-1-adopted#h_3_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_3_1_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_principle_specialty
+  - edpb-guidelines-04-2022-v2-1-adopted#h_principle_subsidiarity
+  - edpb-guidelines-04-2022-v2-1-adopted#h_principle_consumption
+  - edpb-guidelines-04-2022-v2-1-adopted#h_3_1_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_3_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch4
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_2_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_2_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_2_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_2_4
+  - edpb-guidelines-04-2022-v2-1-adopted#h_4_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch5
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_4
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_4_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_4_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_4_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_5
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_6
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_7
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_8
+  - edpb-guidelines-04-2022-v2-1-adopted#h_5_9
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch6
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_1_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_1_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_2_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_6_2_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch7
+  - edpb-guidelines-04-2022-v2-1-adopted#h_7_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_7_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_7_3
+  - edpb-guidelines-04-2022-v2-1-adopted#h_ch8
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_reading_guide
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_step_1
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_step_2
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_art_83_4
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_art_83_5_6
+  - edpb-guidelines-04-2022-v2-1-adopted#h_annex_step_by_step
+  reason: 'Chapter and section headings of the Guidelines (and the heading of the
+    diagram, which is an image with no text in the pin): document structure.'
+  consequence: 'None for a caller: a heading states no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- debt: true
+  what: art83_7_public_authorities
+  units:
+  - 02016R0679-20160504#parag_083.007
+  reason: Each Member State may lay down whether and to what extent administrative
+    fines may be imposed on public authorities and bodies. That is Member State law,
+    not pinned and not formalised here; the order has no key for a public authority
+    (reading (14)). Quoted in sources for that reading only.
+  consequence: For a public authority or body the caller must check the Member State
+    rule itself; the order returns the Regulation's and the Guidelines' general method
+    (Q14).
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: art83_8_procedural_safeguards
+  units:
+  - 02016R0679-20160504#parag_083.008
+  reason: Procedural safeguards on the exercise of the power to fine; not a rule on
+    the amount.
+  consequence: 'None for the answers: the caller checks the procedural safeguards
+    of Art 83(8) itself.'
+  declaration: not_an_exception
+  not_formalized_because: procedural_no_output
+- what: art83_9_member_states_without_administrative_fines
+  units:
+  - 02016R0679-20160504#parag_083.009
+  reason: 'Member States whose legal system has no administrative fines (the fine
+    is initiated by the supervisory authority and imposed by national courts): institutional
+    and Member State law.'
+  consequence: 'None for the answers: in such a Member State the caller checks under
+    Art 83(9) and national law how the fine is initiated and imposed.'
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- debt: true
+  what: guidelines_executive_summary_and_preamble
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#es_1
+  - edpb-guidelines-04-2022-v2-1-adopted#es_2
+  - edpb-guidelines-04-2022-v2-1-adopted#es_3
+  - edpb-guidelines-04-2022-v2-1-adopted#es_4
+  - edpb-guidelines-04-2022-v2-1-adopted#es_5
+  - edpb-guidelines-04-2022-v2-1-adopted#es_6
+  - edpb-guidelines-04-2022-v2-1-adopted#pre_1
+  - edpb-guidelines-04-2022-v2-1-adopted#pre_2
+  - edpb-guidelines-04-2022-v2-1-adopted#pre_3
+  - edpb-guidelines-04-2022-v2-1-adopted#pre_4
+  reason: The executive summary restates the five steps that the numbered paragraphs
+    give; the preamble names the Board's legal bases. No limb reads them.
+  consequence: 'None for a caller: the order formalises the numbered paragraphs, not
+    the summary.'
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_1_introduction_scope_applicability
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p1
+  - edpb-guidelines-04-2022-v2-1-adopted#p2
+  - edpb-guidelines-04-2022-v2-1-adopted#p3
+  - edpb-guidelines-04-2022-v2-1-adopted#p4
+  - edpb-guidelines-04-2022-v2-1-adopted#p5
+  - edpb-guidelines-04-2022-v2-1-adopted#p6
+  - edpb-guidelines-04-2022-v2-1-adopted#p7
+  - edpb-guidelines-04-2022-v2-1-adopted#p8
+  - edpb-guidelines-04-2022-v2-1-adopted#p9
+  - edpb-guidelines-04-2022-v2-1-adopted#p10
+  - edpb-guidelines-04-2022-v2-1-adopted#p11
+  - edpb-guidelines-04-2022-v2-1-adopted#p12
+  - edpb-guidelines-04-2022-v2-1-adopted#p13
+  - edpb-guidelines-04-2022-v2-1-adopted#p14
+  reason: 'Paragraphs 1 to 14: legal framework, objective, scope and applicability
+    of the Guidelines. Paragraphs 4, 6, 9 and 10 are quoted in sources for readings
+    (1) and (14) (what the Guidelines are; to whom they apply), but no limb decides
+    who the infringer is: the order has no key for a public authority or a natural
+    person not acting as an undertaking.'
+  consequence: The caller checks itself whether the Guidelines apply to the infringer
+    (paragraphs 9 and 10; Q14) and how far they bind (Q1).
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_2_general_considerations_and_overview
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p15
+  - edpb-guidelines-04-2022-v2-1-adopted#p16
+  - edpb-guidelines-04-2022-v2-1-adopted#p17
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step1
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step2
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step2_a
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step2_b
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step2_c
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step3
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step4
+  - edpb-guidelines-04-2022-v2-1-adopted#p17_step5
+  reason: 'Paragraphs 15 to 17 with the five steps: general considerations and the
+    overview of the method. Paragraphs 15 and 17 are quoted in sources for readings
+    (1) and (2); the steps themselves are formalised from the later chapters.'
+  consequence: 'None for a caller beyond reading (1): every answer is a bound or a
+    direction for the authority''s own decision.'
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_fixed_amounts
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p18
+  - edpb-guidelines-04-2022-v2-1-adopted#p19
+  - edpb-guidelines-04-2022-v2-1-adopted#p20
+  reason: 'Paragraphs 18 to 20: a supervisory authority may decide that certain infringements
+    are punished with a predetermined fixed amount, subject to national law. Which
+    infringements and which amounts is each authority''s decision and is not in the
+    text.'
+  consequence: No answer says whether a fixed amount applies; the caller checks the
+    practice of the supervisory authority concerned (Q2).
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_3_one_or_several_conducts
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p21
+  - edpb-guidelines-04-2022-v2-1-adopted#p22
+  - edpb-guidelines-04-2022-v2-1-adopted#p22_bullet1
+  - edpb-guidelines-04-2022-v2-1-adopted#p22_bullet2
+  - edpb-guidelines-04-2022-v2-1-adopted#p22_bullet3
+  - edpb-guidelines-04-2022-v2-1-adopted#p23
+  - edpb-guidelines-04-2022-v2-1-adopted#p24
+  - edpb-guidelines-04-2022-v2-1-adopted#p24_a
+  - edpb-guidelines-04-2022-v2-1-adopted#p24_b
+  - edpb-guidelines-04-2022-v2-1-adopted#p24_c
+  - edpb-guidelines-04-2022-v2-1-adopted#p25
+  - edpb-guidelines-04-2022-v2-1-adopted#p26
+  - edpb-guidelines-04-2022-v2-1-adopted#p27
+  - edpb-guidelines-04-2022-v2-1-adopted#p28
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_1a
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_1b
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_1c
+  - edpb-guidelines-04-2022-v2-1-adopted#p29
+  reason: 'Paragraphs 21 to 29 with Examples 1a to 1c: how to tell one sanctionable
+    conduct from several, and when processing operations are ''linked''. The order
+    does not assess this: it is the caller''s judgement infringements_concern_same_or_linked_processing_operations
+    (reading (3)). Paragraph 25 is quoted for that reading.'
+  consequence: The caller assesses itself whether the infringements concern the same
+    or linked processing operations and states infringements_concern_same_or_linked_processing_operations.
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_concurrence_of_offences
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p30
+  - edpb-guidelines-04-2022-v2-1-adopted#p31
+  - edpb-guidelines-04-2022-v2-1-adopted#p32
+  - edpb-guidelines-04-2022-v2-1-adopted#p33
+  - edpb-guidelines-04-2022-v2-1-adopted#p34
+  - edpb-guidelines-04-2022-v2-1-adopted#p35
+  - edpb-guidelines-04-2022-v2-1-adopted#p36
+  - edpb-guidelines-04-2022-v2-1-adopted#p37
+  reason: 'Paragraphs 30 to 37: concurrence of offences (specialty, subsidiarity,
+    consumption), where one infringement precludes or subsumes another and the fine
+    is calculated on the superseding infringement only. Not formalised; paragraph
+    31 is quoted for reading (4).'
+  consequence: The caller applies paragraphs 30 to 37 first and names only the superseding
+    infringement in infringed_provisions (Q7).
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_unity_and_plurality_of_action_remainder
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p38
+  - edpb-guidelines-04-2022-v2-1-adopted#p40
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_2
+  - edpb-guidelines-04-2022-v2-1-adopted#p41
+  - edpb-guidelines-04-2022-v2-1-adopted#p42
+  - edpb-guidelines-04-2022-v2-1-adopted#p44
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_3
+  reason: 'Paragraphs 38, 40 to 42 and 44 with Examples 2 and 3: the remaining text
+    on unity of action (also for one provision infringed several times) and on plurality
+    of actions. Readings (3) and (4) rest on the cited paragraphs 39, 43 and 45; paragraphs
+    40 and 41 with Example 2 are quoted for reading (4).'
+  consequence: One provision named several times is one infringement (Q8); the examples
+    are illustrations and are not read.
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_4_starting_point_and_categorisation
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p46
+  - edpb-guidelines-04-2022-v2-1-adopted#p47
+  - edpb-guidelines-04-2022-v2-1-adopted#p48
+  - edpb-guidelines-04-2022-v2-1-adopted#p49
+  - edpb-guidelines-04-2022-v2-1-adopted#p50
+  reason: 'Paragraphs 46 to 50: the idea of a harmonised starting point and the two
+    categories of Art 83(4) to (6). The categories are formalised from Art 83(4) to
+    (6) themselves (reading (5)).'
+  consequence: 'None for a caller: the tiers come from the Regulation.'
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_assessment_of_seriousness
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p51
+  - edpb-guidelines-04-2022-v2-1-adopted#p52
+  - edpb-guidelines-04-2022-v2-1-adopted#p53
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_a
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b_i
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b_ii
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b_iii
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b_iv
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_b_v
+  - edpb-guidelines-04-2022-v2-1-adopted#p53_c
+  - edpb-guidelines-04-2022-v2-1-adopted#p54
+  - edpb-guidelines-04-2022-v2-1-adopted#p55
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_4
+  - edpb-guidelines-04-2022-v2-1-adopted#p56
+  - edpb-guidelines-04-2022-v2-1-adopted#p57
+  - edpb-guidelines-04-2022-v2-1-adopted#p58
+  - edpb-guidelines-04-2022-v2-1-adopted#p59
+  - edpb-guidelines-04-2022-v2-1-adopted#p61
+  - edpb-guidelines-04-2022-v2-1-adopted#p62
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_5a
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_5b
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_5c
+  reason: 'Paragraphs 51 to 59, 61 and 62 with Examples 4 and 5a to 5c: how the supervisory
+    authority assesses nature, gravity and duration, intent or negligence, and the
+    categories of data, and concludes on a level. The Guidelines say this is no mathematical
+    calculation (paragraph 59, quoted); the order derives no level and takes it as
+    the judgement key infringement_seriousness_level (reading (8)).'
+  consequence: The caller concludes on the level of seriousness itself, using these
+    paragraphs, and states infringement_seriousness_level.
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_turnover_adjustment_remainder
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p63
+  - edpb-guidelines-04-2022-v2-1-adopted#p64
+  - edpb-guidelines-04-2022-v2-1-adopted#p67
+  - edpb-guidelines-04-2022-v2-1-adopted#p68
+  - edpb-guidelines-04-2022-v2-1-adopted#p69
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_6a
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_6b
+  reason: 'Paragraphs 63, 64 and 67 to 69 with Examples 6a and 6b: why the turnover
+    is reflected in the starting amount, that the adjustment is not obligatory and
+    that the figures are starting points. The bands are formalised from paragraphs
+    65 and 66; paragraphs 68 and 69 are quoted for readings (1) and (10).'
+  consequence: The adjusted range is an option for the authority, not a duty; where
+    inside a range the authority starts is not computed.
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_5_remainder
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p70
+  - edpb-guidelines-04-2022-v2-1-adopted#p71
+  - edpb-guidelines-04-2022-v2-1-adopted#p72
+  - edpb-guidelines-04-2022-v2-1-adopted#p73
+  - edpb-guidelines-04-2022-v2-1-adopted#p74
+  - edpb-guidelines-04-2022-v2-1-adopted#p76
+  - edpb-guidelines-04-2022-v2-1-adopted#p77
+  - edpb-guidelines-04-2022-v2-1-adopted#p78
+  - edpb-guidelines-04-2022-v2-1-adopted#p79
+  - edpb-guidelines-04-2022-v2-1-adopted#p80
+  - edpb-guidelines-04-2022-v2-1-adopted#p82
+  - edpb-guidelines-04-2022-v2-1-adopted#p83
+  - edpb-guidelines-04-2022-v2-1-adopted#p84
+  - edpb-guidelines-04-2022-v2-1-adopted#p85
+  - edpb-guidelines-04-2022-v2-1-adopted#p86
+  - edpb-guidelines-04-2022-v2-1-adopted#p87
+  - edpb-guidelines-04-2022-v2-1-adopted#p88
+  - edpb-guidelines-04-2022-v2-1-adopted#p89
+  - edpb-guidelines-04-2022-v2-1-adopted#p90
+  - edpb-guidelines-04-2022-v2-1-adopted#p91
+  - edpb-guidelines-04-2022-v2-1-adopted#p92
+  - edpb-guidelines-04-2022-v2-1-adopted#p93
+  - edpb-guidelines-04-2022-v2-1-adopted#p95
+  - edpb-guidelines-04-2022-v2-1-adopted#p100
+  - edpb-guidelines-04-2022-v2-1-adopted#p101
+  - edpb-guidelines-04-2022-v2-1-adopted#p104
+  - edpb-guidelines-04-2022-v2-1-adopted#p107
+  - edpb-guidelines-04-2022-v2-1-adopted#p108
+  - edpb-guidelines-04-2022-v2-1-adopted#p109
+  - edpb-guidelines-04-2022-v2-1-adopted#p111
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_7a
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_7b
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_7c
+  reason: 'The paragraphs of Chapter 5 that no factor cites (70 to 74, 76 to 80, 82
+    to 93, 95, 100, 101, 104, 107 to 109, 111) with Examples 7a to 7c: how each circumstance
+    is assessed (timeliness of measures, time frame and subject matter of previous
+    infringements, documentation, other open-ended factors under Art 83(2)(k)). The
+    order takes each assessment as a judgement key and reports only the direction
+    the cited paragraphs state (reading (12)); paragraphs 71 and 72 are quoted for
+    that reading.'
+  consequence: The caller makes each assessment itself; no answer of fine_adjustment_factor
+    gives an amount or a percentage (reading (12) and SCOPE); what a false value gives
+    is Q16; the other factors Art 83(2)(k) leaves open are not covered by any answer.
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_6_undertaking_and_turnover
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p112
+  - edpb-guidelines-04-2022-v2-1-adopted#p114
+  - edpb-guidelines-04-2022-v2-1-adopted#p115
+  - edpb-guidelines-04-2022-v2-1-adopted#p116
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_8a
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_8b
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_8c
+  - edpb-guidelines-04-2022-v2-1-adopted#p117
+  - edpb-guidelines-04-2022-v2-1-adopted#p118
+  - edpb-guidelines-04-2022-v2-1-adopted#p119
+  - edpb-guidelines-04-2022-v2-1-adopted#p120
+  - edpb-guidelines-04-2022-v2-1-adopted#p121
+  - edpb-guidelines-04-2022-v2-1-adopted#p122
+  - edpb-guidelines-04-2022-v2-1-adopted#p123
+  - edpb-guidelines-04-2022-v2-1-adopted#p124
+  - edpb-guidelines-04-2022-v2-1-adopted#p125
+  - edpb-guidelines-04-2022-v2-1-adopted#p126
+  - edpb-guidelines-04-2022-v2-1-adopted#p127
+  - edpb-guidelines-04-2022-v2-1-adopted#p128
+  - edpb-guidelines-04-2022-v2-1-adopted#p129
+  - edpb-guidelines-04-2022-v2-1-adopted#p130
+  - edpb-guidelines-04-2022-v2-1-adopted#p131
+  reason: 'The paragraphs of Chapter 6 other than paragraph 113 (112, 114 to 131)
+    with Examples 8a to 8c: static and dynamic maximum amounts, the concept of undertaking
+    (single economic unit, parent companies), corporate liability and how the turnover
+    is determined. The maximum is formalised from Art 83(4) to (6) (reading (6));
+    whether the infringer is an undertaking and what its turnover is are the caller''s
+    infringer_is_undertaking and total_worldwide_annual_turnover_in_euros. Paragraphs
+    116, 119 to 121, 130 and 131 are quoted for reading (6).'
+  consequence: The caller decides itself whether the infringer is or belongs to an
+    undertaking and supplies that undertaking's turnover figure (Q3, Q4).
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_7_remainder
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p133
+  - edpb-guidelines-04-2022-v2-1-adopted#p136
+  - edpb-guidelines-04-2022-v2-1-adopted#p137
+  - edpb-guidelines-04-2022-v2-1-adopted#p138
+  - edpb-guidelines-04-2022-v2-1-adopted#p140_a
+  - edpb-guidelines-04-2022-v2-1-adopted#p140_b
+  - edpb-guidelines-04-2022-v2-1-adopted#p140_c
+  - edpb-guidelines-04-2022-v2-1-adopted#p142
+  - edpb-guidelines-04-2022-v2-1-adopted#p143
+  reason: 'Paragraphs 133, 136 to 138, 142 and 143 and the three sub-points of paragraph
+    140: how effectiveness, proportionality and dissuasiveness are assessed and what
+    evidence inability to pay needs. The order takes each assessment as a judgement
+    key (reading (13)); the three sub-points are quoted for that reading.'
+  consequence: The caller assesses itself whether the calculated amount is effective,
+    proportionate and dissuasive, and whether the criteria of inability to pay are
+    met (Q17).
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_chapter_8_flexibility
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#p145
+  - edpb-guidelines-04-2022-v2-1-adopted#p146
+  reason: 'Paragraphs 145 and 146: the method is not an automatic or arithmetical
+    calculation and the Guidelines are subject to review.'
+  consequence: 'None beyond reading (1): the order''s answers are bounds and directions,
+    not the fine.'
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_annex
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet1
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet2
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet3
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet4
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet5
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet6
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet7
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet8
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet9
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet10
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_reading_guide_bullet11
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_step_1_nb
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_step_1_table
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_step_2_nb
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_art_83_4_table
+  - edpb-guidelines-04-2022-v2-1-adopted#annex_art_83_5_6_table
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_A
+  - edpb-guidelines-04-2022-v2-1-adopted#ex_B
+  reason: 'The annex: a reading guide, three tables and two worked examples, which
+    the annex itself calls illustrative only (reading guide, second bullet, quoted).
+    The order computes its ranges from paragraphs 60, 65 and 66; the second, sixth
+    and eighth to tenth bullets of the reading guide are quoted for readings (10)
+    and (11).'
+  consequence: The annex tables are not an input or an output of the order (Q13, Q12).
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- debt: true
+  what: guidelines_footnotes
+  units:
+  - edpb-guidelines-04-2022-v2-1-adopted#fn1
+  - edpb-guidelines-04-2022-v2-1-adopted#fn2
+  - edpb-guidelines-04-2022-v2-1-adopted#fn3
+  - edpb-guidelines-04-2022-v2-1-adopted#fn4
+  - edpb-guidelines-04-2022-v2-1-adopted#fn5
+  - edpb-guidelines-04-2022-v2-1-adopted#fn6
+  - edpb-guidelines-04-2022-v2-1-adopted#fn7
+  - edpb-guidelines-04-2022-v2-1-adopted#fn8
+  - edpb-guidelines-04-2022-v2-1-adopted#fn9
+  - edpb-guidelines-04-2022-v2-1-adopted#fn10
+  - edpb-guidelines-04-2022-v2-1-adopted#fn11
+  - edpb-guidelines-04-2022-v2-1-adopted#fn12
+  - edpb-guidelines-04-2022-v2-1-adopted#fn13
+  - edpb-guidelines-04-2022-v2-1-adopted#fn14
+  - edpb-guidelines-04-2022-v2-1-adopted#fn15
+  - edpb-guidelines-04-2022-v2-1-adopted#fn16
+  - edpb-guidelines-04-2022-v2-1-adopted#fn17
+  - edpb-guidelines-04-2022-v2-1-adopted#fn18
+  - edpb-guidelines-04-2022-v2-1-adopted#fn19
+  - edpb-guidelines-04-2022-v2-1-adopted#fn20
+  - edpb-guidelines-04-2022-v2-1-adopted#fn21
+  - edpb-guidelines-04-2022-v2-1-adopted#fn22
+  - edpb-guidelines-04-2022-v2-1-adopted#fn23
+  - edpb-guidelines-04-2022-v2-1-adopted#fn24
+  - edpb-guidelines-04-2022-v2-1-adopted#fn25
+  - edpb-guidelines-04-2022-v2-1-adopted#fn26
+  - edpb-guidelines-04-2022-v2-1-adopted#fn27
+  - edpb-guidelines-04-2022-v2-1-adopted#fn28
+  - edpb-guidelines-04-2022-v2-1-adopted#fn29
+  - edpb-guidelines-04-2022-v2-1-adopted#fn30
+  - edpb-guidelines-04-2022-v2-1-adopted#fn31
+  - edpb-guidelines-04-2022-v2-1-adopted#fn32
+  - edpb-guidelines-04-2022-v2-1-adopted#fn33
+  - edpb-guidelines-04-2022-v2-1-adopted#fn34
+  - edpb-guidelines-04-2022-v2-1-adopted#fn35
+  - edpb-guidelines-04-2022-v2-1-adopted#fn36
+  - edpb-guidelines-04-2022-v2-1-adopted#fn37
+  - edpb-guidelines-04-2022-v2-1-adopted#fn38
+  - edpb-guidelines-04-2022-v2-1-adopted#fn39
+  - edpb-guidelines-04-2022-v2-1-adopted#fn40
+  - edpb-guidelines-04-2022-v2-1-adopted#fn41
+  - edpb-guidelines-04-2022-v2-1-adopted#fn42
+  - edpb-guidelines-04-2022-v2-1-adopted#fn43
+  - edpb-guidelines-04-2022-v2-1-adopted#fn44
+  - edpb-guidelines-04-2022-v2-1-adopted#fn45
+  - edpb-guidelines-04-2022-v2-1-adopted#fn46
+  - edpb-guidelines-04-2022-v2-1-adopted#fn47
+  - edpb-guidelines-04-2022-v2-1-adopted#fn48
+  - edpb-guidelines-04-2022-v2-1-adopted#fn49
+  - edpb-guidelines-04-2022-v2-1-adopted#fn50
+  - edpb-guidelines-04-2022-v2-1-adopted#fn51
+  - edpb-guidelines-04-2022-v2-1-adopted#fn52
+  - edpb-guidelines-04-2022-v2-1-adopted#fn53
+  - edpb-guidelines-04-2022-v2-1-adopted#fn54
+  - edpb-guidelines-04-2022-v2-1-adopted#fn55
+  - edpb-guidelines-04-2022-v2-1-adopted#fn56
+  - edpb-guidelines-04-2022-v2-1-adopted#fn57
+  - edpb-guidelines-04-2022-v2-1-adopted#fn58
+  - edpb-guidelines-04-2022-v2-1-adopted#fn59
+  - edpb-guidelines-04-2022-v2-1-adopted#fn60
+  - edpb-guidelines-04-2022-v2-1-adopted#fn61
+  - edpb-guidelines-04-2022-v2-1-adopted#fn62
+  - edpb-guidelines-04-2022-v2-1-adopted#fn63
+  - edpb-guidelines-04-2022-v2-1-adopted#fn64
+  - edpb-guidelines-04-2022-v2-1-adopted#fn65
+  - edpb-guidelines-04-2022-v2-1-adopted#fn66
+  - edpb-guidelines-04-2022-v2-1-adopted#fn67
+  - edpb-guidelines-04-2022-v2-1-adopted#fn68
+  - edpb-guidelines-04-2022-v2-1-adopted#fn69
+  - edpb-guidelines-04-2022-v2-1-adopted#fn70
+  - edpb-guidelines-04-2022-v2-1-adopted#fn71
+  - edpb-guidelines-04-2022-v2-1-adopted#fn72
+  - edpb-guidelines-04-2022-v2-1-adopted#fn73
+  - edpb-guidelines-04-2022-v2-1-adopted#fn74
+  - edpb-guidelines-04-2022-v2-1-adopted#fn75
+  - edpb-guidelines-04-2022-v2-1-adopted#fn76
+  - edpb-guidelines-04-2022-v2-1-adopted#fn77
+  - edpb-guidelines-04-2022-v2-1-adopted#fn78
+  - edpb-guidelines-04-2022-v2-1-adopted#fn79
+  - edpb-guidelines-04-2022-v2-1-adopted#fn80
+  - edpb-guidelines-04-2022-v2-1-adopted#fn81
+  - edpb-guidelines-04-2022-v2-1-adopted#fn82
+  - edpb-guidelines-04-2022-v2-1-adopted#fn83
+  - edpb-guidelines-04-2022-v2-1-adopted#fn84
+  - edpb-guidelines-04-2022-v2-1-adopted#fn85
+  reason: 'The 85 footnotes: references to case law, to earlier guidance (WP 253),
+    to EDPB Binding Decision 1/2021 and short clarifications. Footnote 30 is quoted
+    for reading (10); no limb reads a footnote.'
+  consequence: 'None for a caller: the authorities the footnotes name are not pinned
+    and are not applied.'
+  declaration: not_an_exception
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: article_4_definitions
+  instrument: Regulation (EU) 2016/679 Art 4(7), (8), (18) and (19)
+  cites:
+  - 02016R0679-20160504#point_004_7
+  - 02016R0679-20160504#point_004_8
+  - 02016R0679-20160504#point_004_18
+  - 02016R0679-20160504#point_004_19
+  reason: 'The definitions of controller, processor, enterprise and group of undertakings
+    are in Article 4, which is not pinned here. The order reads none of them: whether
+    the infringer is an undertaking is the judgement key infringer_is_undertaking
+    (reading (6)).'
+  consequence: No answer applies a definition of Article 4; the caller states the
+    judgement itself.
+- what: recitals_148_and_150
+  instrument: Regulation (EU) 2016/679 Recitals 148 and 150
+  cites:
+  - 32016R0679#rct_148
+  - 32016R0679#rct_150
+  reason: The recitals on penalties and on the concept of undertaking (Articles 101
+    and 102 TFEU) are not pinned and not quoted; the Guidelines' own statement of
+    that concept is quoted (paragraphs 119 to 121).
+  consequence: The readings rest on the pinned Article 83 and the pinned Guidelines
+    only.
+- what: corrective_measures_codes_and_certification
+  instrument: Regulation (EU) 2016/679 Arts 31, 33, 40, 41, 42 and 58
+  cites:
+  - 02016R0679-20160504#art_031
+  - 02016R0679-20160504#art_033
+  - 02016R0679-20160504#art_040
+  - 02016R0679-20160504#art_041
+  - 02016R0679-20160504#art_042
+  - 02016R0679-20160504#art_058
+  reason: The duty to cooperate, the breach notification duty, codes of conduct, certification
+    and the corrective measures of Art 58(2), which the factors of Art 83(2)(f), (h),
+    (i) and (j) refer to, are not pinned here. The order takes the facts about them
+    from the caller's judgement keys.
+  consequence: No answer decides whether those provisions were complied with or infringed.
+- what: case_law_and_earlier_guidance
+  instrument: Judgments of the Court of Justice C-807/21 (Deutsche Wohnen) and C-383/23
+    (ILVA); Article 29 Working Party Guidelines WP 253; EDPB Binding Decision 1/2021
+  cites:
+  - 62021CJ0807#operative_part
+  - 62023CJ0383#operative_part
+  reason: Not pinned and not quoted. No reading and no question of this order rests
+    on them; they are the materials a lawyer would read on the open questions Q5 (fault)
+    and Q3 (the undertaking's turnover), and the Guidelines' footnotes name them.
+  consequence: The order computes nothing from them; a caller who needs them reads
+    them itself.
+- what: member_state_law
+  instrument: Member State law on fines for public authorities, on fixed amounts,
+    on limitation of previous infringements and on inability to pay (the cite is Art
+    84 of the Regulation, on penalties under Member State law, as an anchor; the national
+    law itself has no unit)
+  cites:
+  - 02016R0679-20160504#art_084
+  reason: National law is not pinned. The Guidelines refer to it for public authorities
+    (paragraph 10), fixed amounts (paragraph 19), previous infringements (paragraph
+    85) and inability to pay (paragraph 140).
+  consequence: No answer applies national law; the caller checks it itself (Q14, Q17).

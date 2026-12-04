@@ -10,7 +10,7 @@ statute. For each domain you get:
   implements, and under `iso/` the same rules and tests as plain ISO Prolog (`*.pl`),
   generated from it;
 - the **tests** (`tests/`);
-- the **statute text it was written against** (`sources/`), pinned by URL and SHA-256 (the Singapore, Colorado, Texas and UAE
+- the **statute text it was written against** (`sources/`), pinned by URL and SHA-256 (the Singapore, Colorado, Texas, UAE and Guernsey
   domains carry no statute text: they link to the official legislation sites instead, see `NOTICE`);
 - a **manifest** (`manifest.yaml`) stating the domain's scope, its public interface, and
   every provision it deliberately does not implement, with the reason and the consequence;
@@ -32,12 +32,12 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-189 domains and 38,151 tests (38,120 in the domains, 31 in the shared procurement vocabulary),
+194 domains and 39,234 tests (39,203 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
 |---|---|
-| EU: GDPR (including the GDPR Procedural Regulation) | 48 |
+| EU: GDPR (including the GDPR Procedural Regulation) | 49 |
 | EU: AI Act | 14 |
 | EU: NIS 2 Directive and its implementing regulation | 11 |
 | EU: public procurement (Directives 2014/24 and 2014/25) | 7, plus the shared vocabulary `eu/procurement/directive_2014_24/` |
@@ -58,8 +58,10 @@ all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in 
 | India: Digital Personal Data Protection Act 2023 and Rules 2025 | 5 |
 | Singapore: GST registration, PDPA data breach notification, corporate service providers, small-company audit exemption, payment services licensing, securities offer exemptions | 6 |
 | United States: Virginia Consumer Data Protection Act, Colorado Privacy Act, Texas Data Privacy and Security Act | 3 |
-| United Arab Emirates: Personal Data Protection Law (Federal Decree-Law 45 of 2021): scope and exclusions, lawful processing and consent, breach notification, data subject rights | 4 |
+| United Arab Emirates: Personal Data Protection Law (Federal Decree-Law 45 of 2021): scope and exclusions, lawful processing and consent, breach notification, data subject rights, cross-border transfer, controller and processor duties | 6 |
 | Jersey: Data Protection (Jersey) Law 2018, Art 20 breach notification | 1 |
+| Guernsey: Data Protection (Bailiwick of Guernsey) Law, 2017, s 42 breach notification | 1 |
+| Netherlands: Cyberbeveiligingswet (NIS 2 implementation), incident reporting | 1 |
 
 `_index/STATUS.md` lists every domain with its test count and the result of each check.
 
@@ -95,7 +97,7 @@ On 2026-11-20 6 Singapore domains were added. They quote no Singapore legislatio
 
 The Colorado Privacy Act and Texas Data Privacy and Security Act domains, added on 2026-11-21, are published the same way: they quote no Colorado or Texas law, and their citation records give a label and a link to the Colorado Secretary of State and to the Texas Statutes site.
 
-The four United Arab Emirates domains (Personal Data Protection Law, Federal Decree-Law 45 of 2021: scope and exclusions; lawful processing and consent, added on 2026-11-26; breach notification, data subject rights, added on 2026-11-28), are published the same way: they quote no UAE legislation beyond titles, headings and short terms used as citation labels, and their citation records give a label and a link to the [UAE Legislation portal](https://uaelegislation.gov.ae), where the text can be read.
+The six United Arab Emirates domains (Personal Data Protection Law, Federal Decree-Law 45 of 2021: scope and exclusions; lawful processing and consent, added on 2026-11-26; breach notification, data subject rights, added on 2026-11-28; cross-border transfer, controller and processor duties, added on 2026-12-04), are published the same way: they quote no UAE legislation beyond titles, headings and short terms used as citation labels, and their citation records give a label and a link to the [UAE Legislation portal](https://uaelegislation.gov.ae), where the text can be read.
 
 The Jersey domain (Data Protection (Jersey) Law 2018, Art 20 breach notification), added on 2026-11-28, quotes the law from the jerseylaw.je laws pages under the Open States Assembly Licence – Jersey v1.0 (https://statesassembly.je/open-licence); see `NOTICE`.
 

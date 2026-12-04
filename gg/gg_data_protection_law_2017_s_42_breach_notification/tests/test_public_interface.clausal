@@ -1,0 +1,285 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_public_interface.clausal -- the package's PUBLIC surface, exercised
+% through the generated package facade (what an external caller sees),
+% with the five queries of the order read from the determination slice
+% and the what-if from the queries layer.
+% Run: python -m clausal.testing gg/gg_data_protection_law_2017_s_42_breach_notification/tests/test_public_interface.clausal
+% =====================================================================
+:- module(test_public_interface, []).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification, [
+    decide_gg_data_protection_law_2017_s_42_breach_notification/2,
+    gg_data_protection_law_2017_s_42_breach_notification_status/2,
+    gg_data_protection_law_2017_s_42_breach_notification_checklist/2,
+    gg_data_protection_law_2017_s_42_breach_notification_decision_resolvable/1,
+    gg_data_protection_law_2017_s_42_breach_notification_status_values/1,
+    gg_data_protection_law_2017_s_42_breach_notification_subject/1,
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for/2,
+    gg_data_protection_law_2017_s_42_breach_notification_assess/2
+]).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/gg_data_protection_law_2017_s_42_breach_notification, [
+    gg_breach_notifications_due/3,
+    gg_breach_authority_notice_time_and_form/3,
+    gg_breach_authority_notice_content/3,
+    gg_breach_authority_notice_period_end/3,
+    notification_period_end_other_reading/4
+]).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/kernel, [gg_data_protection_law_2017_s_42_breach_notification_input_problems/2]).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/queries, [gg_data_protection_law_2017_s_42_breach_notification_what_if/4]).
+
+% ---- helpers (plumbing only) ------------------------------------------
+subject_status(Subject, Status) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_status(Profile, Status).
+
+subject_result(Subject, Result) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(Subject, gg_data_protection_law_2017_s_42_breach_notification_verdict(Result, _)).
+
+subject_has_one_known_status(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_status_values(StatusValues),
+    findall(Status, subject_status(Subject, Status), [Status]),
+    member(Status, StatusValues).
+
+subject_has_one_verdict(Subject) :-
+    findall(Verdict, gg_data_protection_law_2017_s_42_breach_notification_assess(Subject, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+subject_has_a_cited_checklist(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_decision_resolvable(Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_checklist(Profile, [FirstItem|OtherItems]),
+    maplist(item_is_cited, [FirstItem|OtherItems]).
+
+item_is_cited(item(_, _, cite(Key))) :-
+    atom(Key).
+
+same_citations(Citations, Expected) :-
+    msort(Citations, Sorted),
+    msort(Expected, Sorted).
+
+% ---- every subject: one verdict, a known status, a cited checklist ----
+test(every_subject_has_one_known_status) :-
+    findall(Subject, gg_data_protection_law_2017_s_42_breach_notification_subject(Subject), Subjects),
+    length(Subjects, 20),
+    maplist(subject_has_one_known_status, Subjects).
+test(every_subject_has_exactly_one_verdict) :-
+    findall(Subject, gg_data_protection_law_2017_s_42_breach_notification_subject(Subject), Subjects),
+    maplist(subject_has_one_verdict, Subjects).
+test(every_subject_has_a_cited_checklist) :-
+    findall(Subject, gg_data_protection_law_2017_s_42_breach_notification_subject(Subject), Subjects),
+    maplist(subject_has_a_cited_checklist, Subjects).
+
+% ---- (A) the processor and its near miss -------------------------------
+test(processor_aware_of_breach_has_duties) :-
+    subject_status(processor_aware_of_breach, notification_duties_arise).
+test(processor_aware_of_breach_notifies_the_controller) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(processor_aware_of_breach, gg_data_protection_law_2017_s_42_breach_notification_verdict(duties_due([processor_notifies_controller]), Citations)),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_1), cite(gg_dp_law_2017_s_42_p_1_a), cite(gg_dp_law_2017_s_42_p_1_b)]).
+test(processor_checklist_marks_its_duty_met) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(processor_aware_of_breach, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_checklist(Profile, Items),
+    member(item(processor_notifies_controller, met, cite(gg_dp_law_2017_s_42_p_1)), Items),
+    member(item(controller_keeps_written_record, unmet(not_due), cite(gg_dp_law_2017_s_42_p_6)), Items).
+test(processor_no_breach_has_no_duty) :-
+    subject_status(processor_no_breach, no_notification_duty).
+test(processor_no_breach_is_none_required) :-
+    subject_result(processor_no_breach, none_required).
+test(processor_no_breach_has_no_duties, fail) :-
+    subject_status(processor_no_breach, notification_duties_arise).
+
+% ---- (A) the shared breach key K1, K2, K3 -------------------------------
+test(shared_key_false_is_not_a_breach) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(shared_key_says_no_breach, gg_data_protection_law_2017_s_42_breach_notification_verdict(not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)])).
+test(shared_key_false_status) :-
+    subject_status(shared_key_says_no_breach, not_a_personal_data_breach).
+test(shared_key_true_changes_no_answer) :-
+    subject_result(shared_key_says_breach, duties_due([processor_notifies_controller])).
+test(shared_key_true_is_not_the_no_breach_answer, fail) :-
+    subject_status(shared_key_says_breach, not_a_personal_data_breach).
+test(shared_key_unsure_with_complete_facts_is_referred) :-
+    subject_result(shared_key_unsure_facts_complete, needs_legal_review(open_textured(personal_data_breach_occurred, cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])])).
+test(shared_key_unsure_with_complete_facts_status) :-
+    subject_status(shared_key_unsure_facts_complete, referred_to_lawyer).
+test(shared_key_unsure_names_the_missing_fact_first) :-
+    subject_result(shared_key_unsure_fact_missing, indeterminate([breach_unlikely_to_result_in_any_risk_to_significant_interests])).
+test(shared_key_unsure_with_missing_fact_status) :-
+    subject_status(shared_key_unsure_fact_missing, facts_missing).
+test(shared_key_unsure_with_missing_fact_is_not_referred, fail) :-
+    subject_status(shared_key_unsure_fact_missing, referred_to_lawyer).
+
+% ---- (A) the controller routes and their near misses --------------------
+test(unlikely_any_risk_keeps_only_the_record) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_unlikely_any_risk, gg_data_protection_law_2017_s_42_breach_notification_verdict(duties_due([controller_keeps_written_record]), Citations)),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_6), cite(gg_dp_law_2017_s_42_p_5)]).
+test(unlikely_any_risk_does_not_notify_the_authority, fail) :-
+    subject_result(controller_unlikely_any_risk, duties_due([controller_notifies_authority, controller_keeps_written_record])).
+test(some_risk_notifies_the_authority) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_some_risk_no_high_risk, gg_data_protection_law_2017_s_42_breach_notification_verdict(duties_due([controller_notifies_authority, controller_keeps_written_record]), Citations)),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_2), cite(gg_dp_law_2017_s_42_p_6)]).
+test(high_risk_without_exception_notifies_the_data_subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_high_risk_no_exception, gg_data_protection_law_2017_s_42_breach_notification_verdict(duties_due([controller_notifies_authority, controller_keeps_written_record, controller_notifies_data_subject]), Citations)),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_2), cite(gg_dp_law_2017_s_42_p_6), cite(gg_dp_law_2017_s_43_p_1)]).
+test(high_risk_with_protected_data_does_not_notify_the_data_subject) :-
+    subject_result(controller_high_risk_protected_data, duties_due([controller_notifies_authority, controller_keeps_written_record])).
+test(high_risk_with_protected_data_is_not_the_data_subject_list, fail) :-
+    subject_result(controller_high_risk_protected_data, duties_due([controller_notifies_authority, controller_keeps_written_record, controller_notifies_data_subject])).
+test(disproportionate_effort_gives_the_published_notice) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_high_risk_disproportionate_effort, gg_data_protection_law_2017_s_42_breach_notification_verdict(duties_due([controller_notifies_authority, controller_keeps_written_record, controller_publishes_notice_or_equivalent_step]), Citations)),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_2), cite(gg_dp_law_2017_s_42_p_6), cite(gg_dp_law_2017_s_43_p_3), cite(gg_dp_law_2017_s_43_p_3_c), cite(gg_dp_law_2017_s_43_p_5)]).
+test(disproportionate_effort_checklist_marks_the_published_notice) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_high_risk_disproportionate_effort, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_checklist(Profile, Items),
+    member(item(controller_publishes_notice_or_equivalent_step, met, cite(gg_dp_law_2017_s_43_p_5)), Items),
+    member(item(controller_notifies_data_subject, unmet(not_due), cite(gg_dp_law_2017_s_43_p_1)), Items).
+test(risk_unclear_is_referred_on_section_42_5) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_risk_unclear, gg_data_protection_law_2017_s_42_breach_notification_verdict(needs_legal_review(open_textured(breach_unlikely_to_result_in_any_risk_to_significant_interests, cite(gg_dp_law_2017_s_42_p_5)), [inputs_relied_on([breach_unlikely_to_result_in_any_risk_to_significant_interests-unsure])]), [])).
+test(risk_unclear_status) :-
+    subject_status(controller_risk_unclear, referred_to_lawyer).
+test(risk_not_stated_is_asked_for) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(controller_risk_not_stated, gg_data_protection_law_2017_s_42_breach_notification_verdict(indeterminate([breach_unlikely_to_result_in_any_risk_to_significant_interests]), [])).
+test(risk_not_stated_status) :-
+    subject_status(controller_risk_not_stated, facts_missing).
+test(risk_not_stated_is_not_referred, fail) :-
+    subject_status(controller_risk_not_stated, referred_to_lawyer).
+test(risk_not_stated_checklist_names_the_key) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_risk_not_stated, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_checklist(Profile, Items),
+    member(item(controller_notifies_authority, unknown([breach_unlikely_to_result_in_any_risk_to_significant_interests]), cite(gg_dp_law_2017_s_42_p_2)), Items).
+
+% ---- the referral context: inputs_relied_on, optional provenance --------
+test(a_referral_context_holds_only_inputs_relied_on) :-
+    subject_result(controller_risk_unclear, needs_legal_review(_, Context)),
+    Context == [inputs_relied_on([breach_unlikely_to_result_in_any_risk_to_significant_interests-unsure])].
+test(a_referral_context_carries_no_provenance_item, fail) :-
+    subject_result(controller_risk_unclear, needs_legal_review(_, Context)),
+    member(provenance(_, _), Context).
+test(the_optional_provenance_item_destructures) :-
+    Result = needs_legal_review(open_textured(breach_unlikely_to_result_in_any_risk_to_significant_interests, cite(gg_dp_law_2017_s_42_p_5)), [inputs_relied_on([breach_unlikely_to_result_in_any_risk_to_significant_interests-unsure]), provenance(step_5i, [cite(gg_dp_law_2017_s_42_p_5)])]),
+    Result = needs_legal_review(_, [inputs_relied_on(Pairs), provenance(Clause, Citations)]),
+    Pairs == [breach_unlikely_to_result_in_any_risk_to_significant_interests-unsure],
+    Clause == step_5i,
+    Citations == [cite(gg_dp_law_2017_s_42_p_5)].
+
+% ---- (D) the input check through the queries -------------------------
+test(unknown_key_is_rejected) :-
+    gg_data_protection_law_2017_s_42_breach_notification_assess(profile_with_unknown_key, gg_data_protection_law_2017_s_42_breach_notification_verdict(input_problems([unknown_key(breach_severity)]), [])).
+test(unknown_key_status) :-
+    subject_status(profile_with_unknown_key, input_rejected).
+test(a_duplicate_key_is_named_by_the_input_check) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(personal_data_breach, true), attribute(party_role, controller), attribute(party_role, processor)], [duplicate_key(party_role)]).
+test(a_duplicate_key_is_not_also_wrong_type) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(party_role, banana), attribute(party_role, banana)], Problems),
+    Problems == [duplicate_key(party_role)].
+test(a_duplicate_key_rejects_the_duties_query) :-
+    gg_breach_notifications_due([attribute(personal_data_breach, true), attribute(party_role, controller), attribute(party_role, processor)], input_problems([duplicate_key(party_role)]), []).
+test(a_duplicate_key_rejects_the_time_query) :-
+    gg_breach_authority_notice_time_and_form([attribute(notification_given_in_writing, true), attribute(notification_given_in_writing, true)], input_problems([duplicate_key(notification_given_in_writing)]), []).
+test(a_duplicate_key_gets_no_duties, fail) :-
+    gg_breach_notifications_due([attribute(personal_data_breach, true), attribute(party_role, processor), attribute(party_role, processor)], duties_due(_), _).
+test(a_single_key_is_not_a_duplicate) :-
+    gg_breach_notifications_due([attribute(personal_data_breach, true), attribute(party_role, processor)], duties_due([processor_notifies_controller]), _).
+test(hours_at_upper_bound_are_accepted) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_hours_at_upper_bound, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems(Profile, []),
+    subject_status(notice_hours_at_upper_bound, notification_duties_arise).
+test(hours_above_upper_bound_are_rejected) :-
+    subject_result(notice_hours_above_upper_bound, input_problems([wrong_type(hours_from_awareness_to_notification)])),
+    subject_status(notice_hours_above_upper_bound, input_rejected).
+test(hours_above_upper_bound_get_no_duties, fail) :-
+    subject_status(notice_hours_above_upper_bound, notification_duties_arise).
+
+% ---- (B) form and time of the notice to the Authority -----------------
+test(notice_at_72_hours_meets_the_requirements) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_72_hours, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, notice_requirements_met(within_72_hours), Citations),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_2), cite(gg_dp_law_2017_s_42_p_2_a), cite(gg_dp_law_2017_s_42_p_2_b)]).
+test(notice_at_73_hours_practicable_fails_the_limit) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, notice_requirements_not_met([later_than_72_hours_although_practicable]), _).
+test(notice_at_73_hours_practicable_is_not_within_72_hours, fail) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, notice_requirements_met(_), _).
+test(notice_at_73_hours_not_practicable_meets_the_requirements) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_not_practicable, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, notice_requirements_met(later_than_72_hours_not_practicable), _).
+test(notice_at_upper_bound_hours_not_practicable_meets_the_requirements) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_hours_at_upper_bound, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, notice_requirements_met(later_than_72_hours_not_practicable), _).
+test(shared_key_false_answers_the_time_query) :-
+    gg_breach_authority_notice_time_and_form([attribute(personal_data_breach_occurred, false), attribute(notification_given_in_writing, true)], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]).
+test(the_time_query_has_one_answer) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_72_hours, Profile),
+    findall(Result-Citations, gg_breach_authority_notice_time_and_form(Profile, Result, Citations), Answers),
+    length(Answers, 1).
+
+% ---- (C) content of the notice to the Authority -----------------------
+test(notice_at_72_hours_needs_no_reasons) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_72_hours, Profile),
+    gg_breach_authority_notice_content(Profile, complete, Citations),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_3), cite(gg_dp_law_2017_s_42_p_3_a), cite(gg_dp_law_2017_s_42_p_3_b), cite(gg_dp_law_2017_s_42_p_3_c), cite(gg_dp_law_2017_s_42_p_3_d), cite(gg_dp_law_2017_s_42_p_3_e), cite(gg_dp_law_2017_s_42_p_4)]).
+test(notice_at_73_hours_without_reasons_misses_item_e) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, Profile),
+    gg_breach_authority_notice_content(Profile, missing_item(item_e_reasons_for_delay), Citations),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_3), cite(gg_dp_law_2017_s_42_p_3_e)]).
+test(notice_at_73_hours_without_reasons_is_not_complete, fail) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, Profile),
+    gg_breach_authority_notice_content(Profile, complete, _).
+test(notice_at_73_hours_with_reasons_is_complete) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_not_practicable, Profile),
+    gg_breach_authority_notice_content(Profile, complete, _).
+test(notice_missing_contact_point_names_item_b) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_missing_contact_point, Profile),
+    gg_breach_authority_notice_content(Profile, missing_item(item_b_contact_point), Citations),
+    same_citations(Citations, [cite(gg_dp_law_2017_s_42_p_3), cite(gg_dp_law_2017_s_42_p_3_b)]).
+test(notice_missing_contact_point_is_not_complete, fail) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_missing_contact_point, Profile),
+    gg_breach_authority_notice_content(Profile, complete, _).
+test(the_content_query_has_one_answer) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, Profile),
+    findall(Result-Citations, gg_breach_authority_notice_content(Profile, Result, Citations), Answers),
+    length(Answers, 1).
+
+% ---- (E) and (F) the end of the 72 hours (deadline) -------------------
+test(own_end_across_a_month_end) :-
+    gg_breach_authority_notice_period_end(date(2027, 2, 28), 10, period_end(date(2027, 3, 3), 11)).
+test(own_end_across_a_leap_day) :-
+    gg_breach_authority_notice_period_end(date(2028, 2, 29), 10, period_end(date(2028, 3, 3), 11)).
+test(own_end_of_the_last_hour_is_hour_24) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 31), 23, period_end(date(2027, 1, 3), 24)).
+test(own_end_of_the_first_hour) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 31), 0, period_end(date(2027, 1, 3), 1)).
+test(other_reading_is_one_hour_earlier) :-
+    notification_period_end_other_reading(date(2027, 2, 28), 10, drafters_reading(start_of_hour), period_end(date(2027, 3, 3), 10)).
+test(other_reading_of_hour_zero_ends_the_second_day) :-
+    notification_period_end_other_reading(date(2026, 12, 31), 0, drafters_reading(start_of_hour), period_end(date(2027, 1, 2), 24)).
+test(hour_23_is_in_type) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 1), 23, period_end(_, 24)).
+test(hour_24_is_refused) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 1), 24, input_problems([wrong_type(awareness_hour)])).
+test(a_day_that_does_not_exist_is_refused) :-
+    gg_breach_authority_notice_period_end(date(2027, 2, 29), 10, input_problems([wrong_type(awareness_date)])).
+test(the_28th_of_december_9999_is_in_type) :-
+    gg_breach_authority_notice_period_end(date(9999, 12, 28), 5, period_end(date(9999, 12, 31), 6)).
+test(the_29th_of_december_9999_is_refused) :-
+    gg_breach_authority_notice_period_end(date(9999, 12, 29), 5, input_problems([wrong_type(awareness_date)])).
+test(the_other_reading_refuses_the_29th_of_december_9999_at_hour_0) :-
+    notification_period_end_other_reading(date(9999, 12, 29), 0, drafters_reading(start_of_hour), input_problems([wrong_type(awareness_date)])).
+test(the_period_end_has_one_answer) :-
+    findall(PeriodEnd, gg_breach_authority_notice_period_end(date(2026, 12, 1), 10, PeriodEnd), Answers),
+    length(Answers, 1).
+test(the_other_reading_has_one_answer) :-
+    findall(Reading-PeriodEnd, notification_period_end_other_reading(date(2026, 12, 1), 10, Reading, PeriodEnd), Answers),
+    length(Answers, 1).
+
+% ---- what-if ----------------------------------------------------------
+test(what_if_the_processor_were_a_controller) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(processor_aware_of_breach, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_what_if(Profile, party_role, controller, facts_missing).
+test(what_if_the_risk_were_unlikely) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_risk_not_stated, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_what_if(Profile, breach_unlikely_to_result_in_any_risk_to_significant_interests, true, notification_duties_arise).
+test(what_if_there_were_no_breach) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_high_risk_no_exception, Profile),
+    gg_data_protection_law_2017_s_42_breach_notification_what_if(Profile, personal_data_breach_occurred, false, not_a_personal_data_breach).
+
+:- end_module(test_public_interface).

@@ -1,0 +1,139 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% ae/uae_pdpl_controller_processor_duties loads (kernel and citations),
+% the result terms the order pins build and destructure, the verdict
+% atoms are distinct, and real citation records resolve.
+% Self-contained: the determination slices are not referenced here.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      ae/uae_pdpl_controller_processor_duties/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(ae/uae_pdpl_controller_processor_duties/kernel, [
+    uae_pdpl_controller_processor_duties_input_problems/2,
+    uae_pdpl_controller_processor_duties_key_presence/3,
+    uae_pdpl_controller_processor_duties_present_pairs/3
+]).
+:- use_module(ae/uae_pdpl_controller_processor_duties/citations, [
+    citation/2,
+    implements/1,
+    citation_vocabulary/1
+]).
+
+% ---- citations: real records resolve --------------------------------
+test(the_officer_citation_is_recorded) :-
+    citation(uae_pdpl_art_10_1, _Record).
+
+test(the_controller_record_citation_is_recorded) :-
+    citation(uae_pdpl_art_7_4, _Record).
+
+test(the_security_citation_implements) :-
+    implements(uae_pdpl_art_20_1).
+
+test(the_vocabulary_holds_the_processor_record_citation) :-
+    citation_vocabulary(VocabularyKeys),
+    member(uae_pdpl_art_8_7, VocabularyKeys).
+
+test(an_unrecorded_citation_does_not_resolve, fail) :-
+    citation(uae_pdpl_art_99_9, _Record).
+
+test(a_definition_key_is_recorded_but_not_in_the_vocabulary, fail) :-
+    citation(uae_pdpl_art_1_profiling, _Record),
+    citation_vocabulary(VocabularyKeys),
+    member(uae_pdpl_art_1_profiling, VocabularyKeys).
+
+test(a_definition_key_is_recorded) :-
+    citation(uae_pdpl_art_1_profiling, _Record).
+
+% ---- verdict atoms are distinct ---------------------------------------
+test(the_officer_atoms_are_distinct) :-
+    dif(officer_required, officer_not_required).
+
+test(the_assessment_atoms_are_distinct) :-
+    dif(assessment_required, assessment_not_required).
+
+test(the_security_atoms_are_distinct) :-
+    dif(security_measures_met, security_standard_not_met).
+
+test(the_record_answers_are_distinct) :-
+    dif(record_complete, record_missing_item(record_item_controller_data)).
+
+% ---- result terms build and destructure -------------------------------
+test(the_missing_item_term_destructures) :-
+    Result = record_missing_item(record_item_processor_data),
+    Result = record_missing_item(MissingContent),
+    MissingContent == record_item_processor_data.
+
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(
+        open_textured(security_measures_ensure_highest_standard_suitable_for_risks, cite(uae_pdpl_art_20_1)),
+        [inputs_relied_on([security_measures_ensure_highest_standard_suitable_for_risks-unsure])]
+    ),
+    Result = needs_legal_review(open_textured(ReferredKey, cite(CitationKey)), [inputs_relied_on(RelyPairs)]),
+    ReferredKey == security_measures_ensure_highest_standard_suitable_for_risks,
+    CitationKey == uae_pdpl_art_20_1,
+    RelyPairs == [security_measures_ensure_highest_standard_suitable_for_risks-unsure],
+    citation(CitationKey, _Record).
+
+test(the_indeterminate_term_names_one_key) :-
+    Result = indeterminate([data_protection_officer_appointed]),
+    Result = indeterminate([MissingKey]),
+    MissingKey == data_protection_officer_appointed.
+
+% ---- the input check loads and answers ---------------------------------
+test(a_well_formed_profile_has_no_problem) :-
+    uae_pdpl_controller_processor_duties_input_problems(
+        [attribute(processing_on_large_volume_of_sensitive_personal_data, unsure),
+         attribute(record_gives_controller_data, true)],
+        Problems
+    ),
+    Problems == [].
+
+test(a_repeated_contract_key_is_a_duplicate) :-
+    uae_pdpl_controller_processor_duties_input_problems(
+        [attribute(record_gives_controller_data, true),
+         attribute(record_gives_controller_data, unsure)],
+        Problems
+    ),
+    Problems == [duplicate_key(record_gives_controller_data)].
+
+test(contract_problems_come_before_unknown_keys) :-
+    uae_pdpl_controller_processor_duties_input_problems(
+        [attribute(outside_the_contract, 1),
+         attribute(record_gives_controller_data, unsure)],
+        Problems
+    ),
+    Problems == [wrong_type(record_gives_controller_data), unknown_key(outside_the_contract)].
+
+test(a_list_with_a_stray_element_is_wrong_type) :-
+    uae_pdpl_controller_processor_duties_input_problems([stray], Problems),
+    Problems == [wrong_type(profile)].
+
+% ---- shared plumbing ---------------------------------------------------
+test(a_present_key_is_given_its_value) :-
+    uae_pdpl_controller_processor_duties_key_presence(
+        [attribute(data_protection_officer_appointed, false)],
+        data_protection_officer_appointed,
+        given(false)
+    ).
+
+test(a_present_key_is_not_reported_absent, fail) :-
+    uae_pdpl_controller_processor_duties_key_presence(
+        [attribute(data_protection_officer_appointed, false)],
+        data_protection_officer_appointed,
+        not_given
+    ).
+
+test(present_pairs_follow_the_given_key_order) :-
+    uae_pdpl_controller_processor_duties_present_pairs(
+        [attribute(security_measures_include_encryption_and_pseudonymisation, false),
+         attribute(security_measures_ensure_highest_standard_suitable_for_risks, unsure)],
+        [security_measures_ensure_highest_standard_suitable_for_risks,
+         security_measures_include_encryption_and_pseudonymisation,
+         security_measures_ensure_continuous_confidentiality_safety_accuracy_and_flexibility],
+        RelyPairs
+    ),
+    RelyPairs == [security_measures_ensure_highest_standard_suitable_for_risks-unsure,
+                  security_measures_include_encryption_and_pseudonymisation-false].
+
+:- end_module(test_load).

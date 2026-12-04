@@ -1,0 +1,80 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for nl/cybersecurity/cbw_incident_reporting.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Drafter's reading, not a lawyer's; the pinned Dutch text of the
+% Cyberbeveiligingswet (Staatsblad 2026, 187) and the
+% Cyberbeveiligingsbesluit (Staatsblad 2026, 189) alone is authoritative.
+%
+% The declared query types are served by the slice's contract queries,
+% which the package facade re-exports:
+%   #2  eligibility          decide_cbw_incident_reporting/2, cbw_incident_reporting_status/2
+%   #7  justification        cbw_incident_reporting_checklist/2 (cite per item)
+%   #13 compliance_check     reporting_step_timeliness/5, report_deadline_met/6,
+%                            voluntary_report_possible/4
+%   #14 obligation_surfacing incident_reporting_duty/4, incident_reporting_steps/3,
+%                            report_content/4, recipient_incident_information_duty/4,
+%                            recipient_threat_information_duty/4
+%   #15 deadline             incident_reporting_steps/3 (limit labels),
+%                            reporting_step_timeliness/5, report_period_end/5,
+%                            report_deadline_met/6
+% This layer adds:
+%   cbw_incident_reporting_what_if/4      (#16 what-if): replace one key, re-evaluate
+%   cbw_incident_reporting_profile_keys/1: top-level profile key schema
+%   cbw_incident_reporting_input_problems/2: the problems a profile has ([] = none),
+%     re-exported from the kernel as the scaffold wrote it.
+%
+% The what-if replaces EVERY attribute(Key, _) of the attribute list by one
+% attribute(Key, Value). A plain override of one entry could leave a second
+% entry for the same key and turn the hypothesis into a duplicate_key input
+% problem; query_combinators' override_key/4 works on a dict, while this
+% order's profile is an attribute list, so the replacement is written here
+% as list plumbing (it decides nothing statutory and carries no marker).
+% =====================================================================
+
+:- module(queries, [
+    cbw_incident_reporting_profile_keys/1,
+    cbw_incident_reporting_input_problems/2,
+    cbw_incident_reporting_what_if/4
+]).
+
+:- use_module(nl/cybersecurity/cbw_incident_reporting/kernel, [cbw_incident_reporting_input_problems/2]).
+:- use_module(nl/cybersecurity/cbw_incident_reporting/cbw_incident_reporting, [cbw_incident_reporting_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+cbw_incident_reporting_profile_keys([entity_class, within_dutch_scope_under_article_4, public_body_excluded_by_article_5, root_name_server, excluded_from_regulation_2022_2554_by_article_2_4, exempted_by_ministerial_decision_under_article_32, acts_as_open_trust_service_provider, event_is_incident, severe_operational_disruption_or_financial_loss, considerable_damage_to_other_entities, wbni_notification_made_before_article_106, provides_trust_service, incident_affects_trust_service_provision, interim_report_requested, incident_ongoing_when_final_report_due, early_warning_without_delay_or_not_possible_earlier, notification_without_delay_or_not_possible_earlier, incident_may_adversely_affect_service_provision, significant_cyber_threat, recipients_possibly_affected_by_threat, threat_notice_needed, competent_authority_ordered_threat_information, equivalent_sector_specific_union_reporting_act, significance_criteria_not_pinned_apply]).
+
+% #16 what-if: re-evaluate with one key hypothetically replaced. A profile
+% that is not an attribute list is evaluated as given (input_rejected).
+cbw_incident_reporting_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    cbw_incident_reporting_input_problems(Profile, Problems),
+    hypothesis_profile(Problems, Profile, OverriddenKey, NewValue, Hypothesis),
+    cbw_incident_reporting_status(Hypothesis, NewStatus).
+
+hypothesis_profile([wrong_type(profile)], Profile, _, _, Profile).
+hypothesis_profile(Problems, Profile, OverriddenKey, NewValue, Hypothesis) :-
+    dif(Problems, [wrong_type(profile)]),
+    entries_without_key(Profile, OverriddenKey, KeptEntries),
+    append(KeptEntries, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+entries_without_key([], _, []).
+entries_without_key([attribute(EntryKey, _)|Entries], OverriddenKey, KeptEntries) :-
+    EntryKey == OverriddenKey,
+    entries_without_key(Entries, OverriddenKey, KeptEntries).
+entries_without_key([attribute(EntryKey, EntryValue)|Entries], OverriddenKey, [attribute(EntryKey, EntryValue)|KeptEntries]) :-
+    EntryKey \== OverriddenKey,
+    entries_without_key(Entries, OverriddenKey, KeptEntries).
+
+test(the_schema_has_twenty_four_keys) :-
+    cbw_incident_reporting_profile_keys(Keys),
+    length(Keys, 24).
+test(what_if_moves_neither_into_class) :-
+    cbw_incident_reporting_what_if([attribute(entity_class, neither)], entity_class, essential_entity, facts_missing).
+test(what_if_replaces_every_entry_of_the_key) :-
+    cbw_incident_reporting_what_if([attribute(entity_class, important_entity), attribute(entity_class, essential_entity)], entity_class, neither, report_not_required).
+test(what_if_on_a_non_list_is_rejected) :-
+    cbw_incident_reporting_what_if(nonsense, entity_class, neither, input_rejected).
+
+:- end_module(queries).

@@ -2,7 +2,7 @@
 
 General Data Protection Regulation (EU) 2016/679
 
-55 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+56 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -43,6 +43,7 @@ General Data Protection Regulation (EU) 2016/679
 | [`eu/data_protection/gdpr_data_subject_rights_portability_and_objection`](../../eu/data_protection/gdpr_data_subject_rights_portability_and_objection/) | 12, 20, 21, 23 |
 | [`eu/data_protection/gdpr_data_subject_rights_response_duties`](../../eu/data_protection/gdpr_data_subject_rights_response_duties/) | 12, 15, 16, 17, 18, 19, 20, 21, 22, 23 |
 | [`eu/data_protection/gdpr_data_subject_rights_response_period`](../../eu/data_protection/gdpr_data_subject_rights_response_period/) | 12, 17, 22, 23 |
+| [`eu/data_protection/gdpr_fine_calculation`](../../eu/data_protection/gdpr_fine_calculation/) | 83 |
 | [`eu/data_protection/gdpr_impact_assessment_assessment_duty_stated_risk`](../../eu/data_protection/gdpr_impact_assessment_assessment_duty_stated_risk/) | 4, 6, 9, 10, 35 |
 | [`eu/data_protection/gdpr_impact_assessment_prior_consultation`](../../eu/data_protection/gdpr_impact_assessment_prior_consultation/) | 35, 36 |
 | [`eu/data_protection/gdpr_information_duties_headline_verdict`](../../eu/data_protection/gdpr_information_duties_headline_verdict/) | 4, 13, 14 |

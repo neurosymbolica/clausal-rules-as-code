@@ -1,0 +1,151 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case, its near-miss (one condition changed)
+% stated as `fail` against the positive answer, and a positive test of the
+% answer the near-miss DOES get, so a misspelt atom shows as a failing
+% positive test and every route is shown to be load-bearing.
+% Run: python -m clausal.testing gg/gg_data_protection_law_2017_s_42_breach_notification/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/gg_data_protection_law_2017_s_42_breach_notification, [
+    gg_data_protection_law_2017_s_42_breach_notification_status_values/1,
+    gg_breach_notifications_due/3,
+    gg_breach_authority_notice_time_and_form/3,
+    gg_breach_authority_notice_content/3,
+    gg_breach_authority_notice_period_end/3,
+    notification_period_end_other_reading/4
+]).
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/fixtures, [gg_data_protection_law_2017_s_42_breach_notification_profile_for/2]).
+
+notifications_result(Subject, Result) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_breach_notifications_due(Profile, Result, _).
+
+notice_result(Subject, Result) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_breach_authority_notice_time_and_form(Profile, Result, _).
+
+content_result(Subject, Result) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_breach_authority_notice_content(Profile, Result, _).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    gg_data_protection_law_2017_s_42_breach_notification_status_values(StatusValues),
+    StatusValues = [_, _|_].
+
+% ---- s 42(1): the processor's duty ------------------------------------
+test(processor_route_positive) :-
+    notifications_result(processor_aware_of_breach, duties_due([processor_notifies_controller])).
+test(processor_route_near_miss_has_no_duty, fail) :-
+    notifications_result(processor_no_breach, duties_due([processor_notifies_controller])).
+test(processor_route_near_miss_answer) :-
+    notifications_result(processor_no_breach, none_required).
+
+% ---- step K1: the shared breach key false -----------------------------
+test(shared_key_false_positive) :-
+    notifications_result(shared_key_says_no_breach, not_a_personal_data_breach).
+test(shared_key_true_is_not_a_cut, fail) :-
+    notifications_result(shared_key_says_breach, not_a_personal_data_breach).
+test(shared_key_true_answer) :-
+    notifications_result(shared_key_says_breach, duties_due([processor_notifies_controller])).
+
+% ---- s 42(5) with s 42(6): the record only -----------------------------
+test(record_only_positive) :-
+    notifications_result(controller_unlikely_any_risk, duties_due([controller_keeps_written_record])).
+test(record_only_near_miss_has_more_duties, fail) :-
+    notifications_result(controller_some_risk_no_high_risk, duties_due([controller_keeps_written_record])).
+test(record_only_near_miss_answer) :-
+    notifications_result(controller_some_risk_no_high_risk, duties_due([controller_notifies_authority, controller_keeps_written_record])).
+
+% ---- s 43(1): the notice to the data subject ---------------------------
+test(data_subject_notice_positive) :-
+    notifications_result(controller_high_risk_no_exception, duties_due([controller_notifies_authority, controller_keeps_written_record, controller_notifies_data_subject])).
+test(data_subject_notice_near_miss_protected_data, fail) :-
+    notifications_result(controller_high_risk_protected_data, duties_due([controller_notifies_authority, controller_keeps_written_record, controller_notifies_data_subject])).
+test(data_subject_notice_near_miss_answer) :-
+    notifications_result(controller_high_risk_protected_data, duties_due([controller_notifies_authority, controller_keeps_written_record])).
+
+% ---- s 43(3)(c) with s 43(5): the published notice ----------------------
+test(published_notice_positive) :-
+    notifications_result(controller_high_risk_disproportionate_effort, duties_due([controller_notifies_authority, controller_keeps_written_record, controller_publishes_notice_or_equivalent_step])).
+test(published_notice_near_miss_no_effort, fail) :-
+    notifications_result(controller_high_risk_no_exception, duties_due([controller_notifies_authority, controller_keeps_written_record, controller_publishes_notice_or_equivalent_step])).
+
+% ---- step 5i: the risk judgement referred ------------------------------
+test(risk_referral_positive) :-
+    notifications_result(controller_risk_unclear, needs_legal_review(open_textured(breach_unlikely_to_result_in_any_risk_to_significant_interests, cite(gg_dp_law_2017_s_42_p_5)), [inputs_relied_on([breach_unlikely_to_result_in_any_risk_to_significant_interests-unsure])])).
+test(risk_referral_near_miss_is_not_referred, fail) :-
+    notifications_result(controller_risk_not_stated, needs_legal_review(_, _)).
+test(risk_referral_near_miss_answer) :-
+    notifications_result(controller_risk_not_stated, indeterminate([breach_unlikely_to_result_in_any_risk_to_significant_interests])).
+
+% ---- step K3: the shared key unsure ------------------------------------
+test(shared_key_unsure_positive) :-
+    notifications_result(shared_key_unsure_facts_complete, needs_legal_review(open_textured(personal_data_breach_occurred, cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])])).
+test(shared_key_unsure_near_miss_is_not_referred, fail) :-
+    notifications_result(shared_key_unsure_fact_missing, needs_legal_review(_, _)).
+test(shared_key_unsure_near_miss_answer) :-
+    notifications_result(shared_key_unsure_fact_missing, indeterminate([breach_unlikely_to_result_in_any_risk_to_significant_interests])).
+
+% ---- s 42(2)(b): within 72 hours, inclusive ----------------------------
+test(within_72_hours_positive) :-
+    notice_result(notice_at_72_hours, notice_requirements_met(within_72_hours)).
+test(within_72_hours_near_miss_at_73, fail) :-
+    notice_result(notice_at_73_hours_practicable, notice_requirements_met(_)).
+test(within_72_hours_near_miss_answer) :-
+    notice_result(notice_at_73_hours_practicable, notice_requirements_not_met([later_than_72_hours_although_practicable])).
+
+% ---- s 42(2)(b): unless this is not practicable ------------------------
+test(late_not_practicable_positive) :-
+    notice_result(notice_at_73_hours_not_practicable, notice_requirements_met(later_than_72_hours_not_practicable)).
+test(late_not_practicable_near_miss_practicable, fail) :-
+    notice_result(notice_at_73_hours_practicable, notice_requirements_met(later_than_72_hours_not_practicable)).
+
+% ---- s 42(3)(e): reasons for the delay ----------------------------------
+test(content_complete_positive) :-
+    content_result(notice_at_72_hours, complete).
+test(content_complete_near_miss_late, fail) :-
+    content_result(notice_at_73_hours_practicable, complete).
+test(content_complete_near_miss_answer) :-
+    content_result(notice_at_73_hours_practicable, missing_item(item_e_reasons_for_delay)).
+test(content_late_with_reasons_is_complete) :-
+    content_result(notice_at_73_hours_not_practicable, complete).
+
+% ---- s 42(3)(b): the first missing item ---------------------------------
+test(missing_contact_point_positive) :-
+    content_result(notice_missing_contact_point, missing_item(item_b_contact_point)).
+test(missing_contact_point_is_not_complete, fail) :-
+    content_result(notice_missing_contact_point, complete).
+
+% ---- the input check: the hours upper bound ---------------------------
+test(hours_upper_bound_positive) :-
+    notice_result(notice_hours_at_upper_bound, notice_requirements_met(later_than_72_hours_not_practicable)).
+test(hours_upper_bound_near_miss_is_refused, fail) :-
+    notice_result(notice_hours_above_upper_bound, notice_requirements_met(_)).
+test(hours_upper_bound_near_miss_answer) :-
+    notice_result(notice_hours_above_upper_bound, input_problems([wrong_type(hours_from_awareness_to_notification)])).
+
+% ---- the input check: an unknown key -----------------------------------
+test(unknown_key_positive) :-
+    notifications_result(profile_with_unknown_key, input_problems([unknown_key(breach_severity)])).
+test(unknown_key_gets_no_duty, fail) :-
+    notifications_result(profile_with_unknown_key, duties_due(_)).
+
+% ---- queries (E) and (F): the two ends ----------------------------------
+test(own_end_of_the_last_hour_positive) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 1), 23, period_end(date(2026, 12, 4), 24)).
+test(other_end_of_the_last_hour_is_earlier, fail) :-
+    notification_period_end_other_reading(date(2026, 12, 1), 23, _, period_end(date(2026, 12, 4), 24)).
+test(other_end_of_the_last_hour_answer) :-
+    notification_period_end_other_reading(date(2026, 12, 1), 23, drafters_reading(start_of_hour), period_end(date(2026, 12, 4), 23)).
+
+% ---- the date range: the last representable day of awareness -----------
+test(date_range_positive) :-
+    gg_breach_authority_notice_period_end(date(9999, 12, 28), 5, period_end(date(9999, 12, 31), 6)).
+test(date_range_near_miss_gives_no_end, fail) :-
+    gg_breach_authority_notice_period_end(date(9999, 12, 29), 5, period_end(_, _)).
+test(date_range_near_miss_answer) :-
+    gg_breach_authority_notice_period_end(date(9999, 12, 29), 5, input_problems([wrong_type(awareness_date)])).
+
+:- end_module(test_negative_controls).

@@ -1,0 +1,248 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for gg/gg_data_protection_law_2017_s_42_breach_notification.
+% A TOP-LAYER consumer: import the determination slice's PUBLIC predicates
+% you call -- that is the whole import list. Profile keys and subject ids
+% are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
+% typed input contract). Each route of gg_breach_notifications_due/3 has a
+% positive subject and a one-unit near-miss control (one key changed):
+%   processor duty            <-> no breach for the processor
+%   shared key false          <-> shared key true (ladder answer)
+%   unlikely to result in any risk <-> some risk without high risk
+%   high risk, no exception   <-> high risk with protection measures
+%   high risk, disproportionate effort <-> high risk, effort not shown
+%   risk unclear (referral)   <-> risk not stated (missing fact)
+%   shared key unsure, facts complete (referral) <-> a fact missing
+% The notice subjects carry the keys of queries (B) and (C) as well, with
+% the at-boundary / just-past pairs of the 72 hours (72 <-> 73) and of the
+% added input check on the hours (100000 <-> 100001). The period-end
+% queries take a day and an hour, not a profile; their boundary cases are
+% asserted directly in tests/test_public_interface.clausal.
+% =====================================================================
+
+:- module(fixtures, [
+    gg_data_protection_law_2017_s_42_breach_notification_subject/1,
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for/2,
+    gg_data_protection_law_2017_s_42_breach_notification_assess/2
+]).
+
+:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/gg_data_protection_law_2017_s_42_breach_notification, [decide_gg_data_protection_law_2017_s_42_breach_notification/2]).
+
+% ---- Subject registry ------------------------------------------------
+gg_data_protection_law_2017_s_42_breach_notification_subject(processor_aware_of_breach).
+gg_data_protection_law_2017_s_42_breach_notification_subject(processor_no_breach).
+gg_data_protection_law_2017_s_42_breach_notification_subject(shared_key_says_no_breach).
+gg_data_protection_law_2017_s_42_breach_notification_subject(shared_key_says_breach).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_unlikely_any_risk).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_some_risk_no_high_risk).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_high_risk_no_exception).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_high_risk_protected_data).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_high_risk_disproportionate_effort).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_risk_unclear).
+gg_data_protection_law_2017_s_42_breach_notification_subject(controller_risk_not_stated).
+gg_data_protection_law_2017_s_42_breach_notification_subject(shared_key_unsure_facts_complete).
+gg_data_protection_law_2017_s_42_breach_notification_subject(shared_key_unsure_fact_missing).
+gg_data_protection_law_2017_s_42_breach_notification_subject(profile_with_unknown_key).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_at_72_hours).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_at_73_hours_practicable).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_at_73_hours_not_practicable).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_missing_contact_point).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_hours_at_upper_bound).
+gg_data_protection_law_2017_s_42_breach_notification_subject(notice_hours_above_upper_bound).
+
+% ---- Profiles --------------------------------------------------------
+% s 42(1): a processor aware of a breach -> processor_notifies_controller.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(processor_aware_of_breach, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, processor)
+]).
+% Near miss: what happened is not a personal data breach -> none_required.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(processor_no_breach, [
+    attribute(personal_data_breach, false),
+    attribute(party_role, processor)
+]).
+% Step K1: the shared breach key false decides first.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(shared_key_says_no_breach, [
+    attribute(personal_data_breach_occurred, false),
+    attribute(personal_data_breach, true),
+    attribute(party_role, processor)
+]).
+% Near miss: the shared key true changes no answer (step K2).
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(shared_key_says_breach, [
+    attribute(personal_data_breach_occurred, true),
+    attribute(personal_data_breach, true),
+    attribute(party_role, processor)
+]).
+% s 42(5) with s 42(6): unlikely to result in any risk -> the record only.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_unlikely_any_risk, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, true)
+]).
+% Near miss: some risk, no high risk -> notice to the Authority and record.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_some_risk_no_high_risk, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false)
+]).
+% s 43(1): high risk, no exception -> notice to the data subject.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_high_risk_no_exception, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, true),
+    attribute(appropriate_protection_measures_applied_to_affected_data, false),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, false)
+]).
+% Near miss: s 43(3)(a) met -> no notice to the data subject.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_high_risk_protected_data, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, true),
+    attribute(appropriate_protection_measures_applied_to_affected_data, true),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, false)
+]).
+% s 43(3)(c) with s 43(5): disproportionate effort -> published notice.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_high_risk_disproportionate_effort, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, true),
+    attribute(appropriate_protection_measures_applied_to_affected_data, false),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, true)
+]).
+% Step 5i: the risk judgement unsure -> referred to a lawyer.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_risk_unclear, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, unsure),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false)
+]).
+% Near miss: the risk judgement absent -> the fact is asked for (step 5a).
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(controller_risk_not_stated, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false)
+]).
+% Step K3: shared key unsure, nothing missing -> referral on the shared key.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(shared_key_unsure_facts_complete, [
+    attribute(personal_data_breach_occurred, unsure),
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, true),
+    attribute(appropriate_protection_measures_applied_to_affected_data, false),
+    attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false),
+    attribute(communication_would_involve_disproportionate_effort, false)
+]).
+% Near miss: shared key unsure with a missing fact -> the fact is named first.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(shared_key_unsure_fact_missing, [
+    attribute(personal_data_breach_occurred, unsure),
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller)
+]).
+% Step (0): a key outside the contract -> input problems.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(profile_with_unknown_key, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_severity, high)
+]).
+% s 42(2)(b): a written notice at exactly 72 hours is within the limit.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_72_hours, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 72),
+    attribute(notification_within_72_hours_practicable, true),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_contact_point, true),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_explains_reasons_for_delay, false)
+]).
+% Near miss: 73 hours, notice within 72 hours practicable, no reasons given.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_practicable, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 73),
+    attribute(notification_within_72_hours_practicable, true),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_contact_point, true),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_explains_reasons_for_delay, false)
+]).
+% 73 hours where notice within 72 hours was not practicable, reasons given.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_at_73_hours_not_practicable, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 73),
+    attribute(notification_within_72_hours_practicable, false),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_contact_point, true),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_explains_reasons_for_delay, true)
+]).
+% s 42(3)(b): the contact point is missing.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_missing_contact_point, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 72),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_gives_contact_point, false),
+    attribute(notification_describes_likely_consequences, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(notification_explains_reasons_for_delay, false)
+]).
+% The added input check: 100000 hours is in type.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_hours_at_upper_bound, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 100000),
+    attribute(notification_within_72_hours_practicable, false)
+]).
+% Near miss: 100001 hours is outside its type.
+gg_data_protection_law_2017_s_42_breach_notification_profile_for(notice_hours_above_upper_bound, [
+    attribute(personal_data_breach, true),
+    attribute(party_role, controller),
+    attribute(breach_unlikely_to_result_in_any_risk_to_significant_interests, false),
+    attribute(breach_likely_to_pose_high_risk_to_significant_interests, false),
+    attribute(notification_given_in_writing, true),
+    attribute(notification_made_as_soon_as_practicable, true),
+    attribute(hours_from_awareness_to_notification, 100001),
+    attribute(notification_within_72_hours_practicable, false)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+gg_data_protection_law_2017_s_42_breach_notification_assess(Subject, Result) :-
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    decide_gg_data_protection_law_2017_s_42_breach_notification(Profile, Result).
+
+:- end_module(fixtures).

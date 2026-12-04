@@ -1,0 +1,101 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for ae/uae_pdpl_cross_border_transfer.
+% A TOP-LAYER consumer: it imports the determination slice PUBLIC
+% predicates it calls, and nothing else.
+%
+% Query types this domain serves:
+%   #2 eligibility   -- pdpl_transfer_route_available/3 and
+%                       decide_uae_pdpl_cross_border_transfer/2 (in the slice):
+%                       routes_open(Routes) | none_open | not_in_force, or a
+%                       status compound, with the CITATIONS each step states.
+%   #7 justification -- uae_pdpl_cross_border_transfer_checklist/2 (in the
+%                       slice): one item(Id, Status, cite(Key)) row per ground
+%                       (commencement, free zone, each of the eight routes),
+%                       met rows included.
+%   #16 what-if      -- uae_pdpl_cross_border_transfer_what_if/4 (here): the
+%                       verdict with one key hypothetically overridden. The
+%                       profile is an ATTRIBUTE LIST, not a dict, so the kit's
+%                       dict-based what_if/5 (override_key/4) does not apply;
+%                       the override is written here over the attribute list.
+% uae_pdpl_cross_border_transfer_profile_keys/1: the sixteen contract keys, in order.
+% uae_pdpl_cross_border_transfer_input_problems/2: re-exported from the kernel.
+%
+% ROOT EXPORTS: the sixteen profile key atoms and the judgement value
+% unsure are read by the test cases as package-root attributes, so each is
+% served here as a bare atom (name/0) and listed in manifest.yaml
+% public_interface. They decide nothing and carry no marker.
+%
+% Open-textured judgements (unsure) are never resolved here: the what-if
+% answer is the verdict of the slice, which refers them to a lawyer.
+% =====================================================================
+
+:- module(queries, [
+    uae_pdpl_cross_border_transfer_profile_keys/1,
+    uae_pdpl_cross_border_transfer_input_problems/2,
+    uae_pdpl_cross_border_transfer_what_if/4,
+    transfer_date/0,
+    free_zone_company_or_establishment_with_own_data_protection_legislation/0,
+    destination_has_personal_data_protection_legislation/0,
+    destination_has_authority_imposing_appropriate_measures/0,
+    bureau_approved_destination_legislation_case/0,
+    state_party_to_data_protection_agreement_with_destination/0,
+    bureau_approved_agreement_case/0,
+    destination_has_no_data_protection_laws/0,
+    contract_obligates_recipient_to_adopt_decree_law_measures/0,
+    contract_provides_for_authority_imposed_appropriate_measures/0,
+    data_subject_gave_explicit_consent_to_transfer/0,
+    transfer_does_not_contradict_public_or_security_interest/0,
+    transfer_necessary_for_obligations_and_rights_before_judicial_entities/0,
+    transfer_necessary_for_contract_with_or_for_data_subject/0,
+    transfer_necessary_for_international_judicial_cooperation/0,
+    transfer_necessary_to_protect_public_interest/0,
+    unsure/0
+]).
+
+:- use_module(library(reif), [if_/3]).
+:- use_module(ae/uae_pdpl_cross_border_transfer/kernel, [uae_pdpl_cross_border_transfer_input_problems/2]).
+:- use_module(ae/uae_pdpl_cross_border_transfer/uae_pdpl_cross_border_transfer, [decide_uae_pdpl_cross_border_transfer/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+uae_pdpl_cross_border_transfer_profile_keys([transfer_date, free_zone_company_or_establishment_with_own_data_protection_legislation, destination_has_personal_data_protection_legislation, destination_has_authority_imposing_appropriate_measures, bureau_approved_destination_legislation_case, state_party_to_data_protection_agreement_with_destination, bureau_approved_agreement_case, destination_has_no_data_protection_laws, contract_obligates_recipient_to_adopt_decree_law_measures, contract_provides_for_authority_imposed_appropriate_measures, data_subject_gave_explicit_consent_to_transfer, transfer_does_not_contradict_public_or_security_interest, transfer_necessary_for_obligations_and_rights_before_judicial_entities, transfer_necessary_for_contract_with_or_for_data_subject, transfer_necessary_for_international_judicial_cooperation, transfer_necessary_to_protect_public_interest]).
+
+% #16 what-if: the verdict uae_pdpl_cross_border_transfer_verdict(Result, Citations)
+% of the profile with one key hypothetically overridden (plumbing, no marker:
+% every statutory step is decided inside the slice).
+uae_pdpl_cross_border_transfer_what_if(Profile, OverriddenKey, NewValue, NewVerdict) :-
+    override_attribute(Profile, OverriddenKey, NewValue, NewProfile),
+    decide_uae_pdpl_cross_border_transfer(NewProfile, NewVerdict).
+
+% override_attribute(Profile, Key, Value, NewProfile): every attribute of Key
+% dropped, then attribute(Key, Value) put first.
+override_attribute(Profile, Key, Value, [attribute(Key, Value)|Kept]) :-
+    drop_key(Profile, Key, Kept).
+
+drop_key([], _, []).
+drop_key([attribute(ElementKey, ElementValue)|Rest], Key, Kept) :-
+    if_(ElementKey = Key,
+        Kept = LaterKept,
+        Kept = [attribute(ElementKey, ElementValue)|LaterKept]),
+    drop_key(Rest, Key, LaterKept).
+
+% ---- root exports: the profile key atoms and the judgement value -------
+transfer_date.
+free_zone_company_or_establishment_with_own_data_protection_legislation.
+destination_has_personal_data_protection_legislation.
+destination_has_authority_imposing_appropriate_measures.
+bureau_approved_destination_legislation_case.
+state_party_to_data_protection_agreement_with_destination.
+bureau_approved_agreement_case.
+destination_has_no_data_protection_laws.
+contract_obligates_recipient_to_adopt_decree_law_measures.
+contract_provides_for_authority_imposed_appropriate_measures.
+data_subject_gave_explicit_consent_to_transfer.
+transfer_does_not_contradict_public_or_security_interest.
+transfer_necessary_for_obligations_and_rights_before_judicial_entities.
+transfer_necessary_for_contract_with_or_for_data_subject.
+transfer_necessary_for_international_judicial_cooperation.
+transfer_necessary_to_protect_public_interest.
+unsure.
+
+:- end_module(queries).

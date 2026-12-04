@@ -4,7 +4,7 @@ One page per act, generated from `catalog.json`; do not edit by hand.
 
 | Act | Rule sets |
 |---|---|
-| [GDPR](gdpr.md) | 55 |
+| [GDPR](gdpr.md) | 56 |
 | [AI Act](ai-act.md) | 14 |
 | [DORA](dora.md) | 39 |
 | [NIS2](nis2.md) | 11 |

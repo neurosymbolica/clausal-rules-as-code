@@ -1,0 +1,324 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_fine_calculation (numeric family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This domain has one
+% determination slice (gdpr_fine_calculation.clausal), so the only
+% predicate here is the order's input check, which the scaffold writes
+% here for the slice and for queries.clausal to import.
+%
+% Source: Regulation (EU) 2016/679 (GDPR) Article 83(1) to (6)
+% (consolidated text 02016R0679-20160504), read with the EDPB Guidelines
+% 04/2022 on the calculation of administrative fines under the GDPR,
+% version 2.1 (GUIDANCE of the European Data Protection Board, not law).
+% The input check itself applies no provision: it checks the PROFILE
+% against the order's typed input contract (INTERFACE - THE INPUT CHECK).
+%
+% Atoms and data terms need NO declaration and NO import. The block
+% below only RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS built by the slice gdpr_fine_calculation.clausal
+% (every amount an integer number of euro cents, compared by value):
+%   fine_starting_amount(Profile, Result, Citations), Result one of:
+%     starting_amount(Maximum, Seriousness, Adjustment)
+%       Maximum     = legal_maximum(Mode, Tier, Basis, CapInEuroCents)
+%                     Mode  single_infringement | gravest_of_several_infringements
+%                     Tier  lower_maximum_tier | higher_maximum_tier
+%                     Basis fixed_amount | percentage_of_turnover
+%                           | fixed_amount_for_non_undertaking
+%       Seriousness = seriousness_range(Level, LowerInEuroCents, UpperInEuroCents)
+%                     Level low_seriousness | medium_seriousness | high_seriousness
+%       Adjustment  = turnover_adjustment_range(AdjustedLowerInEuroCents,
+%                                               AdjustedUpperInEuroCents)
+%                     | no_turnover_adjustment_above_500_million_euros
+%                     | no_turnover_adjustment_stated_for_non_undertaking
+%     separate_fine_for_each_infringement
+%   fine_legal_maximum_check(Profile, Result, Citations), Result one of:
+%     amount_within_legal_maximum(Maximum) | amount_exceeds_legal_maximum(Maximum)
+%     | separate_fine_for_each_infringement
+%   fine_adjustment_factor(Profile, Factor, Result, Citations), Result one
+%     of the fourteen effect atoms: may_be_mitigating, mitigating,
+%     may_be_aggravating, likely_aggravating_or_neutral, neutral,
+%     not_mitigating, may_be_aggravating_or_separate_infringement,
+%     no_effect_stated, circumstance_does_not_arise, requirement_met,
+%     further_adjustment_necessary, increase_may_be_considered,
+%     reduction_may_be_considered, no_reduction_for_inability_to_pay.
+%   Status results of every query (never final; Citations []):
+%     input_problems(Problems)  Problems items duplicate_key(Key),
+%                               wrong_type(Key), unknown_key(Key)
+%     indeterminate([Key])      exactly one missing key (never the bare atom)
+%     needs_legal_review(open_textured(Input, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%     needs_legal_review(not_governed_here([cite(eu_reg_2016_679_art_83_4),
+%                                           cite(eu_reg_2016_679_art_83_5),
+%                                           cite(eu_reg_2016_679_art_83_6)]),
+%                        [inputs_relied_on([infringed_provisions-List])])
+%   Citations is a set-like list of cite(Key) terms.
+%   Scaffold facade verdict term:
+%     gdpr_fine_calculation_verdict(Result, Citations)
+%       Result and Citations those of fine_legal_maximum_check.
+%   Judgement values: the atoms true, false and unsure.
+%
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC
+% PREDICATES and the order pin it: an atom spelled differently is a
+% DIFFERENT atom, and nothing will warn you.
+% =====================================================================
+
+:- module(kernel, [gdpr_fine_calculation_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% gdpr_fine_calculation_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+gdpr_fine_calculation_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [infringed_provisions, infringements_concern_same_or_linked_processing_operations, infringements_intentional_or_negligent, infringer_is_undertaking, total_worldwide_annual_turnover_in_euros, infringement_seriousness_level, proposed_fine_amount_in_euro_cents, appropriate_measures_taken_to_mitigate_damage, controller_or_processor_went_above_and_beyond_its_obligations, relevant_previous_infringements_established, cooperation_limited_or_avoided_negative_consequences, infringement_notified_of_own_motion_before_authority_knew, notification_required_by_specific_notification_obligation, measures_previously_ordered_on_same_subject_matter, previously_ordered_measures_complied_with, reinforced_commitment_beyond_measures_ordered, adheres_to_approved_code_of_conduct_or_certification_mechanism, failure_to_comply_with_code_or_certification_directly_relevant_to_infringement, financial_benefit_gained_from_infringement, calculated_amount_is_effective, calculated_amount_is_proportionate, calculated_amount_is_dissuasive, inability_to_pay_criteria_met],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(infringed_provisions, non_empty_list(provision)).
+key_type(infringements_concern_same_or_linked_processing_operations, judgement).
+key_type(infringements_intentional_or_negligent, judgement).
+key_type(infringer_is_undertaking, judgement).
+key_type(total_worldwide_annual_turnover_in_euros, non_negative_integer).
+key_type(infringement_seriousness_level, seriousness_level).
+key_type(proposed_fine_amount_in_euro_cents, non_negative_integer).
+key_type(appropriate_measures_taken_to_mitigate_damage, judgement).
+key_type(controller_or_processor_went_above_and_beyond_its_obligations, judgement).
+key_type(relevant_previous_infringements_established, judgement).
+key_type(cooperation_limited_or_avoided_negative_consequences, judgement).
+key_type(infringement_notified_of_own_motion_before_authority_knew, judgement).
+key_type(notification_required_by_specific_notification_obligation, judgement).
+key_type(measures_previously_ordered_on_same_subject_matter, judgement).
+key_type(previously_ordered_measures_complied_with, judgement).
+key_type(reinforced_commitment_beyond_measures_ordered, judgement).
+key_type(adheres_to_approved_code_of_conduct_or_certification_mechanism, judgement).
+key_type(failure_to_comply_with_code_or_certification_directly_relevant_to_infringement, judgement).
+key_type(financial_benefit_gained_from_infringement, judgement).
+key_type(calculated_amount_is_effective, judgement).
+key_type(calculated_amount_is_proportionate, judgement).
+key_type(calculated_amount_is_dissuasive, judgement).
+key_type(inability_to_pay_criteria_met, judgement).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(provision, Value, T) :-
+    in_type_t(atom, Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(seriousness_level, Value, T) :-
+    in_type_t(enum([low_seriousness, medium_seriousness, high_seriousness, unsure]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(non_negative_integer, Value, T) :-
+    non_negative_integer_t(Value, T).
+
+in_type_t(non_empty_list(Type), Value, T) :-
+    non_empty_list_in_type_t(Value, Type, T).
+
+in_type_t(atom, Value, T) :-
+    atom_t(Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% list_in_type_t(Value, Type, T): T is true when Value is a list whose every element is in Type.
+list_in_type_t(Value, _, true) :-
+    Value == [].
+list_in_type_t([Element|Elements], Type, T) :-
+    in_type_t(Type, Element, ElementInType),
+    list_in_type_t(Elements, Type, ElementsInType),
+    truth_and(ElementInType, ElementsInType, T).
+list_in_type_t(Value, _, false) :-
+    Value \== [],
+    Value \= [_|_].
+
+% non_empty_list_in_type_t(Value, Type, T): T is true when Value is a list of at least one
+% element, every element in Type.
+non_empty_list_in_type_t(Value, _, false) :-
+    Value == [].
+non_empty_list_in_type_t(Value, Type, T) :-
+    Value \== [],
+    list_in_type_t(Value, Type, T).
+
+% atom_t(Value, T): for a ground Value, T is true when it is an atom and false when it is [],
+% an integer, a float or a compound term. [] is the empty list here, not an atom.
+atom_t(Value, true) :-
+    atom(Value),
+    Value \== [].
+atom_t(Value, false) :-
+    Value == [].
+atom_t(Value, false) :-
+    integer(Value).
+atom_t(Value, false) :-
+    float(Value).
+atom_t(Value, false) :-
+    compound(Value).
+
+% integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
+% float, an atom or a compound term.
+integer_t(Value, true) :-
+    integer(Value).
+integer_t(Value, false) :-
+    float(Value).
+integer_t(Value, false) :-
+    atom(Value).
+integer_t(Value, false) :-
+    compound(Value).
+
+% non_negative_integer_t(Value, T): for a ground Value, T is true when it is an integer of 0 or
+% more.
+non_negative_integer_t(Value, T) :-
+    integer_t(Value, IsInteger),
+    not_below_zero_t(IsInteger, Value, T).
+
+not_below_zero_t(false, _, false).
+not_below_zero_t(true, Value, true) :-
+    Value >= 0.
+not_below_zero_t(true, Value, false) :-
+    Value < 0.
+
+:- end_module(kernel).

@@ -1,0 +1,55 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__ae_uae_pdpl_cross_border_transfer___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_kernel, [uae_pdpl_cross_border_transfer_input_problems/2]).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_citations, [citation/2, implements/1]).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_answer_shape, [answer_shape/1, pdpl_transfer_route_available/3]).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_uae_pdpl_cross_border_transfer, [contract_with_decree_law_measures/0, contract_with_or_for_data_subject/0, data_protection_agreement/0, decide_uae_pdpl_cross_border_transfer/2, destination_protection_legislation/0, explicit_consent/0, international_judicial_cooperation/0, judicial_obligations_and_rights/0, none_open/0, not_in_force/0, public_interest/0, uae_pdpl_cross_border_transfer_checklist/2, uae_pdpl_cross_border_transfer_decision_resolvable/1, uae_pdpl_cross_border_transfer_status/2, uae_pdpl_cross_border_transfer_status_values/1]).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_queries, [bureau_approved_agreement_case/0, bureau_approved_destination_legislation_case/0, contract_obligates_recipient_to_adopt_decree_law_measures/0, contract_provides_for_authority_imposed_appropriate_measures/0, data_subject_gave_explicit_consent_to_transfer/0, destination_has_authority_imposing_appropriate_measures/0, destination_has_no_data_protection_laws/0, destination_has_personal_data_protection_legislation/0, free_zone_company_or_establishment_with_own_data_protection_legislation/0, state_party_to_data_protection_agreement_with_destination/0, transfer_date/0, transfer_does_not_contradict_public_or_security_interest/0, transfer_necessary_for_contract_with_or_for_data_subject/0, transfer_necessary_for_international_judicial_cooperation/0, transfer_necessary_for_obligations_and_rights_before_judicial_entities/0, transfer_necessary_to_protect_public_interest/0, uae_pdpl_cross_border_transfer_profile_keys/1, uae_pdpl_cross_border_transfer_what_if/4, unsure/0]).
+:- use_module(m__ae_uae_pdpl_cross_border_transfer_fixtures, [uae_pdpl_cross_border_transfer_assess/2, uae_pdpl_cross_border_transfer_profile_for/2, uae_pdpl_cross_border_transfer_subject/1]).
+
+root_export(because).
+root_export(bureau_approved_agreement_case).
+root_export(bureau_approved_destination_legislation_case).
+root_export(contract_obligates_recipient_to_adopt_decree_law_measures).
+root_export(contract_provides_for_authority_imposed_appropriate_measures).
+root_export(contract_with_decree_law_measures).
+root_export(contract_with_or_for_data_subject).
+root_export(data_protection_agreement).
+root_export(data_subject_gave_explicit_consent_to_transfer).
+root_export(destination_has_authority_imposing_appropriate_measures).
+root_export(destination_has_no_data_protection_laws).
+root_export(destination_has_personal_data_protection_legislation).
+root_export(destination_protection_legislation).
+root_export(duplicate_key).
+root_export(explicit_consent).
+root_export(free_zone_company_or_establishment_with_own_data_protection_legislation).
+root_export(indeterminate).
+root_export(input_problems).
+root_export(inputs_relied_on).
+root_export(international_judicial_cooperation).
+root_export(judicial_obligations_and_rights).
+root_export(needs_legal_review).
+root_export(no_text).
+root_export(none_open).
+root_export(not_governed_here).
+root_export(not_in_force).
+root_export(not_permitted).
+root_export(open_textured).
+root_export(permitted).
+root_export(provenance).
+root_export(public_interest).
+root_export(routes_open).
+root_export(state_party_to_data_protection_agreement_with_destination).
+root_export(transfer_date).
+root_export(transfer_does_not_contradict_public_or_security_interest).
+root_export(transfer_necessary_for_contract_with_or_for_data_subject).
+root_export(transfer_necessary_for_international_judicial_cooperation).
+root_export(transfer_necessary_for_obligations_and_rights_before_judicial_entities).
+root_export(transfer_necessary_to_protect_public_interest).
+root_export(unknown_key).
+root_export(unsure).
+root_export(wrong_type).

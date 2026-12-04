@@ -1,0 +1,289 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for ae/uae_pdpl_controller_processor_duties (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that more than one file CALLS (the slice, the queries and the
+% package facade), and the order's input check, written by the scaffold.
+%
+% Source: UAE Federal Decree by Law No. (45) of 2021 Concerning the
+% Protection of Personal Data (the PDPL), English translation from
+% uaelegislation.gov.ae (pinned unit ae-pdpl-fdl-45-2021-en-uaelegislation,
+% saved 2026-11-25; the Arabic text prevails and was not read):
+% Art 7 item 4 and Art 8 item 7 (the special records), Art 10(1) and (3)
+% (the Data Protection Officer), Art 20(1) (security), Art 21(1) to (3)
+% (the impact assessment). The input check follows INTERFACE - THE INPUT
+% CHECK of the order.
+%
+% Atoms and data terms need NO declaration and NO import: nothing
+% vocabulary-shaped lives here. The block below RECORDS the result terms so
+% every file spells them alike.
+%
+% RESULT TERMS. Each public query is Query(Profile, Result, Citations):
+%   Result, final: a bare atom (officer_required, officer_not_required,
+%     assessment_required, assessment_not_required,
+%     assessment_content_complete, record_complete, security_measures_met,
+%     security_standard_not_met) or one of the compounds
+%     assessment_missing_item(Item), record_missing_item(Item),
+%     security_missing_measure(Item), Item one bare item atom;
+%   Result, not final (Citations then []):
+%     indeterminate([Key]) -- exactly one missing key;
+%     needs_legal_review(open_textured(Key, cite(Citation)),
+%                        [inputs_relied_on(Pairs)]) -- Pairs Key-Value terms,
+%       the present keys of the referral row in root_exports order;
+%     input_problems(Problems) -- Problems a list of duplicate_key(Key),
+%       wrong_type(Key) and unknown_key(Key), in the scored order.
+%   Citations: a set-like list of cite(Key) terms.
+%   The bare atom indeterminate is never written.
+%
+% The package facade builds
+%   uae_pdpl_controller_processor_duties_verdict(Status, Checklist)
+% Status one of duties_compliant, duties_non_compliant,
+% duties_indeterminate, duties_referred_to_legal_review,
+% duties_input_invalid; Checklist six item(QueryId, Answer, Citations)
+% rows, Answer answer(Result, Citations) or not_asked, Citations the
+% query's governing cite(...) terms (never empty).
+%
+% SHARED PREDICATES (profile plumbing; they decide nothing statutory, so
+% they carry no implements/1 marker):
+%   uae_pdpl_controller_processor_duties_key_presence(Profile, Key, Presence)
+%     Presence is given(Value) or not_given; exactly one answer for a
+%     profile the input check passes (no duplicate keys).
+%   uae_pdpl_controller_processor_duties_present_pairs(Profile, Keys, Pairs)
+%     Pairs the Key-Value terms of the keys of Keys that are present, in
+%     the order of Keys (THE PAIRS RULE: callers pass root_exports order).
+% =====================================================================
+
+:- module(kernel, [
+    uae_pdpl_controller_processor_duties_input_problems/2,
+    uae_pdpl_controller_processor_duties_key_presence/3,
+    uae_pdpl_controller_processor_duties_present_pairs/3
+]).
+
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
+
+% ---- shared profile plumbing -----------------------------------------
+% Presence first, then value: a present key gives given(Value), an absent
+% key gives not_given. The two clauses are complementary.
+uae_pdpl_controller_processor_duties_key_presence(Profile, Key, given(Value)) :-
+    profile_get(Profile, Key, Value).
+uae_pdpl_controller_processor_duties_key_presence(Profile, Key, not_given) :-
+    profile_lacks(Profile, Key).
+
+% The Key-Value pairs of the present keys of Keys, in the order of Keys; an
+% absent key is never a pair.
+uae_pdpl_controller_processor_duties_present_pairs(_, [], []).
+uae_pdpl_controller_processor_duties_present_pairs(Profile, [Key|Keys], Pairs) :-
+    uae_pdpl_controller_processor_duties_key_presence(Profile, Key, Presence),
+    uae_pdpl_controller_processor_duties_present_pairs(Profile, Keys, LaterPairs),
+    presence_pairs(Presence, Key, LaterPairs, Pairs).
+
+presence_pairs(given(Value), Key, LaterPairs, [Key-Value|LaterPairs]).
+presence_pairs(not_given, _, LaterPairs, LaterPairs).
+
+% ---- input checks: the problems a profile has, if any -----------
+% uae_pdpl_controller_processor_duties_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+uae_pdpl_controller_processor_duties_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [processing_would_cause_high_level_risk_through_new_technologies_or_volume_of_data, processing_involves_systematic_and_comprehensive_assessment_of_sensitive_personal_data, processing_on_large_volume_of_sensitive_personal_data, processing_uses_modern_technologies_posing_high_risk_to_privacy_and_confidentiality, processing_includes_systematic_automated_assessment_of_personal_aspects_with_legal_or_serious_effects, assessment_explains_processing_operations_and_purpose, assessment_evaluates_necessity_and_suitability_for_purpose, assessment_evaluates_risks_to_privacy_and_confidentiality, assessment_gives_measures_to_reduce_risks, record_gives_controller_data, record_gives_processor_data, data_protection_officer_appointed, record_gives_data_protection_officer_data, record_describes_categories_of_personal_data, record_gives_persons_authorised_to_access, record_gives_processing_times_limits_and_scope, record_gives_erasure_modification_and_processing_mechanism, record_gives_purpose_of_processing, record_gives_cross_border_movement_and_processing_data, record_gives_information_security_and_processing_measures, security_measures_ensure_highest_standard_suitable_for_risks, security_measures_include_encryption_and_pseudonymisation, security_measures_ensure_continuous_confidentiality_safety_accuracy_and_flexibility, security_measures_ensure_timely_retrieval_and_access_after_failure, security_measures_ensure_testing_and_evaluation_of_effectiveness],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(processing_would_cause_high_level_risk_through_new_technologies_or_volume_of_data, judgement).
+key_type(processing_involves_systematic_and_comprehensive_assessment_of_sensitive_personal_data, judgement).
+key_type(processing_on_large_volume_of_sensitive_personal_data, judgement).
+key_type(processing_uses_modern_technologies_posing_high_risk_to_privacy_and_confidentiality, judgement).
+key_type(processing_includes_systematic_automated_assessment_of_personal_aspects_with_legal_or_serious_effects, judgement).
+key_type(assessment_explains_processing_operations_and_purpose, boolean).
+key_type(assessment_evaluates_necessity_and_suitability_for_purpose, boolean).
+key_type(assessment_evaluates_risks_to_privacy_and_confidentiality, boolean).
+key_type(assessment_gives_measures_to_reduce_risks, boolean).
+key_type(record_gives_controller_data, boolean).
+key_type(record_gives_processor_data, boolean).
+key_type(data_protection_officer_appointed, boolean).
+key_type(record_gives_data_protection_officer_data, boolean).
+key_type(record_describes_categories_of_personal_data, boolean).
+key_type(record_gives_persons_authorised_to_access, boolean).
+key_type(record_gives_processing_times_limits_and_scope, boolean).
+key_type(record_gives_erasure_modification_and_processing_mechanism, boolean).
+key_type(record_gives_purpose_of_processing, boolean).
+key_type(record_gives_cross_border_movement_and_processing_data, boolean).
+key_type(record_gives_information_security_and_processing_measures, boolean).
+key_type(security_measures_ensure_highest_standard_suitable_for_risks, judgement).
+key_type(security_measures_include_encryption_and_pseudonymisation, boolean).
+key_type(security_measures_ensure_continuous_confidentiality_safety_accuracy_and_flexibility, boolean).
+key_type(security_measures_ensure_timely_retrieval_and_access_after_failure, boolean).
+key_type(security_measures_ensure_testing_and_evaluation_of_effectiveness, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% ---- tests -------------------------------------------------------------
+test(an_empty_profile_has_no_problem) :-
+    uae_pdpl_controller_processor_duties_input_problems([], Problems),
+    Problems == [].
+test(a_non_list_profile_is_wrong_type) :-
+    uae_pdpl_controller_processor_duties_input_problems(not_a_list, Problems),
+    Problems == [wrong_type(profile)].
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    uae_pdpl_controller_processor_duties_input_problems([attribute(record_gives_controller_data, unsure)], Problems),
+    Problems == [wrong_type(record_gives_controller_data)].
+test(a_judgement_given_unsure_is_well_formed) :-
+    uae_pdpl_controller_processor_duties_input_problems([attribute(processing_on_large_volume_of_sensitive_personal_data, unsure)], Problems),
+    Problems == [].
+test(present_pairs_keep_only_present_keys_in_given_order) :-
+    uae_pdpl_controller_processor_duties_present_pairs([attribute(record_gives_processor_data, false), attribute(record_gives_controller_data, true)], [record_gives_controller_data, data_protection_officer_appointed, record_gives_processor_data], Pairs),
+    Pairs == [record_gives_controller_data-true, record_gives_processor_data-false].
+test(an_absent_key_is_not_given) :-
+    uae_pdpl_controller_processor_duties_key_presence([attribute(record_gives_controller_data, true)], data_protection_officer_appointed, not_given).
+test(an_absent_key_is_not_given_a_value, fail) :-
+    uae_pdpl_controller_processor_duties_key_presence([attribute(record_gives_controller_data, true)], data_protection_officer_appointed, given(_)).
+
+:- end_module(kernel).

@@ -1,0 +1,1385 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: nl/cybersecurity/cbw_incident_reporting
+shape_family: deontic
+kit_version: '0.1.0'
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - kernel
+  - citations
+  - parameters
+  - cbw_incident_reporting
+  - queries
+  - fixtures
+# public_interface: name/arity PREDICATES (and the root_exports atoms the
+# reference scorer reads as package-root attributes, as name/0), grouped per
+# submodule -- kept in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # -- citations.clausal --
+  - citation/2
+  # -- cbw_incident_reporting.clausal --
+  - decide_cbw_incident_reporting/2
+  - cbw_incident_reporting_status/2
+  - cbw_incident_reporting_checklist/2
+  - cbw_incident_reporting_decision_resolvable/1
+  - cbw_incident_reporting_status_values/1
+  - incident_significance/4
+  - incident_reporting_duty/4
+  - incident_reporting_steps/3
+  - report_content/4
+  - reporting_step_timeliness/5
+  - report_period_end/5
+  - report_deadline_met/6
+  - recipient_incident_information_duty/4
+  - recipient_threat_information_duty/4
+  - voluntary_report_possible/4
+  - significant/0
+  - not_significant/0
+  - reportable/0
+  - no_reporting_duty/0
+  - on_time/0
+  - no_representable_end/0
+  - met/0
+  - not_met/0
+  - must_inform_recipients_without_delay/0
+  - no_duty/0
+  - not_in_class/0
+  - out_of_scope_article_4/0
+  - excluded_article_5/0
+  - excluded_article_6/0
+  - excluded_article_7/0
+  - exempted_article_32/0
+  - sector_specific_act_article_31/0
+  - not_an_incident/0
+  - early_warning/0
+  - incident_notification/0
+  - interim_report/0
+  - final_report/0
+  - progress_report/0
+  - final_report_after_handling/0
+  - given_by_wbni_notification/0
+  - no_limit_stated_in_pinned_text/0
+  - at_final_report_due/0
+  - csirt/0
+  - competent_authority/0
+  - always/0
+  - if_applicable/0
+  - if_applicable_and_available/0
+  - where_possible/0
+  - where_relevant/0
+  - suspected_unlawful_or_malicious_cause/0
+  - possible_cross_border_impact/0
+  - contact_details_of_responsible_officer/0
+  - presumed_start_time_of_incident/0
+  - nature_and_noticeable_effects_of_incident/0
+  - forecast_of_recovery_time/0
+  - measures_to_limit_effects_or_prevent_recurrence/0
+  - update_of_early_warning_information/0
+  - initial_assessment_with_severity_and_impact/0
+  - indicators_of_compromise/0
+  - available_information_on_cross_border_impact/0
+  - relevant_updates_of_the_situation/0
+  - detailed_description_with_severity_and_impact/0
+  - type_of_threat_or_root_cause/0
+  - mitigation_measures_applied_and_ongoing/0
+  - cross_border_impact/0
+  - hour_limit/0
+  - without_delay/0
+  - measures_recipients_can_take/0
+  - the_threat_itself/0
+  - nature_of_threat_and_protective_measures_as_ordered/0
+  - its_own_csirt/0
+  - any_csirt/0
+  - significant_incident/0
+  - incident/0
+  - near_incident/0
+  - cyber_threat/0
+  - not_reportable/1
+  - steps/1
+  - step_due/4
+  - hours_after_awareness/1
+  - months_after_notification/1
+  - months_after_handling/1
+  - items/1
+  - item/3
+  - late/1
+  - ends/1
+  - must_inform_recipients/1
+  - possible/1
+  - outside_fact/2
+  - attested/2
+  - attestation/4
+  - url/2
+  - document/2
+  - indeterminate/1
+  - needs_legal_review/2
+  - open_textured/2
+  - cross_reference_unresolved/2
+  - resolution/2
+  - inputs_relied_on/1
+  - provenance/2
+  - input_problems/1
+  - unknown_key/1
+  - wrong_type/1
+  - duplicate_key/1
+  # -- queries.clausal --
+  - cbw_incident_reporting_profile_keys/1
+  - cbw_incident_reporting_input_problems/2
+  - cbw_incident_reporting_what_if/4
+  # -- fixtures.clausal --
+  - cbw_incident_reporting_subject/1
+  - cbw_incident_reporting_profile_for/2
+  - cbw_incident_reporting_assess/2
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. The domain imports only the kit's formalize_lib and the
+# built-in libraries, no shared backbone package.
+uses: []
+
+scope: >-
+  Reporting of significant incidents under the Dutch Cyberbeveiligingswet
+  (Cbw, Staatsblad 2026, 187; the transposition of Directive (EU) 2022/2555)
+  and the Cyberbeveiligingsbesluit (Staatsblad 2026, 189), in force from
+  15 August 2026, for ONE entity and ONE event (or ONE significant cyber
+  threat). Decided here: whether the event is a significant incident (Cbw
+  Art 25(2) with Art 1); whether the entity must report it and, if not, on
+  which ground (Art 25(1) with Arts 4 to 7, 31 and 32); which reports are
+  due, with which limit and to which recipient roles (Arts 26 to 29 and
+  95(2), Besluit Arts 2 and 25); what each report contains (Arts 26(2),
+  27(1), 28, 29, Besluit Art 24); whether an early warning or notification
+  came in time (Arts 26(1), 27(1), 27(2)); the end of a one-month period
+  and whether it was met (Art 29); the duties to inform the recipients of
+  services (Art 30 with Art 38); and to whom a voluntary notification may
+  go (Art 33(1)). Out of scope (caller key, deferred or referred to a
+  lawyer): how an entity gets its class (the sector tables of Bijlage 1 and
+  2), the establishment rules of Art 4, significance criteria and
+  sector-specific Union acts that are not pinned (attested outside facts,
+  referred when they matter), the Algemene termijnenwet, supervision,
+  enforcement and fines (Arts 68 to 93), and the tasks of the CSIRT, the
+  competent authority and the central contact point. Drafter's reading, not
+  a lawyer's; the pinned Dutch text alone is authoritative.
+
+sources:
+  - 'Cyberbeveiligingswet (Cbw), Staatsblad 2026, 187, the enacted text as published: Art 1 (definitions of essentiele entiteit, belangrijke entiteit, incident, bijna-incident, significant incident, bevoegde autoriteit, CSIRT, cyberdreiging, significante cyberdreiging, verlener van vertrouwensdiensten, vertrouwensdienst), Arts 4, 5, 6, 7, 16(1), 25, 26, 27, 28, 29, 30, 31, 32, 33(1), 35, 38, 95(2) and 107; pinned unit text nl-cbw-2026, branch pins/nl-cbw-incident-reporting-2026-11-29 at 59a49fc26dc175c3b66a9e0cd5aaee2a3580044b'
+  - 'Cyberbeveiligingsbesluit, Staatsblad 2026, 189, the enacted text as published: Arts 1, 2(1), 2(2), 23(1), 23(2), 24, 25, 26 and 35; pinned unit text nl-cbesluit-2026, same pin'
+  - 'Directive (EU) 2022/2555 (NIS2), OJ L 333, 27.12.2022, p. 80: the Directive the Cbw transposes; not pinned, read only through the Cbw text'
+
+query_interface:
+  2: cbw_incident_reporting_status/2         # eligibility: report_required / report_not_required / facts_missing / referred_to_lawyer / input_rejected
+  7: cbw_incident_reporting_checklist/2      # justification: the checklist item carries cite(nl_cbw_25_1)
+  13: reporting_step_timeliness/5            # compliance_check: was the report made in time
+  14: incident_reporting_steps/3             # obligation_surfacing: which reports are due, to whom
+  15: report_deadline_met/6                  # deadline: the one-month limit of Art 29 and its consequence
+  16: cbw_incident_reporting_what_if/4       # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_headings_and_lead_words
+  units:
+  - nl-cbesluit-2026#art1
+  - nl-cbesluit-2026#art1-a1
+  - nl-cbesluit-2026#art1-d2
+  - nl-cbesluit-2026#art2
+  - nl-cbesluit-2026#art3
+  - nl-cbesluit-2026#art4
+  - nl-cbesluit-2026#art5
+  - nl-cbesluit-2026#art6
+  - nl-cbesluit-2026#art7
+  - nl-cbesluit-2026#art8
+  - nl-cbesluit-2026#art9
+  - nl-cbesluit-2026#art10
+  - nl-cbesluit-2026#art11
+  - nl-cbesluit-2026#art12
+  - nl-cbesluit-2026#art13
+  - nl-cbesluit-2026#art14
+  - nl-cbesluit-2026#art15
+  - nl-cbesluit-2026#art16
+  - nl-cbesluit-2026#art17
+  - nl-cbesluit-2026#art18
+  - nl-cbesluit-2026#art19
+  - nl-cbesluit-2026#art20
+  - nl-cbesluit-2026#art21
+  - nl-cbesluit-2026#art22
+  - nl-cbesluit-2026#art23
+  - nl-cbesluit-2026#art24
+  - nl-cbesluit-2026#art25
+  - nl-cbesluit-2026#art26
+  - nl-cbesluit-2026#art27
+  - nl-cbesluit-2026#art28
+  - nl-cbesluit-2026#art29
+  - nl-cbesluit-2026#art30
+  - nl-cbesluit-2026#art31
+  - nl-cbesluit-2026#art32
+  - nl-cbesluit-2026#art33
+  - nl-cbesluit-2026#art34
+  - nl-cbesluit-2026#art35
+  - nl-cbesluit-2026#art36
+  - nl-cbesluit-2026#art36-a1
+  - nl-cbw-2026#art1
+  - nl-cbw-2026#art1-a1
+  - nl-cbw-2026#art2
+  - nl-cbw-2026#art3
+  - nl-cbw-2026#art4
+  - nl-cbw-2026#art5
+  - nl-cbw-2026#art6
+  - nl-cbw-2026#art7
+  - nl-cbw-2026#art8
+  - nl-cbw-2026#art9
+  - nl-cbw-2026#art10
+  - nl-cbw-2026#art11
+  - nl-cbw-2026#art12
+  - nl-cbw-2026#art13
+  - nl-cbw-2026#art14
+  - nl-cbw-2026#art15
+  - nl-cbw-2026#art16
+  - nl-cbw-2026#art17
+  - nl-cbw-2026#art18
+  - nl-cbw-2026#art19
+  - nl-cbw-2026#art20
+  - nl-cbw-2026#art21
+  - nl-cbw-2026#art21a
+  - nl-cbw-2026#art22
+  - nl-cbw-2026#art23
+  - nl-cbw-2026#art24
+  - nl-cbw-2026#art25
+  - nl-cbw-2026#art26
+  - nl-cbw-2026#art27
+  - nl-cbw-2026#art28
+  - nl-cbw-2026#art29
+  - nl-cbw-2026#art30
+  - nl-cbw-2026#art31
+  - nl-cbw-2026#art32
+  - nl-cbw-2026#art33
+  - nl-cbw-2026#art34
+  - nl-cbw-2026#art35
+  - nl-cbw-2026#art36
+  - nl-cbw-2026#art37
+  - nl-cbw-2026#art38
+  - nl-cbw-2026#art39
+  - nl-cbw-2026#art40
+  - nl-cbw-2026#art41
+  - nl-cbw-2026#art42
+  - nl-cbw-2026#art43
+  - nl-cbw-2026#art44
+  - nl-cbw-2026#art45
+  - nl-cbw-2026#art46
+  - nl-cbw-2026#art47
+  - nl-cbw-2026#art48
+  - nl-cbw-2026#art49
+  - nl-cbw-2026#art50
+  - nl-cbw-2026#art51
+  - nl-cbw-2026#art52
+  - nl-cbw-2026#art53
+  - nl-cbw-2026#art54
+  - nl-cbw-2026#art55
+  - nl-cbw-2026#art56
+  - nl-cbw-2026#art57
+  - nl-cbw-2026#art58
+  - nl-cbw-2026#art59
+  - nl-cbw-2026#art60
+  - nl-cbw-2026#art61
+  - nl-cbw-2026#art62
+  - nl-cbw-2026#art63
+  - nl-cbw-2026#art64
+  - nl-cbw-2026#art65
+  - nl-cbw-2026#art66
+  - nl-cbw-2026#art67
+  - nl-cbw-2026#art68
+  - nl-cbw-2026#art69
+  - nl-cbw-2026#art70
+  - nl-cbw-2026#art71
+  - nl-cbw-2026#art72
+  - nl-cbw-2026#art73
+  - nl-cbw-2026#art74
+  - nl-cbw-2026#art75
+  - nl-cbw-2026#art76
+  - nl-cbw-2026#art77
+  - nl-cbw-2026#art78
+  - nl-cbw-2026#art79
+  - nl-cbw-2026#art80
+  - nl-cbw-2026#art81
+  - nl-cbw-2026#art82
+  - nl-cbw-2026#art83
+  - nl-cbw-2026#art84
+  - nl-cbw-2026#art85
+  - nl-cbw-2026#art86
+  - nl-cbw-2026#art87
+  - nl-cbw-2026#art88
+  - nl-cbw-2026#art89
+  - nl-cbw-2026#art90
+  - nl-cbw-2026#art91
+  - nl-cbw-2026#art92
+  - nl-cbw-2026#art93
+  - nl-cbw-2026#art94
+  - nl-cbw-2026#art95
+  - nl-cbw-2026#art96
+  - nl-cbw-2026#art97
+  - nl-cbw-2026#art98
+  - nl-cbw-2026#art99
+  - nl-cbw-2026#art100
+  - nl-cbw-2026#art101
+  - nl-cbw-2026#art102
+  - nl-cbw-2026#art103
+  - nl-cbw-2026#art103a
+  - nl-cbw-2026#art103b
+  - nl-cbw-2026#art104
+  - nl-cbw-2026#art105
+  - nl-cbw-2026#art106
+  - nl-cbw-2026#art107
+  - nl-cbw-2026#art108
+  - nl-cbw-2026#art108-a1
+  reason: 'The article heading units (''Artikel N''), the opening words of Cbw Art
+    1 and Besluit Art 1, the Besluit definition of ''wet'' (the Cbw) and the citation
+    titles (Cbw Art 108, Besluit Art 36) are document structure: no rule of this order
+    rests on them, though the lead words and the definition of ''wet'' are quoted
+    for the meaning of the units that follow.'
+  consequence: None for a caller.
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: definitions_of_article_1_not_used
+  units:
+  - nl-cbw-2026#art1-d1
+  - nl-cbw-2026#art1-d2
+  - nl-cbw-2026#art1-d3
+  - nl-cbw-2026#art1-d5
+  - nl-cbw-2026#art1-d6
+  - nl-cbw-2026#art1-d8
+  - nl-cbw-2026#art1-d10
+  - nl-cbw-2026#art1-d11
+  - nl-cbw-2026#art1-d12
+  - nl-cbw-2026#art1-d13
+  - nl-cbw-2026#art1-d14
+  - nl-cbw-2026#art1-d16
+  - nl-cbw-2026#art1-d17
+  - nl-cbw-2026#art1-d18
+  - nl-cbw-2026#art1-d20
+  - nl-cbw-2026#art1-d21
+  - nl-cbw-2026#art1-d22
+  - nl-cbw-2026#art1-d23
+  - nl-cbw-2026#art1-d24
+  - nl-cbw-2026#art1-d25
+  - nl-cbw-2026#art1-d26
+  - nl-cbw-2026#art1-d27
+  - nl-cbw-2026#art1-d28
+  - nl-cbw-2026#art1-d30
+  - nl-cbw-2026#art1-d31
+  - nl-cbw-2026#art1-d32
+  - nl-cbw-2026#art1-d33
+  - nl-cbw-2026#art1-d34
+  - nl-cbw-2026#art1-d36
+  - nl-cbw-2026#art1-d37
+  - nl-cbw-2026#art1-d38
+  - nl-cbw-2026#art1-d39
+  - nl-cbw-2026#art1-d39-la
+  - nl-cbw-2026#art1-d39-lb
+  - nl-cbw-2026#art1-d39-lc
+  - nl-cbw-2026#art1-d40
+  - nl-cbw-2026#art1-d41
+  - nl-cbw-2026#art1-d41-la
+  - nl-cbw-2026#art1-d41-lb
+  - nl-cbw-2026#art1-d41-lc
+  - nl-cbw-2026#art1-d41-ld
+  - nl-cbw-2026#art1-d42
+  - nl-cbw-2026#art1-d43
+  - nl-cbw-2026#art1-d44
+  - nl-cbw-2026#art1-d45
+  - nl-cbw-2026#art1-d46
+  - nl-cbw-2026#art1-d47
+  - nl-cbw-2026#art1-d47-la
+  - nl-cbw-2026#art1-d47-lb
+  - nl-cbw-2026#art1-d47-lc
+  - nl-cbw-2026#art1-d47-ld
+  - nl-cbw-2026#art1-d48
+  - nl-cbw-2026#art1-d49
+  - nl-cbw-2026#art1-d50
+  - nl-cbw-2026#art1-d51
+  - nl-cbw-2026#art1-d52
+  - nl-cbw-2026#art1-d53
+  - nl-cbw-2026#art1-d57
+  - nl-cbw-2026#art1-d58
+  - nl-cbw-2026#art1-d59
+  - nl-cbw-2026#art1-d60
+  - nl-cbw-2026#art1-d61
+  reason: 'The definitions of Cbw Art 1 other than those cited (essentiële entiteit,
+    belangrijke entiteit, bevoegde autoriteit, bijna-incident, CSIRT, cyberdreiging,
+    incident, significant incident, significante cyberdreiging, verlener van vertrouwensdiensten
+    and vertrouwensdienst) define terms no limb of this order reads: among them the
+    kinds of entity of Art 4(3), which the caller''s key within_dutch_scope_under_article_4
+    carries (reading (4)), and Onze Minister, the Minister of Justice and Security,
+    who is named in reading (9).'
+  consequence: No answer decides whether an entity is one of the defined kinds; the
+    caller's keys carry it.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: purpose_and_implementing_rules
+  units:
+  - nl-cbw-2026#art2-a1
+  - nl-cbw-2026#art2-la
+  - nl-cbw-2026#art2-lb
+  - nl-cbw-2026#art2-lc
+  - nl-cbw-2026#art2-ld
+  - nl-cbw-2026#art3-a1
+  reason: Cbw Art 2 (the purpose and scope of the Act as a whole) and Art 3 (rules
+    to implement the NIS2 Directive by general administrative order, not pinned) state
+    no rule this order applies to a report.
+  consequence: None for an entity caller beyond the scope keys of reading (4).
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: who_is_an_essential_or_important_entity
+  units:
+  - nl-cbw-2026#art8-p1
+  - nl-cbw-2026#art8-p1-la
+  - nl-cbw-2026#art8-p1-lb
+  - nl-cbw-2026#art8-p1-lc
+  - nl-cbw-2026#art8-p1-ld
+  - nl-cbw-2026#art8-p1-le
+  - nl-cbw-2026#art8-p1-lf
+  - nl-cbw-2026#art8-p1-lg
+  - nl-cbw-2026#art8-p1-lh
+  - nl-cbw-2026#art8-p1-li
+  - nl-cbw-2026#art8-p2
+  - nl-cbw-2026#art9-p1
+  - nl-cbw-2026#art9-p1-la
+  - nl-cbw-2026#art9-p1-lb
+  - nl-cbw-2026#art9-p1-lc
+  - nl-cbw-2026#art9-p1-ld
+  - nl-cbw-2026#art9-p2
+  - nl-cbw-2026#art10-a1
+  - nl-cbw-2026#art11-p1
+  - nl-cbw-2026#art11-p2
+  - nl-cbw-2026#art12-p1
+  - nl-cbw-2026#art12-p1-la
+  - nl-cbw-2026#art12-p1-lb
+  - nl-cbw-2026#art12-p1-lc
+  - nl-cbw-2026#art12-p1-ld
+  - nl-cbw-2026#art12-p1-le
+  - nl-cbw-2026#art12-p2
+  - nl-cbw-2026#art13-p1
+  - nl-cbw-2026#art13-p2
+  reason: Cbw Arts 8 to 13 decide which entities are essential or important (by the
+    sector tables of Bijlage 1 and 2, which are not pinned, by size under Recommendation
+    2003/361/EC, and by ministerial designation). The class is the caller's key entity_class
+    (reading (2)); this order does not apply these articles.
+  consequence: Every answer follows the class the caller gives.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: central_contact_point_competent_authorities_and_csirt_tasks
+  units:
+  - nl-cbw-2026#art14-a1
+  - nl-cbw-2026#art14-la
+  - nl-cbw-2026#art14-lb
+  - nl-cbw-2026#art14-lc
+  - nl-cbw-2026#art15-p1
+  - nl-cbw-2026#art15-p1-t1-r1-c1
+  - nl-cbw-2026#art15-p1-t1-r1-c2
+  - nl-cbw-2026#art15-p1-t1-r1-c3
+  - nl-cbw-2026#art15-p1-t1-r2-c1
+  - nl-cbw-2026#art15-p1-t1-r2-c2
+  - nl-cbw-2026#art15-p1-t1-r2-c3
+  - nl-cbw-2026#art15-p1-t1-r3-c1
+  - nl-cbw-2026#art15-p1-t1-r3-c2
+  - nl-cbw-2026#art15-p1-t1-r3-c3
+  - nl-cbw-2026#art15-p1-t1-r4-c1
+  - nl-cbw-2026#art15-p1-t1-r4-c2
+  - nl-cbw-2026#art15-p1-t1-r5-c1
+  - nl-cbw-2026#art15-p1-t1-r5-c2
+  - nl-cbw-2026#art15-p1-t1-r6-c1
+  - nl-cbw-2026#art15-p1-t1-r6-c2
+  - nl-cbw-2026#art15-p1-t1-r7-c1
+  - nl-cbw-2026#art15-p1-t1-r7-c2
+  - nl-cbw-2026#art15-p1-t1-r8-c1
+  - nl-cbw-2026#art15-p1-t1-r8-c2
+  - nl-cbw-2026#art15-p1-t1-r8-c3
+  - nl-cbw-2026#art15-p1-t1-r9-c1
+  - nl-cbw-2026#art15-p1-t1-r9-c2
+  - nl-cbw-2026#art15-p1-t1-r9-c3
+  - nl-cbw-2026#art15-p1-t1-r10-c1
+  - nl-cbw-2026#art15-p1-t1-r10-c2
+  - nl-cbw-2026#art15-p1-t1-r10-c3
+  - nl-cbw-2026#art15-p1-t1-r11-c1
+  - nl-cbw-2026#art15-p1-t1-r11-c2
+  - nl-cbw-2026#art15-p1-t1-r11-c3
+  - nl-cbw-2026#art15-p1-t1-r12-c1
+  - nl-cbw-2026#art15-p1-t1-r12-c2
+  - nl-cbw-2026#art15-p1-t1-r12-c3
+  - nl-cbw-2026#art15-p1-t1-r13-c1
+  - nl-cbw-2026#art15-p1-t1-r13-c2
+  - nl-cbw-2026#art15-p1-t1-r14-c1
+  - nl-cbw-2026#art15-p1-t1-r14-c2
+  - nl-cbw-2026#art15-p1-t1-r15-c1
+  - nl-cbw-2026#art15-p1-t1-r15-c2
+  - nl-cbw-2026#art15-p1-t1-r16-c1
+  - nl-cbw-2026#art15-p1-t1-r16-c2
+  - nl-cbw-2026#art15-p1-t1-r16-c3
+  - nl-cbw-2026#art15-p1-t1-r17-c1
+  - nl-cbw-2026#art15-p1-t1-r17-c2
+  - nl-cbw-2026#art15-p1-t1-r17-c3
+  - nl-cbw-2026#art15-p1-t1-r18-c1
+  - nl-cbw-2026#art15-p1-t1-r18-c2
+  - nl-cbw-2026#art15-p1-t1-r18-c3
+  - nl-cbw-2026#art15-p1-t1-r19-c1
+  - nl-cbw-2026#art15-p1-t1-r19-c2
+  - nl-cbw-2026#art15-p1-t1-r19-c3
+  - nl-cbw-2026#art15-p1-t1-r20-c1
+  - nl-cbw-2026#art15-p1-t1-r20-c2
+  - nl-cbw-2026#art15-p1-t1-r21-c1
+  - nl-cbw-2026#art15-p1-t1-r21-c2
+  - nl-cbw-2026#art15-p1-t1-r22-c1
+  - nl-cbw-2026#art15-p1-t1-r22-c2
+  - nl-cbw-2026#art15-p1-t1-r23-c1
+  - nl-cbw-2026#art15-p1-t1-r23-c2
+  - nl-cbw-2026#art15-p1-t1-r24-c1
+  - nl-cbw-2026#art15-p1-t1-r24-c2
+  - nl-cbw-2026#art15-p1-t1-r24-c3
+  - nl-cbw-2026#art15-p1-t1-r25-c1
+  - nl-cbw-2026#art15-p1-t1-r25-c2
+  - nl-cbw-2026#art15-p1-t1-r25-c3
+  - nl-cbw-2026#art15-p1-t1-r26-c1
+  - nl-cbw-2026#art15-p1-t1-r26-c2
+  - nl-cbw-2026#art15-p1-t1-r26-c3
+  - nl-cbw-2026#art15-p1-t1-r27-c1
+  - nl-cbw-2026#art15-p1-t1-r27-c2
+  - nl-cbw-2026#art15-p1-t1-r27-c3
+  - nl-cbw-2026#art15-p1-t1-r28-c1
+  - nl-cbw-2026#art15-p1-t1-r28-c2
+  - nl-cbw-2026#art15-p1-t1-r28-c3
+  - nl-cbw-2026#art15-p1-t1-r29-c1
+  - nl-cbw-2026#art15-p1-t1-r29-c2
+  - nl-cbw-2026#art15-p1-t1-r29-c3
+  - nl-cbw-2026#art15-p1-t1-r30-c1
+  - nl-cbw-2026#art15-p1-t1-r30-c2
+  - nl-cbw-2026#art15-p1-t1-r31-c1
+  - nl-cbw-2026#art15-p1-t1-r31-c2
+  - nl-cbw-2026#art15-p1-t1-r32-c1
+  - nl-cbw-2026#art15-p1-t1-r32-c2
+  - nl-cbw-2026#art15-p1-t1-r32-c3
+  - nl-cbw-2026#art15-p2
+  - nl-cbw-2026#art15-p3
+  - nl-cbw-2026#art15-p4
+  - nl-cbw-2026#art15-p5
+  - nl-cbw-2026#art15-p6
+  - nl-cbw-2026#art15-p6-la
+  - nl-cbw-2026#art15-p6-lb
+  - nl-cbw-2026#art15-p6-lc
+  - nl-cbw-2026#art16-p2
+  - nl-cbw-2026#art16-p2-la
+  - nl-cbw-2026#art16-p2-lb
+  - nl-cbw-2026#art16-p2-lc
+  - nl-cbw-2026#art16-p2-ld
+  - nl-cbw-2026#art16-p2-le
+  - nl-cbw-2026#art16-p2-lf
+  - nl-cbw-2026#art16-p2-lg
+  - nl-cbw-2026#art16-p2-lh
+  - nl-cbw-2026#art16-p2-li
+  - nl-cbw-2026#art16-p3
+  - nl-cbw-2026#art16-p4
+  - nl-cbw-2026#art16-p5
+  - nl-cbw-2026#art16-p6
+  - nl-cbw-2026#art16-p6-la
+  - nl-cbw-2026#art16-p6-lb
+  - nl-cbw-2026#art16-p6-lc
+  - nl-cbw-2026#art16-p7
+  - nl-cbw-2026#art17-p1
+  - nl-cbw-2026#art17-p2
+  - nl-cbw-2026#art17-p2-la
+  - nl-cbw-2026#art17-p2-lb
+  - nl-cbw-2026#art17-p2-lc
+  - nl-cbw-2026#art17-p2-ld
+  - nl-cbw-2026#art17-p2-le
+  - nl-cbw-2026#art18-a1
+  - nl-cbw-2026#art19-p1
+  - nl-cbw-2026#art19-p2
+  - nl-cbw-2026#art19-p3
+  - nl-cbw-2026#art20-a1
+  reason: Cbw Art 14 (the central contact point), Art 15 with its table of competent
+    authorities by sector and subsector (row and cell units art15-p1-t1-*) and paragraphs
+    2 to 6, Art 16(2) to (7) (the CSIRT's tasks), Art 17 (coordinated vulnerability
+    disclosure), Art 18 (cyber crisis management), Arts 19 and 20 (the national strategy
+    and crisis plan). The order names the recipients of a report as the roles csirt
+    and competent_authority and does not name which minister is the competent authority
+    for the entity's sector (reading (9), open question (Q9)).
+  consequence: No answer names the body that fills a recipient role.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: risk_management_and_governance_duties
+  units:
+  - nl-cbw-2026#art21-p1
+  - nl-cbw-2026#art21-p2
+  - nl-cbw-2026#art21-p3
+  - nl-cbw-2026#art21-p3-la
+  - nl-cbw-2026#art21-p3-lb
+  - nl-cbw-2026#art21-p3-lc
+  - nl-cbw-2026#art21-p3-ld
+  - nl-cbw-2026#art21-p3-le
+  - nl-cbw-2026#art21-p3-lf
+  - nl-cbw-2026#art21-p3-lg
+  - nl-cbw-2026#art21-p3-lh
+  - nl-cbw-2026#art21-p3-li
+  - nl-cbw-2026#art21-p3-lj
+  - nl-cbw-2026#art21-p4
+  - nl-cbw-2026#art21-p4-la
+  - nl-cbw-2026#art21-p4-lb
+  - nl-cbw-2026#art21-p4-lc
+  - nl-cbw-2026#art21-p5
+  - nl-cbw-2026#art21-p6
+  - nl-cbw-2026#art21a-p1
+  - nl-cbw-2026#art21a-p1-la
+  - nl-cbw-2026#art21a-p1-lb
+  - nl-cbw-2026#art21a-p2
+  - nl-cbw-2026#art21a-p3
+  - nl-cbw-2026#art21a-p4
+  - nl-cbw-2026#art22-p1
+  - nl-cbw-2026#art22-p2
+  - nl-cbw-2026#art23-p1
+  - nl-cbw-2026#art23-p2
+  - nl-cbw-2026#art24-p1
+  - nl-cbw-2026#art24-p2
+  - nl-cbw-2026#art24-p2-la
+  - nl-cbw-2026#art24-p2-lb
+  - nl-cbw-2026#art24-p2-lc
+  - nl-cbw-2026#art24-p3
+  - nl-cbw-2026#art24-p4
+  - nl-cbw-2026#art24-p5
+  - nl-cbw-2026#art24-p6
+  - nl-cbw-2026#art24-p7
+  - nl-cbw-2026#art24-p8
+  - nl-cbw-2026#art24-p9
+  - nl-cbw-2026#art24-p10
+  - nl-cbw-2026#art24-p11
+  - nl-cbw-2026#art24-p12
+  - nl-cbw-2026#art24-p12-la
+  - nl-cbw-2026#art24-p12-lb
+  - nl-cbw-2026#art24-p12-lc
+  - nl-cbw-2026#art24-p12-ld
+  - nl-cbw-2026#art24-p12-le
+  - nl-cbw-2026#art24-p12-lf
+  - nl-cbw-2026#art24-p13
+  reason: Cbw Arts 21, 21a, 22, 23 and 24 (risk-management measures, ministerial rules
+    on them, their sector-specific equivalents and exemptions, and the duties of the
+    management body) are duties outside incident reporting.
+  consequence: No answer says whether an entity has taken adequate measures.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: voluntary_reports_processing_and_vulnerability_reports
+  units:
+  - nl-cbw-2026#art33-p2
+  - nl-cbw-2026#art33-p3
+  - nl-cbw-2026#art34-p1
+  - nl-cbw-2026#art34-p2
+  - nl-cbw-2026#art34-p3
+  reason: Cbw Art 33(2) and (3) (the CSIRT processes voluntary notifications and may
+    forward them) bind the CSIRT; Art 34 concerns voluntary reports of vulnerabilities
+    to the coordinator, not incidents.
+  consequence: voluntary_report_possible names where a voluntary notification may
+    go; what the CSIRT does with it is not answered.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: rules_on_reports_not_pinned
+  units:
+  - nl-cbw-2026#art35-a1
+  - nl-cbesluit-2026#art26-a1
+  reason: Cbw Art 35 and Besluit Art 26 allow rules (by or under general administrative
+    order; by ministerial regulation) elaborating Arts 26 to 30, 33 and 34, among
+    them the data each report must consist of and the manner of reporting. Such rules
+    are not pinned (see also the row rules_under_article_35_and_besluit_article_26);
+    the order quotes these two units and reads no rule from them (readings (8) and
+    (12), open question (Q7)).
+  consequence: The lists of report_content and the limits of incident_reporting_steps
+    are those of the pinned text only.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: rules_under_article_35_and_besluit_article_26
+  units: []
+  instrument: ministerial regulation under Cbw Art 35 and Besluit Art 26 (not pinned)
+  reason: 'A limit for the interim report of Art 28, or further data or manners of
+    reporting, set by a regulation under Cbw Art 35 or Besluit Art 26: not pinned
+    and not read. The interim report carries the LIMIT no_limit_stated_in_pinned_text
+    (reading (8)); naming what such a regulation decides is all this order does.'
+  consequence: If such a rule sets a limit or an item, the answers do not reflect
+    it.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: tasks_and_powers_of_csirt_authority_and_contact_point
+  units:
+  - nl-cbw-2026#art36-p1
+  - nl-cbw-2026#art36-p2
+  - nl-cbw-2026#art36-p3
+  - nl-cbw-2026#art37-a1
+  - nl-cbw-2026#art37-la
+  - nl-cbw-2026#art37-lb
+  - nl-cbw-2026#art37-lc
+  - nl-cbw-2026#art39-p1
+  - nl-cbw-2026#art39-p2
+  - nl-cbw-2026#art39-p3
+  - nl-cbw-2026#art39-p4
+  - nl-cbw-2026#art39-p5
+  - nl-cbw-2026#art40-p1
+  - nl-cbw-2026#art40-p2
+  - nl-cbw-2026#art41-a1
+  reason: Cbw Art 36 (the CSIRT's reply after an early warning), Art 37 (informing
+    the public), Arts 39 and 40 (passing on reports and information) and Art 41 (information
+    under Regulation (EU) 2022/2554 forwarded by the central contact point) bind or
+    empower the CSIRT, the competent authority or the central contact point; none
+    changes what the entity must report or when.
+  consequence: None for an entity caller.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: registration_information_cooperation_and_data
+  units:
+  - nl-cbw-2026#art42-p1
+  - nl-cbw-2026#art42-p1-la
+  - nl-cbw-2026#art42-p1-lb
+  - nl-cbw-2026#art42-p1-lc
+  - nl-cbw-2026#art42-p1-ld
+  - nl-cbw-2026#art42-p1-le
+  - nl-cbw-2026#art42-p1-lf
+  - nl-cbw-2026#art42-p1-lg
+  - nl-cbw-2026#art42-p1-lh
+  - nl-cbw-2026#art42-p1-li
+  - nl-cbw-2026#art42-p1-lj
+  - nl-cbw-2026#art42-p2
+  - nl-cbw-2026#art43-p1
+  - nl-cbw-2026#art43-p2
+  - nl-cbw-2026#art43-p3
+  - nl-cbw-2026#art44-p1
+  - nl-cbw-2026#art44-p1-la
+  - nl-cbw-2026#art44-p1-lb
+  - nl-cbw-2026#art44-p1-lc
+  - nl-cbw-2026#art44-p1-ld
+  - nl-cbw-2026#art44-p1-le
+  - nl-cbw-2026#art44-p1-lf
+  - nl-cbw-2026#art44-p2
+  - nl-cbw-2026#art44-p3
+  - nl-cbw-2026#art45-p1
+  - nl-cbw-2026#art45-p2
+  - nl-cbw-2026#art46-a1
+  - nl-cbw-2026#art47-p1
+  - nl-cbw-2026#art47-p1-la
+  - nl-cbw-2026#art47-p1-lb
+  - nl-cbw-2026#art47-p1-lc
+  - nl-cbw-2026#art47-p1-ld
+  - nl-cbw-2026#art47-p1-le
+  - nl-cbw-2026#art47-p1-lf
+  - nl-cbw-2026#art47-p1-lg
+  - nl-cbw-2026#art47-p1-lh
+  - nl-cbw-2026#art47-p1-li
+  - nl-cbw-2026#art47-p1-lj
+  - nl-cbw-2026#art47-p2
+  - nl-cbw-2026#art47-p3
+  - nl-cbw-2026#art47-p3-la
+  - nl-cbw-2026#art47-p3-lb
+  - nl-cbw-2026#art47-p3-lc
+  - nl-cbw-2026#art47-p3-ld
+  - nl-cbw-2026#art47-p3-le
+  - nl-cbw-2026#art47-p3-lf
+  - nl-cbw-2026#art47-p4
+  - nl-cbw-2026#art47-p5
+  - nl-cbw-2026#art48-p1
+  - nl-cbw-2026#art48-p2
+  - nl-cbw-2026#art49-p1
+  - nl-cbw-2026#art49-p2
+  - nl-cbw-2026#art49-p2-la
+  - nl-cbw-2026#art49-p2-lb
+  - nl-cbw-2026#art49-p2-lc
+  - nl-cbw-2026#art49-p2-ld
+  - nl-cbw-2026#art49-p3
+  - nl-cbw-2026#art49-p4
+  - nl-cbw-2026#art49-p5
+  - nl-cbw-2026#art49-p6
+  - nl-cbw-2026#art50-p1
+  - nl-cbw-2026#art50-p2
+  - nl-cbw-2026#art50-p3
+  - nl-cbw-2026#art50-p4
+  - nl-cbw-2026#art51-p1
+  - nl-cbw-2026#art51-p2
+  - nl-cbw-2026#art51-p2-la
+  - nl-cbw-2026#art51-p2-lb
+  - nl-cbw-2026#art51-p2-lc
+  - nl-cbw-2026#art51-p2-ld
+  - nl-cbw-2026#art51-p2-le
+  - nl-cbw-2026#art51-p2-lf
+  - nl-cbw-2026#art51-p2-lg
+  - nl-cbw-2026#art51-p2-lh
+  - nl-cbw-2026#art51-p2-li
+  - nl-cbw-2026#art51-p3
+  - nl-cbw-2026#art52-a1
+  - nl-cbw-2026#art53-a1
+  - nl-cbw-2026#art54-p1
+  - nl-cbw-2026#art54-p2
+  - nl-cbw-2026#art55-a1
+  - nl-cbw-2026#art56-p1
+  - nl-cbw-2026#art56-p1-la
+  - nl-cbw-2026#art56-p1-lb
+  - nl-cbw-2026#art56-p1-lc
+  - nl-cbw-2026#art56-p2
+  - nl-cbw-2026#art56-p3
+  - nl-cbw-2026#art56-p4
+  - nl-cbw-2026#art56-p5
+  - nl-cbw-2026#art57-p1
+  - nl-cbw-2026#art57-p2
+  - nl-cbw-2026#art58-p1
+  - nl-cbw-2026#art58-p2
+  - nl-cbw-2026#art58-p3
+  - nl-cbw-2026#art58-p4
+  - nl-cbw-2026#art58-p5
+  - nl-cbw-2026#art59-a1
+  - nl-cbw-2026#art60-p1
+  - nl-cbw-2026#art60-p1-la
+  - nl-cbw-2026#art60-p1-lb
+  - nl-cbw-2026#art60-p2
+  - nl-cbw-2026#art60-p2-la
+  - nl-cbw-2026#art60-p2-lb
+  - nl-cbw-2026#art60-p2-lc
+  - nl-cbw-2026#art60-p2-ld
+  - nl-cbw-2026#art60-p2-le
+  - nl-cbw-2026#art60-p2-lf
+  - nl-cbw-2026#art60-p2-lg
+  - nl-cbw-2026#art60-p2-lh
+  - nl-cbw-2026#art60-p2-li
+  - nl-cbw-2026#art60-p2-lj
+  - nl-cbw-2026#art60-p3
+  - nl-cbw-2026#art60-p3-la
+  - nl-cbw-2026#art60-p3-lb
+  - nl-cbw-2026#art60-p3-lc
+  - nl-cbw-2026#art60-p4
+  - nl-cbw-2026#art60-p5
+  - nl-cbw-2026#art60-p6
+  - nl-cbw-2026#art61-p1
+  - nl-cbw-2026#art61-p1-la
+  - nl-cbw-2026#art61-p1-lb
+  - nl-cbw-2026#art61-p2
+  - nl-cbw-2026#art61-p2-la
+  - nl-cbw-2026#art61-p2-lb
+  - nl-cbw-2026#art61-p2-lc
+  - nl-cbw-2026#art61-p2-ld
+  - nl-cbw-2026#art61-p2-le
+  - nl-cbw-2026#art61-p2-lf
+  - nl-cbw-2026#art61-p2-lg
+  - nl-cbw-2026#art61-p2-lh
+  - nl-cbw-2026#art61-p2-li
+  - nl-cbw-2026#art61-p2-lj
+  - nl-cbw-2026#art61-p2-lk
+  - nl-cbw-2026#art61-p3
+  - nl-cbw-2026#art62-p1
+  - nl-cbw-2026#art62-p2
+  - nl-cbw-2026#art62-p3
+  - nl-cbw-2026#art63-a1
+  - nl-cbw-2026#art64-p1
+  - nl-cbw-2026#art64-p2
+  - nl-cbw-2026#art65-p1
+  - nl-cbw-2026#art65-p2
+  - nl-cbw-2026#art65-p3
+  - nl-cbw-2026#art66-p1
+  - nl-cbw-2026#art66-p1-la
+  - nl-cbw-2026#art66-p1-lb
+  - nl-cbw-2026#art66-p1-lc
+  - nl-cbw-2026#art66-p1-ld
+  - nl-cbw-2026#art66-p2
+  - nl-cbw-2026#art67-a1
+  reason: Cbw Arts 42 to 67 (jurisdiction of other Member States for certain entities,
+    the national register and the information entities must give for it, the Enisa
+    register, domain name registration data, cooperation of the authorities, and the
+    processing of data). Some are duties of entities, but none concerns reporting
+    an incident.
+  consequence: No answer says whether an entity is registered or has given the registration
+    information.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: supervision_and_enforcement
+  units:
+  - nl-cbw-2026#art68-p1
+  - nl-cbw-2026#art68-p2
+  - nl-cbw-2026#art68-p3
+  - nl-cbw-2026#art68-p4
+  - nl-cbw-2026#art69-a1
+  - nl-cbw-2026#art69-la
+  - nl-cbw-2026#art69-la-i1
+  - nl-cbw-2026#art69-la-i2
+  - nl-cbw-2026#art69-la-i3
+  - nl-cbw-2026#art69-la-i4
+  - nl-cbw-2026#art69-la-i5
+  - nl-cbw-2026#art69-lb
+  - nl-cbw-2026#art69-lc
+  - nl-cbw-2026#art69-ld
+  - nl-cbw-2026#art69-le
+  - nl-cbw-2026#art69-lf
+  - nl-cbw-2026#art69-lg
+  - nl-cbw-2026#art69-lh
+  - nl-cbw-2026#art70-p1
+  - nl-cbw-2026#art70-p2
+  - nl-cbw-2026#art70-p2-la
+  - nl-cbw-2026#art70-p2-lb
+  - nl-cbw-2026#art70-p3
+  - nl-cbw-2026#art70-p4
+  - nl-cbw-2026#art71-p1
+  - nl-cbw-2026#art71-p2
+  - nl-cbw-2026#art72-p1
+  - nl-cbw-2026#art72-p1-la
+  - nl-cbw-2026#art72-p1-lb
+  - nl-cbw-2026#art72-p1-lc
+  - nl-cbw-2026#art72-p2
+  - nl-cbw-2026#art72-p3
+  - nl-cbw-2026#art72-p4
+  - nl-cbw-2026#art72-p5
+  - nl-cbw-2026#art73-a1
+  - nl-cbw-2026#art74-a1
+  - nl-cbw-2026#art75-a1
+  - nl-cbw-2026#art76-p1
+  - nl-cbw-2026#art76-p2
+  - nl-cbw-2026#art76-p2-la
+  - nl-cbw-2026#art76-p2-lb
+  - nl-cbw-2026#art76-p3
+  - nl-cbw-2026#art76-p3-la
+  - nl-cbw-2026#art76-p3-lb
+  - nl-cbw-2026#art76-p3-lc
+  - nl-cbw-2026#art76-p3-ld
+  - nl-cbw-2026#art76-p3-le
+  - nl-cbw-2026#art77-a1
+  - nl-cbw-2026#art78-p1
+  - nl-cbw-2026#art78-p2
+  - nl-cbw-2026#art78-p3
+  - nl-cbw-2026#art78-p4
+  - nl-cbw-2026#art79-a1
+  - nl-cbw-2026#art80-p1
+  - nl-cbw-2026#art80-p1-la
+  - nl-cbw-2026#art80-p1-lb
+  - nl-cbw-2026#art80-p2
+  - nl-cbw-2026#art80-p3
+  - nl-cbw-2026#art80-p3-la
+  - nl-cbw-2026#art80-p3-lb
+  - nl-cbw-2026#art80-p4
+  - nl-cbw-2026#art80-p5
+  - nl-cbw-2026#art80-p6
+  - nl-cbw-2026#art81-a1
+  - nl-cbw-2026#art82-p1
+  - nl-cbw-2026#art82-p2
+  - nl-cbw-2026#art83-p1
+  - nl-cbw-2026#art83-p1-la
+  - nl-cbw-2026#art83-p1-lb
+  - nl-cbw-2026#art83-p1-lc
+  - nl-cbw-2026#art83-p2
+  - nl-cbw-2026#art83-p3
+  - nl-cbw-2026#art83-p4
+  - nl-cbw-2026#art83-p5
+  - nl-cbw-2026#art84-a1
+  - nl-cbw-2026#art85-a1
+  - nl-cbw-2026#art86-a1
+  - nl-cbw-2026#art87-p1
+  - nl-cbw-2026#art87-p1-la
+  - nl-cbw-2026#art87-p1-lb
+  - nl-cbw-2026#art87-p2
+  - nl-cbw-2026#art87-p3
+  - nl-cbw-2026#art87-p3-la
+  - nl-cbw-2026#art87-p3-lb
+  - nl-cbw-2026#art87-p4
+  - nl-cbw-2026#art87-p5
+  - nl-cbw-2026#art87-p6
+  - nl-cbw-2026#art88-a1
+  - nl-cbw-2026#art89-a1
+  - nl-cbw-2026#art90-a1
+  - nl-cbw-2026#art91-p1
+  - nl-cbw-2026#art91-p1-la
+  - nl-cbw-2026#art91-p1-lb
+  - nl-cbw-2026#art91-p2
+  - nl-cbw-2026#art91-p3
+  - nl-cbw-2026#art91-p4
+  - nl-cbw-2026#art91-p5
+  - nl-cbw-2026#art92-a1
+  - nl-cbw-2026#art93-p1
+  - nl-cbw-2026#art93-p1-la
+  - nl-cbw-2026#art93-p1-lb
+  - nl-cbw-2026#art93-p2
+  - nl-cbw-2026#art93-p3
+  - nl-cbw-2026#art93-p4
+  - nl-cbw-2026#art93-p5
+  reason: 'Cbw Arts 68 to 93: supervision and enforcement, among them the administrative
+    fines of Arts 80 and 87. Enforcement is outside this order''s scope; Arts 25 to
+    29 state no consequence of their own (reading (20)).'
+  consequence: No answer says whether a fine or a supervisory measure follows a missed
+    limit.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: evaluation_and_transitional_rules
+  units:
+  - nl-cbw-2026#art94-p1
+  - nl-cbw-2026#art94-p2
+  - nl-cbw-2026#art95-p1
+  - nl-cbw-2026#art95-p1-la
+  - nl-cbw-2026#art95-p1-lb
+  - nl-cbw-2026#art95-p1-lc
+  - nl-cbw-2026#art95-p1-lc-i1
+  - nl-cbw-2026#art95-p1-lc-i2
+  - nl-cbw-2026#art95-p1-lc-i3
+  - nl-cbw-2026#art96-p1
+  - nl-cbw-2026#art96-p1-la
+  - nl-cbw-2026#art96-p1-lb
+  - nl-cbw-2026#art96-p2
+  - nl-cbw-2026#art96-p3
+  - nl-cbw-2026#art96-p4
+  - nl-cbw-2026#art97-a1
+  - nl-cbw-2026#art98-a1
+  reason: Cbw Art 94 (evaluation report), Art 95(1) with its points (decisions taken
+    under the Wbni stay under the old law), Arts 96 to 98 (other transitional rules).
+    Art 95(2) is cited (reading (16)).
+  consequence: No answer applies the old law to a decision taken under the Wbni.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: amendments_repeal_and_entry_into_force
+  units:
+  - nl-cbw-2026#art99-a1
+  - nl-cbw-2026#art99-pA
+  - nl-cbw-2026#art99-pB
+  - nl-cbw-2026#art99-pC
+  - nl-cbw-2026#art99-pD
+  - nl-cbw-2026#art99-pE
+  - nl-cbw-2026#art100-a1
+  - nl-cbw-2026#art100-pA
+  - nl-cbw-2026#art100-pB
+  - nl-cbw-2026#art100-pC
+  - nl-cbw-2026#art101-a1
+  - nl-cbw-2026#art101-a2
+  - nl-cbw-2026#art101-a3
+  - nl-cbw-2026#art101-a4
+  - nl-cbw-2026#art102-a1
+  - nl-cbw-2026#art102-a2
+  - nl-cbw-2026#art103-a1
+  - nl-cbw-2026#art103-a2
+  - nl-cbw-2026#art103-a3
+  - nl-cbw-2026#art103a-a1
+  - nl-cbw-2026#art103b-a1
+  - nl-cbw-2026#art104-a1
+  - nl-cbw-2026#art105-a1
+  - nl-cbw-2026#art105-a2
+  - nl-cbw-2026#art106-a1
+  reason: Cbw Arts 99 to 105 amend other acts (including the wijzig-artikel units
+    of Arts 101 to 103b and 105), Art 104 makes later amendments of the NIS2 Directive
+    count for the references to it, and Art 106 repeals the Wbni (read only as the
+    moment of Art 95(2), reading (16)). Art 107 is cited for the in-force presupposition
+    (reading (18)).
+  consequence: None for a caller beyond reading (16) and reading (18).
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: besluit_csirt_coordinator_and_csirt_requirements
+  units:
+  - nl-cbesluit-2026#art2-p2
+  - nl-cbesluit-2026#art2-p3
+  - nl-cbesluit-2026#art3-p1
+  - nl-cbesluit-2026#art3-p1-la
+  - nl-cbesluit-2026#art3-p1-lb
+  - nl-cbesluit-2026#art3-p1-lc
+  - nl-cbesluit-2026#art3-p1-ld
+  - nl-cbesluit-2026#art3-p1-le
+  - nl-cbesluit-2026#art3-p1-lf
+  - nl-cbesluit-2026#art3-p2
+  - nl-cbesluit-2026#art3-p3
+  reason: Besluit Art 2(2) (another CSIRT may be designated by a regulation that is
+    not pinned; quoted for reading (9)), Art 2(3) (the coordinator for vulnerability
+    disclosure) and Art 3 (requirements for CSIRTs).
+  consequence: RECIPIENTS names the role csirt, never the body designated by a regulation
+    under Art 2(2).
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: besluit_measures_and_training
+  units:
+  - nl-cbesluit-2026#art1-d1
+  - nl-cbesluit-2026#art4-a1
+  - nl-cbesluit-2026#art4-la
+  - nl-cbesluit-2026#art4-lb
+  - nl-cbesluit-2026#art4-lc
+  - nl-cbesluit-2026#art4-ld
+  - nl-cbesluit-2026#art4-le
+  - nl-cbesluit-2026#art4-lf
+  - nl-cbesluit-2026#art4-lg
+  - nl-cbesluit-2026#art4-lh
+  - nl-cbesluit-2026#art4-li
+  - nl-cbesluit-2026#art4-lj
+  - nl-cbesluit-2026#art4-lk
+  - nl-cbesluit-2026#art5-a1
+  - nl-cbesluit-2026#art6-p1
+  - nl-cbesluit-2026#art6-p2
+  - nl-cbesluit-2026#art6-p3
+  - nl-cbesluit-2026#art6-p4
+  - nl-cbesluit-2026#art7-p1
+  - nl-cbesluit-2026#art7-p2
+  - nl-cbesluit-2026#art7-p2-la
+  - nl-cbesluit-2026#art7-p2-lb
+  - nl-cbesluit-2026#art7-p3
+  - nl-cbesluit-2026#art7-p4
+  - nl-cbesluit-2026#art7-p5
+  - nl-cbesluit-2026#art8-p1
+  - nl-cbesluit-2026#art8-p2
+  - nl-cbesluit-2026#art8-p2-la
+  - nl-cbesluit-2026#art8-p2-lb
+  - nl-cbesluit-2026#art8-p2-lc
+  - nl-cbesluit-2026#art8-p2-ld
+  - nl-cbesluit-2026#art8-p2-le
+  - nl-cbesluit-2026#art8-p2-lf
+  - nl-cbesluit-2026#art8-p3
+  - nl-cbesluit-2026#art8-p4
+  - nl-cbesluit-2026#art8-p4-la
+  - nl-cbesluit-2026#art8-p4-lb
+  - nl-cbesluit-2026#art8-p4-lc
+  - nl-cbesluit-2026#art8-p4-ld
+  - nl-cbesluit-2026#art8-p4-le
+  - nl-cbesluit-2026#art8-p4-lf
+  - nl-cbesluit-2026#art8-p5
+  - nl-cbesluit-2026#art8-p6
+  - nl-cbesluit-2026#art9-p1
+  - nl-cbesluit-2026#art9-p2
+  - nl-cbesluit-2026#art9-p3
+  - nl-cbesluit-2026#art9-p4
+  - nl-cbesluit-2026#art9-p5
+  - nl-cbesluit-2026#art9-p5-la
+  - nl-cbesluit-2026#art9-p5-lb
+  - nl-cbesluit-2026#art9-p5-lc
+  - nl-cbesluit-2026#art10-p1
+  - nl-cbesluit-2026#art10-p2
+  - nl-cbesluit-2026#art11-p1
+  - nl-cbesluit-2026#art11-p2
+  - nl-cbesluit-2026#art11-p3
+  - nl-cbesluit-2026#art12-p1
+  - nl-cbesluit-2026#art12-p1-la
+  - nl-cbesluit-2026#art12-p1-lb
+  - nl-cbesluit-2026#art12-p2
+  - nl-cbesluit-2026#art13-p1
+  - nl-cbesluit-2026#art13-p2
+  - nl-cbesluit-2026#art13-p3
+  - nl-cbesluit-2026#art13-p3-la
+  - nl-cbesluit-2026#art13-p3-lb
+  - nl-cbesluit-2026#art13-p3-lc
+  - nl-cbesluit-2026#art13-p3-ld
+  - nl-cbesluit-2026#art14-p1
+  - nl-cbesluit-2026#art14-p2
+  - nl-cbesluit-2026#art14-p3
+  - nl-cbesluit-2026#art15-p1
+  - nl-cbesluit-2026#art15-p2
+  - nl-cbesluit-2026#art15-p3
+  - nl-cbesluit-2026#art16-p1
+  - nl-cbesluit-2026#art16-p2
+  - nl-cbesluit-2026#art16-p2-la
+  - nl-cbesluit-2026#art16-p2-lb
+  - nl-cbesluit-2026#art16-p3
+  - nl-cbesluit-2026#art16-p4
+  - nl-cbesluit-2026#art17-p1
+  - nl-cbesluit-2026#art17-p2
+  - nl-cbesluit-2026#art18-a1
+  - nl-cbesluit-2026#art19-a1
+  - nl-cbesluit-2026#art20-a1
+  - nl-cbesluit-2026#art21-p1
+  - nl-cbesluit-2026#art21-p1-la
+  - nl-cbesluit-2026#art21-p1-lb
+  - nl-cbesluit-2026#art21-p1-lc
+  - nl-cbesluit-2026#art21-p2
+  - nl-cbesluit-2026#art22-p1
+  - nl-cbesluit-2026#art22-p1-la
+  - nl-cbesluit-2026#art22-p1-lb
+  - nl-cbesluit-2026#art22-p1-lc
+  - nl-cbesluit-2026#art22-p1-ld
+  - nl-cbesluit-2026#art22-p2
+  reason: Besluit Art 1 (the definition of Implementing Regulation (EU) 2024/2690),
+    Art 4 (Besluit Arts 6 to 18 do not apply to the entities named there, in view
+    of that Implementing Regulation; Art 4 concerns the measures, not incident reporting)
+    and Arts 5 to 22 (risk-management measures, ministerial rules on them, and the
+    training of management bodies).
+  consequence: No answer concerns risk-management measures or training.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: besluit_significance_criteria_follow_up
+  units:
+  - nl-cbesluit-2026#art23-p3
+  - nl-cbesluit-2026#art23-p4
+  reason: Besluit Art 23(3) (the Minister concerned evaluates the criteria at least
+    every four years) and Art 23(4) (the entities keep a decision setting criteria
+    for them confidential). The criteria themselves reach the answers only through
+    the outside fact significance_criteria_not_pinned_apply (reading (7)).
+  consequence: No answer says whether an entity has kept such a decision confidential.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: besluit_registration_authorities_and_data
+  units:
+  - nl-cbesluit-2026#art27-p1
+  - nl-cbesluit-2026#art27-p1-la
+  - nl-cbesluit-2026#art27-p1-lb
+  - nl-cbesluit-2026#art27-p2
+  - nl-cbesluit-2026#art27-p3
+  - nl-cbesluit-2026#art27-p3-la
+  - nl-cbesluit-2026#art27-p3-lb
+  - nl-cbesluit-2026#art28-a1
+  - nl-cbesluit-2026#art29-p1
+  - nl-cbesluit-2026#art29-p2
+  - nl-cbesluit-2026#art29-p3
+  - nl-cbesluit-2026#art29-p4
+  reason: Besluit Art 27 (further registration information), Art 28 (designation of
+    authorities under Cbw Art 51(2)(i)) and Art 29 (personal data processed by the
+    central contact point).
+  consequence: None for an incident report.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: besluit_amendments_of_other_decrees
+  units:
+  - nl-cbesluit-2026#art30-a1
+  - nl-cbesluit-2026#art30-a2
+  - nl-cbesluit-2026#art31-a1
+  - nl-cbesluit-2026#art31-pA
+  - nl-cbesluit-2026#art31-pB
+  - nl-cbesluit-2026#art31-pC
+  - nl-cbesluit-2026#art31-pD
+  - nl-cbesluit-2026#art31-pE
+  - nl-cbesluit-2026#art31-pF
+  - nl-cbesluit-2026#art31-pG
+  - nl-cbesluit-2026#art32-a1
+  - nl-cbesluit-2026#art32-a2
+  - nl-cbesluit-2026#art33-a1
+  - nl-cbesluit-2026#art33-pA
+  - nl-cbesluit-2026#art33-pB
+  - nl-cbesluit-2026#art33-pC
+  - nl-cbesluit-2026#art33-pD
+  - nl-cbesluit-2026#art34-a1
+  reason: 'Besluit Art 30 inserts into the Besluit EU-verordeningen Wft a rule that
+    banks, trading venues, central securities depositories and central counterparties
+    also send the ICT-incident reports and voluntary notifications of Article 19 of
+    Regulation (EU) 2022/2554 to the CSIRT designated under Cbw Art 16(1) for banking
+    and financial-market infrastructure: a duty under that Regulation, not under Cbw
+    Arts 25 to 29. Besluit Arts 31 to 33 amend other decrees (electronic communications
+    continuity, telecommunications security, drinking water) and Art 34 withdraws
+    the Besluit beveiliging netwerk- en informatiesystemen.'
+  consequence: No answer states a reporting duty under Regulation (EU) 2022/2554 or
+    under the amended decrees.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: establishment_rules_of_article_4
+  partial: true
+  units:
+  - nl-cbw-2026#art4-p1
+  - nl-cbw-2026#art4-p2
+  - nl-cbw-2026#art4-p3
+  - nl-cbw-2026#art4-p3-la
+  - nl-cbw-2026#art4-p3-lb
+  - nl-cbw-2026#art4-p3-lc
+  - nl-cbw-2026#art4-p3-ld
+  - nl-cbw-2026#art4-p3-le
+  - nl-cbw-2026#art4-p3-lf
+  - nl-cbw-2026#art4-p3-lg
+  - nl-cbw-2026#art4-p3-lh
+  - nl-cbw-2026#art4-p3-li
+  - nl-cbw-2026#art4-p3-lj
+  - nl-cbw-2026#art4-p4
+  - nl-cbw-2026#art4-p5
+  - nl-cbw-2026#art4-p6
+  reason: 'Cbw Art 4 is PARTLY formalised: it is cited for the key within_dutch_scope_under_article_4,
+    which the caller sets by applying the establishment, main-establishment and representative
+    rules of paragraphs 1 to 5 (reading (4)). The order does not apply those rules
+    itself.'
+  consequence: No answer decides where an entity is established or has its main establishment.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: significance_criteria_not_pinned
+  units: []
+  instrument: ministerial regulations and decisions under Besluit Art 23 and implementing
+    acts under Article 23(11) of Directive (EU) 2022/2555 (not pinned)
+  reason: 'Criteria set by or under general administrative order under Cbw Art 25(3)
+    and (4) and Besluit Art 23(1) and (2), and the implementing acts under Article
+    23(11) of the NIS2 Directive (among them Implementing Regulation (EU) 2024/2690):
+    not pinned and not read. They reach the answers only through the attested outside
+    fact significance_criteria_not_pinned_apply (reading (7)).'
+  consequence: With the outside fact attested true or absent where it matters, the
+    answer is a referral to a lawyer.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: sector_specific_union_acts_not_pinned
+  units: []
+  instrument: sector-specific Union legal acts and Regulation (EU) 2022/2554 (not
+    pinned)
+  reason: 'The sector-specific legal acts of the European Union of Cbw Art 31 and
+    Regulation (EU) 2022/2554 (Art 2(4), read by Cbw Art 7): not pinned and not read.
+    They reach the answers only through the outside fact equivalent_sector_specific_union_reporting_act
+    and the key excluded_from_regulation_2022_2554_by_article_2_4 (reading (4)).'
+  consequence: The caller's statement is followed and never checked.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: general_rule_on_time_limits
+  units: []
+  instrument: Algemene termijnenwet (not pinned)
+  reason: 'The Algemene termijnenwet (the Dutch general act on time limits that end
+    on a Saturday, a Sunday or a public holiday): not pinned and not read. The one-month
+    limits are counted as reading (13) states and no shift is applied (open question
+    (Q3)).'
+  consequence: The caller checks whether the end of a one-month limit moves under
+    that act.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: old_network_and_information_systems_act
+  units: []
+  instrument: Wet beveiliging netwerk- en informatiesystemen (not pinned)
+  reason: 'The Wet beveiliging netwerk- en informatiesystemen (Wbni), Arts 10 and
+    13, named by Cbw Art 95(2): not pinned and not read. Whether a notification under
+    them was made is the caller''s key wbni_notification_made_before_article_106 (reading
+    (16)).'
+  consequence: The caller decides whether a Wbni notification was made about the incident.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: how_an_entity_gets_its_class
+  instrument: Cbw Bijlage 1 and Bijlage 2 (the sector tables; not pinned in this domain)
+  cites:
+  - nl-cbw-2026#bijlage1
+  - nl-cbw-2026#bijlage2
+  reason: Not pinned in this domain and not read. Whether the entity is an essential
+    entity, an important entity or neither is the caller's key entity_class (reading
+    (2)).
+  consequence: The caller establishes the class first; every answer follows the class
+    given.
