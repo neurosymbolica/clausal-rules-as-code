@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR), Chapter V, Articles 44, 45(1), 45(3), 45(8), 46(1), 46(2)(b), 47(1), 48 and 49(1) to 49(4). Decided here: given a transfer profile, whether a transfer of personal data to a third country or an international organisation may take place and on which basis of the cascade (Art 45 adequacy decision as an attested outside fact, then Art 46 appropriate safeguards including approved binding corporate rules, then the claimed Art 49 derogation with the subsidiarity of the second subparagraph, the Art 49(3) public-authority carve-out and the Art 49(2) register limits). Open-textured judgements are handed to the user and referred to a lawyer when unsure. Out of scope: the Art 6 lawful basis (sibling gdpr-art6-lawfulness), the content of adequacy decisions and of Art 46(2) and (3) instruments, the content of binding corporate rules under Art 47(2), recognition of third-country judgments under Art 48 (recorded only), onward transfers as separate assessments (recorded only), and Art 49(5) and (6) (see deferred_set).
+Regulation (EU) 2016/679 (GDPR), Chapter V: given a transfer profile, may a transfer of personal data to a third country or an international organisation take place, and on WHICH basis of the cascade -- Art 45(1) adequacy decision (an attested outside fact, Art 45(3)), then Art 46(1) appropriate safeguards (the user's judgement) or approved binding corporate rules (Art 46(2)(b) with Art 47(1), an attested outside fact), then the claimed Art 49(1) derogation (points (a) to (g) or the second subparagraph), with the Art 49(2) register limits, the Art 49(3) public-authority carve-out and the Art 49(4) recognition of the public interest. Open-textured judgements (necessity, important public interest, compelling legitimate interests, the adequacy of safeguards) are the user's and an unsure one is referred to a lawyer; an absent adequacy fact on which the answer turns is referred as an unresolved cross reference to Art 45(3). Onward transfers (Art 44) and third-country judgments or decisions (Art 48) are recorded only. Out of scope: the Art 6 lawful basis (sibling gdpr-art6-lawfulness), the content of binding corporate rules under Art 47(2) (sibling gdpr-binding-corporate-rules), the ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2016/679 (GDPR), Chapter V, Articles 44, 45(1), 45(3), 45(8), 46
 
 ## What was checked
 
-- 201 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 198 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

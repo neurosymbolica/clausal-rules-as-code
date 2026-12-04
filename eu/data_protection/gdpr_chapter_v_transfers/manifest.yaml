@@ -21,18 +21,17 @@ modules:
 # via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
   # -- kernel.clausal --
-  # (gdpr_chapter_v_transfers_input_problems/2 is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
   # -- transfer.clausal --
   - "decide_transfer/2"
-  - "transfer_status/2"
   - "transfer_permitted/2"
   - "transfer_verdict/3"
-  - "transfer_checklist/2"
   - "transfer_requirement/4"
   - "transfer_requirement_ids/1"
   - "transfer_outside_facts/2"
+  - "transfer_status/2"
+  - "transfer_checklist/2"
   - "transfer_decision_resolvable/1"
   - "transfer_status_values/1"
   # -- transfer_basis.clausal --
@@ -72,40 +71,39 @@ public_interface:
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. The domain imports only the kit (formalize_lib), no shared
-# domain package.
+# domain imports. The package imports only the kit (formalize_lib) and its own
+# modules, so no shared backbone package is declared.
 uses: []
 
 scope: >-
-  Regulation (EU) 2016/679 (GDPR), Chapter V, Articles 44, 45(1), 45(3), 45(8),
-  46(1), 46(2)(b), 47(1), 48 and 49(1) to 49(4). Decided here: given a transfer
-  profile, whether a transfer of personal data to a third country or an
-  international organisation may take place and on which basis of the cascade
-  (Art 45 adequacy decision as an attested outside fact, then Art 46 appropriate
-  safeguards including approved binding corporate rules, then the claimed Art 49
-  derogation with the subsidiarity of the second subparagraph, the Art 49(3)
-  public-authority carve-out and the Art 49(2) register limits). Open-textured
-  judgements are handed to the user and referred to a lawyer when unsure. Out of
-  scope: the Art 6 lawful basis (sibling gdpr-art6-lawfulness), the content of
-  adequacy decisions and of Art 46(2) and (3) instruments, the content of binding
-  corporate rules under Art 47(2), recognition of third-country judgments under
-  Art 48 (recorded only), onward transfers as separate assessments (recorded
-  only), and Art 49(5) and (6) (see deferred_set).
+  Regulation (EU) 2016/679 (GDPR), Chapter V: given a transfer profile, may a
+  transfer of personal data to a third country or an international
+  organisation take place, and on WHICH basis of the cascade -- Art 45(1)
+  adequacy decision (an attested outside fact, Art 45(3)), then Art 46(1)
+  appropriate safeguards (the user's judgement) or approved binding corporate
+  rules (Art 46(2)(b) with Art 47(1), an attested outside fact), then the
+  claimed Art 49(1) derogation (points (a) to (g) or the second subparagraph),
+  with the Art 49(2) register limits, the Art 49(3) public-authority carve-out
+  and the Art 49(4) recognition of the public interest. Open-textured
+  judgements (necessity, important public interest, compelling legitimate
+  interests, the adequacy of safeguards) are the user's and an unsure one is
+  referred to a lawyer; an absent adequacy fact on which the answer turns is
+  referred as an unresolved cross reference to Art 45(3). Onward transfers
+  (Art 44) and third-country judgments or decisions (Art 48) are recorded
+  only. Out of scope: the Art 6 lawful basis (sibling gdpr-art6-lawfulness),
+  the content of binding corporate rules under Art 47(2) (sibling
+  gdpr-binding-corporate-rules), the adequacy-decision machinery of Art 45(2)
+  and (4) to (9), the Art 46(2) and (3) instrument mechanics, Art 49(5) and
+  (6), and Art 96 (previously concluded agreements, Q13).
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; pinned consolidated text 02016R0679-20160504 (in force from 2016-05-04)"
-  - "Art 44 [02016R0679-20160504#art_044]"
-  - "Art 45(1), 45(3), 45(8) [02016R0679-20160504#parag_045.001, parag_045.003, parag_045.008]"
-  - "Art 46(1), 46(2) lead-in and point (b) [02016R0679-20160504#parag_046.001, parag_046.002, point_046.002_b]"
-  - "Art 47(1) points (a) to (c) [02016R0679-20160504#parag_047.001, point_047.001_a to point_047.001_c]"
-  - "Art 48 [02016R0679-20160504#art_048]"
-  - "Art 49(1) first and second subparagraphs, 49(2), 49(3), 49(4) [02016R0679-20160504#parag_049.001 to parag_049.004]"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504: Art 44, Art 45(1), 45(3) and 45(8), Art 46(1) and 46(2)(b), Art 47(1), Art 48, Art 49(1) to 49(4); Art 96 quoted, read by no stage"
 
 query_interface:
-  2: "decide_transfer/2"      # eligibility verdict; transfer_checklist/2 holds the met basis
-  3: "transfer_status/2"      # status determination
-  7: "transfer_basis_checklist/2"    # justification: item(RequirementId, Status, cite(Key))
-  13: "transfer_permitted/2"  # compliance check: may the proposed transfer take place
+  2: "decide_transfer/2"      # eligibility: eligible | ineligible | status compound
+  3: "transfer_status/2"      # status_determination: the classification of the transfer
+  7: "transfer_basis_checklist/2"    # justification: one item per cascade basis, cite(...) each
+  13: "transfer_permitted/2"    # compliance_check: may the proposed transfer take place
   16: "gdpr_chapter_v_transfers_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:
@@ -177,8 +175,9 @@ deferred_set:
   declaration: exception_modelled
   open: formalisable; to be formalised in a later change to the orders, not in this
     order's rules; the deferral stands for this run.
-- debt: true
-  what: art_47_binding_corporate_rules_approval
+- not_formalized_because: in_sibling
+  decided_in: gdpr-binding-corporate-rules
+  what: art_47_2_binding_corporate_rules_content
   units:
   - 02016R0679-20160504#parag_047.002
   - 02016R0679-20160504#point_047.002_a
@@ -195,13 +194,23 @@ deferred_set:
   - 02016R0679-20160504#point_047.002_l
   - 02016R0679-20160504#point_047.002_m
   - 02016R0679-20160504#point_047.002_n
-  - 02016R0679-20160504#parag_047.003
   reason: Art 47(2) lists the content binding corporate rules must have (points (a)
-    to (n)) and Art 47(3) the implementing acts on the exchange of information. The
-    approval under Art 47(1) is read as the attested outside fact binding_corporate_rules_approved;
-    the content and the procedure stay out of scope.
+    to (n)); it is formalised in the sibling order gdpr-binding-corporate-rules (binding_corporate_rules_content/3
+    and binding_corporate_rules_content_checklist/2). This order reads only the approval
+    under Art 47(1), as the attested outside fact binding_corporate_rules_approved
+    (amended 2026-11-18).
   consequence: 'The answer does not check the content of binding corporate rules under
-    Art 47(2): it takes the approval under Art 47(1) as attested.'
+    Art 47(2): it takes the approval under Art 47(1) as attested; the caller checks
+    the content with the sibling order gdpr-binding-corporate-rules.'
+  declaration: exception_modelled
+- debt: true
+  what: art_47_3_implementing_acts
+  units:
+  - 02016R0679-20160504#parag_047.003
+  reason: Art 47(3) concerns implementing acts on the format and procedures for the
+    exchange of information on binding corporate rules; it does not change whether
+    a transfer may take place.
+  consequence: The answer does not apply Art 47(3).
   declaration: exception_modelled
   open: formalisable; to be formalised in a later change to the orders, not in this
     order's rules; the deferral stands for this run.
@@ -273,29 +282,90 @@ deferred_set:
     gives stands without prejudice to it.
   declaration: not_an_exception
 - debt: true
-  what: units_read_under_package_keys_without_an_order_key
+  what: art_96_previously_concluded_agreements
+  units:
+  - 02016R0679-20160504#art_096
+  reason: 'Art 96 (quoted above; reading (8)): international agreements involving
+    the transfer of personal data to third countries or international organisations
+    which were concluded by Member States before 24 May 2016, and which comply with
+    Union law as applicable before that date, remain in force until amended, replaced
+    or revoked. No stage of the cascade reads it and no key stands for it; whether
+    it should be formalised as an attested outside fact is Q13 (added 2026-11-30).'
+  consequence: 'This order does not apply Art 96: for a transfer that rests on an
+    agreement concluded by a Member State before 24 May 2016 that complies with the
+    Union law of that time, the answers of this order do not say the transfer is lawful
+    by virtue of Art 96; the caller must treat that as outside the order and ask a
+    lawyer.'
+  declaration: answered_with_caveat
+  open: whether to formalise it is Q13, for the ruling holder; the deferral stands
+    for this run.
+- debt: true
+  what: art_44_general_principle
   units:
   - 02016R0679-20160504#art_044
+  reason: Art 44 states the general principle that a transfer takes place only if
+    the conditions of Chapter V are complied with, onward transfers included. No citation
+    key of the order names this unit, so no clause can carry it; the package reads
+    it only as the frame of the cascade (decide_transfer/2 opens with the marker eu_reg_2016_679_art_44)
+    and records an onward transfer through the outside fact transfer_is_onward_transfer,
+    which changes no verdict (reading (6)).
+  consequence: The answer covers this transfer only and treats an onward transfer
+    like any other transfer; the caller must ask for a separate Chapter V assessment
+    of each onward transfer by the recipient.
+  declaration: not_an_exception
+  open: formalisable once the order gives Art 44 a citation key naming this unit;
+    the deferral stands for this run.
+- debt: true
+  what: art_47_1_approval_conditions
+  units:
   - 02016R0679-20160504#parag_047.001
   - 02016R0679-20160504#point_047.001_a
   - 02016R0679-20160504#point_047.001_b
   - 02016R0679-20160504#point_047.001_c
+  reason: Art 47(1) has the competent supervisory authority approve binding corporate
+    rules that meet points (a) to (c). The order reads the approval as ONE attested
+    outside fact, binding_corporate_rules_approved (reading (5), Q7), and never checks
+    points (a) to (c); no citation key of the order names these units, so no clause
+    can carry them.
+  consequence: 'The answer takes the approval of binding corporate rules under Art
+    47(1) as attested by the caller or the host and does not check that the rules
+    are legally binding, confer enforceable rights or meet Art 47(2); the caller must
+    check that itself (content: sibling gdpr-binding-corporate-rules).'
+  declaration: exception_modelled
+  open: formalisable once the order gives Art 47(1) citation keys naming these units;
+    the deferral stands for this run.
+- debt: true
+  what: art_49_1_points_a_and_g_unit_keys
+  units:
   - 02016R0679-20160504#point_049.001_a
   - 02016R0679-20160504#point_049.001_g
+  reason: Points (a) (explicit consent after being informed of the risks) and (g)
+    (transfer from a public register) are applied by stage three through the crisp
+    flags explicit_consent_obtained and the four register flags, under the marker
+    keys eu_reg_2016_679_art_49_1_a and eu_reg_2016_679_art_49_1_g; no citation key
+    of the order names these units, so the scoring run cannot count those clauses.
+  consequence: 'The answer relies on the caller for the crisp facts: that consent
+    was explicit and given after being informed of the risks, and that the register
+    is public by law and its consultation conditions are fulfilled; the order does
+    not check those facts itself.'
+  declaration: answered_with_caveat
+  open: formalisable once the order gives points (a) and (g) citation keys naming
+    these units; the deferral stands for this run.
+- debt: true
+  what: art_49_2_to_4_limits_unit_keys
+  units:
   - 02016R0679-20160504#parag_049.002
   - 02016R0679-20160504#parag_049.003
   - 02016R0679-20160504#parag_049.004
-  reason: 'The order''s citation lexicon carries no key for these units, so the provision
-    ledger cannot count them as formalized. The rules read them through package-local
-    markers (implements(eu_reg_2016_679_art_44), _art_47_1, _art_49_1_a, _art_49_1_g,
-    _art_49_2, _art_49_3, _art_49_4 in kernel.clausal): the Art 44 frame of the cascade,
-    the Art 47(1) approval as the attested outside fact binding_corporate_rules_approved
-    (points (a) to (c) taken as attested, Q7), points (a) and (g) of Art 49(1), the Art
-    49(2) register limits, the Art 49(3) carve-out and the Art 49(4) recognised public
-    interest (bundled in important_public_interest).'
-  consequence: 'None for a caller beyond the readings stated in the order: the verdicts
-    apply these provisions as read above; the content of approved binding corporate
-    rules under Art 47(1)(a) to (c) is not checked and must be checked by the caller.'
-  declaration: not_an_exception
-  open: formalisable; a lexicon key for each unit would let the ledger count the existing
-    markers; to be added in a later change to the orders.
+  reason: Art 49(2) (register limits), Art 49(3) (public-authority carve-out of points
+    (a) to (c) and the second subparagraph) and Art 49(4) (public interest recognised
+    in law) are read by stage three (readings (3) and (4), Q10, Q11) under the marker
+    keys eu_reg_2016_679_art_49_2, _3 and _4; no citation key of the order names these
+    units, so the scoring run cannot count those clauses.
+  consequence: The answer reads Art 49(2) only through register_not_entire and a present-false
+    register_requester_condition_met, Art 49(3) only through a present-true public_authority_public_powers,
+    and Art 49(4) only inside the judgement important_public_interest; the caller
+    must state those facts and judgements on that reading.
+  declaration: answered_with_caveat
+  open: formalisable once the order gives Art 49(2) to (4) citation keys naming these
+    units; the deferral stands for this run.

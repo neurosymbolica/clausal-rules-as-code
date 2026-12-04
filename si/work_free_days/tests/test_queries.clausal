@@ -1,0 +1,89 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- PROPERTY tests for the query layer: one test
+% (or more) per query registered in manifest.yaml query_interface
+% (#1 work_free_day/3, #2 work_free_days_status/2, #4
+% work_free_days_between/3, #7 work_free_days_checklist/2, #16
+% work_free_days_what_if/4), the profile key schema and the result
+% constructors.
+% Run: python -m clausal.testing si/work_free_days/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(si/work_free_days/queries, [
+    work_free_day/3,
+    work_free_days_between/3,
+    work_free_days_profile_keys/1,
+    work_free_days_what_if/4,
+    work_free/1,
+    work_free/2,
+    indeterminate/1
+]).
+:- use_module(si/work_free_days/work_free_days, [
+    work_free_days_status/2,
+    work_free_days_checklist/2
+]).
+
+% ---- the profile key schema ---------------------------------------------------
+test(profile_keys_are_the_contract_keys) :-
+    work_free_days_profile_keys(ProfileKeys),
+    ProfileKeys == [date, from, to].
+
+% ---- #1 factual lookup ----------------------------------------------------------
+test(factual_lookup_names_the_day) :-
+    findall(Result, work_free_day([attribute(date, date(2026, 5, 2))], Result, _), Results),
+    Results == [work_free(labour_day)].
+test(factual_lookup_reads_only_the_key_date) :-
+    work_free_day([attribute(date, date(2026, 5, 2)), attribute(from, date(2026, 1, 1)), attribute(to, date(2026, 1, 2))], work_free(labour_day), _).
+
+% ---- #2 status ----------------------------------------------------------------------
+test(status_projects_the_result) :-
+    findall(Status, work_free_days_status([attribute(date, date(2027, 8, 7))], Status), Statuses),
+    Statuses == [holiday_not_work_free(triglav_day)].
+
+% ---- #4 enumeration -------------------------------------------------------------------
+test(enumeration_lists_the_days_of_a_span_in_order) :-
+    findall(Result, work_free_days_between([attribute(from, date(2026, 4, 1)), attribute(to, date(2026, 5, 2))], Result, _), Results),
+    Results == [[work_free(date(2026, 4, 5), easter_sunday), work_free(date(2026, 4, 6), easter_monday), work_free(date(2026, 4, 27), day_of_uprising_against_occupation), work_free(date(2026, 5, 1), labour_day), work_free(date(2026, 5, 2), labour_day)]].
+test(enumeration_crosses_a_change_of_text) :-
+    work_free_days_between([attribute(from, date(2026, 10, 16)), attribute(to, date(2026, 10, 31))], Entries, Citations),
+    Entries == [holiday_not_work_free(date(2026, 10, 25), sovereignty_day), work_free(date(2026, 10, 31), reformation_day)],
+    member(cite(si_zpdpd_h_art_2), Citations),
+    member(cite(si_zpdpd_i_art_2), Citations).
+
+% ---- #7 justification -------------------------------------------------------------------
+test(justification_carries_the_text_and_its_citations) :-
+    work_free_days_checklist([attribute(date, date(2026, 12, 25))], Items),
+    Items = [item(input_check, met, []), item(date_given, met, []), item(text_in_force, value(consolidated_text_11), TextCitations), item(day_classification, value(work_free(christmas)), DayCitations)],
+    TextCitations == [cite(si_zpdpd_npb11_art_1_1), cite(si_zpdpd_npb11_art_1_2), cite(si_zpdpd_npb11_art_2), cite(si_zpdpd_npb11_art_3), cite(si_zpdpd_i_art_2)],
+    DayCitations == [cite(si_zpdpd_npb11_art_2), cite(si_zpdpd_i_art_2)].
+test(justification_names_an_absent_date) :-
+    work_free_days_checklist([], Items),
+    Items == [item(input_check, met, []), item(date_given, unknown([date]), [])].
+test(justification_marks_the_pinned_period_unmet) :-
+    work_free_days_checklist([attribute(date, date(2025, 1, 1))], Items),
+    Items == [item(input_check, met, []), item(date_given, met, []), item(pinned_period, unmet(outside_pinned_period), [])].
+test(justification_refuses_a_bad_profile) :-
+    work_free_days_checklist([attribute(date, christmas)], Items),
+    Items == [item(input_check, unmet(input_problems([wrong_type(date)])), [])].
+
+% ---- #16 what-if ---------------------------------------------------------------------------
+test(what_if_moves_the_date_to_christmas) :-
+    work_free_days_what_if([attribute(date, date(2026, 12, 24))], date, date(2026, 12, 25), NewStatus),
+    NewStatus == work_free(christmas).
+test(what_if_moves_the_date_before_the_period) :-
+    work_free_days_what_if([attribute(date, date(2026, 12, 24))], date, date(2025, 1, 1), NewStatus),
+    NewStatus == outside_pinned_period.
+
+% ---- the result constructors ------------------------------------------------------------------
+test(the_arity_one_constructor_holds_for_every_day_atom) :-
+    findall(DayName, work_free(DayName), DayNames),
+    sort(DayNames, DayNameSet),
+    length(DayNameSet, 23).
+test(the_arity_two_constructor_takes_a_date) :-
+    work_free(date(2026, 12, 25), christmas).
+test(the_indeterminate_constructor_names_one_key) :-
+    indeterminate([to]).
+test(the_indeterminate_constructor_refuses_two_keys, fail) :-
+    indeterminate([from, to]).
+
+:- end_module(test_queries).

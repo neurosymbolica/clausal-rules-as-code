@@ -1,11 +1,11 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_data_protection_gdpr_chapter_v_transfers_kernel, [gdpr_chapter_v_transfers_input_problems/2, gdpr_chapter_v_transfers_cascade/5]).
+:- module(m__eu_data_protection_gdpr_chapter_v_transfers_kernel, [gdpr_chapter_v_transfers_input_problems/2, gdpr_chapter_v_transfers_outcome/2, gdpr_chapter_v_transfers_outside_fact_state/3, gdpr_chapter_v_transfers_point/3, gdpr_chapter_v_transfers_public_powers_defeater/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
 :- use_module(m__eu_data_protection_gdpr_chapter_v_transfers_citations, [implements/1]).
 
 gdpr_chapter_v_transfers_input_problems(Profile, Problems) :-
@@ -55,22 +55,24 @@ attribute_list_t(Term, false) :-
 
 attribute_t(Element, false) :-
     var(Element).
-attribute_t(Element, T) :-
+attribute_t(Element, true) :-
     nonvar(Element),
-    Element = attribute(Key, _),
-    term_variables(Key, Variables),
-    no_variables_t(Variables, T).
+    Element = attribute(_, _).
 attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
-no_variables_t([], true).
-no_variables_t([_|_], false).
-
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
-    memberd_t(Key, Known, IsKnown),
+    known_t(Key, Known, IsKnown),
     name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
 
 name_unknown_key(true, _, Known, Elements, Problems) :-
     unknown_keys(Elements, Known, Problems).
@@ -163,279 +165,299 @@ attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
 
-root_key_order([adequacy_decision_in_force, safeguard_in_place, derogation_claimed, public_authority_public_powers, explicit_consent_obtained, contract_necessity, data_subject_interest_contract_necessity, important_public_interest, legal_claims_necessity, vital_interests_necessity, register_public_by_law, register_consultation_conditions_fulfilled, register_not_entire, register_requester_condition_met, legitimate_interests_derogation, transfer_is_onward_transfer, binding_corporate_rules_approved, third_country_judgment_or_decision_requires_transfer, international_agreement_basis_for_judgment_or_decision]).
-
-derogation_citation(art49_1_a, cite(eu_reg_2016_679_art_49_1_a)).
-derogation_citation(art49_1_b, cite(eu_reg_2016_679_art_49_1_b)).
-derogation_citation(art49_1_c, cite(eu_reg_2016_679_art_49_1_c)).
-derogation_citation(art49_1_d, cite(eu_reg_2016_679_art_49_1_d)).
-derogation_citation(art49_1_e, cite(eu_reg_2016_679_art_49_1_e)).
-derogation_citation(art49_1_f, cite(eu_reg_2016_679_art_49_1_f)).
-derogation_citation(art49_1_g, cite(eu_reg_2016_679_art_49_1_g)).
-derogation_citation(art49_1_second_subpara, cite(eu_reg_2016_679_art_49_1_second_subpara)).
-
-referral_citation(safeguard_in_place, cite(eu_reg_2016_679_art_46)).
-referral_citation(contract_necessity, cite(eu_reg_2016_679_art_49_1_b)).
-referral_citation(data_subject_interest_contract_necessity, cite(eu_reg_2016_679_art_49_1_c)).
-referral_citation(important_public_interest, cite(eu_reg_2016_679_art_49_1_d)).
-referral_citation(legal_claims_necessity, cite(eu_reg_2016_679_art_49_1_e)).
-referral_citation(vital_interests_necessity, cite(eu_reg_2016_679_art_49_1_f)).
-referral_citation(legitimate_interests_derogation, cite(eu_reg_2016_679_art_49_1_second_subpara)).
-
-point_judgement_keys(art49_1_a, []).
-point_judgement_keys(art49_1_b, [contract_necessity]).
-point_judgement_keys(art49_1_c, [data_subject_interest_contract_necessity]).
-point_judgement_keys(art49_1_d, [important_public_interest]).
-point_judgement_keys(art49_1_e, [legal_claims_necessity]).
-point_judgement_keys(art49_1_f, [vital_interests_necessity]).
-point_judgement_keys(art49_1_g, []).
-point_judgement_keys(art49_1_second_subpara, [contract_necessity, data_subject_interest_contract_necessity, important_public_interest, legal_claims_necessity, vital_interests_necessity, legitimate_interests_derogation]).
+referral_row(safeguard_in_place, cite(eu_reg_2016_679_art_46)).
+referral_row(contract_necessity, cite(eu_reg_2016_679_art_49_1_b)).
+referral_row(data_subject_interest_contract_necessity, cite(eu_reg_2016_679_art_49_1_c)).
+referral_row(important_public_interest, cite(eu_reg_2016_679_art_49_1_d)).
+referral_row(legal_claims_necessity, cite(eu_reg_2016_679_art_49_1_e)).
+referral_row(vital_interests_necessity, cite(eu_reg_2016_679_art_49_1_f)).
+referral_row(legitimate_interests_derogation, cite(eu_reg_2016_679_art_49_1_second_subpara)).
 
 first_subparagraph_points([art49_1_a, art49_1_b, art49_1_c, art49_1_d, art49_1_e, art49_1_f, art49_1_g]).
 
-gdpr_chapter_v_transfers_cascade(Profile, RequirementId, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_44),
-    adequacy_world(Profile, AdequacyWorld),
-    cascade_from(AdequacyWorld, Profile, RequirementId, Outcome, JudgementPairs, Citation).
+claim_judgement_keys(art49_1_a, []).
+claim_judgement_keys(art49_1_b, [contract_necessity]).
+claim_judgement_keys(art49_1_c, [data_subject_interest_contract_necessity]).
+claim_judgement_keys(art49_1_d, [important_public_interest]).
+claim_judgement_keys(art49_1_e, [legal_claims_necessity]).
+claim_judgement_keys(art49_1_f, [vital_interests_necessity]).
+claim_judgement_keys(art49_1_g, []).
+claim_judgement_keys(art49_1_second_subpara, [contract_necessity, data_subject_interest_contract_necessity, important_public_interest, legal_claims_necessity, vital_interests_necessity, legitimate_interests_derogation]).
 
-adequacy_world(Profile, attested_true) :-
-    profile_get(Profile, adequacy_decision_in_force, attested(true, _)).
-adequacy_world(Profile, attested_false) :-
-    profile_get(Profile, adequacy_decision_in_force, attested(false, _)).
-adequacy_world(Profile, absent) :-
-    profile_lacks(Profile, adequacy_decision_in_force).
+key_state(Profile, Key, absent) :-
+    profile_lacks(Profile, Key).
+key_state(Profile, Key, present(Value)) :-
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value).
 
-binding_rules_world(Profile, approved) :-
-    profile_get(Profile, binding_corporate_rules_approved, attested(true, _)).
-binding_rules_world(Profile, not_claimed) :-
-    profile_get(Profile, binding_corporate_rules_approved, attested(false, _)).
-binding_rules_world(Profile, not_claimed) :-
-    profile_lacks(Profile, binding_corporate_rules_approved).
+gdpr_chapter_v_transfers_outside_fact_state(Profile, Key, State) :-
+    key_state(Profile, Key, KeyState),
+    outside_fact_value(KeyState, State).
 
-safeguard_world(Profile, SafeguardValue) :-
-    profile_get(Profile, safeguard_in_place, SafeguardValue).
-safeguard_world(Profile, absent) :-
-    profile_lacks(Profile, safeguard_in_place).
+outside_fact_value(absent, absent).
+outside_fact_value(present(attested(Value, _)), Value).
 
-claim_world(Profile, claimed(Point)) :-
-    profile_get(Profile, derogation_claimed, Point).
-claim_world(Profile, none) :-
-    profile_lacks(Profile, derogation_claimed).
+claim_pairs(Profile, Pairs) :-
+    key_state(Profile, derogation_claimed, State),
+    claim_pairs_for(State, Pairs).
 
-cascade_from(attested_true, _, art45_adequacy, met, [], cite(eu_reg_2016_679_art_45_1)) :-
-    implements(eu_reg_2016_679_art_45_1).
-cascade_from(attested_false, Profile, RequirementId, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_46_1),
-    binding_rules_world(Profile, BindingRulesWorld),
-    stage_two(BindingRulesWorld, attested_false, Profile, RequirementId, Outcome, JudgementPairs, Citation).
-cascade_from(absent, Profile, RequirementId, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_46_1),
-    binding_rules_world(Profile, BindingRulesWorld),
-    stage_two(BindingRulesWorld, absent, Profile, RequirementId, Outcome, JudgementPairs, Citation).
+claim_pairs_for(absent, []).
+claim_pairs_for(present(Claim), [derogation_claimed - Claim]).
 
-stage_two(approved, _, _, art46_safeguards, met, [], cite(eu_reg_2016_679_art_46_2_b)) :-
-    implements(eu_reg_2016_679_art_46_2),
-    implements(eu_reg_2016_679_art_46_2_b),
-    implements(eu_reg_2016_679_art_47_1).
-stage_two(not_claimed, AdequacyWorld, Profile, RequirementId, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_46_2_b),
-    safeguard_world(Profile, SafeguardWorld),
-    safeguard_stage(SafeguardWorld, AdequacyWorld, Profile, RequirementId, Outcome, JudgementPairs, Citation).
+safeguard_pairs(absent, []).
+safeguard_pairs(present(Value), [safeguard_in_place - Value]).
 
-safeguard_stage(true, _, _, art46_safeguards, met, [], cite(eu_reg_2016_679_art_46_1)) :-
-    implements(eu_reg_2016_679_art_46_1).
-safeguard_stage(absent, _, _, art46_safeguards, open_by_absence([safeguard_in_place]), [], cite(eu_reg_2016_679_art_46_1)) :-
-    implements(eu_reg_2016_679_art_46_1).
-safeguard_stage(false, absent, _, art46_safeguards, open_by_outside_fact(adequacy_decision_in_force), [safeguard_in_place - false], cite(eu_reg_2016_679_art_45)) :-
-    implements(eu_reg_2016_679_art_45_3).
-safeguard_stage(unsure, absent, _, art46_safeguards, open_by_outside_fact(adequacy_decision_in_force), [safeguard_in_place - unsure], cite(eu_reg_2016_679_art_45)) :-
-    implements(eu_reg_2016_679_art_45_3).
-safeguard_stage(unsure, attested_false, Profile, art46_safeguards, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_46_1),
-    claim_world(Profile, ClaimWorld),
-    hypothetical_stage_three(ClaimWorld, Profile, HypotheticalOutcome),
-    safeguard_judgement_result(HypotheticalOutcome, Outcome, JudgementPairs, Citation).
-safeguard_stage(false, attested_false, Profile, art49_derogation, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_49_1),
-    claim_world(Profile, ClaimWorld),
-    stage_three(ClaimWorld, Profile, Outcome, JudgementPairs, Citation).
+judgement_pairs(_, [], []).
+judgement_pairs(Profile, [Key|Keys], Pairs) :-
+    key_state(Profile, Key, State),
+    judgement_pairs(Profile, Keys, RestPairs),
+    judgement_pair(State, Key, RestPairs, Pairs).
 
-hypothetical_stage_three(none, _, no_claim).
-hypothetical_stage_three(claimed(Point), Profile, Outcome) :-
-    point_outcome(Point, Profile, Outcome).
+judgement_pair(absent, _, RestPairs, RestPairs).
+judgement_pair(present(Value), Key, RestPairs, [Key - Value|RestPairs]).
 
-safeguard_judgement_result(open_by_absence(MissingKeys), open_by_absence(MissingKeys), [], cite(eu_reg_2016_679_art_46_1)).
-safeguard_judgement_result(met, open_by_judgement(safeguard_in_place), [safeguard_in_place - unsure], cite(eu_reg_2016_679_art_46)).
-safeguard_judgement_result(unmet, open_by_judgement(safeguard_in_place), [safeguard_in_place - unsure], cite(eu_reg_2016_679_art_46)).
-safeguard_judgement_result(open_by_judgement(_), open_by_judgement(safeguard_in_place), [safeguard_in_place - unsure], cite(eu_reg_2016_679_art_46)).
-safeguard_judgement_result(no_claim, open_by_judgement(safeguard_in_place), [safeguard_in_place - unsure], cite(eu_reg_2016_679_art_46)).
+keys_in_root_order(Keys, Ordered) :-
+    findall(ContractKey, key_type(ContractKey, _), ContractKeys),
+    keep_wanted_keys(ContractKeys, Keys, Ordered).
 
-stage_three(none, _, unmet, [], cite(eu_reg_2016_679_art_49_1)) :-
-    implements(eu_reg_2016_679_art_49_1).
-stage_three(claimed(Point), Profile, Outcome, JudgementPairs, Citation) :-
-    implements(eu_reg_2016_679_art_49_1),
-    point_outcome(Point, Profile, PointOutcome),
-    point_judgement_keys(Point, JudgementKeys),
-    present_pairs(JudgementKeys, Profile, JudgementPairs),
-    stage_three_result(PointOutcome, Point, Outcome, Citation).
+keep_wanted_keys([], _, []).
+keep_wanted_keys([Key|Keys], Wanted, Ordered) :-
+    memberd_t(Key, Wanted, Truth),
+    keep_wanted_keys(Keys, Wanted, RestOrdered),
+    keep_key(Truth, Key, RestOrdered, Ordered).
 
-stage_three_result(met, Point, met, Citation) :-
-    derogation_citation(Point, Citation).
-stage_three_result(unmet, Point, unmet, Citation) :-
-    derogation_citation(Point, Citation).
-stage_three_result(open_by_absence(MissingKeys), Point, open_by_absence(MissingKeys), Citation) :-
-    derogation_citation(Point, Citation).
-stage_three_result(open_by_judgement([InputKey|_]), _, open_by_judgement(InputKey), Citation) :-
-    referral_citation(InputKey, Citation).
+keep_key(true, Key, RestOrdered, [Key|RestOrdered]).
+keep_key(false, _, RestOrdered, RestOrdered).
 
-present_pairs([], _, []).
-present_pairs([Key|Keys], Profile, [Key - Value|Pairs]) :-
-    profile_get(Profile, Key, Value),
-    present_pairs(Keys, Profile, Pairs).
-present_pairs([Key|Keys], Profile, Pairs) :-
-    profile_lacks(Profile, Key),
-    present_pairs(Keys, Profile, Pairs).
+result_conjunction([], met).
+result_conjunction([Result|Results], Combined) :-
+    result_conjunction(Results, RestCombined),
+    result_and(Result, RestCombined, Combined).
 
-point_outcome(art49_1_a, Profile, Outcome) :-
+result_and(unmet, _, unmet).
+result_and(met, Other, Other).
+result_and(open(_, _), unmet, unmet).
+result_and(open(Missing, Unsure), met, open(Missing, Unsure)).
+result_and(open(Missing, Unsure), open(OtherMissing, OtherUnsure), open(AllMissing, AllUnsure)) :-
+    append(Missing, OtherMissing, MissingKeys),
+    keys_in_root_order(MissingKeys, AllMissing),
+    append(Unsure, OtherUnsure, UnsureKeys),
+    keys_in_root_order(UnsureKeys, AllUnsure).
+
+result_negation(met, unmet).
+result_negation(unmet, met).
+result_negation(open(Missing, Unsure), open(Missing, Unsure)).
+
+limb_result(crisp(Key), Profile, Result) :-
+    key_state(Profile, Key, State),
+    crisp_result(State, Key, Result).
+limb_result(judgement(Key), Profile, Result) :-
+    key_state(Profile, Key, State),
+    judgement_result(State, Key, Result).
+limb_result(requester(Key), Profile, Result) :-
+    key_state(Profile, Key, State),
+    requester_result(State, Result).
+
+crisp_result(absent, Key, open([Key], [])).
+crisp_result(present(true), _, met).
+crisp_result(present(false), _, unmet).
+
+judgement_result(absent, Key, open([Key], [])).
+judgement_result(present(true), _, met).
+judgement_result(present(false), _, unmet).
+judgement_result(present(unsure), Key, open([], [Key])).
+
+requester_result(absent, met) :-
+    implements(eu_reg_2016_679_art_49_2).
+requester_result(present(true), met) :-
+    implements(eu_reg_2016_679_art_49_2).
+requester_result(present(false), unmet) :-
+    implements(eu_reg_2016_679_art_49_2).
+
+gdpr_chapter_v_transfers_public_powers_defeater(Profile, Defeated) :-
+    key_state(Profile, public_authority_public_powers, State),
+    defeater_value(State, Defeated).
+
+defeater_value(absent, false).
+defeater_value(present(false), false).
+defeater_value(present(true), true) :-
+    implements(eu_reg_2016_679_art_49_3).
+
+carved_point(true, _, _, unmet) :-
+    implements(eu_reg_2016_679_art_49_3).
+carved_point(false, Profile, Limb, Result) :-
+    limb_result(Limb, Profile, Result).
+
+gdpr_chapter_v_transfers_point(Profile, art49_1_a, Result) :-
     implements(eu_reg_2016_679_art_49_1_a),
-    carve_out_outcome(Profile, CarveOut),
-    required_key_outcome(Profile, explicit_consent_obtained, Consent),
-    conjoin_outcomes([CarveOut, Consent], Outcome).
-point_outcome(art49_1_b, Profile, Outcome) :-
+    gdpr_chapter_v_transfers_public_powers_defeater(Profile, Defeated),
+    carved_point(Defeated, Profile, crisp(explicit_consent_obtained), Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_b, Result) :-
     implements(eu_reg_2016_679_art_49_1_b),
-    carve_out_outcome(Profile, CarveOut),
-    required_key_outcome(Profile, contract_necessity, Necessity),
-    conjoin_outcomes([CarveOut, Necessity], Outcome).
-point_outcome(art49_1_c, Profile, Outcome) :-
+    gdpr_chapter_v_transfers_public_powers_defeater(Profile, Defeated),
+    carved_point(Defeated, Profile, judgement(contract_necessity), Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_c, Result) :-
     implements(eu_reg_2016_679_art_49_1_c),
-    carve_out_outcome(Profile, CarveOut),
-    required_key_outcome(Profile, data_subject_interest_contract_necessity, Necessity),
-    conjoin_outcomes([CarveOut, Necessity], Outcome).
-point_outcome(art49_1_d, Profile, Outcome) :-
+    gdpr_chapter_v_transfers_public_powers_defeater(Profile, Defeated),
+    carved_point(Defeated, Profile, judgement(data_subject_interest_contract_necessity), Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_d, Result) :-
     implements(eu_reg_2016_679_art_49_1_d),
     implements(eu_reg_2016_679_art_49_4),
-    required_key_outcome(Profile, important_public_interest, Outcome).
-point_outcome(art49_1_e, Profile, Outcome) :-
+    limb_result(judgement(important_public_interest), Profile, Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_e, Result) :-
     implements(eu_reg_2016_679_art_49_1_e),
-    required_key_outcome(Profile, legal_claims_necessity, Outcome).
-point_outcome(art49_1_f, Profile, Outcome) :-
+    limb_result(judgement(legal_claims_necessity), Profile, Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_f, Result) :-
     implements(eu_reg_2016_679_art_49_1_f),
-    required_key_outcome(Profile, vital_interests_necessity, Outcome).
-point_outcome(art49_1_g, Profile, Outcome) :-
+    limb_result(judgement(vital_interests_necessity), Profile, Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_g, Result) :-
     implements(eu_reg_2016_679_art_49_1_g),
-    implements(eu_reg_2016_679_art_49_2),
-    required_key_outcome(Profile, register_public_by_law, PublicByLaw),
-    required_key_outcome(Profile, register_consultation_conditions_fulfilled, ConsultationConditions),
-    required_key_outcome(Profile, register_not_entire, NotEntire),
-    requester_outcome(Profile, Requester),
-    conjoin_outcomes([PublicByLaw, ConsultationConditions, NotEntire, Requester], Outcome).
-point_outcome(art49_1_second_subpara, Profile, Outcome) :-
+    limb_result(crisp(register_public_by_law), Profile, PublicByLaw),
+    limb_result(crisp(register_consultation_conditions_fulfilled), Profile, ConsultationConditions),
+    limb_result(crisp(register_not_entire), Profile, NotEntire),
+    limb_result(requester(register_requester_condition_met), Profile, RequesterCondition),
+    result_conjunction([PublicByLaw, ConsultationConditions, NotEntire, RequesterCondition], Result).
+gdpr_chapter_v_transfers_point(Profile, art49_1_second_subpara, Result) :-
     implements(eu_reg_2016_679_art_49_1_second_subpara),
-    carve_out_outcome(Profile, CarveOut),
-    required_key_outcome(Profile, legitimate_interests_derogation, Interests),
+    gdpr_chapter_v_transfers_public_powers_defeater(Profile, Defeated),
+    second_subparagraph(Defeated, Profile, Result).
+
+second_subparagraph(true, _, unmet) :-
+    implements(eu_reg_2016_679_art_49_3).
+second_subparagraph(false, Profile, Result) :-
+    implements(eu_reg_2016_679_art_49_1_second_subpara),
+    limb_result(judgement(legitimate_interests_derogation), Profile, Interests),
     first_subparagraph_points(Points),
-    maplist(negated_point_outcome(Profile), Points, NegatedOutcomes),
-    conjoin_outcomes([CarveOut, Interests|NegatedOutcomes], Outcome).
+    maplist(gdpr_chapter_v_transfers_point(Profile), Points, PointResults),
+    maplist(result_negation, PointResults, NoPointMade),
+    result_conjunction([Interests|NoPointMade], Result).
 
-negated_point_outcome(Profile, Point, NegatedOutcome) :-
-    implements(eu_reg_2016_679_art_49_1_second_subpara),
-    point_outcome(Point, Profile, Outcome),
-    negated_outcome(Outcome, NegatedOutcome).
+gdpr_chapter_v_transfers_outcome(Profile, Outcome) :-
+    gdpr_chapter_v_transfers_input_problems(Profile, Problems),
+    outcome_for_problems(Problems, Profile, Outcome).
 
-negated_outcome(met, unmet).
-negated_outcome(unmet, met).
-negated_outcome(open_by_absence(MissingKeys), open_by_absence(MissingKeys)).
-negated_outcome(open_by_judgement(UnsureKeys), open_by_judgement(UnsureKeys)).
+outcome_for_problems([Problem|Problems], _, outcome(none, input_problems([Problem|Problems]), none)).
+outcome_for_problems([], Profile, Outcome) :-
+    gdpr_chapter_v_transfers_outside_fact_state(Profile, adequacy_decision_in_force, Adequacy),
+    stage_one(Adequacy, Profile, Outcome).
 
-carve_out_outcome(Profile, unmet) :-
-    implements(eu_reg_2016_679_art_49_3),
-    profile_get(Profile, public_authority_public_powers, true).
-carve_out_outcome(Profile, met) :-
-    implements(eu_reg_2016_679_art_49_3),
-    profile_get(Profile, public_authority_public_powers, false).
-carve_out_outcome(Profile, met) :-
-    implements(eu_reg_2016_679_art_49_3),
-    profile_lacks(Profile, public_authority_public_powers).
+stage_one(true, _, outcome(art45_adequacy, eligible, art45_adequacy)) :-
+    implements(eu_reg_2016_679_art_45_1).
+stage_one(false, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_46_1),
+    gdpr_chapter_v_transfers_outside_fact_state(Profile, binding_corporate_rules_approved, Rules),
+    stage_two(Rules, false, Profile, Outcome).
+stage_one(absent, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_46_1),
+    gdpr_chapter_v_transfers_outside_fact_state(Profile, binding_corporate_rules_approved, Rules),
+    stage_two(Rules, absent, Profile, Outcome).
 
-requester_outcome(Profile, unmet) :-
-    implements(eu_reg_2016_679_art_49_2),
-    profile_get(Profile, register_requester_condition_met, false).
-requester_outcome(Profile, met) :-
-    implements(eu_reg_2016_679_art_49_2),
-    profile_get(Profile, register_requester_condition_met, true).
-requester_outcome(Profile, met) :-
-    implements(eu_reg_2016_679_art_49_2),
-    profile_lacks(Profile, register_requester_condition_met).
+stage_two(true, _, _, outcome(art46_safeguards, eligible, art46_safeguards)) :-
+    implements(eu_reg_2016_679_art_46_2_b).
+stage_two(false, Adequacy, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_46_1),
+    key_state(Profile, safeguard_in_place, Safeguard),
+    safeguard_route(Safeguard, Adequacy, Profile, Outcome).
+stage_two(absent, Adequacy, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_46_1),
+    key_state(Profile, safeguard_in_place, Safeguard),
+    safeguard_route(Safeguard, Adequacy, Profile, Outcome).
 
-required_key_outcome(Profile, Key, met) :-
-    profile_get(Profile, Key, true).
-required_key_outcome(Profile, Key, unmet) :-
-    profile_get(Profile, Key, false).
-required_key_outcome(Profile, Key, open_by_judgement([Key])) :-
-    profile_get(Profile, Key, unsure).
-required_key_outcome(Profile, Key, open_by_absence([Key])) :-
-    profile_lacks(Profile, Key).
+safeguard_route(present(true), _, _, outcome(art46_safeguards, eligible, art46_safeguards)) :-
+    implements(eu_reg_2016_679_art_46_1).
+safeguard_route(absent, absent, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_45_3),
+    adequacy_cross_reference(Profile, absent, Outcome).
+safeguard_route(present(false), absent, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_45_3),
+    adequacy_cross_reference(Profile, present(false), Outcome).
+safeguard_route(present(unsure), absent, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_45_3),
+    adequacy_cross_reference(Profile, present(unsure), Outcome).
+safeguard_route(absent, false, _, outcome(art46_safeguards, indeterminate([safeguard_in_place]), none)) :-
+    implements(eu_reg_2016_679_art_46_1).
+safeguard_route(present(unsure), false, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_46_1),
+    key_state(Profile, derogation_claimed, Claim),
+    stage_three_result(Claim, Profile, HypotheticalResult),
+    safeguard_unsure_route(HypotheticalResult, Profile, Outcome).
+safeguard_route(present(false), false, Profile, Outcome) :-
+    implements(eu_reg_2016_679_art_49_1),
+    stage_three(Profile, Outcome).
 
-conjoin_outcomes(Outcomes, Outcome) :-
-    outcome_summary(Outcomes, Summary),
-    summary_outcome(Summary, Outcome).
+adequacy_cross_reference(Profile, Safeguard, outcome(art46_safeguards, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3)), [resolution(cite(eu_reg_2016_679_art_45_3), not_attempted), inputs_relied_on(Pairs)]), none)) :-
+    implements(eu_reg_2016_679_art_45_3),
+    claim_pairs(Profile, ClaimPairs),
+    safeguard_pairs(Safeguard, SafeguardPairs),
+    append(ClaimPairs, [adequacy_decision_in_force - absent|SafeguardPairs], Pairs).
 
-outcome_summary([], summary(false, [], [])).
-outcome_summary([Outcome|Outcomes], Summary) :-
-    outcome_summary(Outcomes, LaterSummary),
-    add_outcome(Outcome, LaterSummary, Summary).
+safeguard_unsure_route(open([Missing|Missings], _), _, outcome(art46_safeguards, indeterminate([Missing|Missings]), none)) :-
+    implements(eu_reg_2016_679_art_46_1).
+safeguard_unsure_route(open([], [_|_]), Profile, Outcome) :-
+    safeguard_referral(Profile, Outcome).
+safeguard_unsure_route(met, Profile, Outcome) :-
+    safeguard_referral(Profile, Outcome).
+safeguard_unsure_route(unmet, Profile, Outcome) :-
+    safeguard_referral(Profile, Outcome).
+safeguard_unsure_route(no_claim, Profile, Outcome) :-
+    safeguard_referral(Profile, Outcome).
 
-add_outcome(met, Summary, Summary).
-add_outcome(unmet, summary(_, MissingKeys, UnsureKeys), summary(true, MissingKeys, UnsureKeys)).
-add_outcome(open_by_absence(NewMissing), summary(HasUnmet, MissingKeys, UnsureKeys), summary(HasUnmet, AllMissing, UnsureKeys)) :-
-    append(NewMissing, MissingKeys, AllMissing).
-add_outcome(open_by_judgement(NewUnsure), summary(HasUnmet, MissingKeys, UnsureKeys), summary(HasUnmet, MissingKeys, AllUnsure)) :-
-    append(NewUnsure, UnsureKeys, AllUnsure).
+safeguard_referral(Profile, outcome(art46_safeguards, needs_legal_review(open_textured(safeguard_in_place, Citation), [inputs_relied_on(Pairs)]), none)) :-
+    implements(eu_reg_2016_679_art_46),
+    referral_row(safeguard_in_place, Citation),
+    claim_pairs(Profile, ClaimPairs),
+    append(ClaimPairs, [safeguard_in_place - unsure], Pairs).
 
-summary_outcome(summary(true, _, _), unmet).
-summary_outcome(summary(false, [Missing|MoreMissing], _), open_by_absence(OrderedMissing)) :-
-    root_key_order(RootKeys),
-    keys_in_order(RootKeys, [Missing|MoreMissing], OrderedMissing).
-summary_outcome(summary(false, [], [Unsure|MoreUnsure]), open_by_judgement(OrderedUnsure)) :-
-    root_key_order(RootKeys),
-    keys_in_order(RootKeys, [Unsure|MoreUnsure], OrderedUnsure).
-summary_outcome(summary(false, [], []), met).
+stage_three(Profile, Outcome) :-
+    key_state(Profile, derogation_claimed, Claim),
+    stage_three_result(Claim, Profile, Result),
+    stage_three_route(Result, Claim, Profile, Outcome).
 
-keys_in_order([], _, []).
-keys_in_order([Key|Keys], Wanted, Ordered) :-
-    memberd_t(Key, Wanted, IsWanted),
-    keep_key(IsWanted, Key, Keys, Wanted, Ordered).
+stage_three_result(absent, _, no_claim).
+stage_three_result(present(Claim), Profile, Result) :-
+    gdpr_chapter_v_transfers_point(Profile, Claim, Result).
 
-keep_key(true, Key, Keys, Wanted, [Key|Ordered]) :-
-    keys_in_order(Keys, Wanted, Ordered).
-keep_key(false, _, Keys, Wanted, Ordered) :-
-    keys_in_order(Keys, Wanted, Ordered).
+stage_three_route(no_claim, _, _, outcome(art49_derogation, ineligible, none)) :-
+    implements(eu_reg_2016_679_art_49_1).
+stage_three_route(met, _, _, outcome(art49_derogation, eligible, art49_derogation)) :-
+    implements(eu_reg_2016_679_art_49_1).
+stage_three_route(unmet, _, _, outcome(art49_derogation, ineligible, none)) :-
+    implements(eu_reg_2016_679_art_49_1).
+stage_three_route(open([Missing|Missings], _), _, _, outcome(art49_derogation, indeterminate([Missing|Missings]), none)) :-
+    implements(eu_reg_2016_679_art_49_1).
+stage_three_route(open([], [FirstUnsure|_]), present(Claim), Profile, outcome(art49_derogation, needs_legal_review(open_textured(FirstUnsure, Citation), [inputs_relied_on([derogation_claimed - Claim|JudgementPairs])]), none)) :-
+    implements(eu_reg_2016_679_art_49_1),
+    referral_row(FirstUnsure, Citation),
+    claim_judgement_keys(Claim, JudgementKeys),
+    judgement_pairs(Profile, JudgementKeys, JudgementPairs).
 
-test(an_attested_adequacy_decision_is_stage_one_met) :-
-    findall(RequirementId - Outcome, gdpr_chapter_v_transfers_cascade([attribute(adequacy_decision_in_force, attested(true, attestation(test_host, test_time, test_reason, none)))], RequirementId, Outcome, _, _), Answers),
-    Answers == [art45_adequacy - met].
-test(an_empty_profile_names_the_safeguard_judgement) :-
-    findall(RequirementId - Outcome, gdpr_chapter_v_transfers_cascade([], RequirementId, Outcome, _, _), Answers),
-    Answers == [art46_safeguards - open_by_absence([safeguard_in_place])].
-test(approved_binding_corporate_rules_meet_stage_two) :-
-    findall(RequirementId - Outcome - Citation, gdpr_chapter_v_transfers_cascade([attribute(safeguard_in_place, false), attribute(binding_corporate_rules_approved, attested(true, attestation(test_host, test_time, test_reason, none)))], RequirementId, Outcome, _, Citation), Answers),
-    Answers == [art46_safeguards - met - cite(eu_reg_2016_679_art_46_2_b)].
-test(public_powers_defeat_explicit_consent) :-
-    findall(RequirementId - Outcome, gdpr_chapter_v_transfers_cascade([attribute(adequacy_decision_in_force, attested(false, attestation(test_host, test_time, test_reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_a), attribute(explicit_consent_obtained, true), attribute(public_authority_public_powers, true)], RequirementId, Outcome, _, _), Answers),
-    Answers == [art49_derogation - unmet].
-test(explicit_consent_without_public_powers_is_met) :-
-    findall(RequirementId - Outcome, gdpr_chapter_v_transfers_cascade([attribute(adequacy_decision_in_force, attested(false, attestation(test_host, test_time, test_reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_a), attribute(explicit_consent_obtained, true)], RequirementId, Outcome, _, _), Answers),
-    Answers == [art49_derogation - met].
-test(an_unsure_safeguard_names_the_missing_key_of_the_claim_first) :-
-    findall(RequirementId - Outcome, gdpr_chapter_v_transfers_cascade([attribute(adequacy_decision_in_force, attested(false, attestation(test_host, test_time, test_reason, none))), attribute(safeguard_in_place, unsure), attribute(derogation_claimed, art49_1_b)], RequirementId, Outcome, _, _), Answers),
-    Answers == [art46_safeguards - open_by_absence([contract_necessity])].
-test(the_second_subparagraph_refers_on_the_first_unsure_point) :-
-    findall(RequirementId - Outcome - Pairs - Citation, gdpr_chapter_v_transfers_cascade([attribute(adequacy_decision_in_force, attested(false, attestation(test_host, test_time, test_reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_second_subpara), attribute(explicit_consent_obtained, false), attribute(contract_necessity, unsure), attribute(data_subject_interest_contract_necessity, false), attribute(important_public_interest, false), attribute(legal_claims_necessity, false), attribute(vital_interests_necessity, false), attribute(register_public_by_law, false), attribute(legitimate_interests_derogation, true)], RequirementId, Outcome, Pairs, Citation), Answers),
-    Answers == [art49_derogation - open_by_judgement(contract_necessity) - [contract_necessity - unsure, data_subject_interest_contract_necessity - false, important_public_interest - false, legal_claims_necessity - false, vital_interests_necessity - false, legitimate_interests_derogation - true] - cite(eu_reg_2016_679_art_49_1_b)].
-test(a_term_that_is_not_a_list_is_a_wrong_profile) :-
-    gdpr_chapter_v_transfers_input_problems(not_a_list, [wrong_type(profile)]).
-test(a_well_formed_profile_has_no_problem) :-
-    gdpr_chapter_v_transfers_input_problems([attribute(safeguard_in_place, true)], []).
+test(adequacy_attested_true_is_eligible_on_article_45) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(true, attestation(host, time, reason, none)))], Outcome), Outcomes),
+    Outcomes == [outcome(art45_adequacy, eligible, art45_adequacy)].
+test(safeguard_true_decides_with_adequacy_absent) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(safeguard_in_place, true)], Outcome), Outcomes),
+    Outcomes == [outcome(art46_safeguards, eligible, art46_safeguards)].
+test(adequacy_absent_safeguard_false_refers_to_article_45_3) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(derogation_claimed, art49_1_a), attribute(safeguard_in_place, false)], Outcome), Outcomes),
+    Outcomes == [outcome(art46_safeguards, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3)), [resolution(cite(eu_reg_2016_679_art_45_3), not_attempted), inputs_relied_on([derogation_claimed - art49_1_a, adequacy_decision_in_force - absent, safeguard_in_place - false])]), none)].
+test(binding_corporate_rules_win_over_a_false_safeguard) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false), attribute(binding_corporate_rules_approved, attested(true, attestation(host, time, reason, none)))], Outcome), Outcomes),
+    Outcomes == [outcome(art46_safeguards, eligible, art46_safeguards)].
+test(unsure_safeguard_names_the_missing_derogation_key_first) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, unsure), attribute(derogation_claimed, art49_1_b)], Outcome), Outcomes),
+    Outcomes == [outcome(art46_safeguards, indeterminate([contract_necessity]), none)].
+test(public_powers_defeat_consent) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_a), attribute(explicit_consent_obtained, true), attribute(public_authority_public_powers, true)], Outcome), Outcomes),
+    Outcomes == [outcome(art49_derogation, ineligible, none)].
+test(second_subparagraph_refers_the_first_unsure_point_judgement) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_second_subpara), attribute(explicit_consent_obtained, false), attribute(contract_necessity, unsure), attribute(data_subject_interest_contract_necessity, false), attribute(important_public_interest, false), attribute(legal_claims_necessity, false), attribute(vital_interests_necessity, false), attribute(register_public_by_law, false), attribute(legitimate_interests_derogation, true)], Outcome), Outcomes),
+    Outcomes == [outcome(art49_derogation, needs_legal_review(open_textured(contract_necessity, cite(eu_reg_2016_679_art_49_1_b)), [inputs_relied_on([derogation_claimed - art49_1_second_subpara, contract_necessity - unsure, data_subject_interest_contract_necessity - false, important_public_interest - false, legal_claims_necessity - false, vital_interests_necessity - false, legitimate_interests_derogation - true])]), none)].
+test(register_flags_absent_are_named_in_root_order) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false), attribute(derogation_claimed, art49_1_g), attribute(register_consultation_conditions_fulfilled, true)], Outcome), Outcomes),
+    Outcomes == [outcome(art49_derogation, indeterminate([register_public_by_law, register_not_entire]), none)].
+test(a_list_of_non_attributes_is_an_input_problem) :-
+    findall(Outcome, gdpr_chapter_v_transfers_outcome([foo], Outcome), Outcomes),
+    Outcomes == [outcome(none, input_problems([wrong_type(profile)]), none)].
 
-test(an_absent_adequacy_fact_is_not_a_stage_one_outcome, fail) :-
-    gdpr_chapter_v_transfers_cascade([], art45_adequacy, _, _, _).
+test(adequacy_attested_true_is_not_ineligible, fail) :-
+    gdpr_chapter_v_transfers_outcome([attribute(adequacy_decision_in_force, attested(true, attestation(host, time, reason, none)))], outcome(_, ineligible, _)).

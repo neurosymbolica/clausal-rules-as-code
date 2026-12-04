@@ -1,0 +1,840 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: si/zdijz_request_deadlines
+shape_family: temporal
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "zdijz_request_deadlines"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+public_interface:
+  # -- kernel.clausal --
+  # (zdijz_request_deadlines_input_problems/2 is re-exported by queries.clausal)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- zdijz_request_deadlines.clausal --
+  - "request_period_end/3"
+  - "extension_resolution_deadline/3"
+  - "extension_limit_end/3"
+  - "extension_check/3"
+  - "deemed_refusal_date/3"
+  - "appeal_window/3"
+  - "supplement_period_minimum/3"
+  - "working_day_offset/3"
+  - "decide_zdijz_request_deadlines/2"
+  - "zdijz_request_deadlines_status/2"
+  - "zdijz_request_deadlines_checklist/2"
+  - "zdijz_request_deadlines_decision_resolvable/1"
+  - "zdijz_request_deadlines_status_values/1"
+  # -- queries.clausal --
+  - "zdijz_request_deadlines_profile_keys/1"
+  - "zdijz_request_deadlines_input_problems/2"
+  - "zdijz_request_deadlines_what_if/4"
+  - "zdijz_request_deadlines_lookup/3"
+  - "zdijz_request_deadlines_compliance/3"
+  - "zdijz_request_deadlines_supplement_period_lawful/3"
+  - "zdijz_request_deadlines_deadline/3"
+  - "authority_class/0"
+  - "received_date/0"
+  - "supplement_requested/0"
+  - "supplement_requested_date/0"
+  - "supplemented_date/0"
+  - "extension_adopted/0"
+  - "extension_resolution_date/0"
+  - "extension_served_date/0"
+  - "extension_working_days/0"
+  - "answer/0"
+  - "answer_date/0"
+  - "work_free_days/0"
+  - "work_free_days_years/0"
+  - "authority_closed_days/0"
+  - "offset_from/0"
+  - "offset_working_days/0"
+  - "not_in_scope/0"
+  - "no_extension/0"
+  - "exceeds_limit/0"
+  - "resolution_late/0"
+  - "not_served/0"
+  - "within_limit/0"
+  - "not_deemed_refused/0"
+  - "no_refusal/0"
+  - "no_supplement_requested/0"
+  - "public_body/0"
+  - "controlled_company/0"
+  - "mixed_body/0"
+  - "access_given/0"
+  - "written_refusal/0"
+  - "none/0"
+  - "served_before_zup_i/0"
+  - "letter_sending_date_not_in_profile/0"
+  - "silence_appeal_end/0"
+  - "outside_date_range/0"
+  - "ends/1"
+  - "window/2"
+  - "opens/1"
+  - "deemed_refused/1"
+  - "window_not_computed/1"
+  - "refusal_day_not_computed/1"
+  - "needs_legal_review/2"
+  - "extension_validity/1"
+  - "inputs_relied_on/1"
+  - "indeterminate/1"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  - "work_free_days_do_not_cover/1"
+  # -- fixtures.clausal --
+  - "zdijz_request_deadlines_subject/1"
+  - "zdijz_request_deadlines_profile_for/2"
+  - "zdijz_request_deadlines_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. It imports only the kit (formalize_lib) and its own modules.
+uses: []
+
+scope: >-
+  The dates of a request for ACCESS to public information under the Slovenian
+  ZDIJZ (NPB 14) with the parts of ZUP (NPB 14 Arts 100, 101, 222(5), 235) and
+  ZUP-I (Arts 64, 80(2), 87) that ZDIJZ relies on, for an authority of ZDIJZ
+  Art 1(1) and a company under the dominant influence of public-law persons of
+  Art 1.a(1). Eight queries: the end of the 20-working-day response period
+  (Art 23 / Art 26.a(3)), the last day for the extension resolution (Art 24(2)),
+  the latest end of an extended period (Art 24(1)), a check of a recorded
+  extension, the day a request counts as refused (Art 22(8) / Art 26.a(3)-(4)),
+  the appeal window of one record (Art 26.a(2), Art 27, ZUP Arts 222(5) and
+  235 with the ZUP-I transition), the shortest lawful period to supplement
+  (Art 18(1)) and a working-day count for the desk. A mixed body of Art 1.a(8)
+  is not_in_scope. Out of scope (deferred set): re-use, museums, libraries and
+  archives, the Art 24(4) overriding-public-interest route, the Art 20 transfer,
+  the Art 25(4) request, costs, and whether a body is bound at all. The end of
+  an appeal against silence and an extension that is not within the limits go
+  to a lawyer (needs_legal_review). No answer says that anything is due or
+  overdue; the caller compares the dates with the day it asks. Work-free days
+  come from the caller (the shared fact of si/work_free_days). Every reading
+  is the drafter's, not a lawyer's. NOT THE OFFICIAL VERSION: texts from PISRS
+  (pisrs.si); the text published in the Uradni list prevails.
+
+sources:
+  - "ZDIJZ NPB 14, Zakon o dostopu do informacij javnega značaja, unofficial consolidated text no. 14 (Uradni list RS, št. 24/03 up to ZDIJZ-G, 141/22, and ZInfV-1, 40/25), Arts 1(1), 1.a(1), (7), (8), 15(2), 18(1), 22(2), (8), 23, 24(1)-(2), 26.a(1)-(4), 27(1), (4); PISRS, not the official version"
+  - "ZUP NPB 14, Zakon o splošnem upravnem postopku, unofficial consolidated text no. 14 (Uradni list RS, št. 80/99 up to ZUP-I, 85/25), Arts 100(2), 101(1)-(2), 222(5), 235(1)-(2); PISRS, not the official version"
+  - "ZUP-I, Zakon o spremembah in dopolnitvah Zakona o splošnem upravnem postopku, Uradni list RS, št. 85/25 z dne 6. 11. 2025, Art 64 first paragraph, Art 80(2), Art 87; text as served by PISRS, not the authentic gazette edition"
+
+query_interface:
+  1: "zdijz_request_deadlines_lookup/3"                    # factual lookup: the answer of a named query
+  2: "zdijz_request_deadlines_status/2"                    # headline status: the response period
+  13: "zdijz_request_deadlines_supplement_period_lawful/3" # compliance: is a proposed supplement period lawful
+  15: "zdijz_request_deadlines_deadline/3"                 # deadline: the date and the consequence of the period
+  16: "zdijz_request_deadlines_what_if/4"                  # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: who_is_bound_details
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 1(2) names the EU directives the act transposes and Art 1(3) is
+    printed as deleted ('(črtan)'); Art 1.a(2) to (4) set when a company is under
+    the dominant influence of public-law persons (majority share, control or appointment
+    of more than half of a board, founders of another private-law person, banks under
+    state stability measures, and five years after the influence ends); Art 1.a(5)
+    limits a company's duty to the information of Art 4.a that arose while it was
+    under that influence; Art 1.a(6) states a purpose. The order takes the class of
+    the body from the caller's key authority_class (reading (1)) and does not test
+    these criteria.
+  consequence: The caller states the class; a wrong class gives the periods of the
+    other class. The order never says whether a body is bound at all.
+  units:
+  - si-zdijz-npb14#art1-p2
+  - si-zdijz-npb14#art1-p3
+  - si-zdijz-npb14#art1a-p2
+  - si-zdijz-npb14#art1a-p2-d1
+  - si-zdijz-npb14#art1a-p2-d2
+  - si-zdijz-npb14#art1a-p3
+  - si-zdijz-npb14#art1a-p4
+  - si-zdijz-npb14#art1a-p5
+  - si-zdijz-npb14#art1a-p6
+- what: information_of_a_company
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 4.a says which information of a company under dominant influence
+    is public information (contracts on assets and spending, and data on its managers
+    and their pay; and, with an overriding public interest, information arising from
+    those contracts). The order computes dates only; it does not check what information
+    was asked (reading (1)).
+  consequence: A request a company need not answer under Art 4.a still gets the dates
+    of this order.
+  units:
+  - si-zdijz-npb14#art4a-p1
+  - si-zdijz-npb14#art4a-p1-d1
+  - si-zdijz-npb14#art4a-p1-d2
+  - si-zdijz-npb14#art4a-p2
+- what: dismissal_after_no_supplement
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 18(2) obliges the official to help the applicant supplement the
+    request; Art 18(3) and Art 19 say that a request not supplemented in time, or
+    still not meeting Art 17, is dismissed by a resolution (sklep). The order computes
+    no date for a dismissal; a request asked to be supplemented and never supplemented
+    has no supplemented_date, and the date queries name that key (reading (7)).
+  consequence: No answer says that a request was dismissed or when.
+  units:
+  - si-zdijz-npb14#art18-p2
+  - si-zdijz-npb14#art18-p3
+  - si-zdijz-npb14#art19-a1
+- what: form_of_the_answer
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 22(1) (access granted by an official note, no decision), Art 22(3)
+    and (4) (re-use decisions; information already online for re-use), Art 22(5) (a
+    refusal decision gives reasons and instructions on the remedy), Art 22(6) and
+    (7) (intellectual property holders; museums, libraries and archives). The order
+    reads the neutral key answer and does not check the form or content of an answer
+    (reading (11)); re-use is outside its scope (reading (1)).
+  consequence: A defective decision or note still counts by its answer_date.
+  units:
+  - si-zdijz-npb14#art22-p1
+  - si-zdijz-npb14#art22-p3
+  - si-zdijz-npb14#art22-p4
+  - si-zdijz-npb14#art22-p5
+  - si-zdijz-npb14#art22-p6
+  - si-zdijz-npb14#art22-p7
+- what: extension_rest
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 24(3) says there is no appeal against the extension resolution;
+    Art 24(4) sets 15-working-day periods for a decision under Art 21(2) (overriding
+    public interest decided by the government, the Supreme Court, a local council
+    or the body itself); Art 24(5) allows up to 90 working days in a re-use decision
+    of museums and libraries. Art 24(4) and (5) are outside the scope chosen by the
+    owner; Art 24(3) sets no date.
+  consequence: A request decided under Art 21(2), or a re-use request of a museum
+    or library, gets the ordinary dates of this order, which may be wrong for it.
+  units:
+  - si-zdijz-npb14#art24-p3
+  - si-zdijz-npb14#art24-p4
+  - si-zdijz-npb14#art24-p5
+- what: appeal_rest
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZDIJZ Art 27(2) (appeal also after Art 25(4) or where the information is
+    not given in the form asked), Art 27(3) (the Information Commissioner decides
+    the appeal), Art 27(5) and (6) (the Commissioner's powers in an appeal against
+    a company's silence) and Art 27(7) (no appeal on archives re-use). None sets a
+    period this order computes; Art 25(4) is outside the first version of the desk
+    (owner's brief).
+  consequence: No answer gives a date for an appeal under Art 27(2).
+  units:
+  - si-zdijz-npb14#art27-p2
+  - si-zdijz-npb14#art27-p3
+  - si-zdijz-npb14#art27-p5
+  - si-zdijz-npb14#art27-p6
+  - si-zdijz-npb14#art27-p7
+- what: transfer_decision_maker_and_wrong_information
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'ZDIJZ Art 20 (transfer of a request to the competent body within 3 working
+    days), Art 21 (who conducts the procedure and decides; the Art 21(2) overriding
+    public interest route), Art 25 (how access is given; the request for the right
+    information within 3 working days in Art 25(4)), Art 26 (the authority''s further
+    duties) and the article printed with the label ''a26.a'' (unit id arta26a: only
+    the applicant is a party where data are public by law; each party bears its costs).
+    The owner''s brief does not ask for these dates (no transfer or wrong-information
+    query in this order).'
+  consequence: No answer gives the Art 20 or Art 25(4) date.
+  units:
+  - si-zdijz-npb14#art20-a1
+  - si-zdijz-npb14#art21-p1
+  - si-zdijz-npb14#art21-p2
+  - si-zdijz-npb14#art21-p2-d1
+  - si-zdijz-npb14#art21-p2-d2
+  - si-zdijz-npb14#art21-p2-d3
+  - si-zdijz-npb14#art21-p2-d4
+  - si-zdijz-npb14#art21-p3
+  - si-zdijz-npb14#art21-p4
+  - si-zdijz-npb14#art25-p1
+  - si-zdijz-npb14#art25-p2
+  - si-zdijz-npb14#art25-p3
+  - si-zdijz-npb14#art25-p4
+  - si-zdijz-npb14#art25-p5
+  - si-zdijz-npb14#art26-a1
+  - si-zdijz-npb14#arta26a-p1
+  - si-zdijz-npb14#arta26a-p2
+  - si-zdijz-npb14#arta26a-p3
+- what: rest_of_zdijz
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'The other units of the pinned ZDIJZ NPB 14 (the chapter and section headings;
+    Arts 2 to 17 other than 15(2): purpose, definitions, catalogues, exceptions, partial
+    access, the request and its form; Arts 27.a to 46: the Commissioner, costs and
+    charges, re-use, supervision, penalties and the transitional and final provisions,
+    including the articles printed as repealed). They set no date that this order
+    computes; re-use is outside the scope chosen by the owner.'
+  consequence: The order answers dates only; nothing in these units changes a date
+    it gives.
+  units:
+  - si-zdijz-npb14#chp1
+  - si-zdijz-npb14#art2-p1
+  - si-zdijz-npb14#art2-p2
+  - si-zdijz-npb14#art3-a1
+  - si-zdijz-npb14#art3a-p1
+  - si-zdijz-npb14#art3a-p2
+  - si-zdijz-npb14#art3a-p3
+  - si-zdijz-npb14#art3a-p4
+  - si-zdijz-npb14#art3a-p5
+  - si-zdijz-npb14#art3a-p6
+  - si-zdijz-npb14#art3a-p7
+  - si-zdijz-npb14#art3a-p8
+  - si-zdijz-npb14#art3a-p9
+  - si-zdijz-npb14#art3a-p10
+  - si-zdijz-npb14#chp2
+  - si-zdijz-npb14#art3b-p1
+  - si-zdijz-npb14#art3b-p1-d1
+  - si-zdijz-npb14#art3b-p1-d2
+  - si-zdijz-npb14#art3b-p1-d3
+  - si-zdijz-npb14#art3b-p2
+  - si-zdijz-npb14#art3b-p2-d1
+  - si-zdijz-npb14#art3b-p2-d2
+  - si-zdijz-npb14#art3b-p2-d3
+  - si-zdijz-npb14#art3b-p2-d4
+  - si-zdijz-npb14#art3b-p2-d5
+  - si-zdijz-npb14#art3b-p2-d6
+  - si-zdijz-npb14#art3b-p2-d7
+  - si-zdijz-npb14#art3b-p2-d8
+  - si-zdijz-npb14#art3b-p2-d9
+  - si-zdijz-npb14#art3b-p2-d10
+  - si-zdijz-npb14#art3b-p3
+  - si-zdijz-npb14#art3b-p3-d1
+  - si-zdijz-npb14#art3b-p3-d2
+  - si-zdijz-npb14#art3b-p3-d3
+  - si-zdijz-npb14#art3b-p4
+  - si-zdijz-npb14#art3b-p5
+  - si-zdijz-npb14#art3b-p5-d1
+  - si-zdijz-npb14#art3b-p5-d2
+  - si-zdijz-npb14#art3b-p6
+  - si-zdijz-npb14#art3b-p7
+  - si-zdijz-npb14#art3c-p1
+  - si-zdijz-npb14#art3c-p1-d1
+  - si-zdijz-npb14#art3c-p1-d2
+  - si-zdijz-npb14#art3c-p1-d3
+  - si-zdijz-npb14#art3c-p2
+  - si-zdijz-npb14#art3c-p3
+  - si-zdijz-npb14#art3ch-p1
+  - si-zdijz-npb14#art3ch-p2
+  - si-zdijz-npb14#art3ch-p3
+  - si-zdijz-npb14#art3ch-p4
+  - si-zdijz-npb14#chp3
+  - si-zdijz-npb14#art4-p1
+  - si-zdijz-npb14#art4-p2
+  - si-zdijz-npb14#art4-p3
+  - si-zdijz-npb14#chp4
+  - si-zdijz-npb14#art5-p1
+  - si-zdijz-npb14#art5-p2
+  - si-zdijz-npb14#art5-p3
+  - si-zdijz-npb14#art5-p4
+  - si-zdijz-npb14#art5-p5
+  - si-zdijz-npb14#art5a-p1
+  - si-zdijz-npb14#art5a-p2
+  - si-zdijz-npb14#art5a-p3
+  - si-zdijz-npb14#art6-p1
+  - si-zdijz-npb14#art6-p1-i1
+  - si-zdijz-npb14#art6-p1-i2
+  - si-zdijz-npb14#art6-p1-i3
+  - si-zdijz-npb14#art6-p1-i4
+  - si-zdijz-npb14#art6-p1-i5
+  - si-zdijz-npb14#art6-p1-i6
+  - si-zdijz-npb14#art6-p1-i7
+  - si-zdijz-npb14#art6-p1-i8
+  - si-zdijz-npb14#art6-p1-i9
+  - si-zdijz-npb14#art6-p1-i10
+  - si-zdijz-npb14#art6-p1-i11
+  - si-zdijz-npb14#art6-p1-i12
+  - si-zdijz-npb14#art6-p2
+  - si-zdijz-npb14#art6-p2-d1
+  - si-zdijz-npb14#art6-p2-d2
+  - si-zdijz-npb14#art6-p2-d3
+  - si-zdijz-npb14#art6-p2-d4
+  - si-zdijz-npb14#art6-p2-d5
+  - si-zdijz-npb14#art6-p3
+  - si-zdijz-npb14#art6-p3-d1
+  - si-zdijz-npb14#art6-p3-d2
+  - si-zdijz-npb14#art6-p4
+  - si-zdijz-npb14#art6-p5
+  - si-zdijz-npb14#art6-p6
+  - si-zdijz-npb14#art6-p6-i1
+  - si-zdijz-npb14#art6-p6-i2
+  - si-zdijz-npb14#art6-p6-i3
+  - si-zdijz-npb14#art6-p6-i4
+  - si-zdijz-npb14#art6a-p1
+  - si-zdijz-npb14#art6a-p1-d1
+  - si-zdijz-npb14#art6a-p1-d2
+  - si-zdijz-npb14#art6a-p1-d3
+  - si-zdijz-npb14#art6a-p1-d4
+  - si-zdijz-npb14#art6a-p1-d5
+  - si-zdijz-npb14#art6a-p2
+  - si-zdijz-npb14#art6a-p3
+  - si-zdijz-npb14#art6a-p4
+  - si-zdijz-npb14#art6a-p5
+  - si-zdijz-npb14#art6a-p5-d1
+  - si-zdijz-npb14#art6a-p5-d2
+  - si-zdijz-npb14#art6a-p5-d3
+  - si-zdijz-npb14#art6a-p5-d4
+  - si-zdijz-npb14#art6a-p6
+  - si-zdijz-npb14#art6a-p7
+  - si-zdijz-npb14#art6b-p1
+  - si-zdijz-npb14#art6b-p2
+  - si-zdijz-npb14#art6b-p3
+  - si-zdijz-npb14#art6b-p4
+  - si-zdijz-npb14#art6c-p1
+  - si-zdijz-npb14#art6c-p1-d1
+  - si-zdijz-npb14#art6c-p1-d2
+  - si-zdijz-npb14#art6c-p1-d3
+  - si-zdijz-npb14#art6c-p2
+  - si-zdijz-npb14#art6ch-p1
+  - si-zdijz-npb14#art6ch-p2
+  - si-zdijz-npb14#art6ch-p3
+  - si-zdijz-npb14#art6ch-p3-d1
+  - si-zdijz-npb14#art6ch-p3-d2
+  - si-zdijz-npb14#art6d-a1
+  - si-zdijz-npb14#art7-a1
+  - si-zdijz-npb14#art7a-a1
+  - si-zdijz-npb14#art8-p1
+  - si-zdijz-npb14#art8-p2
+  - si-zdijz-npb14#art9-p1
+  - si-zdijz-npb14#art9-p2
+  - si-zdijz-npb14#art10-p1
+  - si-zdijz-npb14#art10-p1-i1
+  - si-zdijz-npb14#art10-p1-i2
+  - si-zdijz-npb14#art10-p1-i3
+  - si-zdijz-npb14#art10-p1-i4
+  - si-zdijz-npb14#art10-p1-i5
+  - si-zdijz-npb14#art10-p1-i6
+  - si-zdijz-npb14#art10-p1-i7
+  - si-zdijz-npb14#art10-p2
+  - si-zdijz-npb14#art10-p3
+  - si-zdijz-npb14#art10-p4
+  - si-zdijz-npb14#art10-p5
+  - si-zdijz-npb14#art10a-p1
+  - si-zdijz-npb14#art10a-p1-d1
+  - si-zdijz-npb14#art10a-p1-d2
+  - si-zdijz-npb14#art10a-p1-d3
+  - si-zdijz-npb14#art10a-p2
+  - si-zdijz-npb14#art10a-p2-d1
+  - si-zdijz-npb14#art10a-p2-d2
+  - si-zdijz-npb14#art10a-p2-d3
+  - si-zdijz-npb14#art10a-p2-d4
+  - si-zdijz-npb14#art10a-p2-d5
+  - si-zdijz-npb14#art10a-p2-d6
+  - si-zdijz-npb14#art10a-p2-d7
+  - si-zdijz-npb14#art10a-p2-d8
+  - si-zdijz-npb14#art10a-p2-d9
+  - si-zdijz-npb14#art10a-p2-d10
+  - si-zdijz-npb14#art10a-p2-d11
+  - si-zdijz-npb14#art10a-p2-d12
+  - si-zdijz-npb14#art10a-p2-d13
+  - si-zdijz-npb14#art10a-p2-d14
+  - si-zdijz-npb14#art10a-p3
+  - si-zdijz-npb14#art10a-p4
+  - si-zdijz-npb14#art10a-p4-d1
+  - si-zdijz-npb14#art10a-p4-d2
+  - si-zdijz-npb14#art10a-p4-d3
+  - si-zdijz-npb14#art10a-p4-d4
+  - si-zdijz-npb14#art10a-p4-d5
+  - si-zdijz-npb14#art10a-p5
+  - si-zdijz-npb14#art10a-p6
+  - si-zdijz-npb14#art10a-p7
+  - si-zdijz-npb14#art10a-p7-d1
+  - si-zdijz-npb14#art10a-p7-d2
+  - si-zdijz-npb14#art10a-p7-d3
+  - si-zdijz-npb14#art10a-p8
+  - si-zdijz-npb14#art10a-p9
+  - si-zdijz-npb14#art10a-p10
+  - si-zdijz-npb14#art10a-p11
+  - si-zdijz-npb14#art10a-p12
+  - si-zdijz-npb14#art10a-p13
+  - si-zdijz-npb14#art10b-p1
+  - si-zdijz-npb14#art10b-p2
+  - si-zdijz-npb14#art10b-p3
+  - si-zdijz-npb14#art10b-p3-d1
+  - si-zdijz-npb14#art10b-p3-d2
+  - si-zdijz-npb14#art10c-p1
+  - si-zdijz-npb14#art10c-p1-d1
+  - si-zdijz-npb14#art10c-p1-d2
+  - si-zdijz-npb14#art10c-p2
+  - si-zdijz-npb14#art10c-p3
+  - si-zdijz-npb14#art10c-p4
+  - si-zdijz-npb14#art10ch-p1
+  - si-zdijz-npb14#art10ch-p2
+  - si-zdijz-npb14#art11-a1
+  - si-zdijz-npb14#chp5
+  - si-zdijz-npb14#art12-a1
+  - si-zdijz-npb14#art13-a1
+  - si-zdijz-npb14#sec1
+  - si-zdijz-npb14#art14-p1
+  - si-zdijz-npb14#art14-p2
+  - si-zdijz-npb14#art14-p3
+  - si-zdijz-npb14#art14-p4
+  - si-zdijz-npb14#art14-p5
+  - si-zdijz-npb14#sec2
+  - si-zdijz-npb14#art15-p1
+  - si-zdijz-npb14#art16-p1
+  - si-zdijz-npb14#art16-p2
+  - si-zdijz-npb14#art17-p1
+  - si-zdijz-npb14#art17-p2
+  - si-zdijz-npb14#art17-p2-i1
+  - si-zdijz-npb14#art17-p2-i2
+  - si-zdijz-npb14#art17-p3
+  - si-zdijz-npb14#art17-p4
+  - si-zdijz-npb14#art17-p4-i1
+  - si-zdijz-npb14#art17-p4-i2
+  - si-zdijz-npb14#art17-p4-i3
+  - si-zdijz-npb14#sec3
+  - si-zdijz-npb14#sec4
+  - si-zdijz-npb14#sec5
+  - si-zdijz-npb14#art27a-p1
+  - si-zdijz-npb14#art27a-p2
+  - si-zdijz-npb14#art27a-p3
+  - si-zdijz-npb14#art27a-p4
+  - si-zdijz-npb14#art28
+  - si-zdijz-npb14#art29
+  - si-zdijz-npb14#art30
+  - si-zdijz-npb14#chp6
+  - si-zdijz-npb14#art31-a1
+  - si-zdijz-npb14#chp7
+  - si-zdijz-npb14#art32-p1
+  - si-zdijz-npb14#art32-p2
+  - si-zdijz-npb14#art32-p2-i1
+  - si-zdijz-npb14#art32-p2-i2
+  - si-zdijz-npb14#art32-p2-i3
+  - si-zdijz-npb14#art32-p3
+  - si-zdijz-npb14#art32-p4
+  - si-zdijz-npb14#art33
+  - si-zdijz-npb14#chp8
+  - si-zdijz-npb14#art34-p1
+  - si-zdijz-npb14#art34-p2
+  - si-zdijz-npb14#art34a-p1
+  - si-zdijz-npb14#art34a-p2
+  - si-zdijz-npb14#art34a-p2-d1
+  - si-zdijz-npb14#art34a-p2-d2
+  - si-zdijz-npb14#art34a-p3
+  - si-zdijz-npb14#art34a-p4
+  - si-zdijz-npb14#art34a-p5
+  - si-zdijz-npb14#art34a-p6
+  - si-zdijz-npb14#art34a-p7
+  - si-zdijz-npb14#art34a-p8
+  - si-zdijz-npb14#art34a-p8-d1
+  - si-zdijz-npb14#art34a-p8-d2
+  - si-zdijz-npb14#art34a-p8-d3
+  - si-zdijz-npb14#art34a-p9
+  - si-zdijz-npb14#art34a-p9-d1
+  - si-zdijz-npb14#art34a-p9-d2
+  - si-zdijz-npb14#art34a-p9-d3
+  - si-zdijz-npb14#art34a-p9-d4
+  - si-zdijz-npb14#art34a-p10
+  - si-zdijz-npb14#art35-p1
+  - si-zdijz-npb14#art35-p2
+  - si-zdijz-npb14#art36-p1
+  - si-zdijz-npb14#art36-p2
+  - si-zdijz-npb14#art36-p3
+  - si-zdijz-npb14#art36-p4
+  - si-zdijz-npb14#art36a-p1
+  - si-zdijz-npb14#art36a-p2
+  - si-zdijz-npb14#art36a-p3
+  - si-zdijz-npb14#art36a-p4
+  - si-zdijz-npb14#art36a-p5
+  - si-zdijz-npb14#art36a-p6
+  - si-zdijz-npb14#art36a-p7
+  - si-zdijz-npb14#art36b-p1
+  - si-zdijz-npb14#art36b-p2
+  - si-zdijz-npb14#art36b-p2-d1
+  - si-zdijz-npb14#art36b-p2-d2
+  - si-zdijz-npb14#art36b-p2-d3
+  - si-zdijz-npb14#art36b-p2-d4
+  - si-zdijz-npb14#art36b-p3
+  - si-zdijz-npb14#chp9
+  - si-zdijz-npb14#art37-p1
+  - si-zdijz-npb14#art37-p2
+  - si-zdijz-npb14#art37-p3
+  - si-zdijz-npb14#art38
+  - si-zdijz-npb14#chp10
+  - si-zdijz-npb14#art39-p1
+  - si-zdijz-npb14#art39-p2
+  - si-zdijz-npb14#art39-p3
+  - si-zdijz-npb14#art39-p3-d1
+  - si-zdijz-npb14#art39-p3-d2
+  - si-zdijz-npb14#art39-p3-d3
+  - si-zdijz-npb14#art39-p3-d4
+  - si-zdijz-npb14#art39-p3-d5
+  - si-zdijz-npb14#art39-p4
+  - si-zdijz-npb14#art39-p5
+  - si-zdijz-npb14#art39-p6
+  - si-zdijz-npb14#art39-p7
+  - si-zdijz-npb14#art39-p8
+  - si-zdijz-npb14#art39-p9
+  - si-zdijz-npb14#art39a-p1
+  - si-zdijz-npb14#art39a-p2
+  - si-zdijz-npb14#art39a-p3
+  - si-zdijz-npb14#chp11
+  - si-zdijz-npb14#art40-a1
+  - si-zdijz-npb14#art41-p1
+  - si-zdijz-npb14#art41-p2
+  - si-zdijz-npb14#art41-p3
+  - si-zdijz-npb14#art42-p1
+  - si-zdijz-npb14#art42-p2
+  - si-zdijz-npb14#art43-a1
+  - si-zdijz-npb14#art44-a1
+  - si-zdijz-npb14#art45-a1
+  - si-zdijz-npb14#art46-a1
+- what: zup_rest
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZUP Art 100(1) (periods run in days, months and years) and 100(3) (an end
+    may be a calendar day); Art 222(1) to (4) (the general two-month and one-month
+    periods for a decision, their extension and their stop); Art 235(3) (appeal against
+    a decision under Art 211) and 235(4) (an appeal of a person who took no part in
+    the procedure). ZDIJZ sets its own periods for the authority (Art 23, 24, 26.a(3)),
+    so Art 222(1) to (4) are not read; Art 100(1) and (3) add nothing to the count
+    of reading (4).
+  consequence: No answer applies the two-month ZUP period to an access request.
+  units:
+  - si-zup-npb14#art100-p1
+  - si-zup-npb14#art100-p3
+  - si-zup-npb14#art222-p1
+  - si-zup-npb14#art222-p2
+  - si-zup-npb14#art222-p3
+  - si-zup-npb14#art222-p4
+  - si-zup-npb14#art235-p3
+  - si-zup-npb14#art235-p4
+- what: zup_i_transition_rest
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: ZUP-I Art 80(1) (procedures begun before ZUP-I end under the amended act)
+    and Art 80(3) (an instruction on when service counts as done, given before ZUP-I,
+    keeps its effect). The order reads only Art 80(2) for the appeal period (reading
+    (14)).
+  consequence: Whether a request made before 7 February 2026 follows the amended ZUP
+    in other respects is not answered.
+  units:
+  - si-zup-i#art80-p1
+  - si-zup-i#art80-p3
+- what: zup_i_art_64_rest
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'ZUP-I Art 64, second and third paragraphs: the fourth paragraph of ZUP
+    Art 235 is deleted and the former fifth paragraph becomes the fourth. The consolidated
+    ZUP NPB 14 carries the result; the order reads Art 235(1) and (2) there.'
+  consequence: None.
+  units:
+  - si-zup-i#art64-a2
+  - si-zup-i#art64-a3
+- what: zup_i_other_amendments
+  debt: true
+  declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+  reason: 'The other units of ZUP-I: Arts 1 to 79 other than Art 64 amend other articles
+    of ZUP (their result is in the consolidated NPB 14 where pinned) or set other
+    transitional rules; Arts 81 to 86 set service rules for particular acts, the minister''s
+    regulations and secure electronic mailboxes; the heading ''PREHODNE IN KONČNA
+    DOLOČBA''. The pinned file''s notes print a temporary suspension by the Constitutional
+    Court for Arts 81, 82, 83 and 85 (reading (14)). None of these sets a period this
+    order computes.'
+  consequence: Changes of the service rules may change on which day a decision counts
+    as served; the caller states that day (answer_date).
+  units:
+  - si-zup-i#art1-a1
+  - si-zup-i#art2-a1
+  - si-zup-i#art2-a2
+  - si-zup-i#art3-a1
+  - si-zup-i#art3-a2
+  - si-zup-i#art3-a3
+  - si-zup-i#art3-a4
+  - si-zup-i#art3-a5
+  - si-zup-i#art3-a6
+  - si-zup-i#art4-a1
+  - si-zup-i#art5-a1
+  - si-zup-i#art6-a1
+  - si-zup-i#art7-a1
+  - si-zup-i#art7-a2
+  - si-zup-i#art8-a1
+  - si-zup-i#art8-a2
+  - si-zup-i#art8-a3
+  - si-zup-i#art8-a4
+  - si-zup-i#art8-a5
+  - si-zup-i#art8-a6
+  - si-zup-i#art9-a1
+  - si-zup-i#art9-a2
+  - si-zup-i#art10-a1
+  - si-zup-i#art10-a2
+  - si-zup-i#art11-a1
+  - si-zup-i#art11-a2
+  - si-zup-i#art11-a3
+  - si-zup-i#art12-a1
+  - si-zup-i#art12-a2
+  - si-zup-i#art12-a3
+  - si-zup-i#art13-a1
+  - si-zup-i#art13-a2
+  - si-zup-i#art13-a3
+  - si-zup-i#art13-a4
+  - si-zup-i#art13-a5
+  - si-zup-i#art14-a1
+  - si-zup-i#art15-a1
+  - si-zup-i#art16-a1
+  - si-zup-i#art16-a2
+  - si-zup-i#art16-a3
+  - si-zup-i#art16-a4
+  - si-zup-i#art16-a5
+  - si-zup-i#art16-a6
+  - si-zup-i#art16-a7
+  - si-zup-i#art16-a8
+  - si-zup-i#art17-a1
+  - si-zup-i#art18-a1
+  - si-zup-i#art19-a1
+  - si-zup-i#art20-a1
+  - si-zup-i#art20-a2
+  - si-zup-i#art20-a3
+  - si-zup-i#art20-a4
+  - si-zup-i#art20-a5
+  - si-zup-i#art20-a6
+  - si-zup-i#art20-a7
+  - si-zup-i#art21-a1
+  - si-zup-i#art22-a1
+  - si-zup-i#art23-a1
+  - si-zup-i#art24-a1
+  - si-zup-i#art25-a1
+  - si-zup-i#art26-a1
+  - si-zup-i#art27-a1
+  - si-zup-i#art28-a1
+  - si-zup-i#art29-a1
+  - si-zup-i#art30-a1
+  - si-zup-i#art31-a1
+  - si-zup-i#art31-a2
+  - si-zup-i#art31-a3
+  - si-zup-i#art32-a1
+  - si-zup-i#art33-a1
+  - si-zup-i#art34-a1
+  - si-zup-i#art35-a1
+  - si-zup-i#art36-a1
+  - si-zup-i#art36-a2
+  - si-zup-i#art37-a1
+  - si-zup-i#art38-a1
+  - si-zup-i#art39-a1
+  - si-zup-i#art39-a2
+  - si-zup-i#art40-a1
+  - si-zup-i#art40-a2
+  - si-zup-i#art40-a3
+  - si-zup-i#art41-a1
+  - si-zup-i#art42-a1
+  - si-zup-i#art43-a1
+  - si-zup-i#art43-a2
+  - si-zup-i#art43-a3
+  - si-zup-i#art44-a1
+  - si-zup-i#art45-a1
+  - si-zup-i#art46-a1
+  - si-zup-i#art47-a1
+  - si-zup-i#art47-a2
+  - si-zup-i#art47-a3
+  - si-zup-i#art48-a1
+  - si-zup-i#art48-a2
+  - si-zup-i#art48-a3
+  - si-zup-i#art49-a1
+  - si-zup-i#art50-a1
+  - si-zup-i#art50-a2
+  - si-zup-i#art51-a1
+  - si-zup-i#art52-a1
+  - si-zup-i#art52-a2
+  - si-zup-i#art52-a3
+  - si-zup-i#art53-a1
+  - si-zup-i#art54-a1
+  - si-zup-i#art54-a2
+  - si-zup-i#art55-a1
+  - si-zup-i#art56-a1
+  - si-zup-i#art56-a2
+  - si-zup-i#art57-a1
+  - si-zup-i#art58-a1
+  - si-zup-i#art59-a1
+  - si-zup-i#art60-a1
+  - si-zup-i#art61-a1
+  - si-zup-i#art62-a1
+  - si-zup-i#art62-a2
+  - si-zup-i#art62-a3
+  - si-zup-i#art62-a4
+  - si-zup-i#art62-a5
+  - si-zup-i#art62-a6
+  - si-zup-i#art63-a1
+  - si-zup-i#art65-a1
+  - si-zup-i#art65-a2
+  - si-zup-i#art66-a1
+  - si-zup-i#art67-a1
+  - si-zup-i#art67-a2
+  - si-zup-i#art68-a1
+  - si-zup-i#art69-a1
+  - si-zup-i#art69-a2
+  - si-zup-i#art69-a3
+  - si-zup-i#art69-a4
+  - si-zup-i#art69-a5
+  - si-zup-i#art69-a6
+  - si-zup-i#art70-a1
+  - si-zup-i#art71-a1
+  - si-zup-i#art72-a1
+  - si-zup-i#art72-a2
+  - si-zup-i#art73-a1
+  - si-zup-i#art74-a1
+  - si-zup-i#art75-a1
+  - si-zup-i#art75-a2
+  - si-zup-i#art76-a1
+  - si-zup-i#art77-a1
+  - si-zup-i#art77-a2
+  - si-zup-i#art77-a3
+  - si-zup-i#art77-a4
+  - si-zup-i#chp1
+  - si-zup-i#art78-a1
+  - si-zup-i#art79-p1
+  - si-zup-i#art79-p2
+  - si-zup-i#art81-p1
+  - si-zup-i#art81-p2
+  - si-zup-i#art82-a1
+  - si-zup-i#art83-a1
+  - si-zup-i#art84-p1
+  - si-zup-i#art84-p2
+  - si-zup-i#art85-p1
+  - si-zup-i#art85-p2
+  - si-zup-i#art86-p1
+  - si-zup-i#art86-p2
+  - si-zup-i#art86-p3
+  - si-zup-i#art86-p4

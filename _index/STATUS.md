@@ -13,6 +13,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 
 | Domain | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|---|
+| `ae/adgm_dpr_breach_notification` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ae/uae_pdpl_breach_notification` | 202/202 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ae/uae_pdpl_controller_processor_duties` | 188/188 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ae/uae_pdpl_cross_border_transfer` | 204/204 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -62,7 +63,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/data_protection/gdpr_arts33_34_breach_notification` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_binding_corporate_rules` | 214/214 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_chapter_v_extras` | 142/142 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/data_protection/gdpr_chapter_v_transfers` | 201/201 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_protection/gdpr_chapter_v_transfers` | 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_child_consent_age_fields` | 216/216 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_child_consent_age_verdict` | 138/138 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_churches_and_religious_associations` | 166/166 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -185,6 +186,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `ind/dpdp_research_state_processing` | 196/196 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_security_retention` | 278/278 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_transfer` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
+| `it/cybersecurity/nis2_decree_incident_notification` | 296/296 | none (no provision-tracking ledger) | pass | pass | pass |
 | `je/je_data_protection_law_2018_art_20_breach_notification` | 216/216 | none (no provision-tracking ledger) | pass | pass | pass |
 | `nl/cybersecurity/cbw_incident_reporting` | 274/274 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/companies/csp_registration` | 90/90 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -193,6 +195,8 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `sg/payments/psa_licence_class` | 99/99 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/securities/sfa_offer_exemptions` | 68/68 | none (no provision-tracking ledger) | pass | pass | pass |
 | `sg/tax/gst_registration` | 86/86 | none (no provision-tracking ledger) | pass | pass | pass |
+| `si/work_free_days` | 257/257 | none (no provision-tracking ledger) | pass | pass | pass |
+| `si/zdijz_request_deadlines` | 233/233 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_automated_decision_making` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_complaints_to_the_commissioner` | 206/206 | none (no provision-tracking ledger) | pass | pass | pass |
 | `uk/uk_duaa_complaints_to_controllers` | 181/181 | none (no provision-tracking ledger) | pass | pass | pass |

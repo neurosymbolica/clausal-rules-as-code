@@ -1,292 +1,308 @@
 # SIGNATURE — eu/data_protection/gdpr_chapter_v_transfers
 
-## 1 Public query surface
+The public query surface answers one question: may this transfer take place under GDPR Chapter V, and on which basis?
 
-The main query is `decide_transfer(Profile, Verdict)`. Its basis companion is `transfer_basis(Profile, Basis)`.
+- The main relation is `decide_transfer(Profile, Verdict)`.
+- Every other public predicate is a projection of the single cascade outcome `gdpr_chapter_v_transfers_outcome(Profile, outcome(Requirement, Verdict, Basis))` (kernel).
+- **Totality**: every predicate gives exactly ONE solution for EVERY term given as Profile. Unbound variables, partial lists and malformed elements are answered through the input check, never by failure or exception.
+- **Determinism**: one solution per call, never the same answer twice.
+- No figure is imported or declared: the order reads no statutory number.
 
-Profile is an attribute list `[attribute(Key, Value), ...]` over the NINETEEN keys of section 3. It is read only with `profile_get/3`, presence first and then value. Section 2 lists the Verdict and Basis vocabularies.
+## 1. Verdict status atoms (replacing the scaffold placeholders)
 
-The input check `gdpr_chapter_v_transfers_input_problems/2` runs FIRST. A non-empty problem list decides every relation, as given in section 6.
+`{ required, permitted, not_applicable }` is REPLACED by:
 
-Totality: every public relation has exactly ONE solution for every ground well-formed profile. The input check has exactly one solution for EVERY term, unbound terms included.
+| Status | Form | Meaning |
+|---|---|---|
+| eligible | bare atom | the transfer may take place under Chapter V; the basis is given by `transfer_basis/2` |
+| ineligible | bare atom | the cascade gives no basis; the basis is `none` |
+| indeterminate(MissingKeys) | compound, result constructor | MissingKeys is a non-empty list of bare key atoms, in root_exports order, no duplicates, compared in any order |
+| needs_legal_review(Reason, Context) | compound, result constructor | Reason is `open_textured(Input, cite(Key))` or `cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3))` |
+| input_problems(Problems) | compound, result constructor | Problems are `duplicate_key(Key)`, `wrong_type(Key)`, `unknown_key(Key)` or `wrong_type(profile)` |
 
-Determinism: no answer is yielded twice. The scorer collects all solutions.
+The bare atom `indeterminate` is NEVER written: it would shadow the arity-1 compound of the same name.
 
-No statutory figure is imported or declared. The only figure in the pinned text, the Art 45(3) four-year review, is read by no rule.
+**Basis atoms**: `art45_adequacy`, `art46_safeguards`, `art49_derogation`, `none`.
 
-## 2 Verdict status atoms (replace the scaffold placeholders `required / permitted / not_applicable`)
+**Requirement ids** (cascade order): `art45_adequacy`, `art46_safeguards`, `art49_derogation`. `none` is used only with input problems.
 
-- `eligible`: the transfer may take place, on the basis given by `transfer_basis/2`.
-- `ineligible`: no Chapter V basis is made out.
-- `indeterminate(MissingKeys)`: a non-empty list of bare key atoms, in root_exports order, without duplicates. The bare atom `indeterminate` is NEVER written.
-- `needs_legal_review(Reason, Context)`, where Reason is one of the following:
-  - `open_textured(InputKey, cite(CitationKey))`, with Context `[inputs_relied_on(Pairs)]`;
-  - `cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3))`, with Context `[resolution(cite(eu_reg_2016_679_art_45_3), not_attempted), inputs_relied_on(Pairs)]`.
-- `input_problems(Problems)`, where Problems is a non-empty list of `duplicate_key(K)`, `wrong_type(K)`, `unknown_key(K)` or `[wrong_type(profile)]`.
-- Basis atoms: `art45_adequacy`, `art46_safeguards`, `art49_derogation`, `none`.
-- Requirement ids, in cascade order: `art45_adequacy`, `art46_safeguards`, `art49_derogation`.
-- Derogation atoms (values of `derogation_claimed`): `art49_1_a`, `art49_1_b`, `art49_1_c`, `art49_1_d`, `art49_1_e`, `art49_1_f`, `art49_1_g`, `art49_1_second_subpara`. These are spec-mandated spellings. `subpara` carries `% lint: allow-abbreviation spec-mandated atom` at its one declaration.
-- Stage-outcome atoms, used inside the package and by `transfer_basis_status/2`:
-  - `met`
-  - `unmet`
-  - `open_by_absence(MissingKeys)`
-  - `open_by_judgement(InputKey)`
-  - `open_by_outside_fact(adequacy_decision_in_force)`
-- Result constructors, exported and never called as queries: `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `cross_reference_unresolved/2`, `resolution/2`, `inputs_relied_on/1`, `provenance/2`, `outside_fact/2`, `attested/2`, `attestation/4`, `url/2`, `document/2`.
+**Result constructors** (exported, never queried): `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `cross_reference_unresolved/2`, `resolution/2`, `inputs_relied_on/1`, `provenance/2` (declared, not emitted), `outside_fact/2`, `attested/2`, `attestation/4`, `url/2`, `document/2`.
 
-## 3 Profile keys (root_exports order = input_contract order; nineteen, all root-exported)
+**Context shapes:**
 
-No key is numeric and no key is a date. The attestation time `At` is the host's term, copied and never read.
+- cross reference: `[resolution(cite(eu_reg_2016_679_art_45_3), not_attempted), inputs_relied_on(Pairs)]`
+- open textured: `[inputs_relied_on(Pairs)]`
 
-| # | key | type | read by |
-|---|-----|------|---------|
-| 1 | adequacy_decision_in_force | outside fact | stage one; stage two when absent |
-| 2 | derogation_claimed | one of the eight derogation atoms | stage three |
-| 3 | safeguard_in_place | judgement (true / false / unsure) | stage two |
-| 4 | public_authority_public_powers | crisp defeater (true / false) | stage three (a), (b), (c), second subparagraph |
-| 5 | explicit_consent_obtained | crisp | (a) |
-| 6 | contract_necessity | judgement | (b) |
-| 7 | data_subject_interest_contract_necessity | judgement | (c) |
-| 8 | important_public_interest | judgement | (d) with Art 49(4) |
-| 9 | legal_claims_necessity | judgement | (e) |
-| 10 | vital_interests_necessity | judgement | (f) |
-| 11 | register_public_by_law | crisp | (g) |
-| 12 | register_consultation_conditions_fulfilled | crisp | (g) |
-| 13 | register_not_entire | crisp | (g) with Art 49(2) |
-| 14 | register_requester_condition_met | crisp; only a present false is UNMET | (g) with Art 49(2) |
-| 15 | legitimate_interests_derogation | judgement | second subparagraph |
-| 16 | transfer_is_onward_transfer | outside fact | recorded only (Art 44) |
-| 17 | binding_corporate_rules_approved | outside fact | stage two (Art 46(2)(b), 47(1)) |
-| 18 | third_country_judgment_or_decision_requires_transfer | outside fact | recorded only (Art 48) |
-| 19 | international_agreement_basis_for_judgment_or_decision | outside fact | recorded only (Art 48) |
+**Pairs** are compared in order:
 
-Value typing:
+1. `derogation_claimed-Claim`, only when that key is present;
+2. then, in root_exports order, the Key-Value pair of every present judgement key the ending stage read;
+3. and `adequacy_decision_in_force-absent` when that fact is absent.
 
-- **Outside fact.** `attested(V, attestation(By, At, Reason, Evidence))`, with V the atom true or false. Only the arity of `attestation` is checked. Evidence is `url(Url, RetrievedAt)`, `document(UploadId, Sha256)` or `none`, and is not inspected.
-- **Judgement.** The atoms true, false or unsure.
-- **Crisp.** The atoms true or false. unsure is `wrong_type`.
-- Absent means NOT ESTABLISHED. A key a stage does not read never changes the answer.
+The four further outside facts are never pairs.
 
-## 4 Citation-key atoms (canonical lexicon scheme; cite(Key) terms; unit map in citations.clausal)
+**Facade-only checklist statuses** (used by `transfer_basis_checklist/2`, D-P5):
 
-- `eu_reg_2016_679_art_44` -> 02016R0679-20160504#art_044
-- `eu_reg_2016_679_art_45` -> Article 45 as a whole, the cross-reference source. The article unit 02016R0679-20160504#art_045 is not pinned.
-- `eu_reg_2016_679_art_45_1` -> #parag_045.001
-- `eu_reg_2016_679_art_45_3` -> #parag_045.003, the cross-reference target
-- `eu_reg_2016_679_art_45_8` -> #parag_045.008
-- `eu_reg_2016_679_art_46` -> Article 46 as a whole, the citation of the safeguard_in_place referral row. Pinned through #parag_046.001.
-- `eu_reg_2016_679_art_46_1` -> #parag_046.001
-- `eu_reg_2016_679_art_46_2` -> #parag_046.002
-- `eu_reg_2016_679_art_46_2_b` -> #point_046.002_b
-- `eu_reg_2016_679_art_47_1` -> #parag_047.001 (points #point_047.001_a to _c)
-- `eu_reg_2016_679_art_48` -> #art_048
-- `eu_reg_2016_679_art_49_1` -> #parag_049.001
-- `eu_reg_2016_679_art_49_1_a` to `eu_reg_2016_679_art_49_1_g` -> #parag_049.001, first subparagraph, points (a) to (g)
-- `eu_reg_2016_679_art_49_1_second_subpara` -> #parag_049.001, second subparagraph
-- `eu_reg_2016_679_art_49_2` -> #parag_049.002
-- `eu_reg_2016_679_art_49_3` -> #parag_049.003
-- `eu_reg_2016_679_art_49_4` -> #parag_049.004
+- `met`
+- `unmet(Reason)`, with Reason one of: `adequacy_decision_attested_false`, `safeguard_judged_false`, `no_derogation_claimed`, `derogation_not_made_out`, `public_authority_public_powers`, `point_made_out_second_subparagraph_excluded`
+- `not_supplied`
+- `open(Verdict)`, wrapping the non-final verdict exactly as `decide_transfer/2` gives it.
 
-## 5 Outside-fact declaration (manifest `outside_facts:`)
+## 2. Profile keys (nineteen, exactly; root_exports order = input_contract order)
 
-There are five entries:
+Profile is `[attribute(Key, Value), ...]`, read only with formalize_lib `profile_get/3`, presence first. There are no numeric keys and no dates. The attestation At argument is host-supplied and never inspected.
 
-- `adequacy_decision_in_force`: enabling under A2. Absent refers where the answer turns on it.
-- `transfer_is_onward_transfer`: not enabling; recorded only.
-- `binding_corporate_rules_approved`: not enabling.
-- `third_country_judgment_or_decision_requires_transfer`: not enabling; recorded only.
-- `international_agreement_basis_for_judgment_or_decision`: not enabling; recorded only.
+| # | Key | Kind | Values |
+|---|---|---|---|
+| 1 | adequacy_decision_in_force | outside fact (enabling, A2) | attested(true or false, attestation(By, At, Reason, Evidence)); absent = fail-closed absent |
+| 2 | derogation_claimed | selector | art49_1_a, art49_1_b, art49_1_c, art49_1_d, art49_1_e, art49_1_f, art49_1_g, art49_1_second_subpara; absent = no claim |
+| 3 | public_authority_public_powers | crisp, defeater | true, false |
+| 4 | explicit_consent_obtained | crisp | true, false |
+| 5 | register_public_by_law | crisp | true, false |
+| 6 | register_consultation_conditions_fulfilled | crisp | true, false |
+| 7 | register_not_entire | crisp | true, false |
+| 8 | register_requester_condition_met | crisp (only false defeats) | true, false |
+| 9 | safeguard_in_place | judgement | true, false, unsure |
+| 10 | contract_necessity | judgement | true, false, unsure |
+| 11 | data_subject_interest_contract_necessity | judgement | true, false, unsure |
+| 12 | important_public_interest | judgement | true, false, unsure |
+| 13 | legal_claims_necessity | judgement | true, false, unsure |
+| 14 | vital_interests_necessity | judgement | true, false, unsure |
+| 15 | legitimate_interests_derogation | judgement | true, false, unsure |
+| 16 | transfer_is_onward_transfer | outside fact, recorded only | attested(true or false, attestation(...)) |
+| 17 | binding_corporate_rules_approved | outside fact, read by stage two | attested(true or false, attestation(...)) |
+| 18 | third_country_judgment_or_decision_requires_transfer | outside fact, recorded only | attested(true or false, attestation(...)) |
+| 19 | international_agreement_basis_for_judgment_or_decision | outside fact, recorded only | attested(true or false, attestation(...)) |
 
-Each entry has arrival `[attested, fetched]`, fetcher `none`, and precedence attested over fetched.
+If the existing manifest root_exports order differs, the manifest governs (NOTES D-P11).
 
-## 6 Public predicates
+**Evidence values**: `url(Url, RetrievedAt)`, `document(UploadId, Sha256)` or `none`. Evidence is copied and never read.
 
-With input problems P non-empty, every predicate below gives the input-problems value stated for it.
+**manifest `outside_facts:`** declares all five outside facts with:
 
-- `decide_transfer(Profile, Verdict)`: the Chapter V verdict over the cascade (section 2). Input problems give `input_problems(P)`. [eu_reg_2016_679_art_44; eu_reg_2016_679_art_45_1; eu_reg_2016_679_art_46_1; eu_reg_2016_679_art_49_1]. Serves query type #2 eligibility.
-- `transfer_status(Profile, Status)`: the status determination (query type #3). Status is the same term as `decide_transfer/2`, one solution. [eu_reg_2016_679_art_44]
-- `transfer_permitted(Profile, Permitted)`: the compliance check (query type #13).
-  - `true` when eligible.
-  - `false` when ineligible.
-  - Otherwise the non-final status compound: `indeterminate(...)`, `needs_legal_review(...)` or `input_problems(...)`.
-  - [eu_reg_2016_679_art_44]
-- `transfer_basis(Profile, Basis)`: the basis of an eligible answer, else `none`. `none` also covers every non-final status and input problems. [eu_reg_2016_679_art_45_1; eu_reg_2016_679_art_46_1; eu_reg_2016_679_art_46_2_b; eu_reg_2016_679_art_49_1]
-- `decide_transfer_basis(Profile, Basis)`: the scaffold facade name. It is identical to `transfer_basis/2`, one solution. [same]
-- `transfer_basis_status(Profile, Status)`: the outcome of the stage that ended the evaluation: `met`, `unmet`, `open_by_absence(Keys)`, `open_by_judgement(InputKey)` or `open_by_outside_fact(adequacy_decision_in_force)`. Input problems give `input_problems(P)`. [eu_reg_2016_679_art_45_3; eu_reg_2016_679_art_46_1; eu_reg_2016_679_art_49_1]
-- `transfer_basis_checklist(Profile, Items)`: the justification (query types #2 and #7). It is one `item(RequirementId, Status, cite(CitationKey))` per stage evaluated, up to and including the ending stage, in cascade order.
-  - Status is one of: `met`, `unmet(Reason)`, `unknown(MissingKeys)`, `referred(open_by_judgement(InputKey))`, `referred(open_by_outside_fact(adequacy_decision_in_force))`, or `not_established` (stage one with the adequacy fact absent).
-  - Met items carry a citation too.
-  - Input problems give `[]`.
-  - [section 4 keys per item]
-- `transfer_checklist(Profile, Items)`: `[Basis]` when eligible, else `[]`, input problems included. This is the legacy shape. [eu_reg_2016_679_art_44]
-- `transfer_verdict(Profile, Verdict, Basis)`: the pair of `decide_transfer/2` and `transfer_basis/2`. Input problems give `input_problems(P)` and `none`. [eu_reg_2016_679_art_44]
-- `transfer_requirement(Profile, Requirement, Verdict, Basis)`: Requirement is the requirement id of the ending stage. It is `art46_safeguards` for every stage-two ending, the status rule included. Input problems give `none`, `input_problems(P)` and `none`. [eu_reg_2016_679_art_44]
-- `transfer_requirement_ids(Ids)`: `[art45_adequacy, art46_safeguards, art49_derogation]`. [eu_reg_2016_679_art_44]
-- `transfer_outside_facts(Profile, OutsideFacts)`:
-  - The list starts with `outside_fact(adequacy_decision_in_force, Attested)`, or `outside_fact(adequacy_decision_in_force, absent)` when the key is absent.
-  - It continues with `outside_fact(Key, Attested)` for each PRESENT fact among keys 16 to 19, in root order.
-  - Input problems give `input_problems(P)`.
-  - [eu_reg_2016_679_art_45_3; eu_reg_2016_679_art_44; eu_reg_2016_679_art_47_1; eu_reg_2016_679_art_48]
-- `gdpr_chapter_v_transfers_input_problems(Profile, Problems)`: the input contract check. It never fails, never raises, and has one solution. `[]` means well-formed.
-- `gdpr_chapter_v_transfers_what_if(Profile, Key, Value, Verdict)`: the verdict of Profile with `attribute(Key, Value)` set through `profile_set/3`, replacing any existing entry. The modified profile passes the input check first. [eu_reg_2016_679_art_44]
-- `gdpr_chapter_v_transfers_fixture(Name, Profile)` and `gdpr_chapter_v_transfers_fixture_expectation(Name, Verdict, Basis)`: the fixtures (section 12).
+- `fetcher: none`
+- `precedence: [attested, fetched]`
+- `absent: fail_closed`
+- `enabling: true` only for `adequacy_decision_in_force`
 
-## 7 Planned reuse (manifest `uses:`)
+## 3. Citation-key atoms (canonical lexicon scheme, fixed by the order; D-P12)
 
-From formalize_lib:
+| Citation key | Pinned unit | Used by |
+|---|---|---|
+| eu_reg_2016_679_art_44 | 02016R0679-20160504#art_044 | `outside_facts:` declaration of transfer_is_onward_transfer; never in an answer |
+| eu_reg_2016_679_art_45 | article 45 | cross_reference_unresolved first argument |
+| eu_reg_2016_679_art_45_1 | #parag_045.001 | facade checklist stage-one item |
+| eu_reg_2016_679_art_45_3 | #parag_045.003 | cross_reference_unresolved target and resolution/2 |
+| eu_reg_2016_679_art_46 | article 46 | referral row: safeguard_in_place |
+| eu_reg_2016_679_art_46_1 | #parag_046.001 | facade checklist stage-two item (safeguard route) |
+| eu_reg_2016_679_art_46_2_b | #point_046.002_b | facade checklist stage-two item (binding corporate rules route) |
+| eu_reg_2016_679_art_47_1 | #parag_047.001 | `outside_facts:` declaration of binding_corporate_rules_approved |
+| eu_reg_2016_679_art_48 | #art_048 | `outside_facts:` declarations of the two Art 48 facts; never in an answer |
+| eu_reg_2016_679_art_49_1 | #parag_049.001 | facade checklist item when no derogation is claimed |
+| eu_reg_2016_679_art_49_1_a | #point_049.001_a | facade checklist (point (a)) |
+| eu_reg_2016_679_art_49_1_b | #point_049.001_b | referral row: contract_necessity |
+| eu_reg_2016_679_art_49_1_c | #point_049.001_c | referral row: data_subject_interest_contract_necessity |
+| eu_reg_2016_679_art_49_1_d | #point_049.001_d | referral row: important_public_interest |
+| eu_reg_2016_679_art_49_1_e | #point_049.001_e | referral row: legal_claims_necessity |
+| eu_reg_2016_679_art_49_1_f | #point_049.001_f | referral row: vital_interests_necessity |
+| eu_reg_2016_679_art_49_1_g | #point_049.001_g | facade checklist (point (g)) |
+| eu_reg_2016_679_art_49_1_second_subpara | #parag_049.001 second subparagraph | referral row: legitimate_interests_derogation |
+| eu_reg_2016_679_art_49_2 | #parag_049.002 | registry: gloss of the point (g) register flags |
+| eu_reg_2016_679_art_49_3 | #parag_049.003 | facade checklist item when the defeater fires |
+| eu_reg_2016_679_art_49_4 | #parag_049.004 | registry: gloss of important_public_interest |
 
-- `profile_get/3` and `profile_has/2` read the profile. `profile_set/3` is used by what_if.
-- `check_true/4` reads crisp keys and the true/false/absent worlds of judgement keys. The unsure world is caught first by a guarded clause on `profile_get(Profile, Key, unsure)`.
-- `not_defeated/3` runs the Art 49(3) defeater with closure `gdpr_chapter_v_transfers_defeated`.
-- `eval_requirements/4` builds the basis checklist with the closure `gdpr_chapter_v_transfers_basis_requirement(RequirementId, Profile, Status, Citation)`. RequirementId is FIRST, which avoids the R1 lint.
-- `item/3`, `attribute/2`, `not_member/2` and `memberd/2` are also used.
+No citation stands for Art 96 (reading 8), for Art 45(8) (fetcher none) or for Art 46(2) points other than (b).
 
-Not used, by design:
+## 4. Public predicates (one line each)
 
-- `and_status/2` and `or_status/2`: three-valued, with no unsure world. A local four-valued combinator lives in kernel.clausal (kit gap, the working notes (not published)).
-- `check_tri/4`: it does not distinguish unsure. It is not cloned, which avoids the C15 lint.
-- `assess/6`: the verdict vocabulary is richer than `labels/3`.
-- `kit/compliance_lib`: the modality lattice adds nothing to a three-stage permission cascade.
-- `kit/query_combinators` `what_if/5`: it overrides dict worlds, not attribute lists.
-- `validate_props` is used by the tests: `prop_totality/3`, `prop_determinism/3` and `prop_citation_complete/3` over the fixtures.
-- Family backbone (`_common`): none needed.
+**Order interface** (names and arities fixed):
 
-## 8 kernel.clausal (the shared floor — ONLY what both slices read)
+- `decide_transfer(Profile, Verdict)`: the cascade verdict, from eligible, ineligible, indeterminate(MissingKeys), needs_legal_review(Reason, Context) or input_problems(Problems) — GDPR Arts 44, 45(1), 46(1), 49(1).
+- `transfer_basis(Profile, Basis)`: art45_adequacy, art46_safeguards or art49_derogation when the verdict is eligible, else none — GDPR Arts 45(1), 46(1)/(2)(b), 49(1).
+- `transfer_outside_facts(Profile, OutsideFacts)`: the list is built as follows, or `input_problems(Problems)` with input problems — GDPR Arts 44, 45(3), 47(1), 48.
+  - It starts with `[outside_fact(adequacy_decision_in_force, AttestedOrAbsent)]`.
+  - Then, in root_exports order, comes `outside_fact(Key, Attested)` for each of the four further facts that is PRESENT.
+- `gdpr_chapter_v_transfers_input_problems(Profile, Problems)`: the input check (INPUT CONTRACT); `[]` when well-formed. It never fails or raises — no article (contract).
+- `transfer_permitted(Profile, Permitted)`: compliance check (#13). Permitted is `true` for eligible, `false` for ineligible, else the non-final status compound — GDPR Art 44.
+- `transfer_verdict(Profile, Verdict, Basis)`: decide_transfer/2 and transfer_basis/2 together, one solution — GDPR Arts 45, 46, 49.
+- `transfer_checklist(Profile, Items)`: `[Basis]` when eligible, else `[]` (input problems included) — GDPR Arts 45, 46, 49.
+- `transfer_requirement(Profile, Requirement, Verdict, Basis)`: the requirement id of the ending stage, with the verdict and basis — GDPR Arts 45, 46, 49.
+  - With input problems it gives `none, input_problems(Problems), none`.
+- `transfer_requirement_ids(Ids)`: the constant `[art45_adequacy, art46_safeguards, art49_derogation]`. It has no input check — GDPR Arts 45, 46, 49.
 
-Shared value facts:
+**Scaffold facade** (kept names, D-P6):
 
-- **Contract key rows** (19): `gdpr_chapter_v_transfers_contract_key(Position, Key, Type)`, with Type in {outside_fact, derogation, judgement, crisp} in section 3 order. Read by the input check, the PAIRS order and the MISSING_KEYS order.
-- **Derogation atom rows** (8): `gdpr_chapter_v_transfers_derogation(Atom, CitationKey)`, for example `art49_1_b` maps to `eu_reg_2016_679_art_49_1_b`.
-- **Referral rows** (7, input to citation):
-  - `safeguard_in_place` -> `eu_reg_2016_679_art_46`
-  - `contract_necessity` -> `eu_reg_2016_679_art_49_1_b`
-  - `data_subject_interest_contract_necessity` -> `eu_reg_2016_679_art_49_1_c`
-  - `important_public_interest` -> `eu_reg_2016_679_art_49_1_d`
-  - `legal_claims_necessity` -> `eu_reg_2016_679_art_49_1_e`
-  - `vital_interests_necessity` -> `eu_reg_2016_679_art_49_1_f`
-  - `legitimate_interests_derogation` -> `eu_reg_2016_679_art_49_1_second_subpara`
-- **Defeated points:** `gdpr_chapter_v_transfers_defeated(Point, Profile)`, where Point is one of `art49_1_a`, `art49_1_b`, `art49_1_c` or `art49_1_second_subpara`, and the body is `once(profile_get(Profile, public_authority_public_powers, true))`. This is the guarded defeater, cut-free.
+- `transfer_status(Profile, Status)`: status determination (#3); Status is exactly the Verdict of decide_transfer/2 — GDPR Art 44.
+- `decide_transfer_basis(Profile, Basis)`: exactly transfer_basis/2 — GDPR Arts 45, 46, 49.
+- `transfer_basis_status(Profile, Requirement)`: the Requirement of transfer_requirement/4 (none with input problems) — GDPR Arts 45, 46, 49.
+- `transfer_basis_checklist(Profile, Items)`: eligibility (#2) and justification (#7). It gives one `item(StageId, Status, cite(Key))` per stage reached, in cascade order, and `[]` with input problems — GDPR Arts 45(1), 46(1), 46(2)(b), 49(1), 49(3).
+- `gdpr_chapter_v_transfers_what_if(Profile, Key, Value, Verdict)`: the decide_transfer/2 verdict of Profile with `attribute(Key, Value)` set by profile_set/3 — GDPR Arts 44–49.
+- **fixtures**: `gdpr_chapter_v_transfers_fixture(Name, Profile)` and `gdpr_chapter_v_transfers_fixture_expected(Name, Verdict, Basis)`, one solution per Name — the cases of section 9.
 
-Shared predicates:
+## 5. kernel.clausal (the shared floor: ONLY what both slices share; NOTES D-P1)
 
-- `gdpr_chapter_v_transfers_input_problems/2`: the total checker of the working notes (not published). It walks the list with `var/1` guards and compares by `==`.
-- `gdpr_chapter_v_transfers_conjoin(Outcomes, Outcome)`: the four-valued strong Kleene of the working notes (not published), with MISSING_KEYS in root order and without duplicates.
-- `gdpr_chapter_v_transfers_point_outcome(Point, Profile, Outcome)`: one point of Art 49(1), defeater included.
-  - Point (g) uses the three required flags, plus `register_requester_condition_met` with only false UNMET.
-  - The second subparagraph conjoins `legitimate_interests_derogation` with the negation of each point (a) to (g).
-- `gdpr_chapter_v_transfers_cascade(Profile, RequirementId, Outcome, JudgementPairs, CitationKey)`: exactly one solution per well-formed profile. JudgementPairs holds the present judgements the ending stage read, as Key-Value pairs in root order. It is read with mutually exclusive guarded clauses, one per row below (C17: the outcome is in the head).
+**Value facts**:
 
-| row | guard | RequirementId | Outcome | Pairs | CitationKey |
-|-----|-------|---------------|---------|-------|-------------|
-| C1 | adequacy attested true | art45_adequacy | met | [] | art_45_1 |
-| C2 | adequacy not attested true; binding corporate rules attested true | art46_safeguards | met | [] | art_46_2_b |
-| C3 | not C1 or C2; safeguard_in_place true | art46_safeguards | met | [] | art_46_1 |
-| C4 | not C1 or C2; safeguard_in_place absent | art46_safeguards | open_by_absence([safeguard_in_place]) | [] | art_46_1 |
-| C5 | adequacy absent; not C2; safeguard false or unsure | art46_safeguards | open_by_outside_fact(adequacy_decision_in_force) | [safeguard_in_place-V] | art_45_3 |
-| C6 | adequacy false; not C2; safeguard unsure; stage three (claimed) is open_by_absence(K) | art46_safeguards | open_by_absence(K) | [] | art_46_1 |
-| C7 | adequacy false; not C2; safeguard unsure; stage three not open_by_absence, or no claim | art46_safeguards | open_by_judgement(safeguard_in_place) | [safeguard_in_place-unsure] | art_46 |
-| C8 | adequacy false; not C2; safeguard false; no claim | art49_derogation | unmet | [] | art_49_1 |
-| C9 | adequacy false; not C2; safeguard false; claim Point | art49_derogation | the point outcome; for open_by_judgement the input is the first unsure key in root order | present judgements read | the derogation row, or the referral row of the input when open_by_judgement |
+- `gdpr_chapter_v_transfers_contract_key(Position, Key, Kind)`: the nineteen rows; Kind is one of outside_fact, selector, crisp, judgement.
+- `gdpr_chapter_v_transfers_derogation_atom(Claim)`: the eight claims.
+- `gdpr_chapter_v_transfers_referral_row(Input, CitationKey)`: the seven rows of the ANSWER FORM.
+- `gdpr_chapter_v_transfers_carve_out_point(Claim)`: art49_1_a, art49_1_b, art49_1_c, art49_1_second_subpara (Art 49(3)).
 
-(All CitationKeys above are prefixed `eu_reg_2016_679_`.)
+**Shared predicates** (each gives one solution):
 
-## 9 Slice: transfer.clausal (may the transfer take place)
+- `gdpr_chapter_v_transfers_input_problems/2`. Algorithm:
+  1. Check that the term is a proper list with no unbound element, all elements `attribute(_, _)`; otherwise `[wrong_type(profile)]`.
+  2. For each contract key in contract order: if it occurs twice or more, `duplicate_key(Key)`; else if it is present with a value outside its type, `wrong_type(Key)`.
+  3. Then `unknown_key(Key)` for each non-contract key, by first occurrence, deduplicated with `==`.
+  4. Values are guarded with nonvar/ground; an attestation must be `attestation/4` with each argument ground.
+- `gdpr_chapter_v_transfers_outside_fact_state(Profile, Key, State)`: State is `true`, `false` or `absent`, read from `attested(Value, _)`.
+- `gdpr_chapter_v_transfers_judgement_limb(Profile, Key, Result)` and `gdpr_chapter_v_transfers_crisp_limb(Profile, Key, Result)`: Result is `met`, `unmet` or `open(MissingKeys, UnsureKeys)`.
+- `gdpr_chapter_v_transfers_conjunction(Results, Result)` and `gdpr_chapter_v_transfers_negation(Result, Negated)`: strong Kleene (NOTES S4.2). Keys are merged in root_exports order.
+- `gdpr_chapter_v_transfers_defeated(Claim, Profile)`: the Art 49(3) defeater. It holds only on a present `public_authority_public_powers` = `true` and a carve-out claim, checked with a guarded `once/1`.
+- `gdpr_chapter_v_transfers_point(Profile, Claim, Result)`: evaluates one Art 49(1) point:
+  - (a)–(c): the defeater, then the key;
+  - (d)–(f): the judgement;
+  - (g): three required flags conjoined; `register_requester_condition_met` is unmet only on a present `false`;
+  - second subparagraph: the defeater, then `legitimate_interests_derogation` conjoined with the negation of each point (a)–(g).
+- `gdpr_chapter_v_transfers_read_judgements(Profile, Claim, Keys)`: the judgement keys stage three reads for a claim. For the second subparagraph these are the (b)–(f) judgements plus `legitimate_interests_derogation`.
+- `gdpr_chapter_v_transfers_pairs(Profile, Keys, Pairs)`: the PAIRS rule.
+- `gdpr_chapter_v_transfers_outcome(Profile, outcome(Requirement, Verdict, Basis))`: the cascade (NOTES S4.3). It has disjoint clauses, one per route, with ground verdicts in the head (C17), and no cut or if-then-else.
 
-Value facts it owns:
+## 6. Slice: transfer.clausal (the Chapter V verdict)
 
-- The cross-reference pair: source `eu_reg_2016_679_art_45`, target `eu_reg_2016_679_art_45_3`, and resolution `not_attempted`.
-- The verdict vocabulary (section 2).
-- The recorded-only list of outside facts: keys 16, 18 and 19, plus 17 for listing.
+**Value facts owned**:
 
-Rules:
+- `transfer_requirement_ids/1`: the constant cascade order.
+- The status-to-permitted table:
+  - `eligible` gives `true`;
+  - `ineligible` gives `false`;
+  - a non-final status passes through.
 
-- **T1 input-first.** Problems give `input_problems(P)`.
-- **T2 met maps to `eligible`. T3 unmet maps to `ineligible`.**
-- **T4** `open_by_absence(K)` maps to `indeterminate(K)`.
-- **T5** `open_by_outside_fact` maps to the cross_reference_unresolved review, whose Context is resolution first, then `inputs_relied_on(Pairs)`.
-- **T6** `open_by_judgement(I)` maps to `needs_legal_review(open_textured(I, cite(C)), [inputs_relied_on(Pairs)])`.
-- **T7 PAIRS.** Pairs are `derogation_claimed-Claim` if present, then `adequacy_decision_in_force-absent` if absent, then the JudgementPairs from the cascade.
-- **T8** `transfer_outside_facts/2`, as in section 6.
-- **T9** the legacy projections: `transfer_permitted/2`, `transfer_verdict/3`, `transfer_checklist/2`, `transfer_requirement/4`, `transfer_requirement_ids/1`, and `transfer_status/2`.
-- **T10** `gdpr_chapter_v_transfers_what_if/4`.
+There are no thresholds, periods or tables. parameters.clausal stays empty of figures (the Art 45(3) four-year review is not read).
 
-Verdict atoms: section 2. It shares nothing new: it reads the kernel cascade and the input check.
+**Rules / requirements**:
 
-Per-rule tests: one positive and one negative test per T row, over the fixtures, with counting checked by `findall` and `length(Answers, 1)`.
+- The verdict projections: decide_transfer/2, transfer_status/2, transfer_permitted/2, transfer_verdict/3, transfer_checklist/2, transfer_requirement/4, transfer_requirement_ids/1.
+- transfer_outside_facts/2: built from the profile and the input check, not from the outcome; it records the facts whatever the status.
+- The requirement rows:
+  - art45_adequacy: stage one, Art 45(1);
+  - art46_safeguards: stage two, Arts 46(1), 46(2)(b), 47(1);
+  - art49_derogation: stage three, Art 49(1)–(4).
 
-## 10 Slice: transfer_basis.clausal (on which basis)
+**Verdict atoms**: eligible, ineligible, indeterminate/1, needs_legal_review/2, input_problems/1; permitted values true, false.
 
-Value facts it owns:
+**Shares from kernel**: gdpr_chapter_v_transfers_outcome/2, gdpr_chapter_v_transfers_input_problems/2, gdpr_chapter_v_transfers_outside_fact_state/3.
 
-- **Stage rows:** `gdpr_chapter_v_transfers_stage(Order, RequirementId, Basis, DefaultCitationKey)`:
-  - `(1, art45_adequacy, art45_adequacy, eu_reg_2016_679_art_45_1)`
-  - `(2, art46_safeguards, art46_safeguards, eu_reg_2016_679_art_46_1)`
-  - `(3, art49_derogation, art49_derogation, eu_reg_2016_679_art_49_1)`
-- **Unmet reason atoms:** `adequacy_decision_not_in_force`, `safeguards_not_provided`, `no_derogation_claimed`, `derogation_not_made_out`.
+**Per-rule tests** (tests/test_transfer.clausal):
 
-Rules:
+- Each route of NOTES S4.3 gets a positive test, paired with a negative test over the same case.
+- Readings 1–7 and Q1–Q12 are pinned as current behaviour.
+- `length(Answers, 1)` holds for every predicate over every fixture and over malformed terms: an unbound variable, a partial list, `[_]`, `[foo]`, an attribute with an unbound key or value.
+- MISSING_KEYS and PROBLEMS are compared after sorting. PAIRS and the outside-fact list are compared in order.
 
-- **B1** The cascade outcome `met` at a stage gives that stage's Basis. Every other case gives `none`.
-- **B2** `transfer_basis_status/2` is the cascade outcome, or `input_problems(P)`.
-- **B3** `transfer_basis_checklist/2`.
-  - It computes the prefix of the requirement ids up to the ending stage, then calls `eval_requirements(Prefix, Profile, gdpr_chapter_v_transfers_basis_requirement, Items)`.
-  - Earlier stages are `unmet(adequacy_decision_not_in_force)` and `unmet(safeguards_not_provided)`, or `not_established` for stage one with the fact absent.
-  - The ending stage carries the cascade status, cited with `cite(CitationKey)` from the cascade.
-- **B4** `decide_transfer_basis/2` is the same as `transfer_basis/2`.
+**Checklist and verdict**: transfer_checklist/2 gives `[Basis]` or `[]`.
 
-Verdict atoms: the basis atoms. It shares nothing new.
+## 7. Slice: transfer_basis.clausal (the basis and its justification)
 
-Per-rule tests: every basis, `none` for each non-final status, and every checklist item cited (`prop_citation_complete/3`).
+**Value facts owned**:
 
-## 11 Other layers
+- `transfer_basis_stage_citation(StageId, Route, CitationKey)`:
+  - art45_adequacy, decision: eu_reg_2016_679_art_45_1
+  - art46_safeguards, binding_corporate_rules: eu_reg_2016_679_art_46_2_b
+  - art46_safeguards, safeguard: eu_reg_2016_679_art_46_1
+  - art46_safeguards, cross_reference: eu_reg_2016_679_art_45_3
+  - art49_derogation, no_claim: eu_reg_2016_679_art_49_1
+  - art49_derogation, each claim: the point citation (art_49_1_a … art_49_1_g, art_49_1_second_subpara)
+  - art49_derogation, defeated: eu_reg_2016_679_art_49_3
 
-- `citations.clausal`: the section 4 rows `gdpr_chapter_v_transfers_citation(Key, Unit, Gloss)`.
-- `parameters.clausal`: `fetcher(none)`, the arrival precedence `[attested, fetched]`, and the outside-fact declarations. It holds no statutory figure.
-- `queries.clausal`: the section 6 surface re-exported.
-- `fixtures.clausal`: section 12.
-- The package facade exports everything in section 6 plus the result constructors.
+**Rules / requirements**: transfer_basis/2, decide_transfer_basis/2, transfer_basis_status/2, transfer_basis_checklist/2.
 
-## 12 Fixtures
+**Checklist items** of transfer_basis_checklist/2 (in cascade order, stopping at the ending stage):
 
-The attestation helper is `attestation(fixture_host, fixture_time, fixture_reason, none)`. Below, adequacy is abbreviated A, safeguard_in_place S, and the claim D.
+- Stage one: `met`, `unmet(adequacy_decision_attested_false)` or `not_supplied`.
+- Stage two (if reached): `met`, `unmet(safeguard_judged_false)` or `open(Verdict)`.
+- Stage three (if reached):
+  - `met`;
+  - `unmet(no_derogation_claimed)`;
+  - `unmet(public_authority_public_powers)`;
+  - `unmet(point_made_out_second_subparagraph_excluded)`;
+  - `unmet(derogation_not_made_out)`;
+  - `open(Verdict)`.
 
-| # | profile | verdict | basis |
-|---|---------|---------|-------|
-| 1 | A=true | eligible | art45_adequacy |
-| 2 | A=true, S=unsure | eligible | art45_adequacy |
-| 3 | A=false, S=true | eligible | art46_safeguards |
-| 4 | S=true (A absent) | eligible | art46_safeguards; outside facts `[outside_fact(adequacy_decision_in_force, absent)]` |
-| 5 | A=false, S=false, binding corporate rules=true | eligible | art46_safeguards |
-| 6 | binding corporate rules=true only | eligible | art46_safeguards |
-| 7 | empty profile | indeterminate([safeguard_in_place]) | none |
-| 8 | S=false, D=art49_1_b, contract_necessity=true (A absent) | needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3)), [resolution(cite(eu_reg_2016_679_art_45_3), not_attempted), inputs_relied_on([derogation_claimed-art49_1_b, adequacy_decision_in_force-absent, safeguard_in_place-false])]) | none |
-| 9 | A=false | indeterminate([safeguard_in_place]) | none |
-| 10 | A=false, S=false | ineligible | none |
-| 11 | A=false, S=false, D=art49_1_a, consent=true | eligible | art49_derogation |
-| 12 | as 11 plus public authority=true | ineligible | none |
-| 13 | A=false, S=false, D=art49_1_a | indeterminate([explicit_consent_obtained]) | none |
-| 14 | A=false, S=false, D=art49_1_d, important_public_interest=unsure | needs_legal_review(open_textured(important_public_interest, cite(eu_reg_2016_679_art_49_1_d)), [inputs_relied_on([derogation_claimed-art49_1_d, important_public_interest-unsure])]) | none |
-| 15 | A=false, S=false, D=art49_1_d, public authority=true, important_public_interest=true | eligible | art49_derogation |
-| 16 | A=false, S=false, D=art49_1_g, the three register flags true, requester absent | eligible | art49_derogation |
-| 17 | as 16 plus requester=false | ineligible | none |
-| 18 | A=false, S=false, D=art49_1_g, public_by_law=false, not_entire absent | ineligible | none |
-| 19 | A=false, S=false, D=second subparagraph, legitimate=true, important_public_interest=true | ineligible | none |
-| 20 | A=false, S=false, D=second subparagraph, consent=false, contract=unsure, (c) to (f)=false, public_by_law=false, legitimate=true | needs_legal_review(open_textured(contract_necessity, cite(eu_reg_2016_679_art_49_1_b)), [inputs_relied_on([derogation_claimed-art49_1_second_subpara, contract_necessity-unsure, data_subject_interest_contract_necessity-false, important_public_interest-false, legal_claims_necessity-false, vital_interests_necessity-false, legitimate_interests_derogation-true])]) | none |
-| 21 | as 20 with contract=false | eligible | art49_derogation |
-| 22 | as 21 with consent absent | indeterminate([explicit_consent_obtained]) | none |
-| 23 | A=false, S=unsure, D=art49_1_b, contract absent | indeterminate([contract_necessity]) | none |
-| 24 | A=false, S=unsure, D=art49_1_b, contract=true | needs_legal_review(open_textured(safeguard_in_place, cite(eu_reg_2016_679_art_46)), [inputs_relied_on([derogation_claimed-art49_1_b, safeguard_in_place-unsure])]) | none |
-| 25 | A=false, S=true, onward=true, both Art 48 facts=true | eligible | art46_safeguards; outside facts list adequacy plus the three present facts in root order |
-| 26 | S given the atom yes | input_problems([wrong_type(safeguard_in_place)]) | none |
-| 27 | [attribute(foo, 1), attribute(safeguard_in_place, true), attribute(safeguard_in_place, true)] | input_problems([duplicate_key(safeguard_in_place), unknown_key(foo)]) | none |
-| 28 | the atom not_a_list | input_problems([wrong_type(profile)]) | none |
-| 29 | binding corporate rules given the bare atom true | input_problems([wrong_type(binding_corporate_rules_approved)]) | none |
-| 30 | A given attested(unsure, attestation(...)) | input_problems([wrong_type(adequacy_decision_in_force)]) | none |
+Every item carries `cite(Key)`.
 
-## 13 Totality and determinism claims (checked by validate_props over the fixtures)
+**Verdict atoms**: basis atoms art45_adequacy, art46_safeguards, art49_derogation, none; checklist statuses per section 1.
 
-- Each public relation has one solution per fixture. This is checked by `findall` plus `length/2`.
-- The input check has one solution for unbound terms, partial lists, unbound elements and unbound values.
-- No query result contains the bare atoms `indeterminate` or `unknown`.
-- Every needs_legal_review Reason carries a `cite(Key)` whose Key is in section 4.
-- Keys a stage does not read never change the answer. This is checked by a what_if test: fixture 1 with every other key varied keeps `eligible`.
+**Shares from kernel**: gdpr_chapter_v_transfers_outcome/2, gdpr_chapter_v_transfers_point/3, gdpr_chapter_v_transfers_defeated/2, gdpr_chapter_v_transfers_outside_fact_state/3, gdpr_chapter_v_transfers_input_problems/2.
+
+**Per-rule tests** (tests/test_transfer_basis.clausal):
+
+- the basis is none for every non-final status;
+- every checklist item is cited (validate_props prop_citation_complete);
+- the defeater item cites Art 49(3);
+- binding corporate rules MET cites Art 46(2)(b);
+- one solution per call.
+
+## 8. Other modules
+
+- **citations.clausal**: `gdpr_chapter_v_transfers_citation(Key, Instrument, Unit, Gloss)` for every key of section 3. It owns no rule.
+- **parameters.clausal**: the version pin of 02016R0679-20160504 and its in-force date. No `constant_value` is declared, because the order reads no figure.
+- **queries.clausal**:
+  - gdpr_chapter_v_transfers_what_if/4;
+  - the query-type registrations: #13 transfer_permitted/2, #3 transfer_status/2, #2 decide_transfer/2 with transfer_basis_checklist/2, #7 transfer_basis_checklist/2.
+- **fixtures.clausal**: the section 9 cases.
+- **package facade**: re-exports every predicate of section 4 and the result constructors, and nothing else.
+
+## 9. Fixtures (Name: expected Verdict, Basis)
+
+A = `attestation(fixture_host, fixture_time, fixture_reason, none)`.
+
+| Name | Profile | Expected verdict | Basis |
+|---|---|---|---|
+| adequacy_true | adequacy attested(true, A) | eligible | art45_adequacy |
+| binding_corporate_rules_over_false_safeguard | adequacy false, binding corporate rules true, safeguard_in_place false | eligible | art46_safeguards |
+| binding_corporate_rules_adequacy_absent_safeguard_unsure | adequacy absent, binding corporate rules true, safeguard_in_place unsure | eligible | art46_safeguards |
+| safeguard_true_adequacy_absent | adequacy absent, safeguard_in_place true | eligible | art46_safeguards (outside facts: `[outside_fact(adequacy_decision_in_force, absent)]`) |
+| adequacy_absent_safeguard_false_claim_a | adequacy absent, safeguard_in_place false, derogation_claimed art49_1_a | needs_legal_review(cross_reference_unresolved(...), [resolution(...), inputs_relied_on([derogation_claimed-art49_1_a, adequacy_decision_in_force-absent, safeguard_in_place-false])]) | none |
+| adequacy_absent_safeguard_absent | adequacy absent, safeguard_in_place absent | cross-reference referral with inputs_relied_on([adequacy_decision_in_force-absent]) | none |
+| adequacy_false_safeguard_absent | adequacy false, safeguard_in_place absent | indeterminate([safeguard_in_place]) | none |
+| adequacy_false_safeguard_unsure_claim_b_absent | adequacy false, safeguard_in_place unsure, claim art49_1_b, contract_necessity absent | indeterminate([contract_necessity]) | none |
+| adequacy_false_safeguard_unsure_claim_b_true | adequacy false, safeguard_in_place unsure, claim art49_1_b, contract_necessity true | needs_legal_review(open_textured(safeguard_in_place, cite(eu_reg_2016_679_art_46)), [inputs_relied_on([derogation_claimed-art49_1_b, safeguard_in_place-unsure])]) | none |
+| no_claim | adequacy false, safeguard_in_place false, no claim | ineligible | none |
+| consent_made_out | adequacy false, safeguard_in_place false, claim art49_1_a, consent true | eligible | art49_derogation |
+| consent_public_powers | as consent_made_out, with public_authority_public_powers true | ineligible | none |
+| public_interest_public_powers | claim art49_1_d, public_authority_public_powers true, important_public_interest true | eligible | art49_derogation |
+| legal_claims_unsure | claim art49_1_e, legal_claims_necessity unsure | needs_legal_review(open_textured(legal_claims_necessity, cite(eu_reg_2016_679_art_49_1_e)), [inputs_relied_on([derogation_claimed-art49_1_e, legal_claims_necessity-unsure])]) | none |
+| register_requester_absent | claim art49_1_g, three register flags true, register_requester_condition_met absent | eligible | art49_derogation |
+| register_requester_false | claim art49_1_g, register_requester_condition_met false | ineligible | none |
+| register_flags_absent | claim art49_1_g, only register_consultation_conditions_fulfilled true | indeterminate([register_public_by_law, register_not_entire]) | none |
+| register_public_false | claim art49_1_g, register_public_by_law false, the other flags absent | ineligible | none |
+| second_subparagraph_point_met | claim art49_1_second_subpara, consent true, legitimate_interests_derogation true | ineligible | none |
+| second_subparagraph_made_out | claim art49_1_second_subpara; consent, the five point judgements and register_public_by_law false; legitimate_interests_derogation true | eligible | art49_derogation |
+| second_subparagraph_contract_unsure | as second_subparagraph_made_out, with contract_necessity unsure | needs_legal_review(open_textured(contract_necessity, cite(eu_reg_2016_679_art_49_1_b)), [inputs_relied_on([derogation_claimed-art49_1_second_subpara, contract_necessity-unsure, data_subject_interest_contract_necessity-false, important_public_interest-false, legal_claims_necessity-false, vital_interests_necessity-false, legitimate_interests_derogation-true])]) | none |
+| malformed | unknown key, crisp key given unsure, duplicated key | input_problems([duplicate_key(...), wrong_type(explicit_consent_obtained), unknown_key(...)]) | none |
+| onward_and_article_48_recorded | adequacy true plus the three recorded facts | eligible | art45_adequacy (outside facts list all four in root_exports order) |
+| binding_corporate_rules_false_inert | as no_claim, with binding corporate rules attested false | ineligible | none |
+
+## 10. Planned reuse (manifest `uses:`)
+
+**formalize_lib:**
+
+- profile_get/3, profile_has/2, profile_lacks/2: all profile reads;
+- profile_set/3: what-if;
+- memberd/2, not_member/2: guarded membership;
+- not_defeated/3: the Art 49(3) defeater gate, with DefeatPred `gdpr_chapter_v_transfers_defeated`;
+- item/3, unmet/1: facade checklist items;
+- attribute/2.
+
+**validate_props** (tests): run_props/1, prop_totality/3, prop_determinism/3, prop_citation_complete/3, prop_missing_key_coverage/3, bad_citation/1.
+
+**Not used, with reason** (NOTES D-P9, D-P10):
+
+- assess/6, eval_requirements/4, check_tri/4, and_status/2: the cascade is ordered, and limbs need a separate OPEN BY JUDGEMENT state;
+- kit/compliance_lib: a subsidiarity cascade, not a modality lattice;
+- kit/query_combinators what_if/5: it overrides a dict; the profile is an attribute list;
+- deadline_lib, date_time, rolling_window: no dates and no plans;
+- currency_vocab, vat_category, country: no such keys.
+
+**Family backbone (`_common`)**: none planned. The deontic `_common` predicates will be adopted at P2 if they offer an attested-outside-fact reader. Otherwise the kernel reader stays local, and is noted as a kit candidate (NOTES S4.6).

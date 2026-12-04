@@ -4,35 +4,30 @@
 % A TOP-LAYER consumer: it imports the determination slices' PUBLIC
 % predicates it calls, and nothing else.
 %
-% gdpr_chapter_v_transfers_what_if/4      (#16 what-if): override one key -> re-evaluate
-% gdpr_chapter_v_transfers_profile_keys/1: top-level profile key schema
-% gdpr_chapter_v_transfers_input_problems/2: the problems a profile has ([] = none)
+% The declared query types are served by the slices' public predicates:
+%   #2  eligibility          decide_transfer/2 (transfer slice): eligible |
+%                            ineligible | the status compound, with
+%                            transfer_checklist/2 and transfer_basis/2
+%   #3  status_determination transfer_status/2 (transfer slice)
+%   #7  justification        transfer_basis_checklist/2 (transfer_basis slice):
+%                            one item per cascade basis, cite(...) on each
+%   #13 compliance_check     transfer_permitted/2 (transfer slice): may this
+%                            transfer take place (true | false | status)
+% This layer adds:
+%   gdpr_chapter_v_transfers_what_if/4      (#16 what-if): set one key -> re-evaluate
+%   gdpr_chapter_v_transfers_profile_keys/1: top-level profile key schema
+%   gdpr_chapter_v_transfers_input_problems/2: the problems a profile has ([] = none),
+%       re-exported from the kernel as the scaffold wrote it
+%   the RESULT CONSTRUCTORS of the order (exported, never called as
+%       queries): each holds for a term of its shape; unknown_key/1 is data
+%       only and has no clauses.
 %
-% The declared query types are served by the determination slices and
-% reached through the package facade:
-%   #13 compliance_check     transfer_permitted/2 (transfer.clausal): may
-%                            the proposed transfer take place (true/false,
-%                            else the non-final status)
-%   #3  status_determination transfer_status/2, decide_transfer/2
-%   #2  eligibility          decide_transfer/2 with transfer_checklist/2
-%                            and transfer_basis_checklist/2
-%   #7  justification        transfer_basis_checklist/2: one
-%                            item(RequirementId, Status, cite(Key)) per
-%                            ending stage; referral REASONs carry cite(Key)
-%
-% WHAT-IF ON AN ATTRIBUTE LIST: the profile of this order is an attribute
-% list [attribute(Key, Value), ...], not a dict, so kit/query_combinators'
-% override_key/4 (a dict override) does not apply. The override here drops
-% every entry of the key (compared by identity) and adds the new entry.
-% The modified profile passes the input check first (inside
-% transfer_status/2); a malformed original profile answers its own input
-% problems. Exactly one solution per call.
-%
-% RESULT CONSTRUCTORS: the order exports the data shapes of its answers
-% (input_problems/1 ... document/2). Those with a shape to recognise are
-% defined below as shape recognisers; unknown_key/1, attestation/4, url/2
-% and document/2 are pure data (declared with constructors/1, no clauses).
-% None is called as a query and none decides anything statutory.
+% WHAT-IF ON AN ATTRIBUTE LIST. kit/query_combinators override_key/4 overrides
+% a dict; the order's profile is an attribute list, so the override is the
+% local list plumbing below: every attribute(Key, _) is dropped and
+% attribute(Key, Value) is appended (NOTES D-P7). A profile that is not an
+% attribute list answers with its input problems. Absence is what-if'd by
+% passing a profile without the key.
 % =====================================================================
 
 :- module(queries, [
@@ -58,89 +53,135 @@
 ]).
 
 :- use_module(eu/data_protection/gdpr_chapter_v_transfers/kernel, [gdpr_chapter_v_transfers_input_problems/2]).
-:- use_module(eu/data_protection/gdpr_chapter_v_transfers/transfer, [transfer_status/2]).
-:- constructors([unknown_key(key), attestation(by, at, reason, evidence), url(url, retrieved_at), document(upload_id, sha256)]).
+:- use_module(eu/data_protection/gdpr_chapter_v_transfers/transfer, [decide_transfer/2]).
+:- constructors([unknown_key(key)]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 gdpr_chapter_v_transfers_profile_keys([adequacy_decision_in_force, safeguard_in_place, derogation_claimed, public_authority_public_powers, explicit_consent_obtained, contract_necessity, data_subject_interest_contract_necessity, important_public_interest, legal_claims_necessity, vital_interests_necessity, register_public_by_law, register_consultation_conditions_fulfilled, register_not_entire, register_requester_condition_met, legitimate_interests_derogation, transfer_is_onward_transfer, binding_corporate_rules_approved, third_country_judgment_or_decision_requires_transfer, international_agreement_basis_for_judgment_or_decision]).
 
-% #16 what-if: re-evaluate with one key hypothetically overridden.
-% A malformed original profile: its own input problems come first.
-gdpr_chapter_v_transfers_what_if(Profile, _, _, input_problems([Problem|Problems])) :-
-    gdpr_chapter_v_transfers_input_problems(Profile, [Problem|Problems]).
-% A well-formed profile: replace the key's entry and decide again.
+% ---- #16 what-if: re-evaluate with one key hypothetically set ------------
+
+% Not an attribute list: nothing to override, the input problem answers.
+gdpr_chapter_v_transfers_what_if(Profile, _, _, input_problems([wrong_type(profile)])) :-
+    gdpr_chapter_v_transfers_input_problems(Profile, [wrong_type(profile)]).
+% An attribute list: the key is set, and the main verdict decides.
 gdpr_chapter_v_transfers_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    gdpr_chapter_v_transfers_input_problems(Profile, []),
-    attributes_without(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
-    transfer_status(Hypothesis, NewStatus).
+    gdpr_chapter_v_transfers_input_problems(Profile, Problems),
+    dif(Problems, [wrong_type(profile)]),
+    profile_without_key(Profile, OverriddenKey, OtherElements),
+    append(OtherElements, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    decide_transfer(Hypothesis, NewStatus).
 
-% attributes_without(Attributes, RemovedKey, Kept): list plumbing, no marker.
-attributes_without([], _, []).
-attributes_without([attribute(Key, _)|Attributes], RemovedKey, Kept) :-
-    Key == RemovedKey,
-    attributes_without(Attributes, RemovedKey, Kept).
-attributes_without([attribute(Key, Value)|Attributes], RemovedKey, [attribute(Key, Value)|Kept]) :-
-    Key \== RemovedKey,
-    attributes_without(Attributes, RemovedKey, Kept).
+% profile_without_key(Elements, Key, Kept): Elements without any attribute(Key, _).
+% Keys are compared with ==, so an unbound key is never bound.
+profile_without_key([], _, []).
+profile_without_key([attribute(ElementKey, _)|Elements], Key, Kept) :-
+    ElementKey == Key,
+    profile_without_key(Elements, Key, Kept).
+profile_without_key([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Kept]) :-
+    ElementKey \== Key,
+    profile_without_key(Elements, Key, Kept).
 
-% ---- result constructors (data shapes, never called as queries) -------
+% ---- result constructors (exported, never called as queries) ----------
+
 input_problems(Problems) :-
     is_list(Problems).
 
-wrong_type(ContractKey) :-
-    atom(ContractKey).
+wrong_type(Key) :-
+    atom(Key).
 
-duplicate_key(ContractKey) :-
-    atom(ContractKey).
+duplicate_key(Key) :-
+    atom(Key).
 
 indeterminate(MissingKeys) :-
     is_list(MissingKeys).
 
-needs_legal_review(_Reason, Context) :-
+needs_legal_review(Reason, Context) :-
+    nonvar(Reason),
     is_list(Context).
 
-open_textured(InputKey, cite(_CitationKey)) :-
-    atom(InputKey).
+open_textured(Input, Citation) :-
+    atom(Input),
+    nonvar(Citation).
 
-cross_reference_unresolved(cite(_CitationKey), cite(_TargetKey)).
+cross_reference_unresolved(Citation, Target) :-
+    nonvar(Citation),
+    nonvar(Target).
 
-resolution(cite(_TargetKey), not_attempted).
+resolution(Target, Status) :-
+    nonvar(Target),
+    atom(Status).
 
 inputs_relied_on(Pairs) :-
     is_list(Pairs).
 
-provenance(_DecidingClause, Citations) :-
+provenance(Clause, Citations) :-
+    nonvar(Clause),
     is_list(Citations).
 
-outside_fact(OutsideKey, _Arrival) :-
-    atom(OutsideKey).
+outside_fact(Key, Value) :-
+    atom(Key),
+    nonvar(Value).
 
-attested(true, attestation(_AttestingHost, _AttestedTime, _AttestationReason, _EvidenceTerm)).
-attested(false, attestation(_AttestingHost, _AttestedTime, _AttestationReason, _EvidenceTerm)).
+attested(Value, Attestation) :-
+    atom(Value),
+    nonvar(Attestation).
 
-% ---- tests -------------------------------------------------------------
-test(what_if_supplies_the_missing_safeguard) :-
-    findall(Status, gdpr_chapter_v_transfers_what_if([], safeguard_in_place, true, Status), Statuses),
-    Statuses == [eligible].
-test(what_if_supplied_safeguard_is_not_ineligible, fail) :-
-    gdpr_chapter_v_transfers_what_if([], safeguard_in_place, true, ineligible).
-test(what_if_replaces_an_existing_entry_once) :-
-    findall(Status, gdpr_chapter_v_transfers_what_if([attribute(safeguard_in_place, false)], safeguard_in_place, true, Status), Statuses),
-    Statuses == [eligible].
-test(what_if_on_a_malformed_profile_reports_its_problems) :-
-    findall(Status, gdpr_chapter_v_transfers_what_if(not_a_list, safeguard_in_place, true, Status), Statuses),
-    Statuses == [input_problems([wrong_type(profile)])].
-test(what_if_with_a_wrong_value_reports_the_wrong_type) :-
-    findall(Status, gdpr_chapter_v_transfers_what_if([], safeguard_in_place, yes, Status), Statuses),
-    Statuses == [input_problems([wrong_type(safeguard_in_place)])].
-test(the_profile_keys_are_nineteen) :-
+attestation(AttestedBy, AttestedAt, Reason, Evidence) :-
+    ground(AttestedBy),
+    ground(AttestedAt),
+    ground(Reason),
+    ground(Evidence).
+
+url(Address, RetrievedAt) :-
+    ground(Address),
+    ground(RetrievedAt).
+
+document(UploadIdentifier, ContentHash) :-
+    ground(UploadIdentifier),
+    ground(ContentHash).
+
+% ---- tests ------------------------------------------------------------
+
+test(profile_keys_are_the_nineteen_contract_keys) :-
     gdpr_chapter_v_transfers_profile_keys(Keys),
-    length(Keys, 19).
-test(an_attested_value_is_true_or_false) :-
-    attested(true, attestation(query_host, query_time, query_reason, none)),
-    attested(false, attestation(query_host, query_time, query_reason, none)).
-test(an_unsure_attested_value_is_not_a_shape, fail) :-
-    attested(unsure, attestation(query_host, query_time, query_reason, none)).
+    length(Keys, 19),
+    sort(Keys, Sorted),
+    length(Sorted, 19).
+test(what_if_an_adequacy_decision_makes_a_no_claim_transfer_eligible) :-
+    findall(Status, gdpr_chapter_v_transfers_what_if([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false)], adequacy_decision_in_force, attested(true, attestation(host, time, reason, none)), Status), Statuses),
+    Statuses == [eligible].
+test(what_if_a_safeguard_replaces_the_given_value) :-
+    findall(Status, gdpr_chapter_v_transfers_what_if([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false)], safeguard_in_place, true, Status), Statuses),
+    Statuses == [eligible].
+test(what_if_keeping_the_false_safeguard_stays_ineligible) :-
+    findall(Status, gdpr_chapter_v_transfers_what_if([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false)], safeguard_in_place, false, Status), Statuses),
+    Statuses == [ineligible].
+test(what_if_keeping_the_false_safeguard_is_not_eligible, fail) :-
+    gdpr_chapter_v_transfers_what_if([attribute(adequacy_decision_in_force, attested(false, attestation(host, time, reason, none))), attribute(safeguard_in_place, false)], safeguard_in_place, false, eligible).
+test(what_if_on_a_non_attribute_list_gives_its_input_problem) :-
+    findall(Status, gdpr_chapter_v_transfers_what_if([foo], safeguard_in_place, true, Status), Statuses),
+    Statuses == [input_problems([wrong_type(profile)])].
+test(what_if_a_wrong_type_value_is_an_input_problem) :-
+    findall(Status, gdpr_chapter_v_transfers_what_if([], explicit_consent_obtained, unsure, Status), Statuses),
+    Statuses == [input_problems([wrong_type(explicit_consent_obtained)])].
+test(result_constructors_hold_for_their_shapes) :-
+    input_problems([wrong_type(profile)]),
+    wrong_type(safeguard_in_place),
+    duplicate_key(safeguard_in_place),
+    indeterminate([safeguard_in_place]),
+    needs_legal_review(open_textured(safeguard_in_place, cite(eu_reg_2016_679_art_46)), [inputs_relied_on([safeguard_in_place-unsure])]),
+    open_textured(safeguard_in_place, cite(eu_reg_2016_679_art_46)),
+    cross_reference_unresolved(cite(eu_reg_2016_679_art_45), cite(eu_reg_2016_679_art_45_3)),
+    resolution(cite(eu_reg_2016_679_art_45_3), not_attempted),
+    inputs_relied_on([adequacy_decision_in_force-absent]),
+    provenance(stage_one, [cite(eu_reg_2016_679_art_45)]),
+    outside_fact(adequacy_decision_in_force, absent),
+    attested(true, attestation(host, time, reason, none)),
+    attestation(host, time, reason, none),
+    url(address, time),
+    document(upload, content_hash).
+test(indeterminate_is_not_a_bare_atom_constructor, fail) :-
+    indeterminate(safeguard_in_place).
 
 :- end_module(queries).

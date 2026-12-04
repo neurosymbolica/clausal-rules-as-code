@@ -1,0 +1,164 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one condition changed -> a different answer), proving the route is
+% LOAD-BEARING. Every `fail` test is paired with a positive test over the
+% same subject, so a misspelt atom shows up as a failing positive.
+% Run: python -m clausal.testing si/zdijz_request_deadlines/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(si/zdijz_request_deadlines/zdijz_request_deadlines, [
+    request_period_end/3,
+    extension_check/3,
+    deemed_refusal_date/3,
+    appeal_window/3,
+    supplement_period_minimum/3,
+    working_day_offset/3,
+    zdijz_request_deadlines_status_values/1
+]).
+:- use_module(si/zdijz_request_deadlines/fixtures, [zdijz_request_deadlines_profile_for/2]).
+
+result_of(Query, Subject, Result) :-
+    zdijz_request_deadlines_profile_for(Subject, Profile),
+    call(Query, Profile, Result, _).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    zdijz_request_deadlines_status_values(StatusValues),
+    StatusValues = [_, _|_].
+
+% ---- the response period and the closed last day --------------------
+test(period_ends_on_the_twentieth_working_day) :-
+    result_of(request_period_end, march_request, ends(date(2026, 3, 30))).
+test(period_with_a_closed_last_day_moves) :-
+    result_of(request_period_end, march_request_closed_end, ends(date(2026, 3, 31))).
+test(period_with_a_closed_last_day_does_not_end_on_it, fail) :-
+    result_of(request_period_end, march_request_closed_end, ends(date(2026, 3, 30))).
+
+% ---- the supplement minimum -----------------------------------------
+test(supplement_minimum_is_the_third_working_day) :-
+    result_of(supplement_period_minimum, supplement_march, ends(date(2026, 3, 11))).
+test(supplement_minimum_on_a_closed_day_moves) :-
+    result_of(supplement_period_minimum, supplement_march_closed, ends(date(2026, 3, 12))).
+test(supplement_minimum_on_a_closed_day_does_not_end_on_it, fail) :-
+    result_of(supplement_period_minimum, supplement_march_closed, ends(date(2026, 3, 11))).
+test(no_supplement_was_requested) :-
+    result_of(supplement_period_minimum, march_request, no_supplement_requested).
+test(no_supplement_gives_no_date, fail) :-
+    result_of(supplement_period_minimum, march_request, ends(_)).
+
+% ---- the day of refusal (authority) -------------------------------
+test(an_answer_on_the_last_day_is_not_a_refusal) :-
+    result_of(deemed_refusal_date, answer_on_last_day, not_deemed_refused).
+test(an_answer_the_day_after_is_a_refusal) :-
+    result_of(deemed_refusal_date, answer_day_after_last_day, deemed_refused(date(2026, 3, 31))).
+test(an_answer_the_day_after_is_not_timely, fail) :-
+    result_of(deemed_refusal_date, answer_day_after_last_day, not_deemed_refused).
+
+% ---- the company's letter ------------------------------------------
+test(a_company_letter_on_the_last_day_is_timely) :-
+    result_of(deemed_refusal_date, company_letter_on_last_day, not_deemed_refused).
+test(a_late_company_letter_cannot_be_dated) :-
+    result_of(deemed_refusal_date, company_letter_late,
+              refusal_day_not_computed(letter_sending_date_not_in_profile)).
+test(a_late_company_letter_gets_no_day_of_refusal, fail) :-
+    result_of(deemed_refusal_date, company_letter_late, deemed_refused(_)).
+
+% ---- the appeal windows: 21 days against 15 days ---------------------
+test(an_authority_decision_has_twenty_one_days) :-
+    result_of(appeal_window, authority_decision_march,
+              window(opens(date(2026, 3, 10)), ends(date(2026, 3, 31)))).
+test(a_company_letter_has_fifteen_days) :-
+    result_of(appeal_window, company_letter_march,
+              window(opens(date(2026, 3, 10)), ends(date(2026, 3, 25)))).
+test(a_company_letter_does_not_have_twenty_one_days, fail) :-
+    result_of(appeal_window, company_letter_march, window(_, ends(date(2026, 3, 31)))).
+test(access_given_is_no_refusal) :-
+    result_of(appeal_window, answer_on_last_day, no_refusal).
+test(access_given_opens_no_window, fail) :-
+    result_of(appeal_window, answer_on_last_day, window(_, _)).
+test(silence_opens_a_window_whose_end_goes_to_a_lawyer) :-
+    result_of(appeal_window, march_request,
+              window(opens(date(2026, 3, 31)), needs_legal_review(silence_appeal_end, _))).
+test(silence_is_not_no_refusal, fail) :-
+    result_of(appeal_window, march_request, no_refusal).
+
+% ---- the ZUP-I transition -----------------------------------------
+test(a_decision_of_twenty_second_january_is_not_computed) :-
+    result_of(appeal_window, served_twenty_second_january,
+              window_not_computed(served_before_zup_i)).
+test(a_decision_of_twenty_second_january_gets_no_window, fail) :-
+    result_of(appeal_window, served_twenty_second_january, window(_, _)).
+test(a_decision_of_twenty_third_january_gets_twenty_one_days) :-
+    result_of(appeal_window, served_twenty_third_january,
+              window(opens(date(2026, 1, 23)), ends(date(2026, 2, 13)))).
+test(a_closed_old_end_brings_twenty_second_january_into_the_transition) :-
+    result_of(appeal_window, served_twenty_second_january_closed,
+              window(opens(date(2026, 1, 22)), ends(date(2026, 2, 12)))).
+
+% ---- the extension check ------------------------------------------
+test(a_resolution_on_the_fifteenth_day_is_within_the_limit) :-
+    result_of(extension_check, extension_within_limit, within_limit).
+test(a_resolution_on_the_sixteenth_day_is_late) :-
+    result_of(extension_check, extension_resolution_late, resolution_late).
+test(a_resolution_on_the_sixteenth_day_is_not_within_the_limit, fail) :-
+    result_of(extension_check, extension_resolution_late, within_limit).
+test(service_after_the_period_is_not_served) :-
+    result_of(extension_check, extension_served_late, not_served).
+test(service_after_the_period_is_not_within_the_limit, fail) :-
+    result_of(extension_check, extension_served_late, within_limit).
+test(thirty_days_are_within_the_limit) :-
+    result_of(extension_check, extension_thirty_days, within_limit).
+test(thirty_one_days_exceed_the_limit) :-
+    result_of(extension_check, extension_thirty_one_days, exceeds_limit).
+test(thirty_one_days_are_not_within_the_limit, fail) :-
+    result_of(extension_check, extension_thirty_one_days, within_limit).
+
+% ---- an extension and the day of refusal --------------------------
+test(a_valid_extension_moves_the_refusal) :-
+    result_of(deemed_refusal_date, extension_within_limit, deemed_refused(date(2026, 4, 15))).
+test(a_valid_extension_goes_to_no_lawyer, fail) :-
+    result_of(deemed_refusal_date, extension_within_limit, needs_legal_review(_, _)).
+test(a_late_resolution_goes_to_a_lawyer) :-
+    result_of(deemed_refusal_date, extension_resolution_late,
+              needs_legal_review(extension_validity([resolution_late]), _)).
+test(a_too_long_extension_goes_to_a_lawyer) :-
+    result_of(deemed_refusal_date, extension_thirty_one_days,
+              needs_legal_review(extension_validity([exceeds_limit]), _)).
+
+% ---- the calendar coverage ----------------------------------------
+test(an_uncovered_year_is_a_problem) :-
+    result_of(request_period_end, year_end_uncovered,
+              input_problems([work_free_days_do_not_cover(2027)])).
+test(a_covered_year_gives_the_date) :-
+    result_of(request_period_end, year_end_covered, ends(date(2027, 1, 11))).
+test(a_covered_year_is_no_problem, fail) :-
+    result_of(request_period_end, year_end_covered, input_problems(_)).
+test(missing_years_are_named) :-
+    result_of(request_period_end, calendar_years_missing, indeterminate([work_free_days_years])).
+test(missing_years_give_no_date, fail) :-
+    result_of(request_period_end, calendar_years_missing, ends(_)).
+
+% ---- the class and the input check ------------------------------
+test(a_mixed_body_is_not_in_scope) :-
+    result_of(request_period_end, mixed_body_request, not_in_scope).
+test(a_public_body_is_in_scope, fail) :-
+    result_of(request_period_end, march_request, not_in_scope).
+test(a_missing_class_is_named) :-
+    result_of(request_period_end, class_missing, indeterminate([authority_class])).
+test(a_badly_typed_answer_is_refused_first) :-
+    result_of(request_period_end, bad_types, input_problems([wrong_type(answer)])).
+test(a_badly_typed_profile_gets_no_date, fail) :-
+    result_of(request_period_end, bad_types, ends(_)).
+
+% ---- the desk count ---------------------------------------------
+test(an_offset_of_zero_is_the_day_itself) :-
+    result_of(working_day_offset, desk_offset_zero, ends(date(2026, 3, 7))).
+test(an_offset_forward_skips_the_weekend) :-
+    result_of(working_day_offset, desk_offset_forward, ends(date(2026, 3, 9))).
+test(an_offset_backward_skips_the_weekend) :-
+    result_of(working_day_offset, desk_offset_backward, ends(date(2026, 2, 27))).
+test(an_offset_of_zero_does_not_move, fail) :-
+    result_of(working_day_offset, desk_offset_zero, ends(date(2026, 3, 9))).
+
+:- end_module(test_negative_controls).

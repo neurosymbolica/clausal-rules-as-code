@@ -1,0 +1,271 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for it/cybersecurity/nis2_decree_incident_notification (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL. This package has one
+% determination slice (nis2_decree_incident_notification.clausal), so no
+% domain predicate is shared and nothing legal lives here.
+% Exception: the scaffold writes the order's input check
+% nis2_decree_incident_notification_input_problems/2 here, exported, for the
+% slice and queries.clausal to import (INTERFACE - THE INPUT CHECK of the order).
+% deontic family: STATUS is a modal vocabulary (cf. eu/procurement/exclusion_grounds).
+%
+% Source: Decreto legislativo 4 settembre 2024, n. 138 (D.Lgs. 138/2024),
+% testo vigente al 29 novembre 2026 (Normattiva open data, CC BY 4.0; the
+% Gazzetta Ufficiale prevails): art. 25, commi 1, 2, 4, 5, 6, 9, 10;
+% art. 26, comma 1; art. 38, commi 8, 9, 14; with art. 2, 3, 4, 5, 6,
+% 31, 32, 33 and 42. The drafter's reading, not a lawyer's.
+%
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms so every file spells them alike.
+%
+% Facade result term (one per determination slice):
+%   nis2_decree_incident_notification_verdict(Status, Citations)
+%     Status    -- the RESULT of incident_notification_duty/4 (art. 25,
+%                  comma 1): notifiable | not_notifiable(Ground) | a status
+%                  compound;
+%     Citations -- the CITATIONS list of that call, cite(Key) terms.
+%
+% Query RESULT terms the slice builds (THE RESULT FORM of the order):
+%   significant | not_significant                      (art. 25, comma 4)
+%   notifiable | not_notifiable(Ground)                (art. 25, comma 1)
+%     Ground: not_in_class | not_under_italian_jurisdiction |
+%       excluded_article_4 | exempted_from_regulation_2022_2554_article_3_15 |
+%       dora_sector_article_3_14 | domain_registration_only_article_32_3 |
+%       perimeter_system_article_33_1_b | obligations_not_yet_applicable |
+%       not_an_incident | not_significant | perimeter_notification_article_33_1_c
+%   steps(List) | no_notification_duty                (art. 25, commi 5, 6)
+%     step_due(Step, Limit, csirt_italia, cite(Key)); Limit is
+%     hours_after_awareness(N) | months_after_notification_transmission(1) |
+%     months_after_handling_conclusion(1) | no_limit_stated_in_pinned_text | monthly
+%   items(List) of item(Name, Qualifier, cite(Key))    (art. 25, commi 2, 5)
+%     Qualifier: always | where_possible | where_available | where_known
+%   on_time | late(hour_limit) | late(undue_delay)     (art. 25, comma 5, a), b); comma 6)
+%   ends(date(Y, M, D)) | no_representable_end         (art. 25, comma 5, d), e))
+%   met | not_met | no_representable_end               (art. 25, comma 5, d), e))
+%   must_inform_recipients(List) | no_duty             (art. 25, commi 9, 10)
+%   sanctionable(article_38_8_a, Band) |
+%     sanctionable_only_on_specific_repetition | no_duty (art. 38, commi 8, 9, 14)
+%     Band: essential_entity_band | important_entity_band |
+%       public_administration_essential_band | public_administration_important_band
+%   possible(csirt_italia) | not_provided_for          (art. 26, comma 1)
+% BASIS items: outside_fact(Key, Attested), power(Name, cite(Key)).
+% Status compounds (never bare atoms; BASIS [] and CITATIONS [] with them):
+%   indeterminate([Key])
+%   needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)])
+%   needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+%       [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)])
+%   input_problems(Problems), Problems of duplicate_key(Key), wrong_type(Key),
+%       unknown_key(Key).
+% =====================================================================
+
+:- module(kernel, [nis2_decree_incident_notification_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% nis2_decree_incident_notification_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+nis2_decree_incident_notification_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [entity_class, under_italian_jurisdiction, excluded_by_article_4, exempted_from_regulation_2022_2554, dora_sector_entity, domain_name_registration_services_only, perimeter_listed_system_only, perimeter_entity_incident_notified_under_dl_105, recipient_information_appropriate_and_possible, event_is_incident, serious_operational_disruption_or_financial_loss, considerable_material_or_non_material_loss_to_others, trust_service_provider, incident_affects_trust_services, interim_report_requested, incident_ongoing_at_final_report, step_without_undue_delay, significant_cyber_threat_to_recipients, threat_nature_information_appropriate, public_administration_or_annex_iv_entity, repeated_specific_violation_within_five_years, article_25_obligations_apply_to_entity, acn_terms_under_article_31_differ],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(entity_class, enum([essential_entity, important_entity, neither])).
+key_type(under_italian_jurisdiction, boolean).
+key_type(excluded_by_article_4, boolean).
+key_type(exempted_from_regulation_2022_2554, boolean).
+key_type(dora_sector_entity, boolean).
+key_type(domain_name_registration_services_only, boolean).
+key_type(perimeter_listed_system_only, boolean).
+key_type(perimeter_entity_incident_notified_under_dl_105, boolean).
+key_type(recipient_information_appropriate_and_possible, judgement).
+key_type(event_is_incident, judgement).
+key_type(serious_operational_disruption_or_financial_loss, judgement).
+key_type(considerable_material_or_non_material_loss_to_others, judgement).
+key_type(trust_service_provider, boolean).
+key_type(incident_affects_trust_services, judgement).
+key_type(interim_report_requested, boolean).
+key_type(incident_ongoing_at_final_report, boolean).
+key_type(step_without_undue_delay, judgement).
+key_type(significant_cyber_threat_to_recipients, judgement).
+key_type(threat_nature_information_appropriate, judgement).
+key_type(public_administration_or_annex_iv_entity, boolean).
+key_type(repeated_specific_violation_within_five_years, boolean).
+key_type(article_25_obligations_apply_to_entity, outside_fact).
+key_type(acn_terms_under_article_31_differ, outside_fact).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(outside_fact, Value, T) :-
+    in_type_t(attested(boolean), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+in_type_t(attested(Type), Value, T) :-
+    attested_t(Value, Type, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% attested_t(Value, Type, T): T is true when Value is
+% attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
+% By, At, Reason and Evidence come from the host and are not checked.
+attested_t(attested(AttestedValue, Attestation), Type, T) :-
+    attestation_t(Attestation, IsAttestation),
+    attested_value_t(IsAttestation, Type, AttestedValue, T).
+attested_t(Value, _, false) :-
+    Value \= attested(_, _).
+
+attestation_t(attestation(_, _, _, _), true).
+attestation_t(Value, false) :-
+    Value \= attestation(_, _, _, _).
+
+attested_value_t(false, _, _, false).
+attested_value_t(true, Type, AttestedValue, T) :-
+    in_type_t(Type, AttestedValue, T).
+
+:- end_module(kernel).
