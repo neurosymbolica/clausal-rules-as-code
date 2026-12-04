@@ -4,49 +4,43 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Source: Directive (EU) 2022/2555 (NIS 2 Directive) Art 23(3) and (4);
-% pinned unit text of 32022L2555 (OJ L 333, 27.12.2022).
+% Query types this domain serves (the predicates live in the slice
+% nis2_incident_reporting.clausal and reach callers through the facade):
+%   #2  eligibility: decide_nis2_incident_reporting/2 (significance verdict,
+%       Art 23(3)) with nis2_incident_reporting_checklist/2 (cited checklist);
+%       incident_significance/3 is the contract form of the same verdict.
+%   #15 deadline:    incident_reporting_steps/2 and
+%       incident_reporting_steps_settled/3 (when each step of Art 23(4) must
+%       happen by: hours_after_awareness(N), months_after_notification(1), ...);
+%       reporting_step_timeliness/4 (whether a submitted step met its limit,
+%       and the consequence of missing it: late(hour_limit) or
+%       late(without_undue_delay); reading (5): late is late, no excuse).
+%   #16 what-if:     nis2_incident_reporting_what_if/4 (this file): override
+%       one profile key and re-decide significance.
 %
-% The declared query types are served by the slice itself:
-%   #2 eligibility: incident_significance/3 (significant / not_significant /
-%      a status compound), with the facade verdict
-%      decide_nis2_incident_reporting/2 and its cited checklist
-%      nis2_incident_reporting_checklist/2;
-%   #15 deadline: reporting_step_timeliness/4 (the consequence of missing a
-%      limit: late(hour_limit) or late(without_undue_delay), never excused)
-%      and incident_reporting_steps/2 (which steps are due and the limit of
-%      each). The hour limits are integer hour counts the caller supplies
-%      (reading (4)); the one-month limits are listed, never computed
-%      (excluded set: calendar_month_period), so no date arithmetic is done.
-% This layer adds only:
-%   nis2_incident_reporting_what_if/4 (#16 what-if): override one key in
-%      the ATTRIBUTE LIST and re-evaluate the significance status. The kit's
-%      override_key/4 works on dicts; this order's profile is an attribute
-%      list [attribute(Key, Value), ...], so the override is a local list
-%      plumbing step (every occurrence of the key is replaced by one).
-%   nis2_incident_reporting_profile_keys/1: top-level profile key schema
-%   nis2_incident_reporting_input_problems/2: re-exported as the kernel wrote it
-%   the ROOT EXPORTS (the six profile key atoms, the two STEP atoms and the
-%      judgement value unsure), each served as a plain fact so the package
-%      root carries it as an attribute, and the RESULT CONSTRUCTORS, which
-%      are data: exported, declared below, with no clauses.
-% No clause here decides a statutory condition, so none carries a
-% provenance marker: every answer comes from the slice.
+% nis2_incident_reporting_profile_keys/1: top-level profile key schema
+% nis2_incident_reporting_input_problems/2: the problems a profile has ([] = none)
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
+% written here as list plumbing (kit override_key/4 works on dicts): every
+% attribute(Key, _) of the overridden key is dropped and one
+% attribute(Key, NewValue) is appended. A PROFILE that is not an attribute
+% list has nothing to override and gives no what-if answer.
+%
+% RESULT CONSTRUCTORS and ROOT ATOMS. The order's interface lists its result
+% constructors (indeterminate/1, needs_legal_review/2, step_due/3, late/1, ...)
+% and its bare result atoms (significant, not_significant, on_time) as public
+% names, and the scorer reads the seven profile key atoms, the two STEP
+% argument atoms and the judgement value unsure as package-root attributes.
+% The result constructors are data: they are exported and declared with
+% constructors/1, and have no clauses. The root atoms are served as plain
+% facts so the facade exports them. They decide nothing statutory.
 % =====================================================================
 
 :- module(queries, [
     nis2_incident_reporting_profile_keys/1,
     nis2_incident_reporting_input_problems/2,
     nis2_incident_reporting_what_if/4,
-    severe_operational_disruption_or_financial_loss/0,
-    considerable_damage_to_other_persons/0,
-    trust_service_provider_incident_affects_trust_services/0,
-    incident_ongoing_at_final_report_due/0,
-    early_warning_without_undue_delay/0,
-    incident_notification_without_undue_delay/0,
-    early_warning/0,
-    incident_notification/0,
-    unsure/0,
     significant/0,
     not_significant/0,
     on_time/0,
@@ -63,13 +57,23 @@
     hours_after_awareness/1,
     months_after_notification/1,
     months_after_handling/1,
-    late/1
+    late/1,
+    severe_operational_disruption_or_financial_loss/0,
+    considerable_damage_to_other_persons/0,
+    trust_service_provider_incident_affects_trust_services/0,
+    incident_ongoing_at_final_report_due/0,
+    early_warning_without_undue_delay/0,
+    incident_notification_without_undue_delay/0,
+    incident_classified_as_significant/0,
+    early_warning/0,
+    incident_notification/0,
+    unsure/0
 ]).
 
 :- use_module(eu/nis2_incident_reporting/kernel, [nis2_incident_reporting_input_problems/2]).
 :- use_module(eu/nis2_incident_reporting/nis2_incident_reporting, [nis2_incident_reporting_status/2]).
 
-% ---- result constructors (data: never called as queries, no clauses) ----
+% ---- result constructors (exported, never called as queries; data, no clauses) ----
 :- constructors([
     indeterminate(missing_keys),
     needs_legal_review(reason, context),
@@ -87,38 +91,65 @@
     late(requirement)
 ]).
 
-% Schema of top-level profile keys: the keys of the order's typed input
-% contract, in its order (also the root_exports order).
-nis2_incident_reporting_profile_keys([severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay]).
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+nis2_incident_reporting_profile_keys([severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay, incident_classified_as_significant]).
 
-% #16 what-if: re-evaluate the significance status with one key
-% hypothetically set (added when absent, replacing every occurrence when
-% present).
+% #16 what-if: re-evaluate with one key hypothetically overridden
 nis2_incident_reporting_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
     override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     nis2_incident_reporting_status(Hypothesis, NewStatus).
 
-override_attribute(Profile, Key, Value, Hypothesis) :-
-    exclude(attribute_for_key(Key), Profile, OtherAttributes),
-    append(OtherAttributes, [attribute(Key, Value)], Hypothesis).
+% override_attribute(Attributes, OverriddenKey, NewValue, Hypothesis): list
+% plumbing, complementary clauses on whether an element carries the key.
+override_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+override_attribute([attribute(Key, _)|Attributes], OverriddenKey, NewValue, Hypothesis) :-
+    Key == OverriddenKey,
+    override_attribute(Attributes, OverriddenKey, NewValue, Hypothesis).
+override_attribute([attribute(Key, Value)|Attributes], OverriddenKey, NewValue, [attribute(Key, Value)|Hypothesis]) :-
+    Key \== OverriddenKey,
+    override_attribute(Attributes, OverriddenKey, NewValue, Hypothesis).
 
-attribute_for_key(Key, attribute(AttributeKey, _Value)) :-
-    AttributeKey == Key.
+% ---- result atoms (INTERFACE - THE RESULT FORM) ----------------------
+significant.
+not_significant.
+on_time.
 
-% ---- root exports: profile key atoms, STEP atoms, judgement value -------
+% ---- root atoms: the seven profile keys, the two STEP atoms, unsure ------
 severe_operational_disruption_or_financial_loss.
 considerable_damage_to_other_persons.
 trust_service_provider_incident_affects_trust_services.
 incident_ongoing_at_final_report_due.
 early_warning_without_undue_delay.
 incident_notification_without_undue_delay.
+incident_classified_as_significant.
 early_warning.
 incident_notification.
 unsure.
 
-% ---- verdict atoms ------------------------------------------------------
-significant.
-not_significant.
-on_time.
+test(what_if_a_limb_given_true_makes_the_incident_significant) :-
+    nis2_incident_reporting_what_if([attribute(severe_operational_disruption_or_financial_loss, false), attribute(considerable_damage_to_other_persons, false)], severe_operational_disruption_or_financial_loss, true, significant).
+test(what_if_a_limb_given_true_is_not_still_not_significant, fail) :-
+    nis2_incident_reporting_what_if([attribute(severe_operational_disruption_or_financial_loss, false), attribute(considerable_damage_to_other_persons, false)], severe_operational_disruption_or_financial_loss, true, not_significant).
+test(what_if_a_recorded_false_changes_nothing) :-
+    nis2_incident_reporting_what_if([attribute(severe_operational_disruption_or_financial_loss, false), attribute(considerable_damage_to_other_persons, false)], incident_classified_as_significant, false, not_significant).
+test(what_if_a_recorded_true_settles_significance) :-
+    nis2_incident_reporting_what_if([attribute(severe_operational_disruption_or_financial_loss, false), attribute(considerable_damage_to_other_persons, false)], incident_classified_as_significant, true, significant).
+test(what_if_yields_one_solution) :-
+    findall(Status, nis2_incident_reporting_what_if([attribute(severe_operational_disruption_or_financial_loss, true)], considerable_damage_to_other_persons, true, Status), Statuses),
+    Statuses == [significant].
+test(what_if_on_a_profile_that_is_not_a_list_gives_no_answer, fail) :-
+    nis2_incident_reporting_what_if(not_an_attribute_list, severe_operational_disruption_or_financial_loss, true, _).
+test(the_profile_key_schema_has_seven_keys) :-
+    nis2_incident_reporting_profile_keys(Keys),
+    length(Keys, 7).
+test(the_result_atoms_are_served) :-
+    significant,
+    not_significant,
+    on_time.
+test(the_root_atoms_are_served) :-
+    early_warning,
+    incident_notification,
+    unsure,
+    incident_classified_as_significant.
 
 :- end_module(queries).

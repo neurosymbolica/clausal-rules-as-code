@@ -2,234 +2,226 @@
 
 ## Public query surface
 
-`decide_nis2_incident_reporting(PROFILE, nis2_incident_reporting_verdict(STATUS, CITATIONS))` is the eligibility verdict (query type #2). It delegates to `incident_significance/3` and returns its STATUS and CITATIONS unchanged. `nis2_incident_reporting_status(PROFILE, STATUS)` projects that STATUS.
+The public surface is:
+- the four contract queries `incident_significance/3`, `incident_reporting_steps/2`, `incident_reporting_steps_settled/3` and `reporting_step_timeliness/4`;
+- the input check `nis2_incident_reporting_input_problems/2`;
+- the scaffold facade (`decide_nis2_incident_reporting/2`, `nis2_incident_reporting_status/2`, `nis2_incident_reporting_checklist/2`, `nis2_incident_reporting_what_if/4`) and the fixtures.
 
-The deadline query type (#15) is served by two queries:
+The facade serves query type **#2 eligibility**: a significance verdict with a cited checklist. It delegates the verdict to `incident_significance/3`. Query type **#15 deadline** is served by `incident_reporting_steps/2` (when each step must happen by), `incident_reporting_steps_settled/3`, and `reporting_step_timeliness/4` (whether a step was on time, and the consequence `late(hour_limit)` or `late(without_undue_delay)`).
 
-- `incident_reporting_steps/2`: which steps are due and what each limit is.
-- `reporting_step_timeliness/4`: was a step on time; the consequence of missing is `late(hour_limit)` or `late(without_undue_delay)`, never excused.
+Every query is TOTAL and DETERMINISTIC: exactly one solution per call. Clauses are disjoint, with no cut, no `->` and no `once/1`.
 
-PROFILE is an attribute list `[attribute(KEY, VALUE), ...]` read only with `profile_get/3`.
+## Verdict STATUS atoms (replacing the placeholder satisfied / not_satisfied)
 
-**Totality.** Every query yields exactly ONE solution for every ground input, including ill-formed inputs, which give `input_problems(...)`.
-
-**Determinism.** Routes are disjoint decision-table rows, matched on the deterministic state of each key. The input check rules out duplicates before any key is read.
-
-No statutory figure is imported. The hour limits are declared once, in the slice.
-
-## Verdict STATUS atoms (replacing satisfied / not_satisfied)
-
-- **Final, `incident_significance` / facade:** `significant`, `not_significant`.
-- **Final, `incident_reporting_steps`:** a list of `step_due/3` (possibly `[]`).
-- **Final, `reporting_step_timeliness`:** `on_time`, `late(hour_limit)`, `late(without_undue_delay)`.
-- **Non-final, all queries:**
-  - `indeterminate([KEY])`: exactly one key; the bare atom `indeterminate` is never written.
-  - `needs_legal_review(open_textured(KEY, cite(CITE)), [inputs_relied_on(PAIRS)])`: optionally `provenance(CLAUSE, CITATIONS)` after `inputs_relied_on`, unscored.
-  - `input_problems(PROBLEMS)`.
+- `incident_significance/3` and the facade STATUS:
+  - final atoms: `significant`, `not_significant`;
+  - non-final compounds: `indeterminate([KEY])`, `needs_legal_review(open_textured(KEY, cite(CITE)), [inputs_relied_on(PAIRS)])`, `input_problems(PROBLEMS)`.
+- `incident_reporting_steps/2` and `incident_reporting_steps_settled/3` STEPS: a list of `step_due(STEP, LIMIT, cite(KEY))`, the list `[]`, or one of the three compounds alone.
+  - STEP atoms: `early_warning`, `incident_notification`, `intermediate_report`, `final_report`, `progress_report`, `final_report_after_handling`.
+  - LIMIT terms: `hours_after_awareness(24)`, `hours_after_awareness(72)`, `on_request_of_csirt_or_competent_authority`, `months_after_notification(1)`, `at_final_report_due`, `months_after_handling(1)`.
+- `reporting_step_timeliness/4` RESULT: `on_time`, `late(hour_limit)`, `late(without_undue_delay)`, or one of the three compounds.
+- The bare atom `indeterminate` is NEVER written.
+- Problem terms: `duplicate_key(KEY)`, `wrong_type(KEY)`, `unknown_key(KEY)`, `wrong_type(profile)`, `wrong_type(step)`, `wrong_type(hours_elapsed)`.
+- Result constructors (exported, never queried): `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `step_due/3`, `hours_after_awareness/1`, `months_after_notification/1`, `months_after_handling/1`, `late/1`.
 
 ## Profile keys (root_exports order = input_contract order)
 
-| # | Key | Kind | Values | Provision |
+PROFILE is `[attribute(KEY, VALUE), ...]`. It is read only with `profile_get/3`, `profile_has/2` and `profile_lacks/2`.
+
+| # | Key | Type | Short name in THE LIMBS | Source |
 |---|---|---|---|---|
-| 1 | `severe_operational_disruption_or_financial_loss` (A) | judgement | true / false / unsure | Art 23(3)(a) |
-| 2 | `considerable_damage_to_other_persons` (B) | judgement | true / false / unsure | Art 23(3)(b) |
-| 3 | `trust_service_provider_incident_affects_trust_services` (TSP) | crisp | true / false | Art 23(4) last sentence |
-| 4 | `incident_ongoing_at_final_report_due` (ONG) | crisp | true / false | Art 23(4)(e) |
-| 5 | `early_warning_without_undue_delay` (EW) | judgement | true / false / unsure | Art 23(4)(a) |
-| 6 | `incident_notification_without_undue_delay` (IN) | judgement | true / false / unsure | Art 23(4)(b) |
+| 1 | `severe_operational_disruption_or_financial_loss` | judgement: true / false / unsure | A | Art 23(3)(a) |
+| 2 | `considerable_damage_to_other_persons` | judgement | B | Art 23(3)(b) |
+| 3 | `trust_service_provider_incident_affects_trust_services` | crisp: true / false | TSP | Art 23(4) last sentence |
+| 4 | `incident_ongoing_at_final_report_due` | crisp | ONG | Art 23(4)(e) |
+| 5 | `early_warning_without_undue_delay` | judgement | EW | Art 23(4)(a) |
+| 6 | `incident_notification_without_undue_delay` | judgement | IN | Art 23(4)(b) |
+| 7 | `incident_classified_as_significant` | crisp, OPTIONAL | CLS | Art 23(3) |
 
-**Arguments that are not profile keys:**
+Absent CLS is never a missing key. There are no numeric profile keys and no date keys. Hours arrive as the integer ARGUMENT `HoursElapsed`, not a profile key. The optional helper takes two native `datetime/7` values.
 
-- STEP is the atom `early_warning` or `incident_notification`.
-- HOURS_ELAPSED is a non-negative integer: whole hours, rounded UP, from becoming aware to submission.
+## Citation-key atoms (canonical lexicon; never shortened, never invented)
 
-No date is a profile key. The order is driven by an hour count, and the one-month limits are listed, not computed. Where a caller holds datetimes, the helper below converts them with `library(datetime)`.
+- `eu_dir_2022_2555_art_23_3`
+- `eu_dir_2022_2555_art_23_3_a`
+- `eu_dir_2022_2555_art_23_3_b`
+- `eu_dir_2022_2555_art_23_4`
+- `eu_dir_2022_2555_art_23_4_a`
+- `eu_dir_2022_2555_art_23_4_b`
+- `eu_dir_2022_2555_art_23_4_c`
+- `eu_dir_2022_2555_art_23_4_d`
+- `eu_dir_2022_2555_art_23_4_e`
 
-## Citation-key atoms (canonical scheme, `_lexicon/citations.yaml`; never shortened further)
+All are declared in `citations.clausal` as `citation_vocabulary/1` facts.
 
-- `eu_dir_2022_2555_art_23_3_a`: Art 23(3)(a), significance limb (a).
-- `eu_dir_2022_2555_art_23_3_b`: Art 23(3)(b), significance limb (b).
-- `eu_dir_2022_2555_art_23_4`: Art 23(4) last sentence, the trust service provider 24-hour incident notification.
-- `eu_dir_2022_2555_art_23_4_a`: Art 23(4)(a), early warning, 24 h.
-- `eu_dir_2022_2555_art_23_4_b`: Art 23(4)(b), incident notification, 72 h.
-- `eu_dir_2022_2555_art_23_4_c`: Art 23(4)(c), intermediate report on request.
-- `eu_dir_2022_2555_art_23_4_d`: Art 23(4)(d), final report one month after notification.
-- `eu_dir_2022_2555_art_23_4_e`: Art 23(4)(e), progress report and final report after handling.
+## Public predicates
 
-The `dir` segment is part of the canonical lexicon atom. It is carried verbatim and is not coined here. If the C6 lint flags it, record a `% lint:` pragma citing the lexicon; do not rename the atom.
-
-## Public predicates (one line each)
-
-- `incident_significance(Profile, Status, Citations)`: significance verdict, THE LIMBS steps (0) to (4); Citations is a set-like `cite/1` list, `[]` when non-final. Cites Art 23(3)(a) and (b).
-- `incident_reporting_steps(Profile, Steps)`: an ordered `step_due(Step, Limit, cite(Key))` list, `[]`, or one status compound; THE LIMBS steps (0), (5) to (7). Cites Art 23(4)(a) to (e) and the last sentence.
-- `reporting_step_timeliness(Profile, Step, HoursElapsed, Result)`: hour limit and without-undue-delay check for one submitted step; THE LIMBS steps (0), (8), (9). Cites Art 23(4)(a), (b) and the last sentence.
-- `nis2_incident_reporting_input_problems(Profile, Problems)`: the bare ordered problem list, `[]` when well-formed. This is THE INPUT CHECK.
-- `decide_nis2_incident_reporting(Profile, Verdict)`: Verdict = `nis2_incident_reporting_verdict(Status, Citations)` from `incident_significance/3`. Cites Art 23(3).
-- `nis2_incident_reporting_status(Profile, Status)`: the Status of the verdict above. Cites Art 23(3).
-- `nis2_incident_reporting_checklist(Profile, Checklist)`: the cited checklist (see the facade section below). Cites Art 23(3)(a) and (b).
-- `nis2_incident_reporting_what_if(Profile, Key, Value, Verdict)`: the verdict of `decide_nis2_incident_reporting/2` on Profile with `attribute(Key, Value)` set via `profile_set/3`.
-- `nis2_incident_reporting_hours_elapsed(AwareDatetime, SubmissionDatetime, HoursElapsed)`: a helper, not scored. HoursElapsed is the ceiling of (seconds between the two) / 3600, using `timestamp/2` from `library(datetime)`. Both inputs must be bound (forward-only). It fails when submission precedes awareness. Cites Art 23(4)(a) and (b), reading (4).
-- `nis2_incident_reporting_fixture(Name, Profile)` and `nis2_incident_reporting_fixture_expectation(Name, Query, Expected)`: named fixtures.
-
-**Result constructors** (exported, never called as queries): `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `step_due/3`, `hours_after_awareness/1`, `months_after_notification/1`, `months_after_handling/1`, `late/1`.
+- `incident_significance(Profile, Status, Citations)`: Art 23(3) significance, following THE LIMBS steps (0) to (4). Citations is a set-like list of `cite/1`, and `[]` for every non-final Status. Cites `eu_dir_2022_2555_art_23_3`, `_3_a` and `_3_b`.
+- `incident_reporting_steps(Profile, Steps)`: the steps due under Art 23(4) (a) to (e) and the last sentence, following steps (0) and (5) to (7). Steps is one ordered list, `[]`, or a status compound alone. Cites `eu_dir_2022_2555_art_23_4`, `_4_a` to `_4_e` and `_3_a` / `_3_b`.
+- `incident_reporting_steps_settled(Profile, Steps, WaitingKeys)`: the steps that hold whatever an absent TSP or ONG turns out to be, following steps (S0) to (S2). WaitingKeys holds at most one key atom, and is `[]` beside any compound. Cites as `incident_reporting_steps/2`.
+- `reporting_step_timeliness(Profile, Step, HoursElapsed, Result)`: timeliness of one early warning or incident notification against its hour limit and the without-undue-delay judgement, following steps (0), (8) and (9). It presupposes significance. Cites `eu_dir_2022_2555_art_23_4_a`, `_4_b` and `_4`.
+- `nis2_incident_reporting_input_problems(Profile, Problems)`: THE INPUT CHECK. Returns the bare ordered list of problem terms, `[]` when the profile is well-formed. No citation (structural).
+- `decide_nis2_incident_reporting(Profile, nis2_incident_reporting_verdict(Status, Citations))`: the facade #2 verdict, a single-clause delegation to `incident_significance(Profile, Status, Citations)`. Art 23(3).
+- `nis2_incident_reporting_status(Profile, Status)`: projects Status from the facade verdict. Art 23(3).
+- `nis2_incident_reporting_checklist(Profile, Checklist)`: the cited checklist for #2, built with `formalize_lib:eval_requirements/4` over the requirement ids `[severe_operational_disruption_or_financial_loss_limb, considerable_damage_to_other_persons_limb, recorded_classification_as_significant]`. Each is an `item(Id, Status, cite(KEY))` with Status `met`, `unmet(Reason)` or `unknown([Key])`. The checklist explains; the verdict comes from THE LIMBS, because the significance test is an OR and the assess/6 aggregation does not fit it. Cites Art 23(3), (3)(a) and (3)(b).
+- `nis2_incident_reporting_what_if(Profile, Key, Value, Verdict)`: re-decides the profile with one key overridden, via `query_combinators:what_if/5`. The override uses a profile-replacing closure built on `formalize_lib:profile_set/3`, and the decide closure is `decide_nis2_incident_reporting`. Art 23(3).
+- `nis2_incident_reporting_hours_elapsed(AwareDatetime, SubmittedDatetime, HoursElapsed)` (helper, not scored): the whole hours from becoming aware to submission, rounded UP (reading (4)). It uses `date_diff/3` and `timedelta/3` from `library(datetime)`. It fails when submission precedes awareness. Art 23(4)(a) and (b).
+- Fixtures: `nis2_incident_reporting_fixture(Name, Profile)` and `nis2_incident_reporting_fixture_expect(Name, Query, Expected)`, defined in `fixtures.clausal`. Fixture names:
+  - `limb_a_true_tsp_false_ongoing_true`
+  - `limb_b_only_a_unsure`
+  - `both_limbs_false`
+  - `both_false_recorded_significant`
+  - `recorded_false_beside_limb_true`
+  - `a_unsure_b_false_tsp_absent`
+  - `a_unsure_b_false_tsp_ong_present`
+  - `significant_tsp_absent_ong_absent`
+  - `notification_hour_25_tsp_absent`
+  - `early_warning_hour_24_unsure`
+  - `duplicate_and_unknown_key`
+  - `profile_not_a_list`
 
 ## Planned reuse (manifest `uses:`)
 
 - `formalize_lib`:
-  - `profile_get/3`, `profile_has/2`, `profile_lacks/2`: all key reads.
-  - `profile_set/3`: the what_if facade.
-  - `profile_keys/2`: the duplicate and unknown-key scan.
-  - `check_tri/4`: checklist items for limbs (a) and (b), unsure and absent mapping to unknown.
-  - `or_status/2`: the checklist summary.
-  - `memberd/2`, `not_member/2`: the input-check scans.
-  - `attribute/2`, `item/3`, `unknown/1`.
-- `library(datetime)`: `timestamp/2`, `datetime/7`. Used for the hours helper only. Native datetime is the only date/time logic.
-- `validate_props`:
-  - `run_props/1`, `prop_totality/3`, `prop_determinism/3`;
-  - `prop_citation_complete/3`, `prop_boundary_coverage/2`;
-  - `prop_missing_key_coverage/3`, `bad_citation/1`.
+  - `profile_get/3`, `profile_has/2`, `profile_lacks/2` (all profile access);
+  - `profile_set/3` (what-if override);
+  - `eval_requirements/4` (checklist, avoiding the R1 lint);
+  - `check_tri/4` (the met / unmet / unknown limb items of the checklist);
+  - `attribute/2`, `item/3`, `unmet/1`, `unknown/1`;
+  - `not_member/2` and `memberd/2` (input check: duplicate and unknown-key scan).
+- `kit/query_combinators`: `what_if/5`.
+- `library(datetime)`: `date_diff/3` and `timedelta/3`, for the hours helper only. Native datetime is used for all time logic, and dates are never hand-rolled.
+- `validate_props` (tests): `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_boundary_coverage/2` for the 24/25 and 72/73 boundaries, `prop_missing_key_coverage/3`, and `bad_citation/1`.
+- NOT used:
+  - `kit/compliance_lib`: no modality lattice is needed.
+  - `currency_vocab`, `vat_category`, `country`: no money, VAT or country axis.
 
-  These are for the property test mode.
-- `list_item/3` (built-in), if positional access is needed in tests.
-- NOT used: `kit.deadline_lib`, whose month rule is Australian s 36 and whose day periods do not apply. `kit.compliance_lib`, `currency_vocab`, `vat_category`, `country` and `kit.rolling_window` are not used either: they have no bearing on this order.
+## Package layout (unchanged)
 
-## Layout
+The chain is: `kernel` -> `citations` -> `parameters` -> `nis2_incident_reporting` -> `queries` -> `fixtures` -> package facade.
+- `parameters.clausal` holds NO statutory figure; the figures live in the slice. It keeps only the metadata of the pinned text as informational facts read by no query:
+  - `pinned_text(celex_32022L2555, oj_l_333, date(2022, 12, 27))`, written with the `date/4` constructor until `date/3` lands;
+  - the raw sha256.
+- `queries.clausal` re-exports the five contract predicates and the hours helper.
+- The package facade holds the four facade predicates.
+- Seven test modes; manifest v2.
 
-kernel -> citations -> parameters -> nis2_incident_reporting -> queries -> fixtures -> package facade. All file and module names are kept as scaffolded.
+## Slice: kernel.clausal (shared floor)
 
-### kernel.clausal (shared floor only)
+Kernel holds only what more than one file (slice, queries, facade, fixtures and tests) must share.
+- `contract_key(Key, Type)` facts, in root_exports order, with Type `judgement` or `crisp`. Seven facts, as in the key table above.
+- `contract_key_order(Keys)`: the seven keys as one list.
+- `value_of_type(judgement, V)` and `value_of_type(crisp, V)`: membership in the closed value sets `[true, false, unsure]` and `[true, false]`. It is ground-checked, so an unbound value or one holding a variable is outside its type.
+- `nis2_incident_reporting_input_problems(Profile, Problems)`: THE INPUT CHECK. Disjoint clauses:
+  - (i) not an attribute list (unbound, partial list, non-list, a non-`attribute/2` element, or a non-ground key) gives `[wrong_type(profile)]`;
+  - (ii) otherwise, for each contract key in order, `duplicate_key(K)` if it occurs at least twice, else `wrong_type(K)` if present with a value outside its type;
+  - then `unknown_key(K)` for each key outside the seven, in first-occurrence order, deduplicated, value never read.
+- `pairs_relied_on(Profile, Keys, Pairs)`: the `Key-Value` pairs of the given judgement keys that are present, in the order given (THE PAIRS RULE).
 
-- The result-constructor declarations listed above.
-- The tri-state value vocabulary:
-  - `nis2_incident_reporting_judgement_value/1` (true, false, unsure);
-  - `nis2_incident_reporting_crisp_value/1` (true, false).
-- `nis2_incident_reporting_key_state(Profile, Key, State)`: State is the present value, or `absent`. There are two disjoint clauses: one head is `key_state(Profile, Key, absent) :- profile_lacks(Profile, Key).`, the other reads `profile_get/3`.
+## Slice: nis2_incident_reporting.clausal (the one determination)
 
-The queries file shares this predicate for its argument check. Nothing else is shared.
+### Statutory VALUE facts owned here
 
-### citations.clausal
+```
+:- constant_value(early_warning_limit_hours, 24).                          % Art 23(4)(a)
+:- constant_value(incident_notification_limit_hours, 72).                  % Art 23(4)(b)
+:- constant_value(trust_service_provider_notification_limit_hours, 24).    % Art 23(4) last sentence
+:- constant_value(final_report_months_after_notification, 1).              % Art 23(4)(d)
+:- constant_value(final_report_months_after_handling, 1).                  % Art 23(4)(e)
+:- constant_value(seconds_per_hour, 3600).                                 % rounding helper, reading (4)
+```
 
-The eight citation atoms above, as `citation_vocabulary` facts, each with its pinned unit id.
+The figures are read with `#Name` in arithmetic and in LIMIT construction, for example `hours_after_awareness(#incident_notification_limit_hours)`. They are never inlined.
 
-### parameters.clausal
+### Rules and requirements (disjoint clauses, verdict folded into heads, C17)
 
-Intentionally holds NO statutory figure. Values live in the slice. It keeps only the scaffold's source pin (32022L2555, OJ L 333, 27.12.2022, sha256 6ee66d5c…cb589).
+**Significance core.** `significance_route(Profile, Route)` is shared by the three significance-reading queries. Route is one of:
+- `limb_true(a)`: A true;
+- `limb_true(b)`: B true and A not true;
+- `recorded_significant`: no limb true and CLS true;
+- `missing(K)`: no limb true, CLS not true, K the first absent of A and B;
+- `both_false`: A false, B false and CLS not true;
+- `unsure(K)`: no limb true or absent, CLS not true, K the first unsure of A and B.
 
-## Slice: nis2_incident_reporting.clausal
+'CLS not true' covers both absent and false.
 
-This slice is self-contained for Art 23(3) and (4).
+**Limb citations.** `limb_citation(severe_operational_disruption_or_financial_loss, eu_dir_2022_2555_art_23_3_a)` and `limb_citation(considerable_damage_to_other_persons, eu_dir_2022_2555_art_23_3_b)`.
 
-### Value facts owned here
+**`incident_significance/3`** (steps (0) to (4)):
+- input problems give `input_problems(Problems)` with Citations `[]`;
+- `limb_true(a)` gives `significant` with `[cite(eu_dir_2022_2555_art_23_3_a)]`;
+- `limb_true(b)` gives `significant` with `[cite(eu_dir_2022_2555_art_23_3_b)]`;
+- `recorded_significant` gives `significant` with `[cite(eu_dir_2022_2555_art_23_3), cite(eu_dir_2022_2555_art_23_3_a), cite(eu_dir_2022_2555_art_23_3_b)]`;
+- `missing(K)` gives `indeterminate([K])` with `[]`;
+- `unsure(K)` gives `needs_legal_review(open_textured(K, cite(LimbCite)), [inputs_relied_on(Pairs over A, B)])` with `[]`;
+- `both_false` gives `not_significant` with `[cite(eu_dir_2022_2555_art_23_3_a), cite(eu_dir_2022_2555_art_23_3_b)]`.
 
-- `:- constant_value(early_warning_limit_hours, 24).`: Art 23(4)(a).
-- `:- constant_value(incident_notification_limit_hours, 72).`: Art 23(4)(b).
-- `:- constant_value(trust_service_incident_notification_limit_hours, 24).`: Art 23(4) last sentence.
-- `:- constant_value(final_report_period_months, 1).`: Art 23(4)(d), listed only.
-- `:- constant_value(final_report_after_handling_period_months, 1).`: Art 23(4)(e), listed only.
-- `:- constant_value(seconds_per_hour, 3600).`: used by the hours helper.
+**`incident_reporting_steps/2`** (steps (5) to (7)):
+- Significant routes:
+  - first absent of TSP and ONG: `indeterminate([K])` (step (6c));
+  - both present: the full step list (step (7)).
+- `missing(K)`: `indeterminate([K])` (step (6)).
+- `both_false`: `[]` (step (6a)).
+- `unsure(K)` (step (6b)):
+  - first absent of TSP and ONG: `indeterminate([that key])`;
+  - both present: the `needs_legal_review` term as above.
 
-The input contract facts are `contract_key(Position, Key, Kind)` for the six keys, in the order above, with Kind `judgement` or `crisp`.
+**`full_step_list(Tsp, Ong, Steps)`** (step (7)): four ground clauses, one per TSP and ONG pair. The TSP value selects the incident notification term:
+- TSP true: `hours_after_awareness(24)` with `cite(eu_dir_2022_2555_art_23_4)`;
+- TSP false: `hours_after_awareness(72)` with `cite(eu_dir_2022_2555_art_23_4_b)`.
 
-### Rules and requirements
+ONG true appends the progress report and the final report after handling, both citing `eu_dir_2022_2555_art_23_4_e`.
 
-1. **Input check.** `nis2_incident_reporting_input_problems/2`:
-   - A non-list, or a list holding a non-`attribute/2` element, gives `[wrong_type(profile)]`.
-   - Otherwise, for each contract key in contract order: if it occurs more than once, `duplicate_key(Key)`; else, if present with a value outside its kind, `wrong_type(Key)`.
-   - Then `unknown_key(Key)` for each non-contract key, in first-occurrence order, once each.
-   - It is built by a deterministic fold, with no findall over item constructors (R1).
-2. **Significance table.** The fact table `significance_outcome(StateA, StateB, Outcome)` covers all 16 combinations of {true, false, unsure, absent}, with Outcome one of:
-   - `significant(cite(eu_dir_2022_2555_art_23_3_a))` when A is true;
-   - `significant(cite(eu_dir_2022_2555_art_23_3_b))` when A is not true and B is true;
-   - `missing(KEY)`: the first absent key, A before B;
-   - `unsure(KEY, CITE)`: the first unsure key;
-   - `not_significant` when both are false.
+**`incident_reporting_steps_settled/3`** (steps (S0) to (S2)):
+- (S0) input problems give `input_problems(P)` with WaitingKeys `[]`.
+- (S1) non-significant routes give exactly the `incident_reporting_steps/2` answer with WaitingKeys `[]`.
+- (S2) significant routes use `settled_step_list(TspState, OngState, Steps, WaitingKeys)`. Each state is `present(V)` or `absent`, giving nine disjoint clauses:
+  - the early warning, intermediate report and final report are always listed;
+  - the incident notification is listed only when TSP is present;
+  - the point (e) pair is listed only when ONG is `present(true)`;
+  - WaitingKeys is `[trust_service_provider_incident_affects_trust_services]` if TSP is absent, else `[incident_ongoing_at_final_report_due]` if ONG is absent, else `[]`.
 
-   A single table row matches each pair, which guarantees one solution.
-3. **incident_significance/3.** One clause per outcome route, with the ground output in the head (C17):
-   - non-empty problems give `input_problems(P)` and `[]`;
-   - `significant` gives the single first-limb citation;
-   - `missing` gives `indeterminate([K])` and `[]`;
-   - `unsure` gives `needs_legal_review(open_textured(K, C), [inputs_relied_on(Pairs)])` and `[]`, where Pairs = [A-ValueA, B-ValueB] (both present at this route);
-   - `not_significant` gives both citations.
-4. **incident_reporting_steps/2.** It reads the significance outcome, then:
-   - `missing(K)` (step 6) gives `indeterminate([K])`;
-   - `not_significant` (6a) gives `[]`;
-   - `unsure` (6b): the first absent of TSP and ONG gives `indeterminate([K])`; both present gives `needs_legal_review(...)` with Pairs A and B;
-   - `significant` (6c): the first absent of TSP and ONG gives `indeterminate([K])`; else step (7).
+**`reporting_step_timeliness/4`** (steps (0), (8), (9)):
+- `Step` must be `early_warning` or `incident_notification`; `HoursElapsed` must be an integer >= 0. Their problems follow the profile problems.
+- `early_warning`:
+  - `HoursElapsed > #early_warning_limit_hours`: `late(hour_limit)`;
+  - otherwise read EW by `undue_delay_result(Profile, early_warning_without_undue_delay, eu_dir_2022_2555_art_23_4_a, Result)`.
+- `incident_notification`:
+  - `> #incident_notification_limit_hours`: `late(hour_limit)`;
+  - `> #trust_service_provider_notification_limit_hours` and `=< 72`: TSP absent gives `indeterminate([trust_service_provider_incident_affects_trust_services])`, TSP true gives `late(hour_limit)`, TSP false reads IN;
+  - `=< 24`: read IN, with TSP not read.
+- `undue_delay_result/4` maps the key value:
+  - absent: `indeterminate([Key])`;
+  - true: `on_time`;
+  - false: `late(without_undue_delay)`;
+  - unsure: `needs_legal_review(open_textured(Key, cite(Cite)), [inputs_relied_on([Key-unsure])])`.
 
-   Step (7) builds the list:
-   - `step_due(early_warning, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4_a))`;
-   - `step_due(incident_notification, hours_after_awareness(N), C)`, where TSP true gives N = 24 and `cite(eu_dir_2022_2555_art_23_4)`, and TSP false gives N = 72 and `cite(eu_dir_2022_2555_art_23_4_b)`;
-   - `step_due(intermediate_report, on_request_of_csirt_or_competent_authority, cite(eu_dir_2022_2555_art_23_4_c))`;
-   - `step_due(final_report, months_after_notification(1), cite(eu_dir_2022_2555_art_23_4_d))`;
-   - when ONG is true only, `step_due(progress_report, at_final_report_due, cite(eu_dir_2022_2555_art_23_4_e))`, then `step_due(final_report_after_handling, months_after_handling(1), cite(eu_dir_2022_2555_art_23_4_e))`.
+**`nis2_incident_reporting_hours_elapsed/3`** (reading (4)):
+- `date_diff(Submitted, Aware, Delta)`, then `timedelta(Days, Seconds, Delta)`;
+- `TotalSeconds is Days * 86400 + Seconds`, with `TotalSeconds >= 0`;
+- `HoursElapsed is (TotalSeconds + #seconds_per_hour - 1) // #seconds_per_hour`.
 
-   N is read from the constants. The month integers come from the period constants.
-5. **reporting_step_timeliness/4.**
-   - PROBLEMS are the profile problems, then `wrong_type(step)`, then `wrong_type(hours_elapsed)`.
-   - The hour band `hours_band(Step, Hours, Band)` is disjoint by arithmetic guards against constants:
-     - early warning: `within` when Hours =< 24, `over_limit` when Hours > 24;
-     - incident notification: `within` when Hours =< 24, `trust_service_dependent` for 25 to 72, `over_limit` when Hours > 72.
-   - `over_limit` gives `late(hour_limit)`, and no key is read.
-   - `trust_service_dependent` reads TSP: absent gives `indeterminate([trust_service_provider_incident_affects_trust_services])`; true gives `late(hour_limit)`; false goes on to the delay judgement.
-   - The delay judgement (EW or IN by step):
-     - absent gives `indeterminate([Key])`;
-     - true gives `on_time`;
-     - false gives `late(without_undue_delay)`;
-     - unsure gives `needs_legal_review(open_textured(Key, cite(art_23_4_a or art_23_4_b)), [inputs_relied_on([Key-unsure])])`.
-   - A and B are never read (reading (14)).
-6. **Hours helper.** `nis2_incident_reporting_hours_elapsed/3` uses `timestamp/2`. HoursElapsed = (Seconds + seconds_per_hour - 1) // seconds_per_hour, with Seconds >= 0 required.
+**Checklist requirements.** `requirement(RequirementId, Profile, Status, Citation)`, RequirementId first:
+- `severe_operational_disruption_or_financial_loss_limb`: limb A via `check_tri/4`, citing `eu_dir_2022_2555_art_23_3_a`;
+- `considerable_damage_to_other_persons_limb`: limb B via `check_tri/4`, citing `eu_dir_2022_2555_art_23_3_b`;
+- `recorded_classification_as_significant`: CLS true gives `met`; CLS false gives `unmet(recorded_not_significant)`; CLS absent gives `unmet(not_recorded)`, never unknown, because absent CLS is not a missing key. Cites `eu_dir_2022_2555_art_23_3`.
 
 ### Verdict atoms of this slice
 
-- Final: `significant`, `not_significant`, step lists, `on_time`, `late(hour_limit)`, `late(without_undue_delay)`.
-- Non-final: `indeterminate/1`, `needs_legal_review/2`, `input_problems/1`.
+`significant`, `not_significant`, `on_time`, `late(hour_limit)`, `late(without_undue_delay)`, the six STEP atoms, the LIMIT terms, and the three status compounds.
 
 ### Shared with another slice
 
-Only `nis2_incident_reporting_key_state/3` and the value vocabulary, which live in kernel.clausal. There is no other slice.
+None beyond the kernel predicates listed above (`contract_key/2`, `contract_key_order/1`, `value_of_type/2`, `nis2_incident_reporting_input_problems/2`, `pairs_relied_on/3`). Everything else stays local to this slice.
 
-### Per-rule tests (owned by the slice)
+## Tests (seven modes; outline)
 
-- All 16 significance rows.
-- Steps for each of 6, 6a, 6b (TSP absent, ONG absent, both present) and 6c, with TSP and ONG in every combination.
-- Timeliness boundaries at 0, 24, 25, 72 and 73 for both steps, with TSP absent, true and false.
-- Duplicates, wrong types, unknown keys and a non-list profile.
-- Single-solution counting via `findall` plus `length(_, 1)`.
+1. **Unit, per rule.** One fixture per THE LIMBS step.
+2. **Boundary.** Hour counts 24/25 and 72/73, with TSP true, false and absent.
+3. **Totality and determinism.** `findall` length is 1 for every profile, enumerated over the full key space: 4^4 judgement × 3^3 crisp.
+4. **Citation completeness.** Every `cite/1` is in `citation_vocabulary/1`.
+5. **Missing-key coverage.** Every `indeterminate/1` names a needed key, and never CLS.
+6. **Metamorphic, MH1 to MH3.** The settled list is a sub-list of every completion's list; CLS false equals CLS absent.
+7. **Input check.** Duplicates, wrong types, unknown keys including non-atom ground keys, non-lists, partial lists and unbound keys.
 
-## queries.clausal
-
-It re-exports the three queries and the input check from the slice. It adds the STEP and HOURS_ELAPSED argument checks used by `reporting_step_timeliness/4`, using kernel `key_state/3` for nothing else.
-
-## fixtures.clausal
-
-| Fixture | Profile | Expected |
-|---|---|---|
-| `limb_a_only` | A true | `significant` [23_3_a] |
-| `limb_b_with_a_unsure` | A unsure, B true | `significant` [23_3_b] |
-| `both_false` | A and B false | `not_significant`, both citations; steps `[]` |
-| `a_absent` | A absent | `indeterminate([severe_operational_disruption_or_financial_loss])` |
-| `a_unsure_trust_absent` | A unsure, B false | steps `indeterminate([trust_service_provider_incident_affects_trust_services])` |
-| `trust_provider_ongoing` | A true, TSP true, ONG true | six steps, incident notification 24 h |
-| `notification_hour_48_trust_provider` | TSP true, 48 h | `late(hour_limit)` |
-| `early_warning_hour_24_prompt` | EW true, 24 h | `on_time` |
-| `early_warning_hour_25` | 25 h | `late(hour_limit)` |
-| `notification_hour_73` | 73 h | `late(hour_limit)` |
-| `notification_unsure_delay` | IN unsure, 10 h | `needs_legal_review` |
-| `duplicate_and_unknown` | duplicate and unknown keys | `input_problems([duplicate_key(...), unknown_key(...)])` |
-
-## Package facade
-
-Keeps `decide_nis2_incident_reporting/2`, `nis2_incident_reporting_status/2`, `nis2_incident_reporting_checklist/2`, `nis2_incident_reporting_what_if/4` and the fixtures exports.
-
-The checklist is `[item(limb_a, StatusA, cite(eu_dir_2022_2555_art_23_3_a)), item(limb_b, StatusB, cite(eu_dir_2022_2555_art_23_3_b))]`, with each Status from `check_tri/4`. It is explanatory: the scored verdict always comes from `incident_significance/3`.
-
-## Seven test modes (v2 manifest)
-
-1. **load:** every module loads.
-2. **unit:** the per-rule slice tests.
-3. **fixtures:** every fixture expectation.
-4. **properties:** totality, determinism, citation completeness and missing-key coverage via `validate_props`.
-5. **boundary:** the 24/25 and 72/73 cases, plus the TSP band.
-6. **counting:** exactly one solution per query.
-7. **mutations:** flip OR to AND, `=<` to `<`, 72 to 24, and missing versus unsure precedence. Each mutation must be killed.
+Every negative test is paired with a positive one over the same case.

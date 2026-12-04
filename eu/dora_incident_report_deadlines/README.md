@@ -4,7 +4,7 @@
 
 ## Scope
 
-The END of the time limits of the three reports of a major ICT-related incident under Art 19(4) of Regulation (EU) 2022/2554 (DORA) -- the initial notification, the intermediate report and the final report -- with the limits of Art 5(1) and 5(2) of Commission Delegated Regulation (EU) 2025/301, the weekend and bank holiday rule of Art 5(4) and its exclusions in Art 5(5) and 5(6), and the one month of the final report counted under Art 3(1) and 3(2)(c) of Regulation (EEC, Euratom) No 1182/71. For each report it gives the END as a date, clock hour and minute, and whether a submission at a given moment met it; for the initial notification and the intermediate report it also gives the other reading's END counted from the start of the hour (the drafter's reading, not this book's own END). For the notice of a delay of Art 5(3) it gives the END by which the notice is to be given (the report's own END), whether a notice at a recorded moment met it, and the two parts of the duty. Out of scope (deferred or excluded): whether the incident is major, whether a report is due, whether the entity is unable to report in time, whether a notice came without undue delay, who is a financial entity, ...
+The END of the time limits of the three reports of a major ICT-related incident under Art 19(4) of Regulation (EU) 2022/2554 (DORA) -- the initial notification, the intermediate report and the final report -- with the limits of Art 5(1) and 5(2) of Commission Delegated Regulation (EU) 2025/301 (four hours from classification and no later than 24 hours from awareness; 72 hours from the initial notification; one month from the latest intermediate report, counted under Art 3(1) and 3(2)(c) of Regulation (EEC, Euratom) No 1182/71), the weekend and bank holiday rule of Art 5(4) and its exclusions in Art 5(5) and 5(6). For each report: the END as a date, clock hour and minute, and whether a submission at a recorded moment met it; for the initial notification and the intermediate report also the second END of the drafter's start_of_hour reading. For the notice of a delay of Art 5(3): the END by which it is given (the report's own END), whether a notice met it, and the two parts of the duty. A submission or notice recorded before its period runs from is refused as contradictory input. Out of scope: whether an incident is major, whether a report is due, whether the entity was unable to ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The END of the time limits of the three reports of a major ICT-related incident 
 
 ## What was checked
 
-- 278 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 224 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

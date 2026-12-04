@@ -4,813 +4,715 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [subtract/3, intersection/3]).
+:- use_module(clausal_lists_extra, [subtract/3, intersection/3, clausal_msort/2]).
 :- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2, int_min/3]).
-:- use_module(m__eu_nis2_scope_entity_class_kernel, [nis2_scope_entity_class_input_problems/2, nis2_scope_entity_class_profile_key_order/1]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
+:- use_module(m__eu_nis2_scope_entity_class_kernel, [nis2_scope_entity_class_input_problems/2]).
 :- use_module(m__eu_nis2_scope_entity_class_citations, [implements/1]).
 
 nis2_scope_entity_class_status_values([essential_entity, important_entity, out_of_scope]).
 
-key_slot_kind(annex_i_type, 1, judgement).
-key_slot_kind(annex_ii_type, 2, judgement).
-key_slot_kind(services_or_activities_in_union, 3, crisp).
-key_slot_kind(staff_headcount, 4, figure).
-key_slot_kind(annual_turnover_eur, 5, figure).
-key_slot_kind(annual_balance_sheet_total_eur, 6, figure).
-key_slot_kind(public_electronic_communications_provider, 7, crisp).
-key_slot_kind(trust_service_provider_status, 8, enumeration).
-key_slot_kind(tld_name_registry, 9, crisp).
-key_slot_kind(dns_service_provider, 10, crisp).
-key_slot_kind(sole_provider_of_an_essential_service_in_a_member_state, 11, judgement).
-key_slot_kind(disruption_could_significantly_impact_public_safety_security_or_health, 12, judgement).
-key_slot_kind(disruption_could_induce_a_significant_systemic_risk, 13, judgement).
-key_slot_kind(critical_by_specific_national_or_regional_importance, 14, judgement).
-key_slot_kind(public_administration_kind, 15, enumeration).
-key_slot_kind(public_administration_in_national_security_defence_or_law_enforcement, 16, crisp).
-key_slot_kind(critical_entity_under_directive_2022_2557, 17, crisp).
-key_slot_kind(domain_name_registration_service_entity, 18, crisp).
-key_slot_kind(exempted_from_dora_scope_by_member_state, 19, crisp).
-key_slot_kind(identified_by_member_state_as_essential_entity, 20, crisp).
-key_slot_kind(former_operator_of_essential_services_kept_essential_by_member_state, 21, crisp).
+root_keys([annex_i_type, annex_ii_type, services_or_activities_in_union, staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur, public_electronic_communications_provider, trust_service_provider_status, tld_name_registry, dns_service_provider, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance, public_administration_kind, public_administration_in_national_security_defence_or_law_enforcement, critical_entity_under_directive_2022_2557, domain_name_registration_service_entity, exempted_from_dora_scope_by_member_state, identified_by_member_state_as_essential_entity, former_operator_of_essential_services_kept_essential_by_member_state]).
 
-enumeration_values(trust_service_provider_status, [not_a_trust_service_provider, non_qualified_trust_service_provider, qualified_trust_service_provider]).
-enumeration_values(public_administration_kind, [not_public_administration, central_government, regional_with_risk_assessed_services, other_public_administration]).
+judgement_keys([annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
 
-key_domain(KeyName, Values) :-
-    key_slot_kind(KeyName, _, Kind),
-    kind_domain(Kind, KeyName, Values).
+gate_priority([exempted_from_dora_scope_by_member_state, critical_entity_under_directive_2022_2557, public_administration_in_national_security_defence_or_law_enforcement, trust_service_provider_status, domain_name_registration_service_entity, annex_i_type, annex_ii_type, public_administration_kind, services_or_activities_in_union, staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur, public_electronic_communications_provider, tld_name_registry, dns_service_provider, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance, identified_by_member_state_as_essential_entity, former_operator_of_essential_services_kept_essential_by_member_state]).
 
-kind_domain(judgement, _, [true, false]).
-kind_domain(crisp, _, [true, false]).
-kind_domain(figure, _, [1, 2, 3, 4]).
-kind_domain(enumeration, KeyName, Values) :-
-    enumeration_values(KeyName, Values).
+key_kind(annex_i_type, judgement).
+key_kind(annex_ii_type, judgement).
+key_kind(services_or_activities_in_union, crisp).
+key_kind(staff_headcount, figure).
+key_kind(annual_turnover_eur, figure).
+key_kind(annual_balance_sheet_total_eur, figure).
+key_kind(public_electronic_communications_provider, crisp).
+key_kind(trust_service_provider_status, enumeration).
+key_kind(tld_name_registry, crisp).
+key_kind(dns_service_provider, crisp).
+key_kind(sole_provider_of_an_essential_service_in_a_member_state, judgement).
+key_kind(disruption_could_significantly_impact_public_safety_security_or_health, judgement).
+key_kind(disruption_could_induce_a_significant_systemic_risk, judgement).
+key_kind(critical_by_specific_national_or_regional_importance, judgement).
+key_kind(public_administration_kind, enumeration).
+key_kind(public_administration_in_national_security_defence_or_law_enforcement, crisp).
+key_kind(critical_entity_under_directive_2022_2557, crisp).
+key_kind(domain_name_registration_service_entity, crisp).
+key_kind(exempted_from_dora_scope_by_member_state, crisp).
+key_kind(identified_by_member_state_as_essential_entity, crisp).
+key_kind(former_operator_of_essential_services_kept_essential_by_member_state, crisp).
 
-query_keys(size, [staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur]).
-query_keys(scope, ScopeKeys) :-
-    nis2_scope_entity_class_profile_key_order(AllKeys),
-    subtract(AllKeys, [identified_by_member_state_as_essential_entity, former_operator_of_essential_services_kept_essential_by_member_state], ScopeKeys).
-query_keys(class, AllKeys) :-
-    nis2_scope_entity_class_profile_key_order(AllKeys).
+key_domain(annex_i_type, [true, false]).
+key_domain(annex_ii_type, [true, false]).
+key_domain(services_or_activities_in_union, [true, false]).
+key_domain(staff_headcount, [1, 2, 3, 4]).
+key_domain(annual_turnover_eur, [1, 2, 3, 4]).
+key_domain(annual_balance_sheet_total_eur, [1, 2, 3, 4]).
+key_domain(public_electronic_communications_provider, [true, false]).
+key_domain(trust_service_provider_status, [not_a_trust_service_provider, non_qualified_trust_service_provider, qualified_trust_service_provider]).
+key_domain(tld_name_registry, [true, false]).
+key_domain(dns_service_provider, [true, false]).
+key_domain(sole_provider_of_an_essential_service_in_a_member_state, [true, false]).
+key_domain(disruption_could_significantly_impact_public_safety_security_or_health, [true, false]).
+key_domain(disruption_could_induce_a_significant_systemic_risk, [true, false]).
+key_domain(critical_by_specific_national_or_regional_importance, [true, false]).
+key_domain(public_administration_kind, [not_public_administration, central_government, regional_with_risk_assessed_services, other_public_administration]).
+key_domain(public_administration_in_national_security_defence_or_law_enforcement, [true, false]).
+key_domain(critical_entity_under_directive_2022_2557, [true, false]).
+key_domain(domain_name_registration_service_entity, [true, false]).
+key_domain(exempted_from_dora_scope_by_member_state, [true, false]).
+key_domain(identified_by_member_state_as_essential_entity, [true, false]).
+key_domain(former_operator_of_essential_services_kept_essential_by_member_state, [true, false]).
 
-staff_band(Headcount, 1) :-
-    implements(eu_rec_2003_361_annex_art_2_3),
-    Headcount #< 10.
-staff_band(Headcount, 2) :-
-    implements(eu_rec_2003_361_annex_art_2_2),
-    Headcount #>= 10,
-    Headcount #< 50.
-staff_band(Headcount, 3) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    Headcount #>= 50,
-    Headcount #< 250.
-staff_band(Headcount, 4) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    Headcount #>= 250.
+key_role(annex_i_type, annex_first).
+key_role(annex_ii_type, annex_second).
+key_role(services_or_activities_in_union, plain).
+key_role(staff_headcount, figure(staff)).
+key_role(annual_turnover_eur, figure(turnover)).
+key_role(annual_balance_sheet_total_eur, figure(balance)).
+key_role(public_electronic_communications_provider, plain).
+key_role(trust_service_provider_status, plain).
+key_role(tld_name_registry, plain).
+key_role(dns_service_provider, plain).
+key_role(sole_provider_of_an_essential_service_in_a_member_state, plain).
+key_role(disruption_could_significantly_impact_public_safety_security_or_health, plain).
+key_role(disruption_could_induce_a_significant_systemic_risk, plain).
+key_role(critical_by_specific_national_or_regional_importance, plain).
+key_role(public_administration_kind, plain).
+key_role(public_administration_in_national_security_defence_or_law_enforcement, plain).
+key_role(critical_entity_under_directive_2022_2557, plain).
+key_role(domain_name_registration_service_entity, plain).
+key_role(exempted_from_dora_scope_by_member_state, plain).
+key_role(identified_by_member_state_as_essential_entity, plain).
+key_role(former_operator_of_essential_services_kept_essential_by_member_state, plain).
 
-turnover_band(TurnoverEur, 1) :-
-    implements(eu_rec_2003_361_annex_art_2_3),
-    TurnoverEur #< 2000001.
-turnover_band(TurnoverEur, 2) :-
-    implements(eu_rec_2003_361_annex_art_2_2),
-    TurnoverEur #> 2000000,
-    TurnoverEur #< 10000001.
-turnover_band(TurnoverEur, 3) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    TurnoverEur #> 10000000,
-    TurnoverEur #< 50000001.
-turnover_band(TurnoverEur, 4) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    TurnoverEur #> 50000000.
+variable_keys(annex_type_pair, [annex_i_type, annex_ii_type]).
+variable_keys(size_category, [staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur]).
+variable_keys(Variable, [Variable]) :-
+    key_role(Variable, plain).
 
-balance_sheet_band(BalanceSheetEur, 1) :-
-    implements(eu_rec_2003_361_annex_art_2_3),
-    BalanceSheetEur #< 2000001.
-balance_sheet_band(BalanceSheetEur, 2) :-
-    implements(eu_rec_2003_361_annex_art_2_2),
-    BalanceSheetEur #> 2000000,
-    BalanceSheetEur #< 10000001.
-balance_sheet_band(BalanceSheetEur, 3) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    BalanceSheetEur #> 10000000,
-    BalanceSheetEur #< 43000001.
-balance_sheet_band(BalanceSheetEur, 4) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    BalanceSheetEur #> 43000000.
+figure_band(staff_headcount, Persons, 1) :-
+    implements(eu_recommendation_2003_361_annex_art_2_3),
+    Persons #< 10.
+figure_band(staff_headcount, Persons, 2) :-
+    implements(eu_recommendation_2003_361_annex_art_2_2),
+    Persons #>= 10,
+    Persons #< 50.
+figure_band(staff_headcount, Persons, 3) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Persons #>= 50,
+    Persons #< 250.
+figure_band(staff_headcount, Persons, 4) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Persons #>= 250.
+figure_band(annual_turnover_eur, Euros, 1) :-
+    implements(eu_recommendation_2003_361_annex_art_2_3),
+    Euros #< 2000001.
+figure_band(annual_turnover_eur, Euros, 2) :-
+    implements(eu_recommendation_2003_361_annex_art_2_2),
+    Euros #> 2000000,
+    Euros #< 10000001.
+figure_band(annual_turnover_eur, Euros, 3) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Euros #> 10000000,
+    Euros #< 50000001.
+figure_band(annual_turnover_eur, Euros, 4) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Euros #> 50000000.
+figure_band(annual_balance_sheet_total_eur, Euros, 1) :-
+    implements(eu_recommendation_2003_361_annex_art_2_3),
+    Euros #< 2000001.
+figure_band(annual_balance_sheet_total_eur, Euros, 2) :-
+    implements(eu_recommendation_2003_361_annex_art_2_2),
+    Euros #> 2000000,
+    Euros #< 10000001.
+figure_band(annual_balance_sheet_total_eur, Euros, 3) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Euros #> 10000000,
+    Euros #< 43000001.
+figure_band(annual_balance_sheet_total_eur, Euros, 4) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    Euros #> 43000000.
 
-figure_band(staff_headcount, Figure, FigureBand) :-
-    staff_band(Figure, FigureBand).
-figure_band(annual_turnover_eur, Figure, FigureBand) :-
-    turnover_band(Figure, FigureBand).
-figure_band(annual_balance_sheet_total_eur, Figure, FigureBand) :-
-    balance_sheet_band(Figure, FigureBand).
-
-band_size_class(1, 1, microenterprise, cite(eu_rec_2003_361_annex_art_2_3)).
-band_size_class(1, 2, small_enterprise, cite(eu_rec_2003_361_annex_art_2_2)).
-band_size_class(1, 3, medium_sized_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(1, 4, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(2, 1, small_enterprise, cite(eu_rec_2003_361_annex_art_2_2)).
-band_size_class(2, 2, small_enterprise, cite(eu_rec_2003_361_annex_art_2_2)).
-band_size_class(2, 3, medium_sized_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(2, 4, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(3, 1, medium_sized_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(3, 2, medium_sized_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(3, 3, medium_sized_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(3, 4, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(4, 1, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(4, 2, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(4, 3, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-band_size_class(4, 4, large_enterprise, cite(eu_rec_2003_361_annex_art_2_1)).
-
-size_by_bands(StaffBand, LowestBand, SizeClass) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    band_size_class(StaffBand, LowestBand, SizeClass, _Citation).
-
-lowest_financial_bands(open, open, [1, 2, 3, 4]) :-
-    implements(eu_rec_2003_361_annex_art_2_1).
-lowest_financial_bands(open, BalanceBand, LowestBands) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    integer(BalanceBand),
-    numlist(1, BalanceBand, LowestBands).
-lowest_financial_bands(TurnoverBand, open, LowestBands) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    integer(TurnoverBand),
-    numlist(1, TurnoverBand, LowestBands).
-lowest_financial_bands(TurnoverBand, BalanceBand, [LowestBand]) :-
-    implements(eu_rec_2003_361_annex_art_2_1),
-    integer(TurnoverBand),
-    integer(BalanceBand),
-    int_min(TurnoverBand, BalanceBand, LowestBand).
-
-size_flags(microenterprise, false, false, false).
-size_flags(small_enterprise, false, false, false).
-size_flags(medium_sized_enterprise, true, true, false).
-size_flags(large_enterprise, true, false, true).
-
-exclusion_grounds([ground(national_security_public_administration_exclusion, [cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)], [is_true(public_administration_in_national_security_defence_or_law_enforcement), equals(trust_service_provider_status, not_a_trust_service_provider)]), ground(dora_exemption_exclusion, [cite(eu_dir_2022_2555_art_2_10)], [is_true(exempted_from_dora_scope_by_member_state)])]).
-
-scope_grounds([ground(scope_critical_entity, [cite(eu_dir_2022_2555_art_2_3)], [is_true(critical_entity_under_directive_2022_2557)]), ground(scope_domain_name_registration, [cite(eu_dir_2022_2555_art_2_4)], [is_true(domain_name_registration_service_entity)]), ground(scope_public_electronic_communications, [cite(eu_dir_2022_2555_art_2_2_a_i)], [is_true(public_electronic_communications_provider), annex_type]), ground(scope_trust_service, [cite(eu_dir_2022_2555_art_2_2_a_ii)], [differs(trust_service_provider_status, not_a_trust_service_provider), annex_type]), ground(scope_top_level_domain_registry, [cite(eu_dir_2022_2555_art_2_2_a_iii)], [is_true(tld_name_registry), annex_type]), ground(scope_domain_name_system, [cite(eu_dir_2022_2555_art_2_2_a_iii)], [is_true(dns_service_provider), annex_type]), ground(scope_sole_provider, [cite(eu_dir_2022_2555_art_2_2_b)], [is_true(sole_provider_of_an_essential_service_in_a_member_state), annex_type]), ground(scope_public_safety_impact, [cite(eu_dir_2022_2555_art_2_2_c)], [is_true(disruption_could_significantly_impact_public_safety_security_or_health), annex_type]), ground(scope_systemic_risk, [cite(eu_dir_2022_2555_art_2_2_d)], [is_true(disruption_could_induce_a_significant_systemic_risk), annex_type]), ground(scope_specific_importance, [cite(eu_dir_2022_2555_art_2_2_e)], [is_true(critical_by_specific_national_or_regional_importance), annex_type]), ground(scope_central_government, [cite(eu_dir_2022_2555_art_2_2_f_i)], [equals(public_administration_kind, central_government), annex_type]), ground(scope_regional_administration, [cite(eu_dir_2022_2555_art_2_2_f_ii)], [equals(public_administration_kind, regional_with_risk_assessed_services), annex_type]), ground(scope_size_rule, [cite(eu_dir_2022_2555_art_2_1)], [annex_type, is_true(services_or_activities_in_union), size_among([medium_sized_enterprise, large_enterprise])])]).
-
-class_grounds([ground(essential_large_annex_one, [cite(eu_dir_2022_2555_art_3_1_a)], [is_true(annex_i_type), size_among([large_enterprise])]), ground(essential_qualified_trust_service, [cite(eu_dir_2022_2555_art_3_1_b)], [equals(trust_service_provider_status, qualified_trust_service_provider)]), ground(essential_top_level_domain_registry, [cite(eu_dir_2022_2555_art_3_1_b)], [is_true(tld_name_registry)]), ground(essential_domain_name_system, [cite(eu_dir_2022_2555_art_3_1_b)], [is_true(dns_service_provider)]), ground(essential_medium_communications, [cite(eu_dir_2022_2555_art_3_1_c)], [is_true(public_electronic_communications_provider), size_among([medium_sized_enterprise])]), ground(essential_central_government, [cite(eu_dir_2022_2555_art_3_1_d)], [equals(public_administration_kind, central_government)]), ground(essential_member_state_identified, [cite(eu_dir_2022_2555_art_3_1_e)], [is_true(identified_by_member_state_as_essential_entity), annex_type]), ground(essential_critical_entity, [cite(eu_dir_2022_2555_art_3_1_f)], [is_true(critical_entity_under_directive_2022_2557)]), ground(essential_former_operator, [cite(eu_dir_2022_2555_art_3_1_g)], [is_true(former_operator_of_essential_services_kept_essential_by_member_state)])]).
-
-scope_referral(annex_i_type, eu_dir_2022_2555_art_2_1).
-scope_referral(annex_ii_type, eu_dir_2022_2555_art_2_1).
-scope_referral(sole_provider_of_an_essential_service_in_a_member_state, eu_dir_2022_2555_art_2_2_b).
-scope_referral(disruption_could_significantly_impact_public_safety_security_or_health, eu_dir_2022_2555_art_2_2_c).
-scope_referral(disruption_could_induce_a_significant_systemic_risk, eu_dir_2022_2555_art_2_2_d).
-scope_referral(critical_by_specific_national_or_regional_importance, eu_dir_2022_2555_art_2_2_e).
-
-referral_route(annex_i_type, annex).
-referral_route(annex_ii_type, annex).
-referral_route(sole_provider_of_an_essential_service_in_a_member_state, scope).
-referral_route(disruption_could_significantly_impact_public_safety_security_or_health, scope).
-referral_route(disruption_could_induce_a_significant_systemic_risk, scope).
-referral_route(critical_by_specific_national_or_regional_importance, scope).
-
-annex_class_citation(true, _, eu_dir_2022_2555_art_2_1).
-annex_class_citation(false, annex_i_type, eu_dir_2022_2555_art_3_1_a).
-annex_class_citation(false, annex_ii_type, eu_dir_2022_2555_art_3_1_e).
-
-referral_article(eu_dir_2022_2555_art_2_1, article_two).
-referral_article(eu_dir_2022_2555_art_2_2_b, article_two).
-referral_article(eu_dir_2022_2555_art_2_2_c, article_two).
-referral_article(eu_dir_2022_2555_art_2_2_d, article_two).
-referral_article(eu_dir_2022_2555_art_2_2_e, article_two).
-referral_article(eu_dir_2022_2555_art_3_1_a, article_three).
-referral_article(eu_dir_2022_2555_art_3_1_e, article_three).
-
-article_pair_keys(article_two, [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
-article_pair_keys(article_three, [annex_i_type, annex_ii_type]).
-
-initial_state(Profile, State) :-
-    nis2_scope_entity_class_profile_key_order(ProfileKeys),
-    maplist(slot_from_profile(Profile), ProfileKeys, Slots),
-    State =.. [state|Slots].
-
-slot_from_profile(Profile, KeyName, open) :-
-    profile_lacks(Profile, KeyName).
-slot_from_profile(Profile, KeyName, Slot) :-
-    profile_has(Profile, KeyName),
-    profile_get(Profile, KeyName, Value),
-    key_slot_kind(KeyName, _, Kind),
-    slot_from_value(Kind, KeyName, Value, Slot).
-
-slot_from_value(judgement, _, unsure, open).
-slot_from_value(judgement, _, true, true).
-slot_from_value(judgement, _, false, false).
-slot_from_value(crisp, _, Value, Value).
-slot_from_value(enumeration, _, Value, Value).
-slot_from_value(figure, KeyName, Value, FigureBand) :-
-    figure_band(KeyName, Value, FigureBand).
-
-key_slot(State, KeyName, Value) :-
-    key_slot_kind(KeyName, Position, _),
-    arg(Position, State, Value).
-
-set_key(State, KeyName, Value, NextState) :-
-    key_slot_kind(KeyName, Position, _),
-    State =.. [Functor|Slots],
-    replace_slot(Slots, Position, Value, NewSlots),
-    NextState =.. [Functor|NewSlots].
-
-replace_slot([_|Slots], 1, Value, [Value|Slots]).
-replace_slot([Slot|Slots], Position, Value, [Slot|NewSlots]) :-
-    Position #> 1,
-    Previous #= Position - 1,
-    replace_slot(Slots, Previous, Value, NewSlots).
-
-test_status(State, is_true(KeyName), Status) :-
-    key_slot(State, KeyName, Value),
-    truth_status(Value, KeyName, Status).
-test_status(State, equals(KeyName, Wanted), Status) :-
-    key_slot(State, KeyName, Value),
-    equals_status(Value, KeyName, Wanted, Status).
-test_status(State, differs(KeyName, Wanted), Status) :-
-    key_slot(State, KeyName, Value),
-    equals_status(Value, KeyName, Wanted, EqualStatus),
-    negated_status(EqualStatus, Status).
-test_status(State, annex_type, Status) :-
+band_size_category(StaffBand, TurnoverBand, BalanceBand, Category) :-
     implements(eu_dir_2022_2555_art_2_1),
-    key_slot(State, annex_i_type, AnnexOne),
-    key_slot(State, annex_ii_type, AnnexTwo),
-    annex_status(AnnexOne, AnnexTwo, Status).
-test_status(State, size_among(Wanted), Status) :-
+    lower_band(TurnoverBand, BalanceBand, LowerBand),
+    category_from_bands(StaffBand, LowerBand, Category).
+
+lower_band(TurnoverBand, BalanceBand, TurnoverBand) :-
+    TurnoverBand #=< BalanceBand.
+lower_band(TurnoverBand, BalanceBand, BalanceBand) :-
+    TurnoverBand #> BalanceBand.
+
+category_from_bands(4, _, large_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1).
+category_from_bands(1, 1, microenterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_3).
+category_from_bands(1, 2, small_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_2).
+category_from_bands(2, LowerBand, small_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_2),
+    LowerBand #< 3.
+category_from_bands(StaffBand, 3, medium_sized_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    StaffBand #< 4.
+category_from_bands(3, LowerBand, medium_sized_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    LowerBand #< 3.
+category_from_bands(StaffBand, 4, large_enterprise) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1),
+    StaffBand #< 4.
+
+size_ground(microenterprise, [literal(size_category, [microenterprise])], [cite(eu_dir_2022_2555_art_2_1)]).
+size_ground(small_enterprise, [literal(size_category, [small_enterprise])], [cite(eu_dir_2022_2555_art_2_1)]).
+size_ground(medium_sized_enterprise, [literal(size_category, [medium_sized_enterprise])], [cite(eu_dir_2022_2555_art_2_1)]).
+size_ground(large_enterprise, [literal(size_category, [large_enterprise])], [cite(eu_dir_2022_2555_art_2_1)]).
+
+exclusion_ground(exclusion_public_administration_in_security_areas, gated_by_public_administration_kind, [literal(public_administration_in_national_security_defence_or_law_enforcement, [true]), literal(trust_service_provider_status, [not_a_trust_service_provider])], [cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]).
+exclusion_ground(exclusion_exempted_from_digital_operational_resilience, ungated, [literal(exempted_from_dora_scope_by_member_state, [true])], [cite(eu_dir_2022_2555_art_2_10)]).
+
+scope_ground(scope_critical_entity, [literal(critical_entity_under_directive_2022_2557, [true])], [cite(eu_dir_2022_2555_art_2_3)]).
+scope_ground(scope_domain_name_registration, [literal(domain_name_registration_service_entity, [true])], [cite(eu_dir_2022_2555_art_2_4)]).
+scope_ground(scope_public_electronic_communications, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(public_electronic_communications_provider, [true])], [cite(eu_dir_2022_2555_art_2_2_a_i)]).
+scope_ground(scope_trust_service, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(trust_service_provider_status, [non_qualified_trust_service_provider, qualified_trust_service_provider])], [cite(eu_dir_2022_2555_art_2_2_a_ii)]).
+scope_ground(scope_top_level_domain_registry, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(tld_name_registry, [true])], [cite(eu_dir_2022_2555_art_2_2_a_iii)]).
+scope_ground(scope_domain_name_system_service, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(dns_service_provider, [true])], [cite(eu_dir_2022_2555_art_2_2_a_iii)]).
+scope_ground(scope_sole_provider, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(sole_provider_of_an_essential_service_in_a_member_state, [true])], [cite(eu_dir_2022_2555_art_2_2_b)]).
+scope_ground(scope_public_safety_security_or_health, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(disruption_could_significantly_impact_public_safety_security_or_health, [true])], [cite(eu_dir_2022_2555_art_2_2_c)]).
+scope_ground(scope_systemic_risk, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(disruption_could_induce_a_significant_systemic_risk, [true])], [cite(eu_dir_2022_2555_art_2_2_d)]).
+scope_ground(scope_specific_importance, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(critical_by_specific_national_or_regional_importance, [true])], [cite(eu_dir_2022_2555_art_2_2_e)]).
+scope_ground(scope_central_government, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(public_administration_kind, [central_government])], [cite(eu_dir_2022_2555_art_2_2_f_i)]).
+scope_ground(scope_regional_administration, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(public_administration_kind, [regional_with_risk_assessed_services])], [cite(eu_dir_2022_2555_art_2_2_f_ii)]).
+scope_ground(scope_medium_sized_or_larger, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(services_or_activities_in_union, [true]), literal(size_category, [medium_sized_enterprise, large_enterprise])], [cite(eu_dir_2022_2555_art_2_1)]).
+
+class_ground(class_large_annex_i_entity, [literal(annex_type_pair, [pair(true, true), pair(true, false)]), literal(size_category, [large_enterprise])], [cite(eu_dir_2022_2555_art_3_1_a)]).
+class_ground(class_qualified_trust_service, [literal(trust_service_provider_status, [qualified_trust_service_provider])], [cite(eu_dir_2022_2555_art_3_1_b)]).
+class_ground(class_top_level_domain_registry, [literal(tld_name_registry, [true])], [cite(eu_dir_2022_2555_art_3_1_b)]).
+class_ground(class_domain_name_system_service, [literal(dns_service_provider, [true])], [cite(eu_dir_2022_2555_art_3_1_b)]).
+class_ground(class_medium_sized_electronic_communications, [literal(public_electronic_communications_provider, [true]), literal(size_category, [medium_sized_enterprise])], [cite(eu_dir_2022_2555_art_3_1_c)]).
+class_ground(class_central_government, [literal(public_administration_kind, [central_government])], [cite(eu_dir_2022_2555_art_3_1_d)]).
+class_ground(class_identified_as_essential, [literal(annex_type_pair, [pair(true, true), pair(true, false), pair(false, true)]), literal(identified_by_member_state_as_essential_entity, [true])], [cite(eu_dir_2022_2555_art_3_1_e)]).
+class_ground(class_critical_entity, [literal(critical_entity_under_directive_2022_2557, [true])], [cite(eu_dir_2022_2555_art_3_1_f)]).
+class_ground(class_former_operator_of_essential_services, [literal(former_operator_of_essential_services_kept_essential_by_member_state, [true])], [cite(eu_dir_2022_2555_art_3_1_g)]).
+
+stage_grounds(size, _, Grounds) :-
     implements(eu_dir_2022_2555_art_2_1),
-    size_possible(State, Sizes),
-    intersection(Sizes, Wanted, Inside),
-    size_test_status(Inside, Sizes, State, Status).
+    findall(ground(Answer, Literals, Citations), size_ground(Answer, Literals, Citations), Grounds).
+stage_grounds(exclusion, GateState, Grounds) :-
+    implements(eu_dir_2022_2555_art_2_7),
+    findall(ground(out_of_scope, Literals, Citations), exclusion_row(GateState, Literals, Citations), Grounds).
+stage_grounds(scope, _, Grounds) :-
+    implements(eu_dir_2022_2555_art_2_2),
+    findall(ground(in_scope, Literals, Citations), scope_ground(_, Literals, Citations), Grounds).
+stage_grounds(class, _, Grounds) :-
+    implements(eu_dir_2022_2555_art_3_1),
+    findall(ground(essential_entity, Literals, Citations), class_ground(_, Literals, Citations), Grounds).
 
-annex_status(true, _, yes).
-annex_status(false, true, yes).
-annex_status(false, false, no).
-annex_status(false, open, pending(annex_ii_type)).
-annex_status(open, true, yes).
-annex_status(open, false, pending(annex_i_type)).
-annex_status(open, open, pending(annex_i_type)).
+exclusion_row(GateState, Literals, Citations) :-
+    exclusion_ground(_, Gating, Literals, Citations),
+    gate_admits(GateState, Gating).
 
-truth_status(open, KeyName, pending(KeyName)).
-truth_status(true, _, yes).
-truth_status(false, _, no).
+exclusion_gate(Profile, open) :-
+    profile_lacks(Profile, public_administration_kind).
+exclusion_gate(Profile, GateState) :-
+    implements(eu_dir_2022_2555_art_2_7),
+    profile_has(Profile, public_administration_kind),
+    profile_get(Profile, public_administration_kind, Kind),
+    kind_gate(Kind, GateState).
 
-equals_status(open, KeyName, _, pending(KeyName)).
-equals_status(Value, _, Wanted, yes) :-
-    Value \== open,
-    Value == Wanted.
-equals_status(Value, _, Wanted, no) :-
-    Value \== open,
-    Value \== Wanted.
+kind_gate(not_public_administration, closed).
+kind_gate(central_government, open).
+kind_gate(regional_with_risk_assessed_services, open).
+kind_gate(other_public_administration, open).
 
-negated_status(yes, no).
-negated_status(no, yes).
-negated_status(pending(KeyName), pending(KeyName)).
+gate_admits(open, gated_by_public_administration_kind).
+gate_admits(open, ungated).
+gate_admits(closed, ungated).
 
-size_test_status([], _, _, no).
-size_test_status(Inside, Sizes, _, yes) :-
-    Inside = [_|_],
-    Inside == Sizes.
-size_test_status(Inside, Sizes, State, pending(KeyName)) :-
-    Inside = [_|_],
-    Inside \== Sizes,
-    first_open_figure(State, KeyName).
+profile_sets(Profile, KeySets) :-
+    root_keys(RootKeys),
+    findall(Key - Values, profile_key_set(Profile, RootKeys, Key, Values), KeySets).
 
-size_possible(State, Sizes) :-
-    figure_bands(State, staff_headcount, StaffBands),
-    key_slot(State, annual_turnover_eur, TurnoverSlot),
-    key_slot(State, annual_balance_sheet_total_eur, BalanceSlot),
-    lowest_financial_bands(TurnoverSlot, BalanceSlot, LowestBands),
-    findall(SizeClass, (member(StaffBand, StaffBands), member(LowestBand, LowestBands), size_by_bands(StaffBand, LowestBand, SizeClass)), AllSizes),
-    sort(AllSizes, Sizes).
+profile_key_set(Profile, RootKeys, Key, Values) :-
+    member(Key, RootKeys),
+    key_set(Profile, Key, Values).
 
-figure_bands(State, KeyName, Bands) :-
-    key_slot(State, KeyName, Slot),
-    slot_bands(Slot, Bands).
+key_set(Profile, Key, Values) :-
+    profile_lacks(Profile, Key),
+    key_domain(Key, Values).
+key_set(Profile, Key, Values) :-
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value),
+    key_kind(Key, Kind),
+    value_set(Kind, Key, Value, Values).
 
-slot_bands(open, [1, 2, 3, 4]).
-slot_bands(Slot, [Slot]) :-
-    integer(Slot).
+value_set(judgement, _, unsure, [true, false]).
+value_set(judgement, _, true, [true]).
+value_set(judgement, _, false, [false]).
+value_set(crisp, _, Value, [Value]).
+value_set(enumeration, _, Value, [Value]).
+value_set(figure, Key, Value, [Band]) :-
+    figure_band(Key, Value, Band).
 
-first_open_figure(State, KeyName) :-
-    first_open_key([staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur], State, KeyName).
+space_from_sets(KeySets, [annex_type_pair - Pairs, size_category - Categories|PlainEntries]) :-
+    cell_value(KeySets, annex_i_type, FirstValues),
+    cell_value(KeySets, annex_ii_type, SecondValues),
+    findall(pair(First, Second), annex_combination(FirstValues, SecondValues, First, Second), Pairs),
+    cell_value(KeySets, staff_headcount, StaffBands),
+    cell_value(KeySets, annual_turnover_eur, TurnoverBands),
+    cell_value(KeySets, annual_balance_sheet_total_eur, BalanceBands),
+    findall(Category, band_combination(StaffBands, TurnoverBands, BalanceBands, Category), RawCategories),
+    sort(RawCategories, Categories),
+    findall(Key - Values, plain_entry(KeySets, Key, Values), PlainEntries).
 
-first_open_key([Candidate|Candidates], State, KeyName) :-
-    key_slot(State, Candidate, Slot),
-    first_open_step(Slot, Candidate, Candidates, State, KeyName).
+annex_combination(FirstValues, SecondValues, First, Second) :-
+    member(First, FirstValues),
+    member(Second, SecondValues).
 
-first_open_step(open, Candidate, _, _, Candidate).
-first_open_step(Slot, _, Candidates, State, KeyName) :-
-    Slot \== open,
-    first_open_key(Candidates, State, KeyName).
+band_combination(StaffBands, TurnoverBands, BalanceBands, Category) :-
+    member(StaffBand, StaffBands),
+    member(TurnoverBand, TurnoverBands),
+    member(BalanceBand, BalanceBands),
+    band_size_category(StaffBand, TurnoverBand, BalanceBand, Category).
 
-tests_status([], _, yes).
-tests_status([Test|Tests], State, Status) :-
-    test_status(State, Test, First),
-    tests_step(First, Tests, State, Status).
+plain_entry(KeySets, Key, Values) :-
+    member(Key - Values, KeySets),
+    key_role(Key, plain).
 
-tests_step(no, _, _, no).
-tests_step(yes, Tests, State, Status) :-
-    tests_status(Tests, State, Status).
-tests_step(pending(KeyName), Tests, State, Status) :-
-    tests_status(Tests, State, Later),
-    pending_and(Later, KeyName, Status).
+cell_value([Name - Values|_], Name, Values).
+cell_value([Name - _|Entries], Variable, Values) :-
+    dif(Name, Variable),
+    cell_value(Entries, Variable, Values).
 
-pending_and(no, _, no).
-pending_and(yes, KeyName, pending(KeyName)).
-pending_and(pending(_), KeyName, pending(KeyName)).
+cell_put([Name - _|Entries], Name, Values, [Name - Values|Entries]).
+cell_put([Name - Old|Entries], Variable, Values, [Name - Old|Updated]) :-
+    dif(Name, Variable),
+    cell_put(Entries, Variable, Values, Updated).
 
-ground_status(State, ground(_, _, Tests), Status) :-
-    tests_status(Tests, State, Status).
+query_tree(Query, GateState, KeySets, DecisionTree) :-
+    space_from_sets(KeySets, Space),
+    query_program(Query, Program),
+    initial_phase(Query, GateState, Phase),
+    tree_for(Phase, Program, Space, DecisionTree).
 
-boolean_or(true, _, true).
-boolean_or(false, Truth, Truth).
+query_program(Query, program(Query, ScopeGrounds, ClassGrounds)) :-
+    stage_grounds(scope, open, ScopeGrounds),
+    stage_grounds(class, open, ClassGrounds).
 
-boolean_and(true, Truth, Truth).
-boolean_and(false, _, false).
+initial_phase(size, _, stage(size, Grounds)) :-
+    stage_grounds(size, open, Grounds).
+initial_phase(scope, GateState, stage(exclusion, Grounds)) :-
+    stage_grounds(exclusion, GateState, Grounds).
+initial_phase(class, GateState, stage(exclusion, Grounds)) :-
+    stage_grounds(exclusion, GateState, Grounds).
 
-boolean_not(true, false).
-boolean_not(false, true).
+tree_for(stage(Stage, []), Program, Space, DecisionTree) :-
+    stage_negative(Stage, Program, Space, DecisionTree).
+tree_for(stage(Stage, [ground(Answer, Literals, Citations)|Grounds]), Program, Space, DecisionTree) :-
+    conjunction_tree(Literals, Space, Program, positive(Stage, Answer, Citations), stage(Stage, Grounds), DecisionTree).
+
+conjunction_tree([], Space, Program, OnTrue, _, DecisionTree) :-
+    continuation_tree(OnTrue, Program, Space, DecisionTree).
+conjunction_tree([literal(Variable, TrueValues)|Literals], Space, Program, OnTrue, OnFalse, DecisionTree) :-
+    cell_value(Space, Variable, Domain),
+    intersection(Domain, TrueValues, Inside),
+    subtract(Domain, TrueValues, Outside),
+    literal_tree(Inside, Outside, Variable, Literals, Space, Program, OnTrue, OnFalse, DecisionTree).
+
+literal_tree([], _, _, _, Space, Program, _, OnFalse, DecisionTree) :-
+    continuation_tree(OnFalse, Program, Space, DecisionTree).
+literal_tree([_|_], [], _, Literals, Space, Program, OnTrue, OnFalse, DecisionTree) :-
+    conjunction_tree(Literals, Space, Program, OnTrue, OnFalse, DecisionTree).
+literal_tree([FirstInside|OtherInside], [FirstOutside|OtherOutside], Variable, Literals, Space, Program, OnTrue, OnFalse, DecisionTree) :-
+    cell_put(Space, Variable, [FirstInside|OtherInside], InsideSpace),
+    cell_put(Space, Variable, [FirstOutside|OtherOutside], OutsideSpace),
+    conjunction_tree(Literals, InsideSpace, Program, OnTrue, OnFalse, InsideTree),
+    continuation_tree(OnFalse, Program, OutsideSpace, OutsideTree),
+    joined_tree(Variable, [FirstInside|OtherInside], [FirstOutside|OtherOutside], InsideTree, OutsideTree, DecisionTree).
+
+continuation_tree(positive(exclusion, _, _), _, _, leaf(out_of_scope, [])) :-
+    implements(eu_dir_2022_2555_art_2_7).
+continuation_tree(positive(scope, _, Citations), program(scope, _, _), _, leaf(in_scope, Citations)) :-
+    implements(eu_dir_2022_2555_art_2_2).
+continuation_tree(positive(scope, _, _), program(class, ScopeGrounds, ClassGrounds), Space, DecisionTree) :-
+    implements(eu_dir_2022_2555_art_3_1),
+    tree_for(stage(class, ClassGrounds), program(class, ScopeGrounds, ClassGrounds), Space, DecisionTree).
+continuation_tree(positive(class, _, Citations), _, _, leaf(essential_entity, Citations)) :-
+    implements(eu_dir_2022_2555_art_3_1).
+continuation_tree(positive(size, Answer, _), _, _, leaf(Answer, [])) :-
+    implements(eu_dir_2022_2555_art_2_1).
+continuation_tree(stage(Stage, Grounds), Program, Space, DecisionTree) :-
+    tree_for(stage(Stage, Grounds), Program, Space, DecisionTree).
+
+stage_negative(exclusion, program(Query, ScopeGrounds, ClassGrounds), Space, DecisionTree) :-
+    tree_for(stage(scope, ScopeGrounds), program(Query, ScopeGrounds, ClassGrounds), Space, DecisionTree).
+stage_negative(scope, _, _, leaf(out_of_scope, [])) :-
+    implements(eu_dir_2022_2555_art_2_1).
+stage_negative(class, _, _, leaf(important_entity, [])) :-
+    implements(eu_dir_2022_2555_art_3_2).
+stage_negative(size, _, _, leaf(large_enterprise, [])) :-
+    implements(eu_recommendation_2003_361_annex_art_2_1).
+
+joined_tree(Variable, Inside, Outside, leaf(InsideResult, InsideCitations), leaf(OutsideResult, OutsideCitations), DecisionTree) :-
+    memberd_t(InsideResult, [OutsideResult], IsSame),
+    joined_leaves(IsSame, Variable, Inside, Outside, leaf(InsideResult, InsideCitations), leaf(OutsideResult, OutsideCitations), DecisionTree).
+joined_tree(Variable, Inside, Outside, node(NodeVariable, NodeInside, NodeOutside, NodeTrue, NodeFalse), OutsideTree, node(Variable, Inside, Outside, node(NodeVariable, NodeInside, NodeOutside, NodeTrue, NodeFalse), OutsideTree)).
+joined_tree(Variable, Inside, Outside, leaf(Result, Citations), node(NodeVariable, NodeInside, NodeOutside, NodeTrue, NodeFalse), node(Variable, Inside, Outside, leaf(Result, Citations), node(NodeVariable, NodeInside, NodeOutside, NodeTrue, NodeFalse))).
+
+joined_leaves(true, _, _, _, leaf(Result, InsideCitations), leaf(_, OutsideCitations), leaf(Result, Citations)) :-
+    append(InsideCitations, OutsideCitations, AllCitations),
+    sort(AllCitations, Citations).
+joined_leaves(false, Variable, Inside, Outside, InsideTree, OutsideTree, node(Variable, Inside, Outside, InsideTree, OutsideTree)).
+
+can_change_t(Key, DecisionTree, KeySets, Truth) :-
+    space_from_sets(KeySets, Space),
+    key_role(Key, Role),
+    role_flips(Role, Key, KeySets, Flips),
+    some_flip_t(Flips, DecisionTree, Space, Truth).
+
+role_flips(plain, Key, KeySets, Flips) :-
+    cell_value(KeySets, Key, Values),
+    findall(flip(Key, FirstValue, SecondValue), distinct_pair(Values, FirstValue, SecondValue), Flips).
+role_flips(annex_first, _, KeySets, Flips) :-
+    cell_value(KeySets, annex_i_type, FirstValues),
+    cell_value(KeySets, annex_ii_type, SecondValues),
+    findall(flip(annex_type_pair, pair(FirstA, Second), pair(FirstB, Second)), annex_first_flip(FirstValues, SecondValues, FirstA, FirstB, Second), Flips).
+role_flips(annex_second, _, KeySets, Flips) :-
+    cell_value(KeySets, annex_i_type, FirstValues),
+    cell_value(KeySets, annex_ii_type, SecondValues),
+    findall(flip(annex_type_pair, pair(First, SecondA), pair(First, SecondB)), annex_second_flip(FirstValues, SecondValues, First, SecondA, SecondB), Flips).
+role_flips(figure(Measure), _, KeySets, Flips) :-
+    cell_value(KeySets, staff_headcount, StaffBands),
+    cell_value(KeySets, annual_turnover_eur, TurnoverBands),
+    cell_value(KeySets, annual_balance_sheet_total_eur, BalanceBands),
+    findall(LowerCategory - HigherCategory, figure_category_pair(Measure, StaffBands, TurnoverBands, BalanceBands, LowerCategory, HigherCategory), RawPairs),
+    sort(RawPairs, CategoryPairs),
+    findall(flip(size_category, LowerCategory, HigherCategory), member(LowerCategory - HigherCategory, CategoryPairs), Flips).
+
+distinct_pair(Values, FirstValue, SecondValue) :-
+    append(_, [FirstValue|Later], Values),
+    member(SecondValue, Later).
+
+annex_first_flip(FirstValues, SecondValues, FirstA, FirstB, Second) :-
+    distinct_pair(FirstValues, FirstA, FirstB),
+    member(Second, SecondValues).
+
+annex_second_flip(FirstValues, SecondValues, First, SecondA, SecondB) :-
+    member(First, FirstValues),
+    distinct_pair(SecondValues, SecondA, SecondB).
+
+figure_category_pair(staff, StaffBands, TurnoverBands, BalanceBands, LowerCategory, HigherCategory) :-
+    distinct_pair(StaffBands, StaffA, StaffB),
+    member(TurnoverBand, TurnoverBands),
+    member(BalanceBand, BalanceBands),
+    band_size_category(StaffA, TurnoverBand, BalanceBand, CategoryA),
+    band_size_category(StaffB, TurnoverBand, BalanceBand, CategoryB),
+    ordered_categories(CategoryA, CategoryB, LowerCategory, HigherCategory).
+figure_category_pair(turnover, StaffBands, TurnoverBands, BalanceBands, LowerCategory, HigherCategory) :-
+    member(StaffBand, StaffBands),
+    distinct_pair(TurnoverBands, TurnoverA, TurnoverB),
+    member(BalanceBand, BalanceBands),
+    band_size_category(StaffBand, TurnoverA, BalanceBand, CategoryA),
+    band_size_category(StaffBand, TurnoverB, BalanceBand, CategoryB),
+    ordered_categories(CategoryA, CategoryB, LowerCategory, HigherCategory).
+figure_category_pair(balance, StaffBands, TurnoverBands, BalanceBands, LowerCategory, HigherCategory) :-
+    member(StaffBand, StaffBands),
+    member(TurnoverBand, TurnoverBands),
+    distinct_pair(BalanceBands, BalanceA, BalanceB),
+    band_size_category(StaffBand, TurnoverBand, BalanceA, CategoryA),
+    band_size_category(StaffBand, TurnoverBand, BalanceB, CategoryB),
+    ordered_categories(CategoryA, CategoryB, LowerCategory, HigherCategory).
+
+ordered_categories(CategoryA, CategoryB, LowerCategory, HigherCategory) :-
+    dif(CategoryA, CategoryB),
+    clausal_msort([CategoryA, CategoryB], [LowerCategory, HigherCategory]).
+
+some_flip_t([], _, _, false).
+some_flip_t([Flip|Flips], DecisionTree, Space, Truth) :-
+    walk_t(first_side, DecisionTree, DecisionTree, Flip, Space, Found),
+    some_flip_next(Found, Flips, DecisionTree, Space, Truth).
+
+some_flip_next(true, _, _, _, true).
+some_flip_next(false, Flips, DecisionTree, Space, Truth) :-
+    some_flip_t(Flips, DecisionTree, Space, Truth).
+
+walk_t(first_side, node(Variable, Inside, Outside, InsideTree, OutsideTree), SecondTree, Flip, Space, Truth) :-
+    flip_value(first_side, Flip, FixedValue),
+    step_options(node(Variable, Inside, Outside, InsideTree, OutsideTree), FixedValue, Flip, Space, Options),
+    first_options_t(Options, SecondTree, second_side, Flip, Truth).
+walk_t(first_side, leaf(Result, Citations), node(Variable, Inside, Outside, InsideTree, OutsideTree), Flip, Space, Truth) :-
+    flip_value(second_side, Flip, FixedValue),
+    step_options(node(Variable, Inside, Outside, InsideTree, OutsideTree), FixedValue, Flip, Space, Options),
+    second_options_t(Options, leaf(Result, Citations), first_side, Flip, Truth).
+walk_t(first_side, leaf(FirstResult, _), leaf(SecondResult, _), _, _, Truth) :-
+    results_differ_t(FirstResult, SecondResult, Truth).
+walk_t(second_side, FirstTree, node(Variable, Inside, Outside, InsideTree, OutsideTree), Flip, Space, Truth) :-
+    flip_value(second_side, Flip, FixedValue),
+    step_options(node(Variable, Inside, Outside, InsideTree, OutsideTree), FixedValue, Flip, Space, Options),
+    second_options_t(Options, FirstTree, first_side, Flip, Truth).
+walk_t(second_side, node(Variable, Inside, Outside, InsideTree, OutsideTree), leaf(Result, Citations), Flip, Space, Truth) :-
+    flip_value(first_side, Flip, FixedValue),
+    step_options(node(Variable, Inside, Outside, InsideTree, OutsideTree), FixedValue, Flip, Space, Options),
+    first_options_t(Options, leaf(Result, Citations), second_side, Flip, Truth).
+walk_t(second_side, leaf(FirstResult, _), leaf(SecondResult, _), _, _, Truth) :-
+    results_differ_t(FirstResult, SecondResult, Truth).
+
+flip_value(first_side, flip(_, FirstValue, _), FirstValue).
+flip_value(second_side, flip(_, _, SecondValue), SecondValue).
+
+first_options_t([], _, _, _, false).
+first_options_t([option(Child, ChildSpace)|Options], SecondTree, Turn, Flip, Truth) :-
+    walk_t(Turn, Child, SecondTree, Flip, ChildSpace, Found),
+    first_options_next(Found, Options, SecondTree, Turn, Flip, Truth).
+
+first_options_next(true, _, _, _, _, true).
+first_options_next(false, Options, SecondTree, Turn, Flip, Truth) :-
+    first_options_t(Options, SecondTree, Turn, Flip, Truth).
+
+second_options_t([], _, _, _, false).
+second_options_t([option(Child, ChildSpace)|Options], FirstTree, Turn, Flip, Truth) :-
+    walk_t(Turn, FirstTree, Child, Flip, ChildSpace, Found),
+    second_options_next(Found, Options, FirstTree, Turn, Flip, Truth).
+
+second_options_next(true, _, _, _, _, true).
+second_options_next(false, Options, FirstTree, Turn, Flip, Truth) :-
+    second_options_t(Options, FirstTree, Turn, Flip, Truth).
+
+step_options(node(Variable, Inside, Outside, InsideTree, OutsideTree), FixedValue, flip(FlipVariable, _, _), Space, Options) :-
+    memberd_t(Variable, [FlipVariable], IsFlipped),
+    flipped_options(IsFlipped, Variable, Inside, Outside, InsideTree, OutsideTree, FixedValue, Space, Options).
+
+flipped_options(true, _, Inside, _, InsideTree, OutsideTree, FixedValue, Space, [option(Child, Space)]) :-
+    memberd_t(FixedValue, Inside, IsInside),
+    fixed_child(IsInside, InsideTree, OutsideTree, Child).
+flipped_options(false, Variable, Inside, Outside, InsideTree, OutsideTree, _, Space, Options) :-
+    cell_value(Space, Variable, Domain),
+    intersection(Inside, Domain, InsideNow),
+    intersection(Outside, Domain, OutsideNow),
+    branch_options(InsideNow, Variable, InsideTree, Space, InsideOptions),
+    branch_options(OutsideNow, Variable, OutsideTree, Space, OutsideOptions),
+    append(InsideOptions, OutsideOptions, Options).
+
+fixed_child(true, InsideTree, _, InsideTree).
+fixed_child(false, _, OutsideTree, OutsideTree).
+
+branch_options([], _, _, _, []).
+branch_options([FirstValue|OtherValues], Variable, Child, Space, [option(Child, Narrowed)]) :-
+    cell_put(Space, Variable, [FirstValue|OtherValues], Narrowed).
+
+results_differ_t(FirstResult, SecondResult, Truth) :-
+    memberd_t(FirstResult, [SecondResult], IsSame),
+    truth_negation(IsSame, Truth).
 
 truth_negation(true, false).
 truth_negation(false, true).
 
-dp_group_order([group(annex, [annex_i_type, annex_ii_type]), group(size, [staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur]), group(trust_service_provider_status, [trust_service_provider_status]), group(public_administration_in_national_security_defence_or_law_enforcement, [public_administration_in_national_security_defence_or_law_enforcement]), group(exempted_from_dora_scope_by_member_state, [exempted_from_dora_scope_by_member_state]), group(critical_entity_under_directive_2022_2557, [critical_entity_under_directive_2022_2557]), group(domain_name_registration_service_entity, [domain_name_registration_service_entity]), group(public_electronic_communications_provider, [public_electronic_communications_provider]), group(tld_name_registry, [tld_name_registry]), group(dns_service_provider, [dns_service_provider]), group(sole_provider_of_an_essential_service_in_a_member_state, [sole_provider_of_an_essential_service_in_a_member_state]), group(disruption_could_significantly_impact_public_safety_security_or_health, [disruption_could_significantly_impact_public_safety_security_or_health]), group(disruption_could_induce_a_significant_systemic_risk, [disruption_could_induce_a_significant_systemic_risk]), group(critical_by_specific_national_or_regional_importance, [critical_by_specific_national_or_regional_importance]), group(public_administration_kind, [public_administration_kind]), group(services_or_activities_in_union, [services_or_activities_in_union])]).
+behind_t(Key, Other, DecisionTree, KeySets, Truth) :-
+    cell_value(KeySets, Other, OtherValues),
+    behind_values_t(OtherValues, Key, Other, DecisionTree, KeySets, Truth).
 
-query_groups(scope, Groups) :-
-    dp_group_order(Groups).
-query_groups(class, Groups) :-
-    dp_group_order(ScopeGroups),
-    append(ScopeGroups, [group(identified_by_member_state_as_essential_entity, [identified_by_member_state_as_essential_entity]), group(former_operator_of_essential_services_kept_essential_by_member_state, [former_operator_of_essential_services_kept_essential_by_member_state])], Groups).
+behind_values_t([], _, _, _, _, false).
+behind_values_t([Value|Values], Key, Other, DecisionTree, KeySets, Truth) :-
+    cell_put(KeySets, Other, [Value], Restricted),
+    can_change_t(Key, DecisionTree, Restricted, Changes),
+    behind_value_next(Changes, Values, Key, Other, DecisionTree, KeySets, Truth).
 
-initial_copy(s(false, false, none, none, false, false, false, false, false)).
+behind_value_next(false, _, _, _, _, _, true).
+behind_value_next(true, Values, Key, Other, DecisionTree, KeySets, Truth) :-
+    behind_values_t(Values, Key, Other, DecisionTree, KeySets, Truth).
 
-pass_pairs(State, VaryKey, group(Group, Keys), Pairs) :-
-    memberd_t(VaryKey, Keys, Varies),
-    group_pairs(Varies, State, VaryKey, Group, Keys, Pairs).
+gated_t(_, [], _, _, false).
+gated_t(Key, [Other|Others], DecisionTree, KeySets, Truth) :-
+    memberd_t(Other, [Key], IsSame),
+    gated_against(IsSame, Key, Other, Others, DecisionTree, KeySets, Truth).
 
-group_pairs(false, State, _, Group, Keys, Pairs) :-
-    group_values(Group, Keys, State, Values),
-    maplist(same_pair, Values, Pairs).
-group_pairs(true, State, VaryKey, Group, Keys, Pairs) :-
-    varying_pairs(State, VaryKey, Group, Keys, Pairs).
+gated_against(true, Key, _, Others, DecisionTree, KeySets, Truth) :-
+    gated_t(Key, Others, DecisionTree, KeySets, Truth).
+gated_against(false, Key, Other, Others, DecisionTree, KeySets, Truth) :-
+    behind_t(Key, Other, DecisionTree, KeySets, Behind),
+    gated_after_behind(Behind, Key, Other, Others, DecisionTree, KeySets, Truth).
 
-same_pair(Value, Value - Value).
+gated_after_behind(false, Key, _, Others, DecisionTree, KeySets, Truth) :-
+    gated_t(Key, Others, DecisionTree, KeySets, Truth).
+gated_after_behind(true, Key, Other, Others, DecisionTree, KeySets, Truth) :-
+    behind_t(Other, Key, DecisionTree, KeySets, BehindBack),
+    gated_after_back(BehindBack, Key, Others, DecisionTree, KeySets, Truth).
 
-group_values(size, _, State, Sizes) :-
-    size_possible(State, Sizes).
-group_values(Group, Keys, State, Values) :-
-    dif(Group, size),
-    findall(Value, (fill_keys(Keys, State, Filled), bound_group_value(Group, Filled, Value)), RawValues),
-    sort(RawValues, Values).
+gated_after_back(false, _, _, _, _, true).
+gated_after_back(true, Key, Others, DecisionTree, KeySets, Truth) :-
+    gated_t(Key, Others, DecisionTree, KeySets, Truth).
 
-bound_group_value(annex, Filled, annex_value(AnnexOne, AnnexType)) :-
-    implements(eu_dir_2022_2555_art_2_1),
-    key_slot(Filled, annex_i_type, AnnexOne),
-    key_slot(Filled, annex_ii_type, AnnexTwo),
-    boolean_or(AnnexOne, AnnexTwo, AnnexType).
-bound_group_value(size, Filled, SizeClass) :-
-    size_possible(Filled, [SizeClass]).
-bound_group_value(Group, Filled, Value) :-
-    dif(Group, annex),
-    dif(Group, size),
-    key_slot(Filled, Group, Value).
+named_key(Candidates, DecisionTree, KeySets, Named) :-
+    gate_priority(Priority),
+    findall(Key, priority_candidate(Priority, Candidates, Key), ScanOrder),
+    first_ungated(Candidates, ScanOrder, DecisionTree, KeySets, Found),
+    named_from(Found, Candidates, Named).
 
-fill_keys([], State, State).
-fill_keys([KeyName|Keys], State, Filled) :-
-    key_slot(State, KeyName, Slot),
-    slot_options(Slot, KeyName, Options),
-    member(Value, Options),
-    set_key(State, KeyName, Value, NextState),
-    fill_keys(Keys, NextState, Filled).
+priority_candidate(Priority, Candidates, Key) :-
+    member(Key, Priority),
+    member(Key, Candidates).
 
-slot_options(open, KeyName, Options) :-
-    key_domain(KeyName, Options).
-slot_options(Slot, _, [Slot]) :-
-    Slot \== open.
+first_ungated([], _, _, _, none).
+first_ungated([Key|Keys], ScanOrder, DecisionTree, KeySets, Found) :-
+    gated_t(Key, ScanOrder, DecisionTree, KeySets, Gated),
+    first_ungated_next(Gated, Key, Keys, ScanOrder, DecisionTree, KeySets, Found).
 
-varying_pairs(State, VaryKey, Group, Keys, Pairs) :-
-    subtract(Keys, [VaryKey], OtherKeys),
-    key_domain(VaryKey, Values),
-    findall(FirstValue - SecondValue, (fill_keys(OtherKeys, State, Filled), member(FirstChoice, Values), member(SecondChoice, Values), FirstChoice @< SecondChoice, set_key(Filled, VaryKey, FirstChoice, FirstState), set_key(Filled, VaryKey, SecondChoice, SecondState), bound_group_value(Group, FirstState, FirstValue), bound_group_value(Group, SecondState, SecondValue), FirstValue \== SecondValue), RawPairs),
-    sort(RawPairs, Pairs).
+first_ungated_next(false, Key, _, _, _, _, found(Key)).
+first_ungated_next(true, _, Keys, ScanOrder, DecisionTree, KeySets, Found) :-
+    first_ungated(Keys, ScanOrder, DecisionTree, KeySets, Found).
 
-dp_step(Query, Group, Pairs, States, NextStates) :-
-    findall(FirstNext - SecondNext, (member(FirstCopy - SecondCopy, States), member(FirstValue - SecondValue, Pairs), copy_update(Query, Group, FirstValue, FirstCopy, FirstNext), copy_update(Query, Group, SecondValue, SecondCopy, SecondNext)), RawStates),
-    sort(RawStates, NextStates).
+named_from(found(Key), _, Key).
+named_from(none, [First|_], First).
 
-copy_update(_, _, _, done(Result), done(Result)).
-copy_update(Query, Group, Value, Copy, Next) :-
-    Copy = s(_, _, _, _, _, _, _, _, _),
-    field_update(Query, Group, Value, Copy, Updated),
-    normalize_copy(Query, Updated, Next).
+size_class(Profile, Size, Citations) :-
+    nis2_scope_entity_class_input_problems(Profile, Problems),
+    query_answer(Problems, size, Profile, Size, Citations).
 
-essential_or(class, Essential, Added, NextEssential) :-
-    boolean_or(Essential, Added, NextEssential).
-essential_or(scope, Essential, _, Essential).
+scope_decision(Profile, Result, Citations) :-
+    nis2_scope_entity_class_input_problems(Profile, Problems),
+    query_answer(Problems, scope, Profile, Result, Citations).
 
-trust_flags(not_a_trust_service_provider, true, false).
-trust_flags(non_qualified_trust_service_provider, false, false).
-trust_flags(qualified_trust_service_provider, false, true).
+entity_class(Profile, Class, Citations) :-
+    nis2_scope_entity_class_input_problems(Profile, Problems),
+    query_answer(Problems, class, Profile, Class, Citations).
 
-administration_flags(not_public_administration, false, false).
-administration_flags(central_government, true, true).
-administration_flags(regional_with_risk_assessed_services, true, false).
-administration_flags(other_public_administration, false, false).
+query_answer([], Query, Profile, Answer, Citations) :-
+    well_formed_answer(Query, Profile, Answer, Citations).
+query_answer([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
 
-point_judgement(sole_provider_of_an_essential_service_in_a_member_state) :-
-    implements(eu_dir_2022_2555_art_2_2_b).
-point_judgement(disruption_could_significantly_impact_public_safety_security_or_health) :-
-    implements(eu_dir_2022_2555_art_2_2_c).
-point_judgement(disruption_could_induce_a_significant_systemic_risk) :-
-    implements(eu_dir_2022_2555_art_2_2_d).
-point_judgement(critical_by_specific_national_or_regional_importance) :-
-    implements(eu_dir_2022_2555_art_2_2_e).
+well_formed_answer(Query, Profile, Answer, Citations) :-
+    profile_sets(Profile, KeySets),
+    exclusion_gate(Profile, GateState),
+    query_tree(Query, GateState, KeySets, DecisionTree),
+    tree_answer(DecisionTree, Query, GateState, Profile, KeySets, Answer, Citations).
 
-registry_provider(tld_name_registry).
-registry_provider(dns_service_provider).
+tree_answer(leaf(Result, LeafCitations), Query, GateState, _, KeySets, Result, Citations) :-
+    settled_citations(Result, Query, GateState, KeySets, LeafCitations, Citations).
+tree_answer(node(Variable, Inside, Outside, InsideTree, OutsideTree), Query, GateState, Profile, KeySets, Answer, []) :-
+    unsettled_answer(node(Variable, Inside, Outside, InsideTree, OutsideTree), Query, GateState, Profile, KeySets, Answer).
 
-field_update(_, annex, annex_value(AnnexOne, AnnexType), s(_, _, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential)) :-
+settled_citations(_, size, _, _, _, [cite(eu_dir_2022_2555_art_2_1)]) :-
     implements(eu_dir_2022_2555_art_2_1).
-field_update(Query, size, SizeClass, s(AnnexType, AnnexOne, _, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_3_1_a),
-    size_flags(SizeClass, _, _, Large),
-    boolean_and(AnnexOne, Large, LargeAnnexOne),
-    essential_or(Query, Essential, LargeAnnexOne, NextEssential).
-field_update(Query, trust_service_provider_status, Status, s(AnnexType, AnnexOne, SizeClass, _, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_2_2_a_ii),
-    trust_flags(Status, NotTrust, Qualified),
-    boolean_not(NotTrust, Provider),
-    boolean_or(Points, Provider, NextPoints),
-    essential_or(Query, Essential, Qualified, NextEssential).
-field_update(_, public_administration_in_national_security_defence_or_law_enforcement, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, NextExcluded, Final, Direct, Points, Essential)) :-
-    implements(eu_dir_2022_2555_art_2_7),
-    boolean_and(Value, NotTrust, Excludes),
-    boolean_or(Excluded, Excludes, NextExcluded).
-field_update(_, exempted_from_dora_scope_by_member_state, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, _, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, NextExcluded, true, Direct, Points, Essential)) :-
-    implements(eu_dir_2022_2555_art_2_10),
-    boolean_or(Excluded, Value, NextExcluded).
-field_update(Query, critical_entity_under_directive_2022_2557, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, NextDirect, Points, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_2_3),
-    boolean_or(Direct, Value, NextDirect),
-    essential_or(Query, Essential, Value, NextEssential).
-field_update(_, domain_name_registration_service_entity, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, NextDirect, Points, Essential)) :-
-    implements(eu_dir_2022_2555_art_2_4),
-    boolean_or(Direct, Value, NextDirect).
-field_update(Query, public_electronic_communications_provider, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_2_2_a_i),
-    boolean_or(Points, Value, NextPoints),
-    size_flags(SizeClass, _, Medium, _),
-    boolean_and(Value, Medium, MediumProvider),
-    essential_or(Query, Essential, MediumProvider, NextEssential).
-field_update(Query, Group, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, NextEssential)) :-
-    registry_provider(Group),
-    implements(eu_dir_2022_2555_art_2_2_a_iii),
-    boolean_or(Points, Value, NextPoints),
-    essential_or(Query, Essential, Value, NextEssential).
-field_update(_, Group, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, Essential)) :-
-    point_judgement(Group),
-    boolean_or(Points, Value, NextPoints).
-field_update(Query, public_administration_kind, Kind, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_2_2_f_i),
-    administration_flags(Kind, PointGround, Central),
-    boolean_or(Points, PointGround, NextPoints),
-    essential_or(Query, Essential, Central, NextEssential).
-field_update(_, services_or_activities_in_union, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, NextPoints, Essential)) :-
-    implements(eu_dir_2022_2555_art_2_1),
-    size_flags(SizeClass, AtLeastMedium, _, _),
-    boolean_and(Value, AtLeastMedium, SizeRule),
-    boolean_or(Points, SizeRule, NextPoints).
-field_update(Query, identified_by_member_state_as_essential_entity, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_3_1_e),
-    boolean_and(AnnexType, Value, Identified),
-    essential_or(Query, Essential, Identified, NextEssential).
-field_update(Query, former_operator_of_essential_services_kept_essential_by_member_state, Value, s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, Essential), s(AnnexType, AnnexOne, SizeClass, NotTrust, Excluded, Final, Direct, Points, NextEssential)) :-
-    implements(eu_dir_2022_2555_art_3_1_g),
-    essential_or(Query, Essential, Value, NextEssential).
-
-normalize_copy(Query, Copy, Next) :-
-    Copy = s(_, _, _, _, Excluded, Final, _, _, _),
-    normalize_step(Excluded, Final, Query, Copy, Next).
-
-normalize_step(true, _, _, _, done(out_of_scope)) :-
-    implements(eu_dir_2022_2555_art_2_7).
-normalize_step(false, false, _, Copy, Copy).
-normalize_step(false, true, Query, Copy, Next) :-
-    Copy = s(AnnexType, _, _, _, _, _, Direct, Points, Essential),
-    boolean_and(AnnexType, Points, PointScope),
-    boolean_or(Direct, PointScope, InScope),
-    settled_copy(Query, InScope, Essential, Copy, Next).
-
-settled_copy(_, false, _, Copy, Copy).
-settled_copy(scope, true, _, _, done(in_scope)) :-
-    implements(eu_dir_2022_2555_art_2_2).
-settled_copy(class, true, true, _, done(essential_entity)) :-
-    implements(eu_dir_2022_2555_art_3_1_a).
-settled_copy(class, true, false, Copy, Copy).
-
-final_result(_, done(Result), Result).
-final_result(Query, s(AnnexType, _, _, _, Excluded, _, Direct, Points, Essential), Result) :-
-    boolean_and(AnnexType, Points, PointScope),
-    boolean_or(Direct, PointScope, InScope),
-    final_answer(Query, Excluded, InScope, Essential, Result).
-
-final_answer(_, true, _, _, out_of_scope) :-
-    implements(eu_dir_2022_2555_art_2_7).
-final_answer(_, false, false, _, out_of_scope) :-
-    implements(eu_dir_2022_2555_art_2_1).
-final_answer(scope, false, true, _, in_scope) :-
-    implements(eu_dir_2022_2555_art_2_2).
-final_answer(class, false, true, true, essential_entity) :-
-    implements(eu_dir_2022_2555_art_3_1_a).
-final_answer(class, false, true, false, important_entity) :-
+settled_citations(in_scope, scope, _, KeySets, LeafCitations, Citations) :-
+    implements(eu_dir_2022_2555_art_2_2),
+    space_from_sets(KeySets, Space),
+    stage_grounds(scope, open, Grounds),
+    first_given_true(Grounds, Space, Found),
+    positive_citations(Found, LeafCitations, Citations).
+settled_citations(out_of_scope, scope, GateState, KeySets, _, Citations) :-
+    out_citations(GateState, KeySets, Citations).
+settled_citations(out_of_scope, class, GateState, KeySets, _, Citations) :-
+    out_citations(GateState, KeySets, Citations).
+settled_citations(essential_entity, class, _, KeySets, LeafCitations, Citations) :-
+    implements(eu_dir_2022_2555_art_3_1),
+    space_from_sets(KeySets, Space),
+    stage_grounds(class, open, Grounds),
+    first_given_true(Grounds, Space, Found),
+    positive_citations(Found, LeafCitations, Citations).
+settled_citations(important_entity, class, _, _, _, [cite(eu_dir_2022_2555_art_3_2)]) :-
     implements(eu_dir_2022_2555_art_3_2).
 
-pair_verdict(done(FirstResult) - done(SecondResult), differ) :-
-    FirstResult \== SecondResult.
-pair_verdict(done(FirstResult) - done(SecondResult), same) :-
-    FirstResult == SecondResult.
-pair_verdict(FirstCopy - _, open) :-
-    FirstCopy = s(_, _, _, _, _, _, _, _, _).
-pair_verdict(done(_) - SecondCopy, open) :-
-    SecondCopy = s(_, _, _, _, _, _, _, _, _).
+out_citations(GateState, KeySets, Citations) :-
+    implements(eu_dir_2022_2555_art_2_10),
+    space_from_sets(KeySets, Space),
+    stage_grounds(exclusion, GateState, Grounds),
+    first_given_true(Grounds, Space, Found),
+    negative_citations(Found, Citations).
 
-states_verdict([], same).
-states_verdict([Pair|Pairs], Verdict) :-
-    pair_verdict(Pair, First),
-    states_verdict(Pairs, Rest),
-    verdict_join(First, Rest, Verdict).
+positive_citations(found(Citations), _, Citations).
+positive_citations(none, LeafCitations, LeafCitations).
 
-verdict_join(differ, _, differ).
-verdict_join(open, differ, differ).
-verdict_join(open, open, open).
-verdict_join(open, same, open).
-verdict_join(same, Rest, Rest).
+negative_citations(found(Citations), Citations).
+negative_citations(none, [cite(eu_dir_2022_2555_art_2_1), cite(eu_dir_2022_2555_art_2_2), cite(eu_dir_2022_2555_art_2_3), cite(eu_dir_2022_2555_art_2_4)]) :-
+    implements(eu_dir_2022_2555_art_2_1).
 
-results_differ(FirstResult, SecondResult, true) :-
-    FirstResult \== SecondResult.
-results_differ(FirstResult, SecondResult, false) :-
-    FirstResult == SecondResult.
+first_given_true([], _, none).
+first_given_true([ground(_, Literals, Citations)|Grounds], Space, Found) :-
+    literals_given_true_t(Literals, Space, Truth),
+    first_given_next(Truth, Citations, Grounds, Space, Found).
 
-dp_change(Query, _, _, [], States, Truth) :-
-    findall(Flag, (member(FirstCopy - SecondCopy, States), final_result(Query, FirstCopy, FirstResult), final_result(Query, SecondCopy, SecondResult), results_differ(FirstResult, SecondResult, Flag)), Flags),
-    memberd_t(true, Flags, Truth).
-dp_change(Query, State, VaryKey, [GroupTerm|Groups], States, Truth) :-
-    GroupTerm = group(Group, _),
-    pass_pairs(State, VaryKey, GroupTerm, Pairs),
-    dp_step(Query, Group, Pairs, States, NextStates),
-    states_verdict(NextStates, Verdict),
-    dp_continue(Verdict, Query, State, VaryKey, Groups, NextStates, Truth).
+first_given_next(true, Citations, _, _, found(Citations)).
+first_given_next(false, _, Grounds, Space, Found) :-
+    first_given_true(Grounds, Space, Found).
 
-dp_continue(differ, _, _, _, _, _, true).
-dp_continue(same, _, _, _, _, _, false).
-dp_continue(open, Query, State, VaryKey, Groups, States, Truth) :-
-    dp_change(Query, State, VaryKey, Groups, States, Truth).
+literals_given_true_t([], _, true).
+literals_given_true_t([literal(Variable, TrueValues)|Literals], Space, Truth) :-
+    cell_value(Space, Variable, Domain),
+    subtract(Domain, TrueValues, Remaining),
+    literal_given_next(Remaining, Literals, Space, Truth).
 
-dp_run(_, _, [], States, States).
-dp_run(Query, State, [GroupTerm|Groups], States, FinalStates) :-
-    GroupTerm = group(Group, _),
-    pass_pairs(State, no_key, GroupTerm, Pairs),
-    dp_step(Query, Group, Pairs, States, NextStates),
-    dp_run(Query, State, Groups, NextStates, FinalStates).
+literal_given_next([], Literals, Space, Truth) :-
+    literals_given_true_t(Literals, Space, Truth).
+literal_given_next([_|_], _, _, false).
 
-possible_results(size, State, Sizes) :-
-    size_possible(State, Sizes).
-possible_results(Query, State, Results) :-
-    dif(Query, size),
-    query_groups(Query, Groups),
-    initial_copy(Initial),
-    dp_run(Query, State, Groups, [Initial - Initial], FinalStates),
-    findall(Result, (member(Copy - _, FinalStates), final_result(Query, Copy, Result)), RawResults),
-    sort(RawResults, Results).
+unsettled_answer(DecisionTree, Query, GateState, Profile, KeySets, Answer) :-
+    root_keys(RootKeys),
+    findall(Key, absent_key(Profile, RootKeys, Key), AbsentKeys),
+    findall(Key, changing_key(AbsentKeys, DecisionTree, KeySets, Key), Candidates),
+    candidate_answer(Candidates, DecisionTree, Query, GateState, Profile, KeySets, Answer).
 
-nonempty_t([], false).
-nonempty_t([_|_], true).
+absent_key(Profile, RootKeys, Key) :-
+    member(Key, RootKeys),
+    profile_lacks(Profile, Key).
 
-can_change_t(size, State, KeyName, Truth) :-
-    varying_pairs(State, KeyName, size, [staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur], Pairs),
-    nonempty_t(Pairs, Truth).
-can_change_t(Query, State, KeyName, Truth) :-
-    dif(Query, size),
-    query_groups(Query, Groups),
-    initial_copy(Initial),
-    dp_change(Query, State, KeyName, Groups, [Initial - Initial], Truth).
+changing_key(Keys, DecisionTree, KeySets, Key) :-
+    member(Key, Keys),
+    can_change_t(Key, DecisionTree, KeySets, true).
 
-changing_keys(_, _, [], []).
-changing_keys(Query, State, [KeyName|Keys], Changing) :-
-    can_change_t(Query, State, KeyName, Truth),
-    keep_if(Truth, KeyName, Remaining, Changing),
-    changing_keys(Query, State, Keys, Remaining).
+candidate_answer([First|Others], DecisionTree, _, _, _, KeySets, indeterminate([Named])) :-
+    named_key([First|Others], DecisionTree, KeySets, Named).
+candidate_answer([], DecisionTree, Query, GateState, Profile, KeySets, needs_legal_review(open_textured(Judgement, Citation), [inputs_relied_on(Pairs)])) :-
+    judgement_keys(JudgementKeys),
+    findall(Key, unsure_changing_key(Profile, JudgementKeys, DecisionTree, KeySets, Key), Referable),
+    first_element(Referable, Judgement),
+    referral_situation(Query, Judgement, GateState, KeySets, Situation),
+    referral_row(Situation, Judgement, Citation, PairKeys),
+    findall(Key - Value, present_pair(Profile, PairKeys, Key, Value), Pairs).
 
-keep_if(true, KeyName, Remaining, [KeyName|Remaining]).
-keep_if(false, _, Remaining, Remaining).
+unsure_changing_key(Profile, JudgementKeys, DecisionTree, KeySets, Key) :-
+    member(Key, JudgementKeys),
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, unsure),
+    can_change_t(Key, DecisionTree, KeySets, true).
 
-behind_t(Query, State, KeyName, Other, Truth) :-
-    key_domain(Other, Values),
-    behind_over(Values, Query, State, KeyName, Other, Truth).
+first_element([First|_], First).
 
-behind_over([], _, _, _, _, false).
-behind_over([Value|Values], Query, State, KeyName, Other, Truth) :-
-    set_key(State, Other, Value, Fixed),
-    can_change_t(Query, Fixed, KeyName, Changes),
-    behind_more(Changes, Values, Query, State, KeyName, Other, Truth).
+present_pair(Profile, PairKeys, Key, Value) :-
+    member(Key, PairKeys),
+    profile_has(Profile, Key),
+    profile_get(Profile, Key, Value).
 
-behind_more(false, _, _, _, _, _, true).
-behind_more(true, Values, Query, State, KeyName, Other, Truth) :-
-    behind_over(Values, Query, State, KeyName, Other, Truth).
+referral_situation(scope, Judgement, _, _, Situation) :-
+    scope_situation(Judgement, Situation).
+referral_situation(class, Judgement, GateState, KeySets, Situation) :-
+    implements(eu_dir_2022_2555_art_3_1),
+    query_tree(scope, GateState, KeySets, ScopeTree),
+    can_change_t(Judgement, ScopeTree, KeySets, ScopeChanges),
+    class_situation(Judgement, ScopeChanges, Situation).
 
-gated_t(_, _, _, [], false).
-gated_t(Query, State, KeyName, [Other|Others], Truth) :-
-    gate_pair_t(Query, State, KeyName, Other, PairTruth),
-    gated_more(PairTruth, Query, State, KeyName, Others, Truth).
+scope_situation(annex_i_type, scope_annex_i_type).
+scope_situation(annex_ii_type, scope_annex_ii_type).
+scope_situation(sole_provider_of_an_essential_service_in_a_member_state, scope_sole_provider_of_an_essential_service).
+scope_situation(disruption_could_significantly_impact_public_safety_security_or_health, scope_disruption_public_safety_security_or_health).
+scope_situation(disruption_could_induce_a_significant_systemic_risk, scope_disruption_systemic_risk).
+scope_situation(critical_by_specific_national_or_regional_importance, scope_critical_by_specific_importance).
 
-gated_more(true, _, _, _, _, true).
-gated_more(false, Query, State, KeyName, Others, Truth) :-
-    gated_t(Query, State, KeyName, Others, Truth).
+class_situation(annex_i_type, true, scope_annex_i_type).
+class_situation(annex_i_type, false, class_annex_i_type).
+class_situation(annex_ii_type, true, scope_annex_ii_type).
+class_situation(annex_ii_type, false, class_annex_ii_type).
+class_situation(sole_provider_of_an_essential_service_in_a_member_state, _, scope_sole_provider_of_an_essential_service).
+class_situation(disruption_could_significantly_impact_public_safety_security_or_health, _, scope_disruption_public_safety_security_or_health).
+class_situation(disruption_could_induce_a_significant_systemic_risk, _, scope_disruption_systemic_risk).
+class_situation(critical_by_specific_national_or_regional_importance, _, scope_critical_by_specific_importance).
 
-gate_pair_t(_, _, KeyName, Other, false) :-
-    KeyName == Other.
-gate_pair_t(Query, State, KeyName, Other, Truth) :-
-    KeyName \== Other,
-    behind_t(Query, State, KeyName, Other, Behind),
-    gate_after_behind(Behind, Query, State, KeyName, Other, Truth).
-
-gate_after_behind(false, _, _, _, _, false).
-gate_after_behind(true, Query, State, KeyName, Other, Truth) :-
-    behind_t(Query, State, Other, KeyName, Reverse),
-    truth_negation(Reverse, Truth).
-
-gating_priority([exempted_from_dora_scope_by_member_state, public_administration_in_national_security_defence_or_law_enforcement, critical_entity_under_directive_2022_2557, domain_name_registration_service_entity, trust_service_provider_status, annex_i_type, annex_ii_type]).
-
-gating_order(Candidates, Ordered) :-
-    gating_priority(Priority),
-    findall(KeyName, (member(KeyName, Priority), member(KeyName, Candidates)), Front),
-    subtract(Candidates, Front, Back),
-    append(Front, Back, Ordered).
-
-first_ungated(Query, State, Candidates, Chosen) :-
-    gating_order(Candidates, Ordered),
-    ungated_search(Candidates, Ordered, Query, State, Found),
-    chosen_key(Found, Candidates, Chosen).
-
-chosen_key(found(KeyName), _, KeyName).
-chosen_key(none, [First|_], First).
-
-ungated_search([], _, _, _, none).
-ungated_search([KeyName|Keys], Ordered, Query, State, Found) :-
-    gated_t(Query, State, KeyName, Ordered, Gated),
-    ungated_step(Gated, KeyName, Keys, Ordered, Query, State, Found).
-
-ungated_step(false, KeyName, _, _, _, _, found(KeyName)).
-ungated_step(true, _, Keys, Ordered, Query, State, Found) :-
-    ungated_search(Keys, Ordered, Query, State, Found).
-
-absent_keys(_, [], []).
-absent_keys(Profile, [KeyName|Keys], [KeyName|Absent]) :-
-    profile_lacks(Profile, KeyName),
-    absent_keys(Profile, Keys, Absent).
-absent_keys(Profile, [KeyName|Keys], Absent) :-
-    profile_has(Profile, KeyName),
-    absent_keys(Profile, Keys, Absent).
-
-unsure_keys(_, [], []).
-unsure_keys(Profile, [KeyName|Keys], Unsure) :-
-    profile_lacks(Profile, KeyName),
-    unsure_keys(Profile, Keys, Unsure).
-unsure_keys(Profile, [KeyName|Keys], Unsure) :-
-    profile_has(Profile, KeyName),
-    profile_get(Profile, KeyName, Value),
-    unsure_step(Value, KeyName, Remaining, Unsure),
-    unsure_keys(Profile, Keys, Remaining).
-
-unsure_step(unsure, KeyName, Remaining, [KeyName|Remaining]).
-unsure_step(Value, _, Remaining, Remaining) :-
-    Value \== unsure.
-
-present_pairs(_, [], []).
-present_pairs(Profile, [KeyName|Keys], Pairs) :-
-    profile_lacks(Profile, KeyName),
-    present_pairs(Profile, Keys, Pairs).
-present_pairs(Profile, [KeyName|Keys], [KeyName - Value|Pairs]) :-
-    profile_has(Profile, KeyName),
-    profile_get(Profile, KeyName, Value),
-    present_pairs(Profile, Keys, Pairs).
-
-partial_answer(Query, Profile, Answer, Citations) :-
-    initial_state(Profile, State),
-    possible_results(Query, State, Results),
-    answer_from_results(Results, Query, Profile, State, Answer, Citations).
-
-answer_from_results([Result], Query, _, State, Result, Citations) :-
-    settled_citations(Query, Result, State, Citations).
-answer_from_results([_, _|_], Query, Profile, State, Answer, []) :-
-    unsettled_answer(Query, Profile, State, Answer).
-
-unsettled_answer(Query, Profile, State, Answer) :-
-    query_keys(Query, QueryKeys),
-    absent_keys(Profile, QueryKeys, Absent),
-    changing_keys(Query, State, Absent, Candidates),
-    unsettled_by_candidates(Candidates, Query, Profile, State, Answer).
-
-unsettled_by_candidates([First|Others], Query, _, State, indeterminate([KeyName])) :-
-    first_ungated(Query, State, [First|Others], KeyName).
-unsettled_by_candidates([], Query, Profile, State, needs_legal_review(open_textured(Judgement, cite(Citation)), [inputs_relied_on(Pairs)])) :-
-    query_keys(Query, QueryKeys),
-    unsure_keys(Profile, QueryKeys, Unsure),
-    changing_keys(Query, State, Unsure, [Judgement|_]),
-    referral_citation(Query, Judgement, State, Citation),
-    referral_article(Citation, Article),
-    article_pair_keys(Article, PairKeys),
-    present_pairs(Profile, PairKeys, Pairs).
-
-referral_citation(scope, Judgement, _, Citation) :-
-    scope_referral(Judgement, Citation).
-referral_citation(class, Judgement, State, Citation) :-
-    referral_route(Judgement, Route),
-    class_route_citation(Route, Judgement, State, Citation).
-
-class_route_citation(annex, Judgement, State, Citation) :-
-    implements(eu_dir_2022_2555_art_3_1_a),
-    can_change_t(scope, State, Judgement, ChangesScope),
-    annex_class_citation(ChangesScope, Judgement, Citation).
-class_route_citation(scope, Judgement, _, Citation) :-
-    scope_referral(Judgement, Citation).
-
-settled_citations(size, _, _, [cite(eu_dir_2022_2555_art_2_1)]).
-settled_citations(scope, in_scope, State, Citations) :-
-    scope_grounds(Grounds),
-    stage_citations(Grounds, State, Citations).
-settled_citations(scope, out_of_scope, State, Citations) :-
-    out_of_scope_citations(State, Citations).
-settled_citations(class, out_of_scope, State, Citations) :-
-    out_of_scope_citations(State, Citations).
-settled_citations(class, essential_entity, State, Citations) :-
-    class_grounds(Grounds),
-    stage_citations(Grounds, State, Citations).
-settled_citations(class, important_entity, _, [cite(eu_dir_2022_2555_art_3_2)]).
-
-stage_citations(Grounds, State, Citations) :-
-    first_true_given(Grounds, State, Found),
-    given_or_union(Found, Grounds, State, Citations).
-
-given_or_union(found(Citations), _, _, Citations).
-given_or_union(none, Grounds, State, Citations) :-
-    deciding_citations(Grounds, State, Citations).
-
-out_of_scope_citations(State, Citations) :-
-    exclusion_grounds(Exclusions),
-    first_true_given(Exclusions, State, Found),
-    exclusion_or_negative(Found, Citations).
-
-exclusion_or_negative(found(Citations), Citations).
-exclusion_or_negative(none, [cite(eu_dir_2022_2555_art_2_1), cite(eu_dir_2022_2555_art_2_2), cite(eu_dir_2022_2555_art_2_3), cite(eu_dir_2022_2555_art_2_4)]).
-
-first_true_given([], _, none).
-first_true_given([Ground|Grounds], State, Found) :-
-    ground_status(State, Ground, Status),
-    first_true_step(Status, Ground, Grounds, State, Found).
-
-first_true_step(yes, ground(_, Citations, _), _, _, found(Citations)).
-first_true_step(no, _, Grounds, State, Found) :-
-    first_true_given(Grounds, State, Found).
-first_true_step(pending(_), _, Grounds, State, Found) :-
-    first_true_given(Grounds, State, Found).
-
-deciding_citations([], _, []).
-deciding_citations([Ground|Grounds], State, Citations) :-
-    ground_status(State, Ground, Status),
-    deciding_step(Status, Ground, Grounds, State, Citations).
-
-deciding_step(yes, ground(_, Citations, _), _, _, Citations).
-deciding_step(no, _, Grounds, State, Citations) :-
-    deciding_citations(Grounds, State, Citations).
-deciding_step(pending(KeyName), Ground, Grounds, State, Citations) :-
-    key_domain(KeyName, Values),
-    findall(Citation, (member(Value, Values), set_key(State, KeyName, Value, NextState), deciding_citations([Ground|Grounds], NextState, BranchCitations), member(Citation, BranchCitations)), AllCitations),
-    sort(AllCitations, Citations).
-
-size_class(Profile, input_problems([FirstProblem|LaterProblems]), []) :-
-    implements(eu_dir_2022_2555_art_2_1),
-    nis2_scope_entity_class_input_problems(Profile, [FirstProblem|LaterProblems]).
-size_class(Profile, SizeClass, Citations) :-
-    implements(eu_dir_2022_2555_art_2_1),
-    nis2_scope_entity_class_input_problems(Profile, []),
-    partial_answer(size, Profile, SizeClass, Citations).
-
-scope_decision(Profile, input_problems([FirstProblem|LaterProblems]), []) :-
-    implements(eu_dir_2022_2555_art_2_2),
-    nis2_scope_entity_class_input_problems(Profile, [FirstProblem|LaterProblems]).
-scope_decision(Profile, Result, Citations) :-
-    implements(eu_dir_2022_2555_art_2_2),
-    nis2_scope_entity_class_input_problems(Profile, []),
-    partial_answer(scope, Profile, Result, Citations).
-
-entity_class(Profile, input_problems([FirstProblem|LaterProblems]), []) :-
-    implements(eu_dir_2022_2555_art_3_2),
-    nis2_scope_entity_class_input_problems(Profile, [FirstProblem|LaterProblems]).
-entity_class(Profile, Class, Citations) :-
-    implements(eu_dir_2022_2555_art_3_2),
-    nis2_scope_entity_class_input_problems(Profile, []),
-    partial_answer(class, Profile, Class, Citations).
+referral_row(scope_annex_i_type, annex_i_type, cite(eu_dir_2022_2555_art_2_1), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(scope_annex_ii_type, annex_ii_type, cite(eu_dir_2022_2555_art_2_1), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(scope_sole_provider_of_an_essential_service, sole_provider_of_an_essential_service_in_a_member_state, cite(eu_dir_2022_2555_art_2_2_b), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(scope_disruption_public_safety_security_or_health, disruption_could_significantly_impact_public_safety_security_or_health, cite(eu_dir_2022_2555_art_2_2_c), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(scope_disruption_systemic_risk, disruption_could_induce_a_significant_systemic_risk, cite(eu_dir_2022_2555_art_2_2_d), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(scope_critical_by_specific_importance, critical_by_specific_national_or_regional_importance, cite(eu_dir_2022_2555_art_2_2_e), [annex_i_type, annex_ii_type, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance]).
+referral_row(class_annex_i_type, annex_i_type, cite(eu_dir_2022_2555_art_3_1_a), [annex_i_type, annex_ii_type]).
+referral_row(class_annex_ii_type, annex_ii_type, cite(eu_dir_2022_2555_art_3_1_e), [annex_i_type, annex_ii_type]).
 
 decide_nis2_scope_entity_class(Profile, nis2_scope_entity_class_verdict(Class, Citations)) :-
     entity_class(Profile, Class, Citations).
@@ -818,65 +720,125 @@ decide_nis2_scope_entity_class(Profile, nis2_scope_entity_class_verdict(Class, C
 nis2_scope_entity_class_status(Profile, Status) :-
     decide_nis2_scope_entity_class(Profile, nis2_scope_entity_class_verdict(Status, _Citations)).
 
-nis2_scope_entity_class_checklist(Profile, Items) :-
-    nis2_scope_entity_class_input_problems(Profile, []),
-    initial_state(Profile, State),
-    exclusion_grounds(Exclusions),
-    scope_grounds(ScopeGrounds),
-    class_grounds(ClassGrounds),
-    append([Exclusions, ScopeGrounds, ClassGrounds], AllGrounds),
-    maplist(checklist_item(State), AllGrounds, Items).
-nis2_scope_entity_class_checklist(Profile, [item(input_check, unmet(input_problems([FirstProblem|LaterProblems])), cite(eu_dir_2022_2555_art_2_1))]) :-
-    nis2_scope_entity_class_input_problems(Profile, [FirstProblem|LaterProblems]).
-
-checklist_item(State, ground(Identifier, [Citation|_], Tests), item(Identifier, ItemStatus, Citation)) :-
-    tests_status(Tests, State, Status),
-    item_status(Status, ItemStatus).
-
-item_status(yes, met).
-item_status(no, unmet(some_conjunct_unmet)).
-item_status(pending(KeyName), unknown([KeyName])).
-
 nis2_scope_entity_class_decision_resolvable(Profile) :-
     decide_nis2_scope_entity_class(Profile, _Verdict).
 
-test(a_micro_profile_is_a_microenterprise) :-
-    size_class([attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000), attribute(annual_balance_sheet_total_eur, 3000000)], microenterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(both_figures_above_the_ceilings_settle_large_without_staff) :-
-    size_class([attribute(annual_turnover_eur, 60000000), attribute(annual_balance_sheet_total_eur, 50000000)], large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(two_hundred_and_fifty_persons_is_large) :-
-    size_class([attribute(staff_headcount, 250)], large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(a_turnover_at_the_medium_ceiling_settles_medium) :-
-    size_class([attribute(staff_headcount, 249), attribute(annual_turnover_eur, 50000000)], medium_sized_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(the_staff_headcount_is_asked_first) :-
-    size_class([attribute(annual_balance_sheet_total_eur, 5000000)], indeterminate([staff_headcount]), []).
-test(a_size_query_has_one_solution) :-
-    findall(SizeClass - Citations, size_class([attribute(annual_balance_sheet_total_eur, 5000000)], SizeClass, Citations), Answers),
-    length(Answers, 1).
-test(an_unknown_key_is_an_input_problem) :-
-    size_class([attribute(colour, red)], input_problems([unknown_key(colour)]), []).
-test(a_critical_entity_is_in_scope_under_paragraph_3) :-
-    scope_decision([attribute(critical_entity_under_directive_2022_2557, true), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(exempted_from_dora_scope_by_member_state, false)], in_scope, [cite(eu_dir_2022_2555_art_2_3)]).
-test(a_dora_exemption_excludes) :-
-    scope_decision([attribute(exempted_from_dora_scope_by_member_state, true)], out_of_scope, [cite(eu_dir_2022_2555_art_2_10)]).
-test(an_unsure_annex_type_is_referred) :-
-    scope_decision([attribute(annex_i_type, unsure), attribute(annex_ii_type, false), attribute(public_electronic_communications_provider, true), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(critical_entity_under_directive_2022_2557, false), attribute(domain_name_registration_service_entity, false), attribute(exempted_from_dora_scope_by_member_state, false)], needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type - unsure, annex_ii_type - false])]), []).
-test(a_sparse_profile_answers_once_and_names_the_exemption) :-
-    findall(Result - Citations, scope_decision([attribute(annex_i_type, true)], Result, Citations), Answers),
-    Answers == [indeterminate([exempted_from_dora_scope_by_member_state]) - []].
-test(a_qualified_trust_service_provider_is_essential) :-
-    entity_class([attribute(annex_i_type, true), attribute(trust_service_provider_status, qualified_trust_service_provider), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(exempted_from_dora_scope_by_member_state, false)], essential_entity, [cite(eu_dir_2022_2555_art_3_1_b)]).
-test(an_annex_two_trust_service_provider_is_important) :-
-    entity_class([attribute(annex_i_type, false), attribute(annex_ii_type, true), attribute(public_electronic_communications_provider, false), attribute(trust_service_provider_status, non_qualified_trust_service_provider), attribute(tld_name_registry, false), attribute(dns_service_provider, false), attribute(public_administration_kind, not_public_administration), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(critical_entity_under_directive_2022_2557, false), attribute(exempted_from_dora_scope_by_member_state, false), attribute(identified_by_member_state_as_essential_entity, false), attribute(former_operator_of_essential_services_kept_essential_by_member_state, false)], important_entity, [cite(eu_dir_2022_2555_art_3_2)]).
-test(the_facade_verdict_carries_the_class) :-
-    decide_nis2_scope_entity_class([attribute(exempted_from_dora_scope_by_member_state, true)], nis2_scope_entity_class_verdict(out_of_scope, [cite(eu_dir_2022_2555_art_2_10)])).
-test(the_checklist_has_one_row_per_ground) :-
-    nis2_scope_entity_class_checklist([attribute(exempted_from_dora_scope_by_member_state, true)], Items),
-    length(Items, 24).
+nis2_scope_entity_class_checklist(Profile, Items) :-
+    nis2_scope_entity_class_input_problems(Profile, Problems),
+    checklist_for(Problems, Profile, Items).
 
-test(a_turnover_at_the_medium_ceiling_is_not_large, fail) :-
-    size_class([attribute(staff_headcount, 249), attribute(annual_turnover_eur, 50000000)], large_enterprise, _).
-test(a_dora_exemption_is_not_in_scope, fail) :-
-    scope_decision([attribute(exempted_from_dora_scope_by_member_state, true)], in_scope, _).
-test(an_annex_two_trust_service_provider_is_not_essential, fail) :-
-    entity_class([attribute(annex_i_type, false), attribute(annex_ii_type, true), attribute(public_electronic_communications_provider, false), attribute(trust_service_provider_status, non_qualified_trust_service_provider), attribute(tld_name_registry, false), attribute(dns_service_provider, false), attribute(public_administration_kind, not_public_administration), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(critical_entity_under_directive_2022_2557, false), attribute(exempted_from_dora_scope_by_member_state, false), attribute(identified_by_member_state_as_essential_entity, false), attribute(former_operator_of_essential_services_kept_essential_by_member_state, false)], essential_entity, _).
+checklist_for([Problem|Problems], _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(eu_dir_2022_2555_art_2_1))]).
+checklist_for([], Profile, Items) :-
+    profile_sets(Profile, KeySets),
+    exclusion_gate(Profile, GateState),
+    space_from_sets(KeySets, Space),
+    findall(item(Identifier, Status, Citation), checklist_row(GateState, Space, Identifier, Status, Citation), Items).
+
+checklist_row(GateState, Space, Identifier, Status, Citation) :-
+    implements(eu_dir_2022_2555_art_2_7),
+    exclusion_ground(Identifier, Gating, Literals, [Citation|_]),
+    gate_admits(GateState, Gating),
+    ground_status(Literals, Space, Status).
+checklist_row(_, Space, Identifier, Status, Citation) :-
+    implements(eu_dir_2022_2555_art_2_2),
+    scope_ground(Identifier, Literals, [Citation|_]),
+    ground_status(Literals, Space, Status).
+checklist_row(_, Space, Identifier, Status, Citation) :-
+    implements(eu_dir_2022_2555_art_3_1),
+    class_ground(Identifier, Literals, [Citation|_]),
+    ground_status(Literals, Space, Status).
+
+ground_status(Literals, Space, Status) :-
+    findall(State, literal_state_of(Literals, Space, State), States),
+    memberd_t(false, States, HasFalse),
+    status_from_states(HasFalse, States, Status).
+
+literal_state_of(Literals, Space, State) :-
+    member(Literal, Literals),
+    literal_state(Literal, Space, State).
+
+literal_state(literal(Variable, TrueValues), Space, State) :-
+    cell_value(Space, Variable, Domain),
+    intersection(Domain, TrueValues, Inside),
+    subtract(Domain, TrueValues, Outside),
+    state_from(Inside, Outside, Variable, State).
+
+state_from([], _, _, false).
+state_from([_|_], [], _, true).
+state_from([_|_], [_|_], Variable, open(Variable)).
+
+status_from_states(true, _, unmet(some_conjunct_unmet)).
+status_from_states(false, States, Status) :-
+    findall(Key, open_key(States, Key), RawKeys),
+    sort(RawKeys, OpenKeys),
+    open_status(OpenKeys, Status).
+
+open_key(States, Key) :-
+    member(open(Variable), States),
+    variable_keys(Variable, VariableKeys),
+    member(Key, VariableKeys).
+
+open_status([], met).
+open_status([First|Others], unknown([First|Others])).
+
+example_profile(AnnexValue, StaffHeadcount, [attribute(annex_i_type, AnnexValue), attribute(annex_ii_type, false), attribute(services_or_activities_in_union, true), attribute(staff_headcount, StaffHeadcount), attribute(annual_turnover_eur, 20000000), attribute(annual_balance_sheet_total_eur, 20000000), attribute(public_electronic_communications_provider, false), attribute(trust_service_provider_status, not_a_trust_service_provider), attribute(tld_name_registry, false), attribute(dns_service_provider, false), attribute(sole_provider_of_an_essential_service_in_a_member_state, false), attribute(disruption_could_significantly_impact_public_safety_security_or_health, false), attribute(disruption_could_induce_a_significant_systemic_risk, false), attribute(critical_by_specific_national_or_regional_importance, false), attribute(public_administration_kind, not_public_administration), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(critical_entity_under_directive_2022_2557, false), attribute(domain_name_registration_service_entity, false), attribute(exempted_from_dora_scope_by_member_state, false), attribute(identified_by_member_state_as_essential_entity, false), attribute(former_operator_of_essential_services_kept_essential_by_member_state, false)]).
+
+test(a_small_headcount_and_turnover_settle_a_microenterprise) :-
+    findall(Size - Citations, size_class([attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000)], Size, Citations), Answers),
+    Answers == [microenterprise - [cite(eu_dir_2022_2555_art_2_1)]].
+test(two_hundred_fifty_persons_is_large_whatever_the_figures) :-
+    size_class([attribute(staff_headcount, 250)], large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
+test(both_figures_above_the_medium_ceilings_is_large) :-
+    size_class([attribute(annual_turnover_eur, 50000001), attribute(annual_balance_sheet_total_eur, 43000001)], large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
+test(a_turnover_at_the_medium_ceiling_is_medium_sized) :-
+    size_class([attribute(staff_headcount, 100), attribute(annual_turnover_eur, 50000000)], medium_sized_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
+test(an_empty_profile_asks_for_the_headcount) :-
+    findall(Size - Citations, size_class([], Size, Citations), Answers),
+    Answers == [indeterminate([staff_headcount]) - []].
+test(a_negative_headcount_is_an_input_problem) :-
+    size_class([attribute(staff_headcount, -1)], input_problems([wrong_type(staff_headcount)]), []).
+test(a_dora_exemption_is_out_of_scope) :-
+    findall(Result - Citations, scope_decision([attribute(exempted_from_dora_scope_by_member_state, true)], Result, Citations), Answers),
+    Answers == [out_of_scope - [cite(eu_dir_2022_2555_art_2_10)]].
+test(a_critical_entity_outside_public_administration_is_in_scope) :-
+    scope_decision([attribute(critical_entity_under_directive_2022_2557, true), attribute(exempted_from_dora_scope_by_member_state, false), attribute(public_administration_kind, not_public_administration)], in_scope, [cite(eu_dir_2022_2555_art_2_3)]).
+test(a_domain_name_registrar_is_in_scope_under_paragraph_four) :-
+    scope_decision([attribute(domain_name_registration_service_entity, true), attribute(exempted_from_dora_scope_by_member_state, false), attribute(public_administration_kind, not_public_administration)], in_scope, [cite(eu_dir_2022_2555_art_2_4)]).
+test(a_possible_security_exclusion_asks_for_the_trust_service_status) :-
+    scope_decision([attribute(critical_entity_under_directive_2022_2557, true), attribute(exempted_from_dora_scope_by_member_state, false)], indeterminate([trust_service_provider_status]), []).
+test(public_administration_in_security_areas_is_excluded) :-
+    scope_decision([attribute(public_administration_in_national_security_defence_or_law_enforcement, true), attribute(trust_service_provider_status, not_a_trust_service_provider)], out_of_scope, Citations),
+    clausal_msort(Citations, [cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]).
+test(the_gate_closes_the_security_exclusion) :-
+    scope_decision([attribute(public_administration_in_national_security_defence_or_law_enforcement, true), attribute(trust_service_provider_status, not_a_trust_service_provider), attribute(public_administration_kind, not_public_administration)], indeterminate([exempted_from_dora_scope_by_member_state]), []).
+test(a_medium_annex_i_entity_is_in_scope_by_its_size) :-
+    example_profile(true, 100, Profile),
+    scope_decision(Profile, in_scope, [cite(eu_dir_2022_2555_art_2_1)]).
+test(a_medium_annex_i_entity_is_important) :-
+    example_profile(true, 100, Profile),
+    findall(Class - Citations, entity_class(Profile, Class, Citations), Answers),
+    Answers == [important_entity - [cite(eu_dir_2022_2555_art_3_2)]].
+test(a_large_annex_i_entity_is_essential) :-
+    example_profile(true, 300, Profile),
+    entity_class(Profile, essential_entity, [cite(eu_dir_2022_2555_art_3_1_a)]).
+test(a_critical_entity_is_essential_under_point_f) :-
+    entity_class([attribute(critical_entity_under_directive_2022_2557, true), attribute(exempted_from_dora_scope_by_member_state, false), attribute(public_administration_kind, not_public_administration)], essential_entity, [cite(eu_dir_2022_2555_art_3_1_f)]).
+test(an_unsure_annex_type_goes_to_a_lawyer) :-
+    example_profile(unsure, 100, Profile),
+    entity_class(Profile, needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type - unsure, annex_ii_type - false, sole_provider_of_an_essential_service_in_a_member_state - false, disruption_could_significantly_impact_public_safety_security_or_health - false, disruption_could_induce_a_significant_systemic_risk - false, critical_by_specific_national_or_regional_importance - false])]), []).
+test(an_unknown_key_is_an_input_problem_for_every_query) :-
+    entity_class([attribute(colour, red)], input_problems([unknown_key(colour)]), []).
+test(the_checklist_cites_the_critical_entity_row) :-
+    nis2_scope_entity_class_checklist([attribute(critical_entity_under_directive_2022_2557, true)], Items),
+    member(item(scope_critical_entity, met, cite(eu_dir_2022_2555_art_2_3)), Items).
+test(the_facade_projects_the_class) :-
+    example_profile(true, 100, Profile),
+    nis2_scope_entity_class_status(Profile, important_entity).
+
+test(a_microenterprise_is_not_small, fail) :-
+    size_class([attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000)], small_enterprise, _).
+test(the_gate_gives_no_settled_exclusion, fail) :-
+    scope_decision([attribute(public_administration_in_national_security_defence_or_law_enforcement, true), attribute(trust_service_provider_status, not_a_trust_service_provider), attribute(public_administration_kind, not_public_administration)], out_of_scope, _).
+test(a_medium_annex_i_entity_is_not_essential, fail) :-
+    example_profile(true, 100, Profile),
+    entity_class(Profile, essential_entity, _).

@@ -4,138 +4,105 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_special_categories_processing_permitted, [processing_permitted/2]).
-:- use_module(m__eu_data_protection_gdpr_special_categories_permitted_bases, [permitted_bases/2]).
+:- use_module(m__eu_data_protection_gdpr_special_categories_processing_permitted, [processing_permitted/2, processing_permitted_status_values/1]).
+:- use_module(m__eu_data_protection_gdpr_special_categories_kernel, [gdpr_special_categories_input_problems/2]).
 :- use_module(m__eu_data_protection_gdpr_special_categories_fixtures, [gdpr_special_categories_profile_for/2]).
 
-status_of(Subject, Status) :-
+verdict_status(Subject, Status) :-
     gdpr_special_categories_profile_for(Subject, Profile),
     processing_permitted(Profile, Status).
 
-bases_of(Subject, Bases) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    permitted_bases(Profile, Bases).
+test(the_status_table_holds_both_bare_atoms) :-
+    processing_permitted_status_values(StatusValues),
+    member(eligible, StatusValues),
+    member(ineligible, StatusValues).
+test(no_special_category_is_eligible) :-
+    verdict_status(not_special_category, eligible).
+test(health_without_a_claim_is_ineligible) :-
+    verdict_status(health_no_claim_ineligible, ineligible).
+test(explicit_consent_is_eligible) :-
+    verdict_status(health_explicit_consent_eligible, eligible).
+test(a_legal_bar_is_ineligible) :-
+    verdict_status(health_consent_barred_by_law_ineligible, ineligible).
+test(an_unsure_consent_definition_is_referred) :-
+    verdict_status(health_consent_unsure_referral, needs_legal_review(open_textured(consent_satisfies_definition, cite(eu_reg_2016_679_art_4_11)), _)).
+test(no_further_conditions_is_eligible) :-
+    verdict_status(health_consent_further_conditions_attested_false_eligible, eligible).
+test(further_conditions_attested_true_are_referred) :-
+    verdict_status(health_consent_further_conditions_attested_true_referral, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_4)), _)).
+test(consent_with_official_authority_is_eligible) :-
+    verdict_status(health_consent_with_official_authority_eligible, eligible).
+test(consent_without_official_authority_is_indeterminate) :-
+    verdict_status(health_consent_without_official_authority_indeterminate, indeterminate([criminal_data_law_safeguards_appropriate])).
+test(manifestly_public_data_is_eligible) :-
+    verdict_status(political_made_public_eligible, eligible).
+test(public_but_not_limited_is_ineligible) :-
+    verdict_status(political_public_but_not_limited_ineligible, ineligible).
+test(employment_law_attested_is_eligible) :-
+    verdict_status(employment_law_attested_eligible, eligible).
+test(employment_law_attested_false_is_ineligible) :-
+    verdict_status(employment_law_attested_false_ineligible, ineligible).
+test(employment_law_absent_is_referred) :-
+    verdict_status(employment_law_absent_referral, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), _)).
+test(health_care_under_contract_is_eligible) :-
+    verdict_status(health_care_contract_eligible, eligible).
+test(health_care_without_contract_is_referred) :-
+    verdict_status(health_care_no_contract_referral, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_h), cite(eu_reg_2016_679_art_9_2_h)), _)).
+test(sex_life_true_without_a_claim_is_ineligible) :-
+    verdict_status(scope_sex_life_true_ineligible, ineligible).
+test(sex_life_unsure_is_referred) :-
+    verdict_status(scope_sex_life_unsure_referral, needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), _)).
+test(criminal_data_authorised_by_law_is_eligible) :-
+    verdict_status(criminal_authorised_by_law_eligible, eligible).
+test(a_comprehensive_register_is_ineligible) :-
+    verdict_status(criminal_register_route_b_ineligible, ineligible).
+test(criminal_data_under_official_authority_is_eligible) :-
+    verdict_status(criminal_official_authority_eligible, eligible).
+test(criminal_data_on_no_route_is_ineligible) :-
+    verdict_status(criminal_no_route_ineligible, ineligible).
+test(complete_research_is_eligible) :-
+    verdict_status(research_complete_eligible, eligible).
+test(research_with_missing_keys_is_indeterminate) :-
+    verdict_status(research_missing_keys_indeterminate, indeterminate([_|_])).
+test(the_well_formed_control_is_ineligible) :-
+    verdict_status(well_formed_health_control_ineligible, ineligible).
+test(a_malformed_profile_gets_only_its_problems) :-
+    verdict_status(duplicate_and_unknown_key_problems, input_problems([duplicate_key(concerns_health), unknown_key(colour)])).
 
-test(not_special_category_route) :-
-    bases_of(not_special_category, [not_special_category_data]).
-test(no_claim_near_miss_is_ineligible) :-
-    status_of(health_without_claim, ineligible).
-test(point_a_route) :-
-    bases_of(explicit_consent, [art9_2_a]).
-test(point_a_near_miss_is_ineligible) :-
-    status_of(explicit_consent_barred_by_law, ineligible).
-test(point_b_route) :-
-    bases_of(employment_law_authorised, [art9_2_b]).
-test(point_b_near_miss_is_ineligible) :-
-    status_of(employment_law_attested_false, ineligible).
-test(point_c_route) :-
-    bases_of(vital_interest_incapable, [art9_2_c]).
-test(point_c_near_miss_is_ineligible) :-
-    status_of(vital_interest_capable, ineligible).
-test(point_d_route) :-
-    bases_of(not_for_profit_members, [art9_2_d]).
-test(point_d_near_miss_is_ineligible) :-
-    status_of(not_for_profit_outsiders, ineligible).
-test(point_e_route) :-
-    bases_of(made_public, [art9_2_e]).
-test(point_e_near_miss_is_ineligible) :-
-    status_of(made_public_denied, ineligible).
-test(point_f_route) :-
-    bases_of(legal_claims, [art9_2_f]).
-test(point_f_near_miss_is_ineligible) :-
-    status_of(legal_claims_other_purpose, ineligible).
-test(point_g_route) :-
-    bases_of(substantial_public_interest, [art9_2_g]).
-test(point_g_near_miss_is_ineligible) :-
-    status_of(substantial_public_interest_denied, ineligible).
-test(point_h_route) :-
-    bases_of(health_care_contract, [art9_2_h]).
-test(point_h_near_miss_is_ineligible) :-
-    status_of(health_care_without_secrecy, ineligible).
-test(point_i_route) :-
-    bases_of(public_health_law, [art9_2_i]).
-test(point_i_near_miss_is_ineligible) :-
-    status_of(public_health_law_attested_false, ineligible).
-test(point_j_route) :-
-    bases_of(research_archiving, [art9_2_j]).
-test(point_j_near_miss_is_ineligible) :-
-    status_of(research_without_article_89, ineligible).
-test(article_10_route_a) :-
-    bases_of(criminal_official_authority, [art10_official_authority]).
-test(article_10_route_a_near_miss_is_ineligible) :-
-    status_of(criminal_no_route, ineligible).
-test(article_10_route_b) :-
-    bases_of(criminal_authorised_by_law, [art10_authorised_by_law]).
-test(article_10_route_b_near_miss_is_ineligible) :-
-    status_of(criminal_register_defeats_law, ineligible).
-test(article_9_4_attested_false_is_applied) :-
-    status_of(further_conditions_attested_false, eligible).
-test(article_9_4_attested_true_is_referred) :-
-    status_of(further_conditions_attested_true, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_4)), _)).
-test(article_9_4_health_false_stands) :-
-    status_of(health_false_further_conditions, eligible).
-test(article_9_4_health_unsure_is_referred) :-
-    status_of(health_unsure_further_conditions, needs_legal_review(open_textured(concerns_health, cite(eu_reg_2016_679_art_4_15)), _)).
-test(biometric_without_identification_is_out_of_scope) :-
-    bases_of(biometric_without_identification, [not_special_category_data]).
-test(biometric_with_identification_is_ineligible) :-
-    status_of(biometric_with_identification, ineligible).
-test(scope_settled_false_is_eligible) :-
-    status_of(scope_settled_false, eligible).
-test(scope_unsure_is_referred) :-
-    status_of(scope_unsure_referral, needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), _)).
-test(attested_enabling_fact_is_eligible) :-
-    status_of(employment_law_authorised, eligible).
-test(absent_enabling_fact_is_referred) :-
-    status_of(employment_law_absent_cross_reference, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), _)).
-test(absent_scope_flag_is_indeterminate) :-
-    status_of(criminal_scope_absent, indeterminate([criminal_offence_data_present])).
-test(input_problems_are_reported) :-
-    status_of(wrong_type_value, input_problems([wrong_type(genetic_data_present)])).
+test(health_without_a_claim_is_not_eligible, fail) :-
+    verdict_status(health_no_claim_ineligible, eligible).
+test(a_legal_bar_is_not_eligible, fail) :-
+    verdict_status(health_consent_barred_by_law_ineligible, eligible).
+test(an_unsure_consent_definition_is_not_eligible, fail) :-
+    verdict_status(health_consent_unsure_referral, eligible).
+test(further_conditions_attested_true_are_not_eligible, fail) :-
+    verdict_status(health_consent_further_conditions_attested_true_referral, eligible).
+test(consent_without_official_authority_is_not_eligible, fail) :-
+    verdict_status(health_consent_without_official_authority_indeterminate, eligible).
+test(public_but_not_limited_is_not_eligible, fail) :-
+    verdict_status(political_public_but_not_limited_ineligible, eligible).
+test(employment_law_attested_false_is_not_eligible, fail) :-
+    verdict_status(employment_law_attested_false_ineligible, eligible).
+test(employment_law_absent_is_not_ineligible, fail) :-
+    verdict_status(employment_law_absent_referral, ineligible).
+test(health_care_without_contract_is_not_eligible, fail) :-
+    verdict_status(health_care_no_contract_referral, eligible).
+test(sex_life_unsure_is_not_ineligible, fail) :-
+    verdict_status(scope_sex_life_unsure_referral, ineligible).
+test(a_comprehensive_register_is_not_eligible, fail) :-
+    verdict_status(criminal_register_route_b_ineligible, eligible).
+test(criminal_data_on_no_route_is_not_eligible, fail) :-
+    verdict_status(criminal_no_route_ineligible, eligible).
+test(research_with_missing_keys_is_not_eligible, fail) :-
+    verdict_status(research_missing_keys_indeterminate, eligible).
+test(the_well_formed_control_has_no_input_problem, fail) :-
+    gdpr_special_categories_profile_for(well_formed_health_control_ineligible, Profile),
+    gdpr_special_categories_input_problems(Profile, [_|_]).
+test(a_malformed_profile_is_not_ineligible, fail) :-
+    verdict_status(duplicate_and_unknown_key_problems, ineligible).
 
-test(no_claim_near_miss_is_not_eligible, fail) :-
-    status_of(health_without_claim, eligible).
-test(point_a_near_miss_is_not_eligible, fail) :-
-    status_of(explicit_consent_barred_by_law, eligible).
-test(point_b_near_miss_is_not_eligible, fail) :-
-    status_of(employment_law_attested_false, eligible).
-test(point_c_near_miss_is_not_eligible, fail) :-
-    status_of(vital_interest_capable, eligible).
-test(point_d_near_miss_is_not_eligible, fail) :-
-    status_of(not_for_profit_outsiders, eligible).
-test(point_e_near_miss_is_not_eligible, fail) :-
-    status_of(made_public_denied, eligible).
-test(point_f_near_miss_is_not_eligible, fail) :-
-    status_of(legal_claims_other_purpose, eligible).
-test(point_g_near_miss_is_not_eligible, fail) :-
-    status_of(substantial_public_interest_denied, eligible).
-test(point_h_near_miss_is_not_eligible, fail) :-
-    status_of(health_care_without_secrecy, eligible).
-test(point_i_near_miss_is_not_eligible, fail) :-
-    status_of(public_health_law_attested_false, eligible).
-test(point_j_near_miss_is_not_eligible, fail) :-
-    status_of(research_without_article_89, eligible).
-test(article_10_route_a_near_miss_is_not_eligible, fail) :-
-    status_of(criminal_no_route, eligible).
-test(article_10_route_b_near_miss_is_not_eligible, fail) :-
-    status_of(criminal_register_defeats_law, eligible).
-test(article_9_4_attested_true_is_not_eligible, fail) :-
-    status_of(further_conditions_attested_true, eligible).
-test(article_9_4_health_unsure_is_not_eligible, fail) :-
-    status_of(health_unsure_further_conditions, eligible).
-test(biometric_with_identification_is_not_eligible, fail) :-
-    status_of(biometric_with_identification, eligible).
-test(scope_unsure_is_not_eligible, fail) :-
-    status_of(scope_unsure_referral, eligible).
-test(absent_enabling_fact_is_not_eligible, fail) :-
-    status_of(employment_law_absent_cross_reference, eligible).
-test(absent_scope_flag_is_not_eligible, fail) :-
-    status_of(criminal_scope_absent, eligible).
-test(input_problems_are_not_eligible, fail) :-
-    status_of(wrong_type_value, eligible).
-
-cp_test_names([not_special_category_route, no_claim_near_miss_is_ineligible, point_a_route, point_a_near_miss_is_ineligible, point_b_route, point_b_near_miss_is_ineligible, point_c_route, point_c_near_miss_is_ineligible, point_d_route, point_d_near_miss_is_ineligible, point_e_route, point_e_near_miss_is_ineligible, point_f_route, point_f_near_miss_is_ineligible, point_g_route, point_g_near_miss_is_ineligible, point_h_route, point_h_near_miss_is_ineligible, point_i_route, point_i_near_miss_is_ineligible, point_j_route, point_j_near_miss_is_ineligible, article_10_route_a, article_10_route_a_near_miss_is_ineligible, article_10_route_b, article_10_route_b_near_miss_is_ineligible, article_9_4_attested_false_is_applied, article_9_4_attested_true_is_referred, article_9_4_health_false_stands, article_9_4_health_unsure_is_referred, biometric_without_identification_is_out_of_scope, biometric_with_identification_is_ineligible, scope_settled_false_is_eligible, scope_unsure_is_referred, attested_enabling_fact_is_eligible, absent_enabling_fact_is_referred, absent_scope_flag_is_indeterminate, input_problems_are_reported]).
-cp_test_fail_names([no_claim_near_miss_is_not_eligible, point_a_near_miss_is_not_eligible, point_b_near_miss_is_not_eligible, point_c_near_miss_is_not_eligible, point_d_near_miss_is_not_eligible, point_e_near_miss_is_not_eligible, point_f_near_miss_is_not_eligible, point_g_near_miss_is_not_eligible, point_h_near_miss_is_not_eligible, point_i_near_miss_is_not_eligible, point_j_near_miss_is_not_eligible, article_10_route_a_near_miss_is_not_eligible, article_10_route_b_near_miss_is_not_eligible, article_9_4_attested_true_is_not_eligible, article_9_4_health_unsure_is_not_eligible, biometric_with_identification_is_not_eligible, scope_unsure_is_not_eligible, absent_enabling_fact_is_not_eligible, absent_scope_flag_is_not_eligible, input_problems_are_not_eligible]).
+cp_test_names([the_status_table_holds_both_bare_atoms, no_special_category_is_eligible, health_without_a_claim_is_ineligible, explicit_consent_is_eligible, a_legal_bar_is_ineligible, an_unsure_consent_definition_is_referred, no_further_conditions_is_eligible, further_conditions_attested_true_are_referred, consent_with_official_authority_is_eligible, consent_without_official_authority_is_indeterminate, manifestly_public_data_is_eligible, public_but_not_limited_is_ineligible, employment_law_attested_is_eligible, employment_law_attested_false_is_ineligible, employment_law_absent_is_referred, health_care_under_contract_is_eligible, health_care_without_contract_is_referred, sex_life_true_without_a_claim_is_ineligible, sex_life_unsure_is_referred, criminal_data_authorised_by_law_is_eligible, a_comprehensive_register_is_ineligible, criminal_data_under_official_authority_is_eligible, criminal_data_on_no_route_is_ineligible, complete_research_is_eligible, research_with_missing_keys_is_indeterminate, the_well_formed_control_is_ineligible, a_malformed_profile_gets_only_its_problems]).
+cp_test_fail_names([health_without_a_claim_is_not_eligible, a_legal_bar_is_not_eligible, an_unsure_consent_definition_is_not_eligible, further_conditions_attested_true_are_not_eligible, consent_without_official_authority_is_not_eligible, public_but_not_limited_is_not_eligible, employment_law_attested_false_is_not_eligible, employment_law_absent_is_not_ineligible, health_care_without_contract_is_not_eligible, sex_life_unsure_is_not_ineligible, a_comprehensive_register_is_not_eligible, criminal_data_on_no_route_is_not_eligible, research_with_missing_keys_is_not_eligible, the_well_formed_control_has_no_input_problem, a_malformed_profile_is_not_ineligible]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

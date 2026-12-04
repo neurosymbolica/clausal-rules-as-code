@@ -4,170 +4,171 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_nis2_scope_entity_class_nis2_scope_entity_class, [size_class/3, scope_decision/3, entity_class/3, nis2_scope_entity_class_status_values/1]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(m__eu_nis2_scope_entity_class_nis2_scope_entity_class, [size_class/3, scope_decision/3, entity_class/3, nis2_scope_entity_class_status/2, nis2_scope_entity_class_status_values/1]).
 :- use_module(m__eu_nis2_scope_entity_class_fixtures, [nis2_scope_entity_class_profile_for/2]).
-
-size_of(Subject, Size) :-
-    nis2_scope_entity_class_profile_for(Subject, Profile),
-    size_class(Profile, Size, _).
-
-scope_of(Subject, Result) :-
-    nis2_scope_entity_class_profile_for(Subject, Profile),
-    scope_decision(Profile, Result, _).
 
 class_of(Subject, Class) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    entity_class(Profile, Class, _).
+    entity_class(Profile, Class, _Citations).
 
-test(the_near_miss_atoms_are_verdict_atoms) :-
+scope_of(Subject, Result) :-
+    nis2_scope_entity_class_profile_for(Subject, Profile),
+    scope_decision(Profile, Result, _Citations).
+
+size_of(Subject, Size) :-
+    nis2_scope_entity_class_profile_for(Subject, Profile),
+    size_class(Profile, Size, _Citations).
+
+security_profile(Kind, [attribute(public_administration_in_national_security_defence_or_law_enforcement, true), attribute(trust_service_provider_status, not_a_trust_service_provider), attribute(critical_entity_under_directive_2022_2557, true), attribute(exempted_from_dora_scope_by_member_state, false), attribute(public_administration_kind, Kind)]).
+
+test(the_near_miss_atoms_are_table_atoms) :-
     nis2_scope_entity_class_status_values(StatusValues),
-    StatusValues == [essential_entity, important_entity, out_of_scope].
-test(size_micro_positive) :-
-    size_of(size_micro_at_ceilings, microenterprise).
-test(size_micro_near_miss_is_small) :-
-    size_of(size_micro_turnover_one_euro_over, small_enterprise).
-test(size_medium_positive) :-
-    size_of(size_medium_at_turnover_ceiling, medium_sized_enterprise).
-test(size_medium_near_miss_is_large) :-
-    size_of(size_medium_staff_one_over, large_enterprise).
-test(exclusion_national_security_positive) :-
-    scope_of(national_security_administration_critical_entity, out_of_scope).
-test(exclusion_national_security_trust_service_near_miss) :-
-    scope_of(national_security_trust_service_critical_entity, in_scope).
-test(exclusion_dora_positive) :-
-    scope_of(resilience_exempted_critical_entity, out_of_scope).
-test(exclusion_dora_near_miss) :-
-    scope_of(critical_entity, in_scope).
-test(scope_critical_entity_positive) :-
-    scope_of(critical_entity, in_scope).
-test(scope_domain_name_registration_positive) :-
-    scope_of(domain_name_registration, in_scope).
-test(scope_baseline_near_miss) :-
-    scope_of(baseline_micro_outside_annexes, out_of_scope).
-test(scope_electronic_communications_positive) :-
-    scope_of(electronic_communications_micro_annex_one, in_scope).
-test(scope_electronic_communications_near_miss) :-
-    scope_of(electronic_communications_outside_annexes, out_of_scope).
-test(scope_trust_service_positive) :-
-    scope_of(non_qualified_trust_service_annex_two, in_scope).
-test(scope_trust_service_near_miss) :-
-    scope_of(qualified_trust_service_outside_annexes, out_of_scope).
-test(scope_top_level_domain_registry_positive) :-
-    scope_of(top_level_domain_registry_annex_one, in_scope).
-test(scope_domain_name_system_positive) :-
-    scope_of(domain_name_system_annex_two, in_scope).
-test(scope_sole_provider_positive) :-
-    scope_of(sole_provider_annex_one, in_scope).
-test(scope_public_safety_impact_positive) :-
-    scope_of(public_safety_impact_annex_two, in_scope).
-test(scope_systemic_risk_positive) :-
-    scope_of(systemic_risk_annex_one, in_scope).
-test(scope_specific_importance_positive) :-
-    scope_of(specific_importance_annex_two, in_scope).
-test(scope_annex_type_without_a_point_near_miss) :-
-    scope_of(sole_provider_denied_annex_one, out_of_scope).
-test(scope_central_government_positive) :-
-    scope_of(central_government_annex_one, in_scope).
-test(scope_regional_administration_positive) :-
-    scope_of(regional_administration_annex_one, in_scope).
-test(scope_other_public_administration_near_miss) :-
-    scope_of(other_public_administration_annex_one, out_of_scope).
-test(scope_size_rule_positive) :-
-    scope_of(size_rule_medium_annex_one, in_scope).
-test(scope_size_rule_small_near_miss) :-
-    scope_of(size_rule_small_annex_one, out_of_scope).
-test(scope_size_rule_outside_union_near_miss) :-
-    scope_of(size_rule_outside_union, out_of_scope).
-test(class_large_annex_one_positive) :-
-    class_of(large_annex_one_essential, essential_entity).
-test(class_medium_annex_one_near_miss) :-
-    class_of(medium_annex_one_at_turnover_ceiling, important_entity).
-test(class_large_annex_two_near_miss) :-
-    class_of(large_annex_two_important, important_entity).
-test(class_qualified_trust_service_positive) :-
-    class_of(qualified_trust_service_annex_two, essential_entity).
-test(class_non_qualified_trust_service_near_miss) :-
-    class_of(non_qualified_trust_service_annex_two, important_entity).
-test(class_top_level_domain_registry_positive) :-
-    class_of(top_level_domain_registry_annex_one, essential_entity).
-test(class_domain_name_system_positive) :-
-    class_of(domain_name_system_annex_two, essential_entity).
-test(class_former_operator_positive) :-
-    class_of(former_operator_kept_essential_annex_one, essential_entity).
-test(class_sole_provider_near_miss) :-
-    class_of(sole_provider_annex_one, important_entity).
-test(class_medium_electronic_communications_positive) :-
-    class_of(electronic_communications_medium_annex_two, essential_entity).
-test(class_small_electronic_communications_near_miss) :-
-    class_of(electronic_communications_small_annex_two, important_entity).
-test(class_central_government_positive) :-
-    class_of(central_government_annex_one, essential_entity).
-test(class_regional_administration_near_miss) :-
-    class_of(regional_administration_annex_one, important_entity).
-test(class_member_state_identified_positive) :-
-    class_of(member_state_identified_essential_annex_one, essential_entity).
-test(class_identified_outside_annexes_near_miss) :-
-    class_of(identified_outside_annexes_registration, important_entity).
-test(class_critical_entity_positive) :-
+    member(essential_entity, StatusValues),
+    member(important_entity, StatusValues),
+    member(out_of_scope, StatusValues).
+test(the_baseline_profile_yields_exactly_one_status) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [_]).
+test(two_hundred_fifty_persons_of_annex_i_type_is_essential) :-
+    class_of(annex_i_entity_at_two_hundred_fifty_persons, essential_entity).
+test(two_hundred_forty_nine_persons_is_important) :-
+    class_of(annex_i_entity_at_two_hundred_forty_nine_persons, important_entity).
+test(one_euro_above_the_turnover_ceiling_is_essential) :-
+    class_of(annex_i_entity_one_euro_above_the_turnover_ceiling, essential_entity).
+test(the_turnover_ceiling_itself_is_important) :-
+    class_of(annex_i_entity_at_the_turnover_ceiling, important_entity).
+test(one_euro_above_the_balance_sheet_ceiling_is_essential) :-
+    class_of(annex_i_entity_one_euro_above_the_balance_sheet_ceiling, essential_entity).
+test(the_balance_sheet_ceiling_itself_is_important) :-
+    class_of(annex_i_entity_at_the_balance_sheet_ceiling, important_entity).
+test(fifty_persons_of_annex_i_type_is_in_scope) :-
+    scope_of(annex_i_entity_at_fifty_persons, in_scope).
+test(forty_nine_persons_is_out_of_scope) :-
+    scope_of(annex_i_entity_at_forty_nine_persons, out_of_scope).
+test(a_medium_annex_ii_entity_in_the_union_is_in_scope) :-
+    scope_of(medium_annex_ii_entity_in_the_union, in_scope).
+test(a_medium_annex_ii_entity_outside_the_union_is_out_of_scope) :-
+    scope_of(medium_annex_ii_entity_outside_the_union, out_of_scope).
+test(nine_persons_at_the_micro_ceilings_is_micro) :-
+    size_of(nine_persons_at_the_micro_ceilings, microenterprise).
+test(ten_persons_at_the_micro_ceilings_is_small) :-
+    size_of(ten_persons_at_the_micro_ceilings, small_enterprise).
+test(one_euro_above_the_micro_ceilings_is_small) :-
+    size_of(nine_persons_one_euro_above_the_micro_ceilings, small_enterprise).
+test(nine_persons_at_the_small_ceilings_is_small) :-
+    size_of(nine_persons_at_the_small_ceilings, small_enterprise).
+test(one_euro_above_the_small_ceilings_is_medium_sized) :-
+    size_of(nine_persons_one_euro_above_the_small_ceilings, medium_sized_enterprise).
+test(a_critical_entity_is_essential) :-
     class_of(critical_entity, essential_entity).
-test(class_domain_name_registration_near_miss) :-
-    class_of(domain_name_registration, important_entity).
-test(referral_positive) :-
-    scope_of(unsure_annex_one_communications, needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), _)).
-test(referral_near_miss_decided_annex_type) :-
-    scope_of(electronic_communications_micro_annex_one, in_scope).
-test(missing_key_positive) :-
-    scope_of(partial_annex_one_only, indeterminate([exempted_from_dora_scope_by_member_state])).
-test(input_problem_positive) :-
-    class_of(input_unknown_key, input_problems([unknown_key(colour)])).
+test(a_dora_exempted_critical_entity_is_out_of_scope) :-
+    class_of(critical_entity_exempted_from_digital_operational_resilience_scope, out_of_scope).
+test(central_government_in_security_areas_is_out_of_scope) :-
+    scope_of(central_government_in_security_areas, out_of_scope).
+test(acting_as_trust_service_provider_disapplies_the_exclusion) :-
+    scope_of(central_government_in_security_areas_acting_as_trust_service_provider, in_scope).
+test(the_exclusion_applies_to_central_government) :-
+    security_profile(central_government, Profile),
+    scope_decision(Profile, out_of_scope, Citations),
+    clausal_msort(Citations, [cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]).
+test(the_gate_admits_a_critical_entity_that_is_not_public_administration) :-
+    security_profile(not_public_administration, Profile),
+    scope_decision(Profile, in_scope, [cite(eu_dir_2022_2555_art_2_3)]).
+test(the_fixture_without_public_administration_is_essential) :-
+    class_of(security_areas_without_public_administration, essential_entity).
+test(a_qualified_trust_service_provider_of_annex_ii_type_is_essential) :-
+    class_of(qualified_trust_service_provider, essential_entity).
+test(a_qualified_trust_service_provider_outside_the_annexes_is_out_of_scope) :-
+    scope_of(qualified_trust_service_provider_outside_the_annexes, out_of_scope).
+test(a_non_qualified_trust_service_provider_is_important) :-
+    class_of(non_qualified_trust_service_provider, important_entity).
+test(a_top_level_domain_registry_is_essential) :-
+    class_of(top_level_domain_registry, essential_entity).
+test(a_domain_name_system_provider_is_essential) :-
+    class_of(domain_name_system_provider, essential_entity).
+test(a_medium_sized_electronic_communications_provider_is_essential) :-
+    class_of(medium_sized_electronic_communications_provider, essential_entity).
+test(a_small_electronic_communications_provider_is_important) :-
+    class_of(small_electronic_communications_provider, important_entity).
+test(a_large_electronic_communications_provider_of_annex_ii_type_is_important) :-
+    class_of(large_electronic_communications_provider, important_entity).
+test(a_central_government_entity_is_essential) :-
+    class_of(central_government_entity, essential_entity).
+test(a_regional_administration_entity_is_important) :-
+    class_of(regional_administration_entity, important_entity).
+test(a_local_administration_entity_is_out_of_scope) :-
+    scope_of(local_administration_entity, out_of_scope).
+test(the_baseline_is_out_of_scope) :-
+    scope_of(baseline_micro_entity_outside_the_annexes, out_of_scope).
+test(a_sole_provider_is_in_scope) :-
+    scope_of(sole_provider_of_an_essential_service, in_scope).
+test(a_disruption_to_public_safety_is_in_scope) :-
+    scope_of(disruption_to_public_safety_security_or_health, in_scope).
+test(a_systemic_risk_is_in_scope) :-
+    scope_of(disruption_inducing_systemic_risk, in_scope).
+test(a_specific_importance_is_in_scope) :-
+    scope_of(critical_by_specific_importance, in_scope).
+test(a_sole_provider_is_important) :-
+    class_of(sole_provider_of_an_essential_service, important_entity).
+test(a_sole_provider_identified_as_essential_is_essential) :-
+    class_of(identified_as_essential_by_member_state, essential_entity).
+test(a_former_operator_kept_essential_is_essential) :-
+    class_of(former_operator_kept_essential, essential_entity).
+test(a_domain_name_registration_entity_is_important) :-
+    class_of(domain_name_registration_entity, important_entity).
 
-test(size_micro_near_miss_is_not_micro, fail) :-
-    size_of(size_micro_turnover_one_euro_over, microenterprise).
-test(size_medium_near_miss_is_not_medium, fail) :-
-    size_of(size_medium_staff_one_over, medium_sized_enterprise).
-test(exclusion_national_security_trust_service_is_not_excluded, fail) :-
-    scope_of(national_security_trust_service_critical_entity, out_of_scope).
-test(exclusion_dora_near_miss_is_not_excluded, fail) :-
-    scope_of(critical_entity, out_of_scope).
-test(scope_baseline_is_not_in_scope, fail) :-
-    scope_of(baseline_micro_outside_annexes, in_scope).
-test(scope_electronic_communications_near_miss_is_not_in_scope, fail) :-
-    scope_of(electronic_communications_outside_annexes, in_scope).
-test(scope_trust_service_near_miss_is_not_in_scope, fail) :-
-    scope_of(qualified_trust_service_outside_annexes, in_scope).
-test(scope_annex_type_without_a_point_is_not_in_scope, fail) :-
-    scope_of(sole_provider_denied_annex_one, in_scope).
-test(scope_other_public_administration_is_not_in_scope, fail) :-
-    scope_of(other_public_administration_annex_one, in_scope).
-test(scope_size_rule_small_is_not_in_scope, fail) :-
-    scope_of(size_rule_small_annex_one, in_scope).
-test(scope_size_rule_outside_union_is_not_in_scope, fail) :-
-    scope_of(size_rule_outside_union, in_scope).
-test(class_medium_annex_one_is_not_essential, fail) :-
-    class_of(medium_annex_one_at_turnover_ceiling, essential_entity).
-test(class_large_annex_two_is_not_essential, fail) :-
-    class_of(large_annex_two_important, essential_entity).
-test(class_non_qualified_trust_service_is_not_essential, fail) :-
-    class_of(non_qualified_trust_service_annex_two, essential_entity).
-test(class_sole_provider_is_not_essential, fail) :-
-    class_of(sole_provider_annex_one, essential_entity).
-test(class_small_electronic_communications_is_not_essential, fail) :-
-    class_of(electronic_communications_small_annex_two, essential_entity).
-test(class_regional_administration_is_not_essential, fail) :-
-    class_of(regional_administration_annex_one, essential_entity).
-test(class_identified_outside_annexes_is_not_essential, fail) :-
-    class_of(identified_outside_annexes_registration, essential_entity).
-test(class_domain_name_registration_is_not_essential, fail) :-
-    class_of(domain_name_registration, essential_entity).
-test(referral_is_not_in_scope, fail) :-
-    scope_of(unsure_annex_one_communications, in_scope).
-test(missing_key_is_not_in_scope, fail) :-
-    scope_of(partial_annex_one_only, in_scope).
-test(input_problem_is_not_out_of_scope, fail) :-
-    class_of(input_unknown_key, out_of_scope).
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [BaselineStatus]),
+    nis2_scope_entity_class_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    nis2_scope_entity_class_status(Profile, Other).
+test(two_hundred_forty_nine_persons_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_two_hundred_forty_nine_persons, essential_entity).
+test(the_turnover_ceiling_itself_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_the_turnover_ceiling, essential_entity).
+test(the_balance_sheet_ceiling_itself_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_the_balance_sheet_ceiling, essential_entity).
+test(forty_nine_persons_is_not_in_scope, fail) :-
+    scope_of(annex_i_entity_at_forty_nine_persons, in_scope).
+test(a_medium_annex_ii_entity_outside_the_union_is_not_in_scope, fail) :-
+    scope_of(medium_annex_ii_entity_outside_the_union, in_scope).
+test(ten_persons_is_not_micro, fail) :-
+    size_of(ten_persons_at_the_micro_ceilings, microenterprise).
+test(one_euro_above_the_micro_ceilings_is_not_micro, fail) :-
+    size_of(nine_persons_one_euro_above_the_micro_ceilings, microenterprise).
+test(one_euro_above_the_small_ceilings_is_not_small, fail) :-
+    size_of(nine_persons_one_euro_above_the_small_ceilings, small_enterprise).
+test(a_dora_exempted_critical_entity_is_not_essential, fail) :-
+    class_of(critical_entity_exempted_from_digital_operational_resilience_scope, essential_entity).
+test(acting_as_trust_service_provider_is_not_out_of_scope, fail) :-
+    scope_of(central_government_in_security_areas_acting_as_trust_service_provider, out_of_scope).
+test(the_gate_gives_no_exclusion_outside_public_administration, fail) :-
+    security_profile(not_public_administration, Profile),
+    scope_decision(Profile, out_of_scope, _).
+test(a_qualified_trust_service_provider_outside_the_annexes_is_not_in_scope, fail) :-
+    scope_of(qualified_trust_service_provider_outside_the_annexes, in_scope).
+test(a_non_qualified_trust_service_provider_is_not_essential, fail) :-
+    class_of(non_qualified_trust_service_provider, essential_entity).
+test(a_small_electronic_communications_provider_is_not_essential, fail) :-
+    class_of(small_electronic_communications_provider, essential_entity).
+test(a_large_electronic_communications_provider_of_annex_ii_type_is_not_essential, fail) :-
+    class_of(large_electronic_communications_provider, essential_entity).
+test(a_regional_administration_entity_is_not_essential, fail) :-
+    class_of(regional_administration_entity, essential_entity).
+test(a_local_administration_entity_is_not_in_scope, fail) :-
+    scope_of(local_administration_entity, in_scope).
+test(the_baseline_is_not_in_scope, fail) :-
+    scope_of(baseline_micro_entity_outside_the_annexes, in_scope).
+test(a_sole_provider_is_not_essential, fail) :-
+    class_of(sole_provider_of_an_essential_service, essential_entity).
+test(a_domain_name_registration_entity_is_not_out_of_scope, fail) :-
+    class_of(domain_name_registration_entity, out_of_scope).
 
-cp_test_names([the_near_miss_atoms_are_verdict_atoms, size_micro_positive, size_micro_near_miss_is_small, size_medium_positive, size_medium_near_miss_is_large, exclusion_national_security_positive, exclusion_national_security_trust_service_near_miss, exclusion_dora_positive, exclusion_dora_near_miss, scope_critical_entity_positive, scope_domain_name_registration_positive, scope_baseline_near_miss, scope_electronic_communications_positive, scope_electronic_communications_near_miss, scope_trust_service_positive, scope_trust_service_near_miss, scope_top_level_domain_registry_positive, scope_domain_name_system_positive, scope_sole_provider_positive, scope_public_safety_impact_positive, scope_systemic_risk_positive, scope_specific_importance_positive, scope_annex_type_without_a_point_near_miss, scope_central_government_positive, scope_regional_administration_positive, scope_other_public_administration_near_miss, scope_size_rule_positive, scope_size_rule_small_near_miss, scope_size_rule_outside_union_near_miss, class_large_annex_one_positive, class_medium_annex_one_near_miss, class_large_annex_two_near_miss, class_qualified_trust_service_positive, class_non_qualified_trust_service_near_miss, class_top_level_domain_registry_positive, class_domain_name_system_positive, class_former_operator_positive, class_sole_provider_near_miss, class_medium_electronic_communications_positive, class_small_electronic_communications_near_miss, class_central_government_positive, class_regional_administration_near_miss, class_member_state_identified_positive, class_identified_outside_annexes_near_miss, class_critical_entity_positive, class_domain_name_registration_near_miss, referral_positive, referral_near_miss_decided_annex_type, missing_key_positive, input_problem_positive]).
-cp_test_fail_names([size_micro_near_miss_is_not_micro, size_medium_near_miss_is_not_medium, exclusion_national_security_trust_service_is_not_excluded, exclusion_dora_near_miss_is_not_excluded, scope_baseline_is_not_in_scope, scope_electronic_communications_near_miss_is_not_in_scope, scope_trust_service_near_miss_is_not_in_scope, scope_annex_type_without_a_point_is_not_in_scope, scope_other_public_administration_is_not_in_scope, scope_size_rule_small_is_not_in_scope, scope_size_rule_outside_union_is_not_in_scope, class_medium_annex_one_is_not_essential, class_large_annex_two_is_not_essential, class_non_qualified_trust_service_is_not_essential, class_sole_provider_is_not_essential, class_small_electronic_communications_is_not_essential, class_regional_administration_is_not_essential, class_identified_outside_annexes_is_not_essential, class_domain_name_registration_is_not_essential, referral_is_not_in_scope, missing_key_is_not_in_scope, input_problem_is_not_out_of_scope]).
+cp_test_names([the_near_miss_atoms_are_table_atoms, the_baseline_profile_yields_exactly_one_status, two_hundred_fifty_persons_of_annex_i_type_is_essential, two_hundred_forty_nine_persons_is_important, one_euro_above_the_turnover_ceiling_is_essential, the_turnover_ceiling_itself_is_important, one_euro_above_the_balance_sheet_ceiling_is_essential, the_balance_sheet_ceiling_itself_is_important, fifty_persons_of_annex_i_type_is_in_scope, forty_nine_persons_is_out_of_scope, a_medium_annex_ii_entity_in_the_union_is_in_scope, a_medium_annex_ii_entity_outside_the_union_is_out_of_scope, nine_persons_at_the_micro_ceilings_is_micro, ten_persons_at_the_micro_ceilings_is_small, one_euro_above_the_micro_ceilings_is_small, nine_persons_at_the_small_ceilings_is_small, one_euro_above_the_small_ceilings_is_medium_sized, a_critical_entity_is_essential, a_dora_exempted_critical_entity_is_out_of_scope, central_government_in_security_areas_is_out_of_scope, acting_as_trust_service_provider_disapplies_the_exclusion, the_exclusion_applies_to_central_government, the_gate_admits_a_critical_entity_that_is_not_public_administration, the_fixture_without_public_administration_is_essential, a_qualified_trust_service_provider_of_annex_ii_type_is_essential, a_qualified_trust_service_provider_outside_the_annexes_is_out_of_scope, a_non_qualified_trust_service_provider_is_important, a_top_level_domain_registry_is_essential, a_domain_name_system_provider_is_essential, a_medium_sized_electronic_communications_provider_is_essential, a_small_electronic_communications_provider_is_important, a_large_electronic_communications_provider_of_annex_ii_type_is_important, a_central_government_entity_is_essential, a_regional_administration_entity_is_important, a_local_administration_entity_is_out_of_scope, the_baseline_is_out_of_scope, a_sole_provider_is_in_scope, a_disruption_to_public_safety_is_in_scope, a_systemic_risk_is_in_scope, a_specific_importance_is_in_scope, a_sole_provider_is_important, a_sole_provider_identified_as_essential_is_essential, a_former_operator_kept_essential_is_essential, a_domain_name_registration_entity_is_important]).
+cp_test_fail_names([the_baseline_profile_yields_no_other_table_status, two_hundred_forty_nine_persons_is_not_essential, the_turnover_ceiling_itself_is_not_essential, the_balance_sheet_ceiling_itself_is_not_essential, forty_nine_persons_is_not_in_scope, a_medium_annex_ii_entity_outside_the_union_is_not_in_scope, ten_persons_is_not_micro, one_euro_above_the_micro_ceilings_is_not_micro, one_euro_above_the_small_ceilings_is_not_small, a_dora_exempted_critical_entity_is_not_essential, acting_as_trust_service_provider_is_not_out_of_scope, the_gate_gives_no_exclusion_outside_public_administration, a_qualified_trust_service_provider_outside_the_annexes_is_not_in_scope, a_non_qualified_trust_service_provider_is_not_essential, a_small_electronic_communications_provider_is_not_essential, a_large_electronic_communications_provider_of_annex_ii_type_is_not_essential, a_regional_administration_entity_is_not_essential, a_local_administration_entity_is_not_in_scope, the_baseline_is_not_in_scope, a_sole_provider_is_not_essential, a_domain_name_registration_entity_is_not_out_of_scope]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

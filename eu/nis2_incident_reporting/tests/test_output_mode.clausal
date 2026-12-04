@@ -1,100 +1,121 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_output_mode.clausal -- OUTPUT MODE: each answer read out with
-% findall/3 and compared whole, so a doubled answer fails. Covers the hour
-% boundaries 24/25 and 72/73 and the trust service provider window.
+% test_output_mode.clausal -- OUTPUT MODE: every public query called with
+% its results UNBOUND; the whole solution list is collected and compared,
+% so a second answer (or a missing one) fails the test.
 % Run: python -m clausal.testing eu/nis2_incident_reporting/tests/test_output_mode.clausal
 % =====================================================================
 :- module(test_output_mode, []).
 :- use_module(eu/nis2_incident_reporting/nis2_incident_reporting, [
+    decide_nis2_incident_reporting/2,
+    nis2_incident_reporting_status/2,
+    nis2_incident_reporting_checklist/2,
     incident_significance/3,
     incident_reporting_steps/2,
-    reporting_step_timeliness/4,
-    decide_nis2_incident_reporting/2
+    incident_reporting_steps_settled/3,
+    reporting_step_timeliness/4
 ]).
 :- use_module(eu/nis2_incident_reporting/fixtures, [nis2_incident_reporting_profile_for/2]).
 
-subject_timeliness(Subject, Step, Hours, Results) :-
+fixture_significance(Subject, Answers) :-
     nis2_incident_reporting_profile_for(Subject, Profile),
-    findall(Result, reporting_step_timeliness(Profile, Step, Hours, Result), Results).
+    findall(Status-Citations, incident_significance(Profile, Status, Citations), Answers).
 
-subject_steps(Subject, Answers) :-
+fixture_steps(Subject, Answers) :-
     nis2_incident_reporting_profile_for(Subject, Profile),
     findall(Steps, incident_reporting_steps(Profile, Steps), Answers).
 
-test(limb_b_gives_one_answer_citing_b) :-
-    nis2_incident_reporting_profile_for(damage_met_disruption_unsure, Profile),
-    findall(Status-Citations, incident_significance(Profile, Status, Citations), Answers),
-    Answers == [significant-[cite(eu_dir_2022_2555_art_23_3_b)]].
+fixture_settled(Subject, Answers) :-
+    nis2_incident_reporting_profile_for(Subject, Profile),
+    findall(Steps-WaitingKeys, incident_reporting_steps_settled(Profile, Steps, WaitingKeys), Answers).
 
-test(neither_limb_gives_one_answer) :-
-    nis2_incident_reporting_profile_for(neither_limb_met, Profile),
-    findall(Status-Citations, incident_significance(Profile, Status, Citations), Answers),
-    Answers == [not_significant-[cite(eu_dir_2022_2555_art_23_3_a), cite(eu_dir_2022_2555_art_23_3_b)]].
+fixture_timeliness(Subject, ReportingStep, HoursElapsed, Answers) :-
+    nis2_incident_reporting_profile_for(Subject, Profile),
+    findall(Result, reporting_step_timeliness(Profile, ReportingStep, HoursElapsed, Result), Answers).
 
-test(steps_for_an_ongoing_trust_provider_incident) :-
-    subject_steps(trust_provider_ongoing_prompt, Answers),
-    Answers == [[step_due(early_warning, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4_a)), step_due(incident_notification, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4)), step_due(intermediate_report, on_request_of_csirt_or_competent_authority, cite(eu_dir_2022_2555_art_23_4_c)), step_due(final_report, months_after_notification(1), cite(eu_dir_2022_2555_art_23_4_d)), step_due(progress_report, at_final_report_due, cite(eu_dir_2022_2555_art_23_4_e)), step_due(final_report_after_handling, months_after_handling(1), cite(eu_dir_2022_2555_art_23_4_e))]].
-
-test(steps_refer_when_the_facts_are_complete) :-
-    subject_steps(damage_unsure_facts_complete, Answers),
-    Answers == [needs_legal_review(open_textured(considerable_damage_to_other_persons, cite(eu_dir_2022_2555_art_23_3_b)), [inputs_relied_on([severe_operational_disruption_or_financial_loss-false, considerable_damage_to_other_persons-unsure])])].
-
-test(steps_name_the_trust_key_before_the_referral) :-
-    subject_steps(disruption_unsure_damage_not_met, Answers),
-    Answers == [indeterminate([trust_service_provider_incident_affects_trust_services])].
-
-test(steps_for_a_not_significant_incident_are_empty) :-
-    subject_steps(neither_limb_met, Answers),
-    Answers == [[]].
-
-test(step_names_enumerate_in_order) :-
-    nis2_incident_reporting_profile_for(trust_provider_ongoing_prompt, Profile),
-    findall(Step, (incident_reporting_steps(Profile, Steps), member(step_due(Step, _, _), Steps)), StepNames),
-    StepNames == [early_warning, incident_notification, intermediate_report, final_report, progress_report, final_report_after_handling].
-
-test(early_warning_at_24_hours_is_on_time) :-
-    subject_timeliness(ordinary_provider_settled_prompt, early_warning, 24, Results),
-    Results == [on_time].
-
-test(early_warning_at_25_hours_is_late) :-
-    subject_timeliness(ordinary_provider_settled_prompt, early_warning, 25, Results),
-    Results == [late(hour_limit)].
-
-test(notification_at_72_hours_is_on_time_for_an_ordinary_provider) :-
-    subject_timeliness(ordinary_provider_settled_prompt, incident_notification, 72, Results),
-    Results == [on_time].
-
-test(notification_at_73_hours_is_late) :-
-    subject_timeliness(ordinary_provider_settled_prompt, incident_notification, 73, Results),
-    Results == [late(hour_limit)].
-
-test(notification_at_25_hours_is_late_for_a_trust_provider) :-
-    subject_timeliness(trust_provider_ongoing_prompt, incident_notification, 25, Results),
-    Results == [late(hour_limit)].
-
-test(notification_at_24_hours_is_on_time_for_a_trust_provider) :-
-    subject_timeliness(trust_provider_ongoing_prompt, incident_notification, 24, Results),
-    Results == [on_time].
-
-test(notification_at_30_hours_asks_for_the_trust_key) :-
-    subject_timeliness(trust_service_unanswered, incident_notification, 30, Results),
-    Results == [indeterminate([trust_service_provider_incident_affects_trust_services])].
-
-test(notification_at_24_hours_does_not_read_the_trust_key) :-
-    subject_timeliness(trust_service_unanswered, incident_notification, 24, Results),
-    Results == [on_time].
-
-test(notification_unsure_delay_refers) :-
-    subject_timeliness(ordinary_provider_delay_unsure, incident_notification, 48, Results),
-    Results == [needs_legal_review(open_textured(incident_notification_without_undue_delay, cite(eu_dir_2022_2555_art_23_4_b)), [inputs_relied_on([incident_notification_without_undue_delay-unsure])])].
-
-test(early_warning_unsure_delay_refers) :-
-    subject_timeliness(ordinary_provider_delay_unsure, early_warning, 5, Results),
-    Results == [needs_legal_review(open_textured(early_warning_without_undue_delay, cite(eu_dir_2022_2555_art_23_4_a)), [inputs_relied_on([early_warning_without_undue_delay-unsure])])].
+test(the_baseline_profile_yields_exactly_one_status) :-
+    nis2_incident_reporting_profile_for(ordinary_entity_limb_a_true, Profile),
+    findall(Status, nis2_incident_reporting_status(Profile, Status), Statuses),
+    Statuses == [significant].
 
 test(the_verdict_carries_a_citation) :-
-    nis2_incident_reporting_profile_for(severe_disruption_met, Profile),
-    decide_nis2_incident_reporting(Profile, nis2_incident_reporting_verdict(significant, [_FirstCitation|_OtherCitations])).
+    nis2_incident_reporting_profile_for(ordinary_entity_limb_a_true, Profile),
+    decide_nis2_incident_reporting(Profile, nis2_incident_reporting_verdict(_Status, [_FirstCitation|_OtherCitations])).
+
+test(the_checklist_is_read_out_once) :-
+    nis2_incident_reporting_profile_for(recorded_significant_both_limbs_false, Profile),
+    findall(Items, nis2_incident_reporting_checklist(Profile, Items), Checklists),
+    Checklists == [[item(operational_or_financial_limb, unmet(limb_not_met), cite(eu_dir_2022_2555_art_23_3_a)), item(damage_to_other_persons_limb, unmet(limb_not_met), cite(eu_dir_2022_2555_art_23_3_b)), item(recorded_classification, met, cite(eu_dir_2022_2555_art_23_3))]].
+
+% ---- incident_significance/3 ----------------------------------------------
+test(significance_read_out_for_limb_a) :-
+    fixture_significance(ordinary_entity_limb_a_true, Answers),
+    Answers == [significant-[cite(eu_dir_2022_2555_art_23_3_a)]].
+test(significance_read_out_for_limb_b_beside_an_unsure_limb_a) :-
+    fixture_significance(trust_service_limb_b_true_ongoing, Answers),
+    Answers == [significant-[cite(eu_dir_2022_2555_art_23_3_b)]].
+test(significance_read_out_for_a_recorded_false_beside_limb_b_true) :-
+    fixture_significance(recorded_not_significant_beside_limb_b_true, Answers),
+    Answers == [significant-[cite(eu_dir_2022_2555_art_23_3_b)]].
+test(significance_read_out_for_a_recorded_false_with_both_limbs_false) :-
+    fixture_significance(recorded_not_significant_both_limbs_false, Answers),
+    Answers == [not_significant-[cite(eu_dir_2022_2555_art_23_3_a), cite(eu_dir_2022_2555_art_23_3_b)]].
+test(significance_read_out_for_an_absent_limb_a) :-
+    fixture_significance(limb_a_absent_limb_b_unsure, Answers),
+    Answers == [indeterminate([severe_operational_disruption_or_financial_loss])-[]].
+test(significance_read_out_for_input_problems) :-
+    fixture_significance(duplicate_and_unknown_key, Answers),
+    Answers == [input_problems([duplicate_key(severe_operational_disruption_or_financial_loss), unknown_key(entity_size)])-[]].
+
+% ---- incident_reporting_steps/2 --------------------------------------------
+test(steps_read_out_for_a_trust_service_provider_with_an_ongoing_incident) :-
+    fixture_steps(trust_service_limb_b_true_ongoing, Answers),
+    Answers == [[step_due(early_warning, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4_a)), step_due(incident_notification, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4)), step_due(intermediate_report, on_request_of_csirt_or_competent_authority, cite(eu_dir_2022_2555_art_23_4_c)), step_due(final_report, months_after_notification(1), cite(eu_dir_2022_2555_art_23_4_d)), step_due(progress_report, at_final_report_due, cite(eu_dir_2022_2555_art_23_4_e)), step_due(final_report_after_handling, months_after_handling(1), cite(eu_dir_2022_2555_art_23_4_e))]].
+test(steps_read_out_for_a_recorded_classification) :-
+    fixture_steps(recorded_significant_both_limbs_false, Answers),
+    Answers == [[step_due(early_warning, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4_a)), step_due(incident_notification, hours_after_awareness(72), cite(eu_dir_2022_2555_art_23_4_b)), step_due(intermediate_report, on_request_of_csirt_or_competent_authority, cite(eu_dir_2022_2555_art_23_4_c)), step_due(final_report, months_after_notification(1), cite(eu_dir_2022_2555_art_23_4_d))]].
+test(steps_read_out_name_the_ongoing_key) :-
+    fixture_steps(significant_ongoing_absent, Answers),
+    Answers == [indeterminate([incident_ongoing_at_final_report_due])].
+test(steps_read_out_name_the_trust_service_key_before_the_referral) :-
+    fixture_steps(limb_a_unsure_trust_service_absent, Answers),
+    Answers == [indeterminate([trust_service_provider_incident_affects_trust_services])].
+
+% ---- incident_reporting_steps_settled/3 ------------------------------------
+test(settled_steps_read_out_waiting_on_the_ongoing_key) :-
+    fixture_settled(significant_ongoing_absent, Answers),
+    Answers == [[step_due(early_warning, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4_a)), step_due(incident_notification, hours_after_awareness(24), cite(eu_dir_2022_2555_art_23_4)), step_due(intermediate_report, on_request_of_csirt_or_competent_authority, cite(eu_dir_2022_2555_art_23_4_c)), step_due(final_report, months_after_notification(1), cite(eu_dir_2022_2555_art_23_4_d))]-[incident_ongoing_at_final_report_due]].
+test(settled_steps_read_out_keep_a_significance_question) :-
+    fixture_settled(limb_a_unsure_trust_service_absent, Answers),
+    Answers == [indeterminate([trust_service_provider_incident_affects_trust_services])-[]].
+test(settled_steps_read_out_for_input_problems) :-
+    fixture_settled(profile_not_a_list, Answers),
+    Answers == [input_problems([wrong_type(profile)])-[]].
+
+% ---- reporting_step_timeliness/4: boundaries -------------------------------
+test(early_warning_read_out_at_twenty_four_hours) :-
+    fixture_timeliness(ordinary_entity_limb_a_true, early_warning, 24, Answers),
+    Answers == [on_time].
+test(early_warning_read_out_at_twenty_five_hours) :-
+    fixture_timeliness(ordinary_entity_limb_a_true, early_warning, 25, Answers),
+    Answers == [late(hour_limit)].
+test(notification_read_out_at_seventy_two_hours) :-
+    fixture_timeliness(ordinary_entity_limb_a_true, incident_notification, 72, Answers),
+    Answers == [on_time].
+test(notification_read_out_at_seventy_three_hours) :-
+    fixture_timeliness(ordinary_entity_limb_a_true, incident_notification, 73, Answers),
+    Answers == [late(hour_limit)].
+test(trust_service_notification_read_out_at_twenty_four_hours) :-
+    fixture_timeliness(trust_service_limb_b_true_ongoing, incident_notification, 24, Answers),
+    Answers == [on_time].
+test(trust_service_notification_read_out_at_twenty_five_hours) :-
+    fixture_timeliness(trust_service_limb_b_true_ongoing, incident_notification, 25, Answers),
+    Answers == [late(hour_limit)].
+test(notification_with_undue_delay_read_out) :-
+    fixture_timeliness(early_warning_unsure, incident_notification, 10, Answers),
+    Answers == [late(without_undue_delay)].
+test(timeliness_read_out_for_input_problems) :-
+    fixture_timeliness(duplicate_and_unknown_key, early_warning, 24, Answers),
+    Answers == [input_problems([duplicate_key(severe_operational_disruption_or_financial_loss), unknown_key(entity_size)])].
 
 :- end_module(test_output_mode).

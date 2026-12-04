@@ -4,30 +4,31 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Query types served by this package:
-%   #2 eligibility   -- decide_nis2_scope_entity_class/2 and
-%                       nis2_scope_entity_class_status/2 (slice): the class
-%                       verdict (essential_entity | important_entity |
-%                       out_of_scope | a status compound) with its citations;
-%                       size_class/3, scope_decision/3, entity_class/3 (slice).
-%   #7 justification -- nis2_scope_entity_class_checklist/2 (slice): one
-%                       item(GroundId, Status, cite(Key)) per ground X1, X2,
-%                       G1 to G13, E1 to E9, every item cited.
-%   #16 what-if      -- nis2_scope_entity_class_what_if/4 (here): override one
-%                       key of the attribute list and re-evaluate the class.
+% Source: Directive (EU) 2022/2555 (NIS 2 Directive), Art 2 (scope) and Art 3
+% (essential and important entities), pinned unit text of 32022L2555
+% (OJ L 333, 27.12.2022). This file decides nothing statutory: the answer
+% rules, the partial rule and the citations live in the slice
+% nis2_scope_entity_class.clausal. The query types this order declares are
+% served as follows:
+%   #2 eligibility    entity_class/3, scope_decision/3, size_class/3 and
+%                     decide_nis2_scope_entity_class/2 (the slice), each with
+%                     one solution per profile and a set-like cite(KEY) list;
+%   #7 justification  nis2_scope_entity_class_checklist/2 (the slice): one
+%                     item(GroundId, Status, cite(KEY)) per ground;
+%   #16 what-if       nis2_scope_entity_class_what_if/4 (here): replace one
+%                     key of the attribute list and re-evaluate the class.
 %
-% nis2_scope_entity_class_profile_keys/1: top-level profile key schema
-% nis2_scope_entity_class_input_problems/2: the problems a profile has ([] = none),
-%   re-exported as the scaffold wrote it in kernel.clausal.
+% nis2_scope_entity_class_profile_keys/1: the twenty-one contract keys, in
+%   root_exports order;
+% nis2_scope_entity_class_input_problems/2: THE INPUT CHECK, re-exported from
+%   the kernel as the scaffold wrote it ([] = no problem).
 %
-% ROOT EXPORTS: the twenty-one profile key atoms, the judgement value unsure,
-% the seven enumeration atoms and the answer atoms are served here as
-% package-root names (0-arity facts), so the scorer can read each one as a
-% module attribute. The result constructors are exported as data: they have
-% no clauses (declared with constructors/1 below).
-%
-% This layer decides no statutory condition, so it carries no provenance
-% marker: every statutory step is in the slice.
+% THE INTERFACE VOCABULARY (root_exports). The test cases read the profile
+% key atoms, the enumeration atoms, the judgement value unsure, the answer
+% atoms and the result constructors as package-root attributes, so each is
+% served here as a predicate of its own name: the atoms as facts of arity 0,
+% the constructors as recognisers of the term shape the order pins. None of
+% them decides anything statutory: no marker.
 % =====================================================================
 
 :- module(queries, [
@@ -82,27 +83,33 @@
     duplicate_key/1
 ]).
 
-:- use_module(library(reif), [if_/3]).
 :- use_module(eu/nis2_scope_entity_class/kernel, [nis2_scope_entity_class_input_problems/2]).
 :- use_module(eu/nis2_scope_entity_class/nis2_scope_entity_class, [nis2_scope_entity_class_status/2]).
-
-% ---- result constructors (exported, never called as queries; data, no clauses) ----
-:- constructors([
-    indeterminate(missing_keys),
-    needs_legal_review(reason, context),
-    open_textured(key, citation),
-    inputs_relied_on(pairs),
-    provenance(clause, citations),
-    input_problems(problems),
-    unknown_key(key),
-    wrong_type(key),
-    duplicate_key(key)
-]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 nis2_scope_entity_class_profile_keys([annex_i_type, annex_ii_type, services_or_activities_in_union, staff_headcount, annual_turnover_eur, annual_balance_sheet_total_eur, public_electronic_communications_provider, trust_service_provider_status, tld_name_registry, dns_service_provider, sole_provider_of_an_essential_service_in_a_member_state, disruption_could_significantly_impact_public_safety_security_or_health, disruption_could_induce_a_significant_systemic_risk, critical_by_specific_national_or_regional_importance, public_administration_kind, public_administration_in_national_security_defence_or_law_enforcement, critical_entity_under_directive_2022_2557, domain_name_registration_service_entity, exempted_from_dora_scope_by_member_state, identified_by_member_state_as_essential_entity, former_operator_of_essential_services_kept_essential_by_member_state]).
 
-% ---- root exports: the profile key atoms ----
+% #16 what-if: re-evaluate the class with one key hypothetically replaced.
+% The PROFILE is an attribute list: every attribute(OverriddenKey, _) is
+% dropped and one attribute(OverriddenKey, NewValue) is added, so the
+% hypothesis never holds a duplicate key. List plumbing only: no marker.
+nis2_scope_entity_class_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    replace_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    nis2_scope_entity_class_status(Hypothesis, NewStatus).
+
+replace_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+replace_attribute([attribute(ElementKey, ElementValue)|LaterElements], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== OverriddenKey,
+    replace_attribute(LaterElements, OverriddenKey, NewValue, Hypothesis).
+replace_attribute([attribute(ElementKey, _)|LaterElements], OverriddenKey, NewValue, Hypothesis) :-
+    ElementKey == OverriddenKey,
+    replace_attribute(LaterElements, OverriddenKey, NewValue, Hypothesis).
+replace_attribute([Element|LaterElements], OverriddenKey, NewValue, [Element|Hypothesis]) :-
+    nonvar(Element),
+    Element \= attribute(_, _),
+    replace_attribute(LaterElements, OverriddenKey, NewValue, Hypothesis).
+
+% ---- the interface vocabulary: the twenty-one profile keys ------------
 annex_i_type.
 annex_ii_type.
 services_or_activities_in_union.
@@ -125,10 +132,10 @@ exempted_from_dora_scope_by_member_state.
 identified_by_member_state_as_essential_entity.
 former_operator_of_essential_services_kept_essential_by_member_state.
 
-% ---- root exports: the judgement value besides true and false ----
+% ---- the judgement value besides true and false -------------------------
 unsure.
 
-% ---- root exports: the enumeration atoms ----
+% ---- the enumeration atoms ----------------------------------------------
 not_a_trust_service_provider.
 non_qualified_trust_service_provider.
 qualified_trust_service_provider.
@@ -137,7 +144,7 @@ central_government.
 regional_with_risk_assessed_services.
 other_public_administration.
 
-% ---- root exports: the answer atoms ----
+% ---- the answer atoms ---------------------------------------------------
 microenterprise.
 small_enterprise.
 medium_sized_enterprise.
@@ -147,39 +154,62 @@ out_of_scope.
 essential_entity.
 important_entity.
 
-% #16 what-if: re-evaluate with one key hypothetically set. The profile is an
-% attribute list, so every item of the overridden key is dropped and the one
-% new item attribute(Key, Value) is added (an absent key is thereby added).
-nis2_scope_entity_class_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
-    nis2_scope_entity_class_status(Hypothesis, NewStatus).
+% ---- the result constructors: recognisers of the pinned term shapes ----
+indeterminate([MissingKey]) :-
+    atom(MissingKey).
 
-% List plumbing (no statutory content).
-attribute_override(Profile, OverriddenKey, NewValue, Hypothesis) :-
-    tfilter(other_key_t(OverriddenKey), Profile, OtherAttributes),
-    append(OtherAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
+needs_legal_review(open_textured(JudgementKey, cite(CitationKey)), [inputs_relied_on(Pairs)|_]) :-
+    atom(JudgementKey),
+    atom(CitationKey),
+    is_list(Pairs).
 
-other_key_t(OverriddenKey, attribute(ElementKey, _), Truth) :-
-    if_(ElementKey = OverriddenKey, Truth = false, Truth = true).
+open_textured(JudgementKey, cite(CitationKey)) :-
+    atom(JudgementKey),
+    atom(CitationKey).
 
-test(the_key_schema_holds_twenty_one_keys) :-
-    nis2_scope_entity_class_profile_keys(Keys),
-    length(Keys, 21).
-test(a_hypothetical_exemption_takes_the_entity_out_of_scope) :-
-    nis2_scope_entity_class_what_if([], exempted_from_dora_scope_by_member_state, true, out_of_scope).
-test(an_override_replaces_the_present_value) :-
-    nis2_scope_entity_class_what_if([attribute(exempted_from_dora_scope_by_member_state, false)], exempted_from_dora_scope_by_member_state, true, out_of_scope).
-test(an_override_answers_once) :-
-    findall(Status, nis2_scope_entity_class_what_if([attribute(exempted_from_dora_scope_by_member_state, false)], exempted_from_dora_scope_by_member_state, true, Status), Statuses),
-    Statuses == [out_of_scope].
-test(a_hypothetical_exemption_is_not_essential, fail) :-
-    nis2_scope_entity_class_what_if([], exempted_from_dora_scope_by_member_state, true, essential_entity).
-test(the_root_atoms_are_served) :-
-    annex_i_type,
-    unsure,
-    qualified_trust_service_provider,
-    central_government,
-    large_enterprise,
-    important_entity.
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+
+provenance(Clause, Citations) :-
+    nonvar(Clause),
+    is_list(Citations).
+
+input_problems([_|_]).
+
+unknown_key(Key) :-
+    atom(Key).
+
+wrong_type(Key) :-
+    atom(Key).
+
+duplicate_key(Key) :-
+    atom(Key).
+
+test(the_profile_keys_are_the_twenty_one_contract_keys) :-
+    nis2_scope_entity_class_profile_keys(ProfileKeys),
+    length(ProfileKeys, 21).
+
+test(every_profile_key_is_a_served_vocabulary_atom) :-
+    nis2_scope_entity_class_profile_keys(ProfileKeys),
+    maplist(call, ProfileKeys).
+
+test(the_enumeration_and_answer_atoms_are_served) :-
+    maplist(call, [unsure, not_a_trust_service_provider, non_qualified_trust_service_provider, qualified_trust_service_provider, not_public_administration, central_government, regional_with_risk_assessed_services, other_public_administration, microenterprise, small_enterprise, medium_sized_enterprise, large_enterprise, in_scope, out_of_scope, essential_entity, important_entity]).
+
+test(the_result_constructors_recognise_their_terms) :-
+    indeterminate([staff_headcount]),
+    needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type-unsure])]),
+    input_problems([unknown_key(colour)]),
+    duplicate_key(staff_headcount).
+
+test(an_indeterminate_names_one_key_only, fail) :-
+    indeterminate([staff_headcount, annual_turnover_eur]).
+
+test(a_replaced_key_occurs_once) :-
+    replace_attribute([attribute(staff_headcount, 249), attribute(annex_i_type, true)], staff_headcount, 250, Hypothesis),
+    Hypothesis == [attribute(annex_i_type, true), attribute(staff_headcount, 250)].
+
+test(what_if_a_critical_entity_designation_makes_an_entity_essential) :-
+    nis2_scope_entity_class_what_if([attribute(critical_entity_under_directive_2022_2557, false), attribute(exempted_from_dora_scope_by_member_state, false), attribute(public_administration_kind, not_public_administration)], critical_entity_under_directive_2022_2557, true, essential_entity).
 
 :- end_module(queries).

@@ -7,138 +7,162 @@
 :- use_module(m__eu_data_protection_gdpr_special_categories_processing_permitted, [decide_processing_permitted/2]).
 
 gdpr_special_categories_subject(not_special_category).
-gdpr_special_categories_subject(health_without_claim).
-gdpr_special_categories_subject(explicit_consent).
-gdpr_special_categories_subject(explicit_consent_barred_by_law).
-gdpr_special_categories_subject(employment_law_authorised).
-gdpr_special_categories_subject(employment_law_attested_false).
-gdpr_special_categories_subject(employment_law_absent_cross_reference).
-gdpr_special_categories_subject(vital_interest_incapable).
-gdpr_special_categories_subject(vital_interest_capable).
-gdpr_special_categories_subject(not_for_profit_members).
-gdpr_special_categories_subject(not_for_profit_outsiders).
-gdpr_special_categories_subject(made_public).
-gdpr_special_categories_subject(made_public_denied).
-gdpr_special_categories_subject(made_public_unsure).
-gdpr_special_categories_subject(legal_claims).
-gdpr_special_categories_subject(legal_claims_other_purpose).
-gdpr_special_categories_subject(substantial_public_interest).
-gdpr_special_categories_subject(substantial_public_interest_denied).
-gdpr_special_categories_subject(health_care_contract).
-gdpr_special_categories_subject(health_care_without_secrecy).
-gdpr_special_categories_subject(public_health_law).
-gdpr_special_categories_subject(public_health_law_attested_false).
-gdpr_special_categories_subject(research_archiving).
-gdpr_special_categories_subject(research_without_article_89).
-gdpr_special_categories_subject(criminal_official_authority).
-gdpr_special_categories_subject(criminal_no_route).
-gdpr_special_categories_subject(criminal_authorised_by_law).
-gdpr_special_categories_subject(criminal_register_defeats_law).
-gdpr_special_categories_subject(further_conditions_attested_false).
-gdpr_special_categories_subject(further_conditions_attested_true).
-gdpr_special_categories_subject(health_unsure_further_conditions).
-gdpr_special_categories_subject(health_false_further_conditions).
-gdpr_special_categories_subject(biometric_without_identification).
-gdpr_special_categories_subject(biometric_with_identification).
-gdpr_special_categories_subject(scope_unsure_referral).
-gdpr_special_categories_subject(scope_settled_false).
-gdpr_special_categories_subject(criminal_scope_absent).
-gdpr_special_categories_subject(duplicate_and_unknown_keys).
-gdpr_special_categories_subject(wrong_type_value).
+gdpr_special_categories_subject(health_no_claim_ineligible).
+gdpr_special_categories_subject(health_explicit_consent_eligible).
+gdpr_special_categories_subject(health_consent_barred_by_law_ineligible).
+gdpr_special_categories_subject(health_consent_unsure_referral).
+gdpr_special_categories_subject(health_consent_further_conditions_attested_false_eligible).
+gdpr_special_categories_subject(health_consent_further_conditions_attested_true_referral).
+gdpr_special_categories_subject(health_consent_with_official_authority_eligible).
+gdpr_special_categories_subject(health_consent_without_official_authority_indeterminate).
+gdpr_special_categories_subject(political_no_claim_ineligible).
+gdpr_special_categories_subject(political_made_public_eligible).
+gdpr_special_categories_subject(political_public_but_not_limited_ineligible).
+gdpr_special_categories_subject(employment_law_absent_referral).
+gdpr_special_categories_subject(employment_law_attested_eligible).
+gdpr_special_categories_subject(employment_law_attested_false_ineligible).
+gdpr_special_categories_subject(health_care_contract_eligible).
+gdpr_special_categories_subject(health_care_no_contract_referral).
+gdpr_special_categories_subject(scope_sex_life_unsure_referral).
+gdpr_special_categories_subject(scope_sex_life_true_ineligible).
+gdpr_special_categories_subject(criminal_register_route_b_ineligible).
+gdpr_special_categories_subject(criminal_authorised_by_law_eligible).
+gdpr_special_categories_subject(criminal_official_authority_eligible).
+gdpr_special_categories_subject(criminal_no_route_ineligible).
+gdpr_special_categories_subject(research_missing_keys_indeterminate).
+gdpr_special_categories_subject(research_complete_eligible).
+gdpr_special_categories_subject(duplicate_and_unknown_key_problems).
+gdpr_special_categories_subject(well_formed_health_control_ineligible).
 
-attested_true(attested(true, attestation(decision_layer, attested_at, attested_reason, none))).
+other_categories_false([attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(genetic_data_present, false), attribute(biometric_data_present, false)]).
 
-attested_false(attested(false, attestation(decision_layer, attested_at, attested_reason, none))).
+health_case(CriminalData, Extra, Profile) :-
+    other_categories_false(Others),
+    append(Extra, [attribute(concerns_health, true), attribute(reveals_political_opinions, false), attribute(criminal_offence_data_present, CriminalData)|Others], Profile).
 
-no_category_attributes([attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_political_opinions, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, false)]).
+political_case(CriminalData, Extra, Profile) :-
+    other_categories_false(Others),
+    append(Extra, [attribute(reveals_political_opinions, true), attribute(concerns_health, false), attribute(criminal_offence_data_present, CriminalData)|Others], Profile).
 
-explicit_consent_attributes([attribute(exception_claimed, art9_2_a), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(explicit_consent_given, true), attribute(consent_purposes_specified, true), attribute(consent_satisfies_definition, true)]).
+quiet_case(Extra, Profile) :-
+    other_categories_false(Others),
+    append(Extra, [attribute(concerns_health, false), attribute(reveals_political_opinions, false)|Others], Profile).
+
+attested_value(AttestedValue, attested(AttestedValue, attestation(decision_layer, attested_2026_11_30, statute_checked, none))).
+
+consent_items(Extra, Items) :-
+    append(Extra, [attribute(exception_claimed, art9_2_a), attribute(explicit_consent_given, true), attribute(consent_purposes_specified, true), attribute(consent_satisfies_definition, true)], Items).
+
+employment_items(Extra, Items) :-
+    append(Extra, [attribute(exception_claimed, art9_2_b), attribute(processing_necessary, true), attribute(employment_social_security_or_social_protection_field, true), attribute(appropriate_safeguards, true)], Items).
+
+health_care_items(ContractValue, Items) :-
+    Items = [attribute(exception_claimed, art9_2_h), attribute(processing_necessary, true), attribute(purpose_is_health_or_social_care, true), attribute(pursuant_to_contract_with_health_professional, ContractValue), attribute(processed_under_professional_secrecy, true)].
+
+research_items(Extra, Items) :-
+    append(Extra, [attribute(exception_claimed, art9_2_j), attribute(processing_necessary, true), attribute(purpose_is_archiving_research_or_statistics, true)], Items).
+
+criminal_law_route_items(RegisterValue, Items) :-
+    attested_value(true, LawAttested),
+    Items = [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, false), attribute(comprehensive_register_of_criminal_convictions, RegisterValue), attribute(criminal_data_authorising_law_exists, LawAttested), attribute(criminal_data_law_safeguards_appropriate, true)].
+
+criminal_official_items(OfficialValue, Items) :-
+    attested_value(false, LawAttested),
+    Items = [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, OfficialValue), attribute(criminal_data_authorising_law_exists, LawAttested)].
+
+scope_example(SexLifeValue, Profile) :-
+    Profile = [attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(criminal_offence_data_present, false), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, SexLifeValue), attribute(reveals_political_opinions, false), attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_religious_or_philosophical_beliefs, unsure), attribute(reveals_trade_union_membership, unsure)].
 
 gdpr_special_categories_profile_for(not_special_category, Profile) :-
-    no_category_attributes(Categories),
-    append(Categories, [attribute(criminal_offence_data_present, false)], Profile).
-gdpr_special_categories_profile_for(health_without_claim, [attribute(concerns_health, true), attribute(criminal_offence_data_present, false)]).
-gdpr_special_categories_profile_for(explicit_consent, Profile) :-
-    explicit_consent_attributes(Profile).
-gdpr_special_categories_profile_for(explicit_consent_barred_by_law, [attribute(prohibition_lifting_barred_by_law, AttestedTrue)|Consent]) :-
-    attested_true(AttestedTrue),
-    explicit_consent_attributes(Consent).
-gdpr_special_categories_profile_for(employment_law_authorised, [attribute(exception_claimed, art9_2_b), attribute(reveals_trade_union_membership, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(employment_social_security_or_social_protection_field, true), attribute(employment_law_or_collective_agreement_authorises, AttestedTrue), attribute(appropriate_safeguards, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(employment_law_attested_false, [attribute(exception_claimed, art9_2_b), attribute(reveals_trade_union_membership, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(employment_social_security_or_social_protection_field, true), attribute(employment_law_or_collective_agreement_authorises, AttestedFalse), attribute(appropriate_safeguards, true)]) :-
-    attested_false(AttestedFalse).
-gdpr_special_categories_profile_for(employment_law_absent_cross_reference, [attribute(exception_claimed, art9_2_b), attribute(reveals_trade_union_membership, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(employment_social_security_or_social_protection_field, true), attribute(appropriate_safeguards, true)]).
-gdpr_special_categories_profile_for(vital_interest_incapable, [attribute(exception_claimed, art9_2_c), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(vital_interest_at_stake, true), attribute(data_subject_incapable_of_giving_consent, true)]).
-gdpr_special_categories_profile_for(vital_interest_capable, [attribute(exception_claimed, art9_2_c), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(vital_interest_at_stake, true), attribute(data_subject_incapable_of_giving_consent, false)]).
-gdpr_special_categories_profile_for(not_for_profit_members, [attribute(exception_claimed, art9_2_d), attribute(reveals_religious_or_philosophical_beliefs, true), attribute(criminal_offence_data_present, false), attribute(not_for_profit_body_with_specified_aim, true), attribute(processing_in_course_of_legitimate_activities, true), attribute(processing_relates_solely_to_members_or_regular_contacts, true), attribute(data_not_disclosed_outside_body_without_consent, true), attribute(appropriate_safeguards, true)]).
-gdpr_special_categories_profile_for(not_for_profit_outsiders, [attribute(exception_claimed, art9_2_d), attribute(reveals_religious_or_philosophical_beliefs, true), attribute(criminal_offence_data_present, false), attribute(not_for_profit_body_with_specified_aim, true), attribute(processing_in_course_of_legitimate_activities, true), attribute(processing_relates_solely_to_members_or_regular_contacts, false), attribute(data_not_disclosed_outside_body_without_consent, true), attribute(appropriate_safeguards, true)]).
-gdpr_special_categories_profile_for(made_public, [attribute(exception_claimed, art9_2_e), attribute(reveals_political_opinions, true), attribute(criminal_offence_data_present, false), attribute(manifestly_made_public_by_data_subject, true)]).
-gdpr_special_categories_profile_for(made_public_denied, [attribute(exception_claimed, art9_2_e), attribute(reveals_political_opinions, true), attribute(criminal_offence_data_present, false), attribute(manifestly_made_public_by_data_subject, false)]).
-gdpr_special_categories_profile_for(made_public_unsure, [attribute(exception_claimed, art9_2_e), attribute(reveals_political_opinions, true), attribute(criminal_offence_data_present, false), attribute(manifestly_made_public_by_data_subject, unsure)]).
-gdpr_special_categories_profile_for(legal_claims, [attribute(exception_claimed, art9_2_f), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_legal_claims_or_judicial_capacity, true)]).
-gdpr_special_categories_profile_for(legal_claims_other_purpose, [attribute(exception_claimed, art9_2_f), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_legal_claims_or_judicial_capacity, false)]).
-gdpr_special_categories_profile_for(substantial_public_interest, [attribute(exception_claimed, art9_2_g), attribute(reveals_racial_or_ethnic_origin, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(substantial_public_interest, true), attribute(substantial_public_interest_law_exists, AttestedTrue), attribute(authorising_law_proportionate_and_respects_essence, true), attribute(suitable_and_specific_measures, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(substantial_public_interest_denied, [attribute(exception_claimed, art9_2_g), attribute(reveals_racial_or_ethnic_origin, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(substantial_public_interest, false), attribute(substantial_public_interest_law_exists, AttestedTrue), attribute(authorising_law_proportionate_and_respects_essence, true), attribute(suitable_and_specific_measures, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(health_care_contract, [attribute(exception_claimed, art9_2_h), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_health_or_social_care, true), attribute(pursuant_to_contract_with_health_professional, true), attribute(processed_under_professional_secrecy, true)]).
-gdpr_special_categories_profile_for(health_care_without_secrecy, [attribute(exception_claimed, art9_2_h), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_health_or_social_care, true), attribute(pursuant_to_contract_with_health_professional, true), attribute(processed_under_professional_secrecy, false)]).
-gdpr_special_categories_profile_for(public_health_law, [attribute(exception_claimed, art9_2_i), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(public_health_public_interest, true), attribute(public_health_law_basis_exists, AttestedTrue), attribute(suitable_and_specific_measures, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(public_health_law_attested_false, [attribute(exception_claimed, art9_2_i), attribute(concerns_health, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(public_health_public_interest, true), attribute(public_health_law_basis_exists, AttestedFalse), attribute(suitable_and_specific_measures, true)]) :-
-    attested_false(AttestedFalse).
-gdpr_special_categories_profile_for(research_archiving, [attribute(exception_claimed, art9_2_j), attribute(genetic_data_present, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_archiving_research_or_statistics, true), attribute(accordance_with_article_89_1, true), attribute(research_archiving_statistics_law_basis_exists, AttestedTrue), attribute(authorising_law_proportionate_and_respects_essence, true), attribute(suitable_and_specific_measures, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(research_without_article_89, [attribute(exception_claimed, art9_2_j), attribute(genetic_data_present, true), attribute(criminal_offence_data_present, false), attribute(processing_necessary, true), attribute(purpose_is_archiving_research_or_statistics, true), attribute(accordance_with_article_89_1, false), attribute(research_archiving_statistics_law_basis_exists, AttestedTrue), attribute(authorising_law_proportionate_and_respects_essence, true), attribute(suitable_and_specific_measures, true)]) :-
-    attested_true(AttestedTrue).
-gdpr_special_categories_profile_for(criminal_official_authority, Profile) :-
-    no_category_attributes(Categories),
-    append(Categories, [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, true)], Profile).
-gdpr_special_categories_profile_for(criminal_no_route, Profile) :-
-    attested_false(AttestedFalse),
-    no_category_attributes(Categories),
-    append(Categories, [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, false), attribute(criminal_data_authorising_law_exists, AttestedFalse)], Profile).
-gdpr_special_categories_profile_for(criminal_authorised_by_law, Profile) :-
-    attested_true(AttestedTrue),
-    no_category_attributes(Categories),
-    append(Categories, [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, false), attribute(comprehensive_register_of_criminal_convictions, false), attribute(criminal_data_authorising_law_exists, AttestedTrue), attribute(criminal_data_law_safeguards_appropriate, true)], Profile).
-gdpr_special_categories_profile_for(criminal_register_defeats_law, Profile) :-
-    attested_true(AttestedTrue),
-    no_category_attributes(Categories),
-    append(Categories, [attribute(criminal_offence_data_present, true), attribute(processing_under_official_authority_control, false), attribute(comprehensive_register_of_criminal_convictions, true), attribute(criminal_data_authorising_law_exists, AttestedTrue), attribute(criminal_data_law_safeguards_appropriate, true)], Profile).
-gdpr_special_categories_profile_for(criminal_scope_absent, Profile) :-
-    no_category_attributes(Categories),
-    append(Categories, [attribute(processing_under_official_authority_control, true)], Profile).
-gdpr_special_categories_profile_for(further_conditions_attested_false, [attribute(member_state_further_conditions_exist, AttestedFalse)|Consent]) :-
-    attested_false(AttestedFalse),
-    explicit_consent_attributes(Consent).
-gdpr_special_categories_profile_for(further_conditions_attested_true, [attribute(member_state_further_conditions_exist, AttestedTrue)|Consent]) :-
-    attested_true(AttestedTrue),
-    explicit_consent_attributes(Consent).
-gdpr_special_categories_profile_for(health_unsure_further_conditions, [attribute(exception_claimed, art9_2_a), attribute(reveals_political_opinions, true), attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(concerns_health, unsure), attribute(criminal_offence_data_present, false), attribute(explicit_consent_given, true), attribute(consent_purposes_specified, true), attribute(consent_satisfies_definition, true), attribute(member_state_further_conditions_exist, AttestedFalse)]) :-
-    attested_false(AttestedFalse).
-gdpr_special_categories_profile_for(health_false_further_conditions, [attribute(exception_claimed, art9_2_a), attribute(reveals_political_opinions, true), attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(concerns_health, false), attribute(criminal_offence_data_present, false), attribute(explicit_consent_given, true), attribute(consent_purposes_specified, true), attribute(consent_satisfies_definition, true), attribute(member_state_further_conditions_exist, AttestedFalse)]) :-
-    attested_false(AttestedFalse).
-gdpr_special_categories_profile_for(biometric_without_identification, [attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_political_opinions, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(genetic_data_present, false), attribute(biometric_data_present, true), attribute(biometric_used_for_unique_identification, false), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(criminal_offence_data_present, false)]).
-gdpr_special_categories_profile_for(biometric_with_identification, [attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_political_opinions, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(genetic_data_present, false), attribute(biometric_data_present, true), attribute(biometric_used_for_unique_identification, true), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(criminal_offence_data_present, false)]).
-gdpr_special_categories_profile_for(scope_unsure_referral, [attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(criminal_offence_data_present, false), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, unsure), attribute(reveals_political_opinions, false), attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_religious_or_philosophical_beliefs, unsure), attribute(reveals_trade_union_membership, unsure)]).
-gdpr_special_categories_profile_for(scope_settled_false, [attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(criminal_offence_data_present, false), attribute(concerns_health, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(reveals_political_opinions, false), attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false)]).
-gdpr_special_categories_profile_for(duplicate_and_unknown_keys, [attribute(concerns_health, true), attribute(concerns_health, false), attribute(colour, red)]).
-gdpr_special_categories_profile_for(wrong_type_value, [attribute(genetic_data_present, unsure), attribute(criminal_offence_data_present, false)]).
+    quiet_case([attribute(criminal_offence_data_present, false)], Profile).
+gdpr_special_categories_profile_for(health_no_claim_ineligible, Profile) :-
+    health_case(false, [], Profile).
+gdpr_special_categories_profile_for(health_explicit_consent_eligible, Profile) :-
+    consent_items([], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_consent_barred_by_law_ineligible, Profile) :-
+    attested_value(true, Barred),
+    consent_items([attribute(prohibition_lifting_barred_by_law, Barred)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_consent_unsure_referral, Profile) :-
+    health_case(false, [attribute(exception_claimed, art9_2_a), attribute(explicit_consent_given, true), attribute(consent_purposes_specified, true), attribute(consent_satisfies_definition, unsure)], Profile).
+gdpr_special_categories_profile_for(health_consent_further_conditions_attested_false_eligible, Profile) :-
+    attested_value(false, Conditions),
+    consent_items([attribute(member_state_further_conditions_exist, Conditions)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_consent_further_conditions_attested_true_referral, Profile) :-
+    attested_value(true, Conditions),
+    consent_items([attribute(member_state_further_conditions_exist, Conditions)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_consent_with_official_authority_eligible, Profile) :-
+    consent_items([attribute(processing_under_official_authority_control, true)], Items),
+    health_case(true, Items, Profile).
+gdpr_special_categories_profile_for(health_consent_without_official_authority_indeterminate, Profile) :-
+    consent_items([attribute(processing_under_official_authority_control, false)], Items),
+    health_case(true, Items, Profile).
+gdpr_special_categories_profile_for(political_no_claim_ineligible, Profile) :-
+    political_case(false, [], Profile).
+gdpr_special_categories_profile_for(political_made_public_eligible, Profile) :-
+    political_case(false, [attribute(exception_claimed, art9_2_e), attribute(manifestly_made_public_by_data_subject, true)], Profile).
+gdpr_special_categories_profile_for(political_public_but_not_limited_ineligible, Profile) :-
+    political_case(false, [attribute(exception_claimed, art9_2_e), attribute(processing_limited_to_data_made_public_by_the_data_subject, false), attribute(manifestly_made_public_by_data_subject, true)], Profile).
+gdpr_special_categories_profile_for(employment_law_absent_referral, Profile) :-
+    employment_items([], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(employment_law_attested_eligible, Profile) :-
+    attested_value(true, LawAttested),
+    employment_items([attribute(employment_law_or_collective_agreement_authorises, LawAttested)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(employment_law_attested_false_ineligible, Profile) :-
+    attested_value(false, LawAttested),
+    employment_items([attribute(employment_law_or_collective_agreement_authorises, LawAttested)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_care_contract_eligible, Profile) :-
+    health_care_items(true, Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(health_care_no_contract_referral, Profile) :-
+    health_care_items(false, Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(scope_sex_life_unsure_referral, Profile) :-
+    scope_example(unsure, Profile).
+gdpr_special_categories_profile_for(scope_sex_life_true_ineligible, Profile) :-
+    scope_example(true, Profile).
+gdpr_special_categories_profile_for(criminal_register_route_b_ineligible, Profile) :-
+    criminal_law_route_items(true, Items),
+    quiet_case(Items, Profile).
+gdpr_special_categories_profile_for(criminal_authorised_by_law_eligible, Profile) :-
+    criminal_law_route_items(false, Items),
+    quiet_case(Items, Profile).
+gdpr_special_categories_profile_for(criminal_official_authority_eligible, Profile) :-
+    criminal_official_items(true, Items),
+    quiet_case(Items, Profile).
+gdpr_special_categories_profile_for(criminal_no_route_ineligible, Profile) :-
+    criminal_official_items(false, Items),
+    quiet_case(Items, Profile).
+gdpr_special_categories_profile_for(research_missing_keys_indeterminate, Profile) :-
+    research_items([], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(research_complete_eligible, Profile) :-
+    attested_value(true, LawAttested),
+    research_items([attribute(accordance_with_article_89_1, true), attribute(authorising_law_proportionate_and_respects_essence, true), attribute(suitable_and_specific_measures, true), attribute(research_archiving_statistics_law_basis_exists, LawAttested)], Items),
+    health_case(false, Items, Profile).
+gdpr_special_categories_profile_for(duplicate_and_unknown_key_problems, Profile) :-
+    Profile = [attribute(concerns_health, true), attribute(concerns_health, false), attribute(colour, red)].
+gdpr_special_categories_profile_for(well_formed_health_control_ineligible, Profile) :-
+    Profile = [attribute(concerns_health, true), attribute(criminal_offence_data_present, false)].
 
 gdpr_special_categories_assess(Subject, Result) :-
     gdpr_special_categories_profile_for(Subject, Profile),
     decide_processing_permitted(Profile, Result).
 
-test(every_subject_has_exactly_one_profile) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    maplist(one_profile, Subjects).
-test(subjects_are_registered_once) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    sort(Subjects, Unique),
-    length(Subjects, Count),
-    length(Unique, Count).
-
-one_profile(Subject) :-
+has_one_profile(Subject) :-
     findall(Profile, gdpr_special_categories_profile_for(Subject, Profile), Profiles),
     length(Profiles, 1).
+
+test(every_subject_has_exactly_one_profile) :-
+    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
+    maplist(has_one_profile, Subjects).
+test(every_subject_is_assessed_once) :-
+    findall(Subject - Result, (gdpr_special_categories_subject(Subject), gdpr_special_categories_assess(Subject, Result)), Results),
+    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
+    same_length(Results, Subjects).

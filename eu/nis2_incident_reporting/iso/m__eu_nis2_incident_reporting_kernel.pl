@@ -12,7 +12,7 @@ nis2_incident_reporting_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay],
+    Keys = [severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay, incident_classified_as_significant],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -22,6 +22,7 @@ key_type(trust_service_provider_incident_affects_trust_services, boolean).
 key_type(incident_ongoing_at_final_report_due, boolean).
 key_type(early_warning_without_undue_delay, judgement).
 key_type(incident_notification_without_undue_delay, judgement).
+key_type(incident_classified_as_significant, boolean).
 
 attribute_list_t(Term, false) :-
     var(Term).

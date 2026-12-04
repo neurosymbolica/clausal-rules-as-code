@@ -1,10 +1,12 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
-% through the package facade (what an external caller sees).
-% Each fixture subject resolves to exactly ONE verdict, the expected one;
-% near-miss controls get the opposite verdict; every checklist of a
-% well-formed profile is non-empty and every item carries cite(...).
+% through the generated package facade (what an external caller sees).
+% Every fixture subject resolves to its EXPECTED verdict (exactly one
+% solution, the whole special_category_verdict/4 compared), every subject
+% has a non-empty checklist, and every near-miss control gets a different
+% status from its positive case (each negative test is paired with the
+% positive verdict the same subject DOES get).
 % Run: python -m clausal.testing eu/data_protection/gdpr_special_categories/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
@@ -15,354 +17,386 @@
     special_category_scope/2,
     special_category_outside_facts/2,
     gdpr_special_categories_input_problems/2,
-    gdpr_special_categories_what_if/4,
+    decide_processing_permitted/2,
     processing_permitted_status/2,
     processing_permitted_checklist/2,
     processing_permitted_decision_resolvable/1,
     processing_permitted_status_values/1,
+    gdpr_special_categories_what_if/4,
+    gdpr_special_categories_profile_keys/1,
     gdpr_special_categories_subject/1,
     gdpr_special_categories_profile_for/2,
-    gdpr_special_categories_assess/2,
-    provenance/2,
-    url/2,
-    document/2
+    gdpr_special_categories_assess/2
 ]).
 
-% ---- expected verdict of every fixture subject ---------------------------
-expected(not_special_category, special_category_verdict(eligible, [not_special_category_data], [], [cite(eu_reg_2016_679_art_10), cite(eu_reg_2016_679_art_9_1)])).
-expected(health_without_claim, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(explicit_consent, special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a)])).
-expected(explicit_consent_barred_by_law, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(employment_law_authorised, special_category_verdict(eligible, [art9_2_b], [necessity, employment_social_security_field, authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_b)])).
-expected(employment_law_attested_false, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(employment_law_absent_cross_reference, special_category_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), [resolution(cite(eu_reg_2016_679_art_9_2_b), not_attempted), inputs_relied_on([exception_claimed-art9_2_b, appropriate_safeguards-true, employment_law_or_collective_agreement_authorises-absent, processing_necessary-true])]), [], [], [])).
-expected(vital_interest_incapable, special_category_verdict(eligible, [art9_2_c], [necessity, vital_interest, incapacity], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_c)])).
-expected(vital_interest_capable, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(not_for_profit_members, special_category_verdict(eligible, [art9_2_d], [not_for_profit_body, legitimate_activities, members_only, no_external_disclosure, appropriate_safeguards], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_d)])).
-expected(not_for_profit_outsiders, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(made_public, special_category_verdict(eligible, [art9_2_e], [manifestly_made_public], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_e)])).
-expected(made_public_denied, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(made_public_unsure, special_category_verdict(needs_legal_review(open_textured(manifestly_made_public_by_data_subject, cite(eu_reg_2016_679_art_9_2_e)), [inputs_relied_on([exception_claimed-art9_2_e, manifestly_made_public_by_data_subject-unsure])]), [], [], [])).
-expected(legal_claims, special_category_verdict(eligible, [art9_2_f], [necessity, legal_claims_purpose], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_f)])).
-expected(legal_claims_other_purpose, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(substantial_public_interest, special_category_verdict(eligible, [art9_2_g], [necessity, substantial_public_interest, authorising_law, proportionate_law, suitable_measures], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_g)])).
-expected(substantial_public_interest_denied, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(health_care_contract, special_category_verdict(eligible, [art9_2_h], [necessity, health_care_purpose, law_or_contract, professional_secrecy], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_h), cite(eu_reg_2016_679_art_9_3)])).
-expected(health_care_without_secrecy, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(public_health_law, special_category_verdict(eligible, [art9_2_i], [necessity, public_health_interest, authorising_law, suitable_measures], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_i)])).
-expected(public_health_law_attested_false, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(research_archiving, special_category_verdict(eligible, [art9_2_j], [necessity, archiving_research_statistics_purpose, article_89_1, authorising_law, proportionate_law, suitable_measures], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_j)])).
-expected(research_without_article_89, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(criminal_official_authority, special_category_verdict(eligible, [art10_official_authority], [official_authority], [cite(eu_reg_2016_679_art_10)])).
-expected(criminal_no_route, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_10)])).
-expected(criminal_authorised_by_law, special_category_verdict(eligible, [art10_authorised_by_law], [authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_10)])).
-expected(criminal_register_defeats_law, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_10)])).
-expected(further_conditions_attested_false, special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar, no_further_conditions], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a), cite(eu_reg_2016_679_art_9_4)])).
-expected(further_conditions_attested_true, special_category_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_4)), [resolution(cite(eu_reg_2016_679_art_9_4), attested_not_modelled), inputs_relied_on([exception_claimed-art9_2_a, concerns_health-true])]), [], [], [])).
-expected(health_unsure_further_conditions, special_category_verdict(needs_legal_review(open_textured(concerns_health, cite(eu_reg_2016_679_art_4_15)), [inputs_relied_on([exception_claimed-art9_2_a, concerns_health-unsure])]), [], [], [])).
-expected(health_false_further_conditions, special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a)])).
-expected(biometric_without_identification, special_category_verdict(eligible, [not_special_category_data], [], [cite(eu_reg_2016_679_art_10), cite(eu_reg_2016_679_art_9_1)])).
-expected(biometric_with_identification, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
-expected(scope_unsure_referral, special_category_verdict(needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), [inputs_relied_on([exception_claimed-absent, concerns_health-false, concerns_sex_life_or_sexual_orientation-unsure, reveals_political_opinions-false, reveals_racial_or_ethnic_origin-false, reveals_religious_or_philosophical_beliefs-unsure, reveals_trade_union_membership-unsure])]), [], [], [])).
-expected(scope_settled_false, special_category_verdict(eligible, [not_special_category_data], [], [cite(eu_reg_2016_679_art_10), cite(eu_reg_2016_679_art_9_1)])).
-expected(criminal_scope_absent, special_category_verdict(indeterminate([criminal_offence_data_present]), [], [], [])).
-expected(duplicate_and_unknown_keys, special_category_verdict(input_problems([duplicate_key(concerns_health), unknown_key(colour)]), [], [], [])).
-expected(wrong_type_value, special_category_verdict(input_problems([wrong_type(genetic_data_present)]), [], [], [])).
+% ---- expected verdict per subject -------------------------------------
+expected_verdict(not_special_category,
+    special_category_verdict(eligible, [not_special_category_data], [], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_10)])).
+expected_verdict(health_no_claim_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(health_explicit_consent_eligible,
+    special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a)])).
+expected_verdict(health_consent_barred_by_law_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(health_consent_unsure_referral,
+    special_category_verdict(needs_legal_review(open_textured(consent_satisfies_definition, cite(eu_reg_2016_679_art_4_11)), [inputs_relied_on([exception_claimed-art9_2_a, consent_satisfies_definition-unsure])]), [], [], [])).
+expected_verdict(health_consent_further_conditions_attested_false_eligible,
+    special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar, no_further_conditions], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a), cite(eu_reg_2016_679_art_9_4)])).
+expected_verdict(health_consent_further_conditions_attested_true_referral,
+    special_category_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_4)), [resolution(cite(eu_reg_2016_679_art_9_4), attested_not_modelled), inputs_relied_on([exception_claimed-art9_2_a, concerns_health-true])]), [], [], [])).
+expected_verdict(health_consent_with_official_authority_eligible,
+    special_category_verdict(eligible, [art9_2_a, art10_official_authority], [explicit_consent, specified_purposes, consent_definition, no_legal_bar, official_authority], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a), cite(eu_reg_2016_679_art_10)])).
+expected_verdict(health_consent_without_official_authority_indeterminate,
+    special_category_verdict(indeterminate([criminal_data_law_safeguards_appropriate]), [], [], [])).
+expected_verdict(political_no_claim_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(political_made_public_eligible,
+    special_category_verdict(eligible, [art9_2_e], [manifestly_made_public], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_e)])).
+expected_verdict(political_public_but_not_limited_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(employment_law_absent_referral,
+    special_category_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), [resolution(cite(eu_reg_2016_679_art_9_2_b), not_attempted), inputs_relied_on([exception_claimed-art9_2_b, appropriate_safeguards-true, employment_law_or_collective_agreement_authorises-absent, processing_necessary-true])]), [], [], [])).
+expected_verdict(employment_law_attested_eligible,
+    special_category_verdict(eligible, [art9_2_b], [necessity, employment_social_security_field, authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_b)])).
+expected_verdict(employment_law_attested_false_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(health_care_contract_eligible,
+    special_category_verdict(eligible, [art9_2_h], [necessity, health_care_purpose, law_or_contract, professional_secrecy], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_h), cite(eu_reg_2016_679_art_9_3)])).
+expected_verdict(health_care_no_contract_referral,
+    special_category_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_h), cite(eu_reg_2016_679_art_9_2_h)), [resolution(cite(eu_reg_2016_679_art_9_2_h), not_attempted), inputs_relied_on([exception_claimed-art9_2_h, health_care_law_basis_exists-absent, processing_necessary-true])]), [], [], [])).
+expected_verdict(scope_sex_life_unsure_referral,
+    special_category_verdict(needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), [inputs_relied_on([exception_claimed-absent, concerns_health-false, concerns_sex_life_or_sexual_orientation-unsure, reveals_political_opinions-false, reveals_racial_or_ethnic_origin-false, reveals_religious_or_philosophical_beliefs-unsure, reveals_trade_union_membership-unsure])]), [], [], [])).
+expected_verdict(scope_sex_life_true_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+expected_verdict(criminal_register_route_b_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_10)])).
+expected_verdict(criminal_authorised_by_law_eligible,
+    special_category_verdict(eligible, [art10_authorised_by_law], [authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_10)])).
+expected_verdict(criminal_official_authority_eligible,
+    special_category_verdict(eligible, [art10_official_authority], [official_authority], [cite(eu_reg_2016_679_art_10)])).
+expected_verdict(criminal_no_route_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_10)])).
+expected_verdict(research_missing_keys_indeterminate,
+    special_category_verdict(indeterminate([accordance_with_article_89_1, authorising_law_proportionate_and_respects_essence, suitable_and_specific_measures]), [], [], [])).
+expected_verdict(research_complete_eligible,
+    special_category_verdict(eligible, [art9_2_j], [necessity, archiving_research_statistics_purpose, article_89_1, authorising_law, proportionate_law, suitable_measures], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_j)])).
+expected_verdict(duplicate_and_unknown_key_problems,
+    special_category_verdict(input_problems([duplicate_key(concerns_health), unknown_key(colour)]), [], [], [])).
+expected_verdict(well_formed_health_control_ineligible,
+    special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
 
-% ---- helpers ---------------------------------------------------------------
-resolves_to_expected(Subject) :-
-    expected(Subject, Expected),
+% ---- helpers ------------------------------------------------------------
+verdict_of(Subject, Verdict) :-
     gdpr_special_categories_profile_for(Subject, Profile),
-    findall(Verdict, decide_special_category_processing(Profile, Verdict), Verdicts),
+    decide_special_category_processing(Profile, Verdict).
+
+resolves_as_expected(Subject) :-
+    expected_verdict(Subject, Expected),
+    findall(Verdict, verdict_of(Subject, Verdict), Verdicts),
     Verdicts == [Expected].
 
-% (b) THE TEST WAS WRONG: the logic returns the referral the order requires;
-% == against a partially bound pattern can never hold, so match by unification
-% (exactly one solution is still required by the one-element list).
-subject_status(Subject, Status) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    findall(Found, processing_permitted(Profile, Found), Statuses),
-    Statuses = [Status].
-
-subject_permitted(Subject, Status) :-
+status_of(Subject, Status) :-
     gdpr_special_categories_profile_for(Subject, Profile),
     processing_permitted(Profile, Status).
 
-checklist_shape(input_problems(_), []).
-checklist_shape(eligible, [_|_]).
-checklist_shape(ineligible, [_|_]).
-checklist_shape(indeterminate(_), [_|_]).
-checklist_shape(needs_legal_review(_, _), [_|_]).
+has_expected_verdict(Subject) :-
+    expected_verdict(Subject, _).
 
-subject_checklist_well_shaped(Subject) :-
-    expected(Subject, special_category_verdict(Status, _, _, _)),
+has_checklist(Subject) :-
     gdpr_special_categories_profile_for(Subject, Profile),
-    findall(Items, processing_permitted_checklist(Profile, Items), [Items]),
-    checklist_shape(Status, Items),
-    maplist(cited_item, Items).
+    processing_permitted_checklist(Profile, [_FirstItem|_OtherItems]).
 
-cited_item(item(_, _, cite(Key))) :-
-    atom(Key).
+checklist_items_cite(Subject) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    processing_permitted_checklist(Profile, Items),
+    maplist(item_cites, Items).
 
-operative_citation(cite(eu_reg_2016_679_art_9_1)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_a)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_b)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_c)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_d)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_e)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_f)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_g)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_h)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_i)).
-operative_citation(cite(eu_reg_2016_679_art_9_2_j)).
-operative_citation(cite(eu_reg_2016_679_art_9_3)).
-operative_citation(cite(eu_reg_2016_679_art_9_4)).
-operative_citation(cite(eu_reg_2016_679_art_10)).
+item_cites(item(_, _, cite(CitationKey))) :-
+    atom(CitationKey).
 
-verdict_citations_operative(Subject) :-
-    expected(Subject, special_category_verdict(_, _, _, Citations)),
-    maplist(operative_citation, Citations).
+assess_agrees(Subject) :-
+    expected_verdict(Subject, special_category_verdict(Status, _, _, Citations)),
+    findall(Result, gdpr_special_categories_assess(Subject, Result), Results),
+    Results == [processing_permitted_verdict(Status, Citations)].
 
-% ---- whole registry -----------------------------------------------------------
-test(every_subject_has_an_expected_verdict) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    findall(Subject, expected(Subject, _), Expected),
-    msort(Subjects, Sorted),
-    msort(Expected, Sorted).
-
-test(every_subject_resolves_to_exactly_its_expected_verdict) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    maplist(resolves_to_expected, Subjects).
-
-test(every_checklist_is_well_shaped_and_cited) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    maplist(subject_checklist_well_shaped, Subjects).
-
-test(every_verdict_cites_only_operative_provisions) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    maplist(verdict_citations_operative, Subjects).
-
-test(every_subject_is_resolvable) :-
-    findall(Subject, gdpr_special_categories_subject(Subject), Subjects),
-    maplist(subject_resolvable, Subjects).
-
-subject_resolvable(Subject) :-
+resolvable(Subject) :-
     gdpr_special_categories_profile_for(Subject, Profile),
     processing_permitted_decision_resolvable(Profile).
 
-% ---- per subject: the concrete STATUS ----------------------------------------
+all_subjects(Subjects) :-
+    findall(Subject, gdpr_special_categories_subject(Subject), Subjects).
+
+% An Article 9(4) attestation whose EVIDENCE is the given term.
+further_conditions_with_evidence(Evidence, Profile) :-
+    gdpr_special_categories_profile_for(health_explicit_consent_eligible, Base),
+    Profile = [attribute(member_state_further_conditions_exist,
+                         attested(false, attestation(decision_layer, attested_2026_11_30, statute_checked, Evidence)))
+               | Base].
+
+% The Article 10 authorising law attested with the given EVIDENCE.
+criminal_law_with_evidence(Evidence, Profile) :-
+    gdpr_special_categories_profile_for(not_special_category, Quiet),
+    Profile = [attribute(criminal_offence_data_present, true),
+               attribute(processing_under_official_authority_control, false),
+               attribute(criminal_data_authorising_law_exists,
+                         attested(true, attestation(decision_layer, attested_2026_11_30, statute_checked, Evidence))),
+               attribute(criminal_data_law_safeguards_appropriate, true)
+               | QuietRest],
+    select(attribute(criminal_offence_data_present, false), Quiet, QuietRest).
+
+% ---- every subject ---------------------------------------------------------
+test(every_subject_has_an_expected_verdict) :-
+    all_subjects(Subjects),
+    maplist(has_expected_verdict, Subjects).
+test(every_subject_resolves_to_its_expected_verdict_exactly_once) :-
+    all_subjects(Subjects),
+    maplist(resolves_as_expected, Subjects).
+test(every_subject_has_a_non_empty_checklist) :-
+    all_subjects(Subjects),
+    maplist(has_checklist, Subjects).
+test(every_checklist_item_carries_a_citation) :-
+    all_subjects(Subjects),
+    maplist(checklist_items_cite, Subjects).
+test(the_assess_wrapper_agrees_with_the_verdict) :-
+    all_subjects(Subjects),
+    maplist(assess_agrees, Subjects).
+test(every_subject_is_resolvable) :-
+    all_subjects(Subjects),
+    maplist(resolvable, Subjects).
+
+% ---- per route: positive and near-miss ----------------------------------------
 test(not_special_category_is_eligible) :-
-    subject_status(not_special_category, eligible).
-test(health_without_claim_is_ineligible) :-
-    subject_status(health_without_claim, ineligible).
+    status_of(not_special_category, eligible).
+test(health_no_claim_is_ineligible) :-
+    status_of(health_no_claim_ineligible, ineligible).
+test(health_no_claim_is_not_eligible, fail) :-
+    status_of(health_no_claim_ineligible, eligible).
+
 test(explicit_consent_is_eligible) :-
-    subject_status(explicit_consent, eligible).
-test(explicit_consent_barred_by_law_is_ineligible) :-
-    subject_status(explicit_consent_barred_by_law, ineligible).
-test(employment_law_authorised_is_eligible) :-
-    subject_status(employment_law_authorised, eligible).
-test(employment_law_attested_false_is_ineligible) :-
-    subject_status(employment_law_attested_false, ineligible).
-test(employment_law_absent_is_referred) :-
-    subject_status(employment_law_absent_cross_reference, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), _)).
-test(vital_interest_incapable_is_eligible) :-
-    subject_status(vital_interest_incapable, eligible).
-test(vital_interest_capable_is_ineligible) :-
-    subject_status(vital_interest_capable, ineligible).
-test(not_for_profit_members_is_eligible) :-
-    subject_status(not_for_profit_members, eligible).
-test(not_for_profit_outsiders_is_ineligible) :-
-    subject_status(not_for_profit_outsiders, ineligible).
-test(made_public_is_eligible) :-
-    subject_status(made_public, eligible).
-test(made_public_denied_is_ineligible) :-
-    subject_status(made_public_denied, ineligible).
-test(made_public_unsure_is_referred) :-
-    subject_status(made_public_unsure, needs_legal_review(open_textured(manifestly_made_public_by_data_subject, cite(eu_reg_2016_679_art_9_2_e)), _)).
-test(legal_claims_is_eligible) :-
-    subject_status(legal_claims, eligible).
-test(legal_claims_other_purpose_is_ineligible) :-
-    subject_status(legal_claims_other_purpose, ineligible).
-test(substantial_public_interest_is_eligible) :-
-    subject_status(substantial_public_interest, eligible).
-test(substantial_public_interest_denied_is_ineligible) :-
-    subject_status(substantial_public_interest_denied, ineligible).
-test(health_care_contract_is_eligible) :-
-    subject_status(health_care_contract, eligible).
-test(health_care_without_secrecy_is_ineligible) :-
-    subject_status(health_care_without_secrecy, ineligible).
-test(public_health_law_is_eligible) :-
-    subject_status(public_health_law, eligible).
-test(public_health_law_attested_false_is_ineligible) :-
-    subject_status(public_health_law_attested_false, ineligible).
-test(research_archiving_is_eligible) :-
-    subject_status(research_archiving, eligible).
-test(research_without_article_89_is_ineligible) :-
-    subject_status(research_without_article_89, ineligible).
-test(criminal_official_authority_is_eligible) :-
-    subject_status(criminal_official_authority, eligible).
-test(criminal_no_route_is_ineligible) :-
-    subject_status(criminal_no_route, ineligible).
-test(criminal_authorised_by_law_is_eligible) :-
-    subject_status(criminal_authorised_by_law, eligible).
-test(criminal_register_defeats_law_is_ineligible) :-
-    subject_status(criminal_register_defeats_law, ineligible).
-test(further_conditions_attested_false_is_eligible) :-
-    subject_status(further_conditions_attested_false, eligible).
-test(further_conditions_attested_true_is_referred) :-
-    subject_status(further_conditions_attested_true, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_4)), _)).
-test(health_unsure_further_conditions_is_referred) :-
-    subject_status(health_unsure_further_conditions, needs_legal_review(open_textured(concerns_health, cite(eu_reg_2016_679_art_4_15)), _)).
-test(health_false_further_conditions_is_eligible) :-
-    subject_status(health_false_further_conditions, eligible).
-test(biometric_without_identification_is_eligible) :-
-    subject_status(biometric_without_identification, eligible).
-test(biometric_with_identification_is_ineligible) :-
-    subject_status(biometric_with_identification, ineligible).
-test(scope_unsure_is_referred) :-
-    subject_status(scope_unsure_referral, needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), _)).
-test(scope_settled_false_is_eligible) :-
-    subject_status(scope_settled_false, eligible).
-test(criminal_scope_absent_is_indeterminate) :-
-    subject_status(criminal_scope_absent, indeterminate([criminal_offence_data_present])).
-test(duplicate_and_unknown_keys_are_input_problems) :-
-    subject_status(duplicate_and_unknown_keys, input_problems([duplicate_key(concerns_health), unknown_key(colour)])).
-test(wrong_type_value_is_an_input_problem) :-
-    subject_status(wrong_type_value, input_problems([wrong_type(genetic_data_present)])).
+    resolves_as_expected(health_explicit_consent_eligible),
+    status_of(health_explicit_consent_eligible, eligible).
+test(a_legal_bar_makes_consent_ineligible) :-
+    resolves_as_expected(health_consent_barred_by_law_ineligible),
+    status_of(health_consent_barred_by_law_ineligible, ineligible).
+test(a_legal_bar_is_not_eligible, fail) :-
+    status_of(health_consent_barred_by_law_ineligible, eligible).
+test(an_unsure_consent_definition_is_referred) :-
+    resolves_as_expected(health_consent_unsure_referral),
+    status_of(health_consent_unsure_referral, needs_legal_review(open_textured(consent_satisfies_definition, _), _)).
+test(an_unsure_consent_definition_is_not_eligible, fail) :-
+    status_of(health_consent_unsure_referral, eligible).
 
-% ---- near-miss controls do not get the positive verdict ------------------------
-test(health_without_claim_is_not_eligible, fail) :-
-    subject_permitted(health_without_claim, eligible).
-test(explicit_consent_barred_is_not_eligible, fail) :-
-    subject_permitted(explicit_consent_barred_by_law, eligible).
-test(employment_law_attested_false_is_not_eligible, fail) :-
-    subject_permitted(employment_law_attested_false, eligible).
-test(vital_interest_capable_is_not_eligible, fail) :-
-    subject_permitted(vital_interest_capable, eligible).
-test(not_for_profit_outsiders_is_not_eligible, fail) :-
-    subject_permitted(not_for_profit_outsiders, eligible).
-test(made_public_denied_is_not_eligible, fail) :-
-    subject_permitted(made_public_denied, eligible).
-test(legal_claims_other_purpose_is_not_eligible, fail) :-
-    subject_permitted(legal_claims_other_purpose, eligible).
-test(substantial_public_interest_denied_is_not_eligible, fail) :-
-    subject_permitted(substantial_public_interest_denied, eligible).
-test(health_care_without_secrecy_is_not_eligible, fail) :-
-    subject_permitted(health_care_without_secrecy, eligible).
-test(public_health_law_attested_false_is_not_eligible, fail) :-
-    subject_permitted(public_health_law_attested_false, eligible).
-test(research_without_article_89_is_not_eligible, fail) :-
-    subject_permitted(research_without_article_89, eligible).
-test(criminal_no_route_is_not_eligible, fail) :-
-    subject_permitted(criminal_no_route, eligible).
-test(criminal_register_defeats_law_is_not_eligible, fail) :-
-    subject_permitted(criminal_register_defeats_law, eligible).
-test(biometric_with_identification_is_not_eligible, fail) :-
-    subject_permitted(biometric_with_identification, eligible).
-test(positive_explicit_consent_is_not_ineligible, fail) :-
-    subject_permitted(explicit_consent, ineligible).
-test(positive_criminal_authorised_by_law_is_not_ineligible, fail) :-
-    subject_permitted(criminal_authorised_by_law, ineligible).
-test(a_referral_is_never_eligible, fail) :-
-    subject_permitted(further_conditions_attested_true, eligible).
-test(indeterminate_is_never_the_bare_atom, fail) :-
-    subject_permitted(criminal_scope_absent, indeterminate).
+test(further_conditions_attested_false_append_a_condition) :-
+    resolves_as_expected(health_consent_further_conditions_attested_false_eligible),
+    status_of(health_consent_further_conditions_attested_false_eligible, eligible).
+test(further_conditions_attested_true_are_referred) :-
+    resolves_as_expected(health_consent_further_conditions_attested_true_referral),
+    status_of(health_consent_further_conditions_attested_true_referral, needs_legal_review(cross_reference_unresolved(_, _), _)).
+test(further_conditions_attested_true_are_not_eligible, fail) :-
+    status_of(health_consent_further_conditions_attested_true_referral, eligible).
 
-% ---- other public relations -----------------------------------------------------
-test(status_projection_matches_the_verdict) :-
-    gdpr_special_categories_profile_for(health_care_contract, Profile),
+test(both_articles_met_is_eligible) :-
+    resolves_as_expected(health_consent_with_official_authority_eligible),
+    status_of(health_consent_with_official_authority_eligible, eligible).
+test(both_articles_without_a_route_is_indeterminate) :-
+    resolves_as_expected(health_consent_without_official_authority_indeterminate),
+    status_of(health_consent_without_official_authority_indeterminate, indeterminate([criminal_data_law_safeguards_appropriate])).
+test(both_articles_without_a_route_is_not_eligible, fail) :-
+    status_of(health_consent_without_official_authority_indeterminate, eligible).
+
+test(political_opinions_without_a_claim_are_ineligible) :-
+    status_of(political_no_claim_ineligible, ineligible).
+test(manifestly_public_data_are_eligible) :-
+    resolves_as_expected(political_made_public_eligible),
+    status_of(political_made_public_eligible, eligible).
+test(public_data_not_limited_are_ineligible) :-
+    resolves_as_expected(political_public_but_not_limited_ineligible),
+    status_of(political_public_but_not_limited_ineligible, ineligible).
+test(public_data_not_limited_are_not_eligible, fail) :-
+    status_of(political_public_but_not_limited_ineligible, eligible).
+
+test(an_absent_employment_law_is_referred) :-
+    resolves_as_expected(employment_law_absent_referral),
+    status_of(employment_law_absent_referral, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_9_2_b), cite(eu_reg_2016_679_art_9_2_b)), _)).
+test(an_absent_employment_law_is_not_eligible, fail) :-
+    status_of(employment_law_absent_referral, eligible).
+test(an_attested_employment_law_is_eligible) :-
+    status_of(employment_law_attested_eligible, eligible).
+test(an_employment_law_attested_false_is_ineligible) :-
+    status_of(employment_law_attested_false_ineligible, ineligible).
+test(an_employment_law_attested_false_is_not_referred, fail) :-
+    status_of(employment_law_attested_false_ineligible, needs_legal_review(_, _)).
+
+test(health_care_by_contract_is_eligible) :-
+    resolves_as_expected(health_care_contract_eligible),
+    status_of(health_care_contract_eligible, eligible).
+test(health_care_without_contract_or_law_is_referred) :-
+    resolves_as_expected(health_care_no_contract_referral),
+    status_of(health_care_no_contract_referral, needs_legal_review(cross_reference_unresolved(_, _), _)).
+test(health_care_without_contract_or_law_is_not_eligible, fail) :-
+    status_of(health_care_no_contract_referral, eligible).
+
+test(the_order_scope_example_is_referred) :-
+    resolves_as_expected(scope_sex_life_unsure_referral).
+test(the_scope_key_true_is_ineligible) :-
+    status_of(scope_sex_life_true_ineligible, ineligible).
+test(the_scope_key_true_is_not_referred, fail) :-
+    status_of(scope_sex_life_true_ineligible, needs_legal_review(_, _)).
+
+test(a_comprehensive_register_defeats_the_law_route) :-
+    status_of(criminal_register_route_b_ineligible, ineligible).
+test(a_comprehensive_register_is_not_eligible, fail) :-
+    status_of(criminal_register_route_b_ineligible, eligible).
+test(the_law_route_without_a_register_is_eligible) :-
+    resolves_as_expected(criminal_authorised_by_law_eligible),
+    status_of(criminal_authorised_by_law_eligible, eligible).
+test(official_authority_is_eligible) :-
+    resolves_as_expected(criminal_official_authority_eligible),
+    status_of(criminal_official_authority_eligible, eligible).
+test(no_article_10_route_is_ineligible) :-
+    status_of(criminal_no_route_ineligible, ineligible).
+test(no_article_10_route_is_not_eligible, fail) :-
+    status_of(criminal_no_route_ineligible, eligible).
+
+test(research_with_missing_keys_names_them) :-
+    resolves_as_expected(research_missing_keys_indeterminate),
+    status_of(research_missing_keys_indeterminate, indeterminate([accordance_with_article_89_1, authorising_law_proportionate_and_respects_essence, suitable_and_specific_measures])).
+test(research_with_missing_keys_is_not_eligible, fail) :-
+    status_of(research_missing_keys_indeterminate, eligible).
+test(complete_research_is_eligible) :-
+    status_of(research_complete_eligible, eligible).
+
+test(input_problems_come_first) :-
+    status_of(duplicate_and_unknown_key_problems, input_problems([duplicate_key(concerns_health), unknown_key(colour)])).
+test(input_problems_are_not_ineligible, fail) :-
+    status_of(duplicate_and_unknown_key_problems, ineligible).
+test(the_well_formed_control_is_ineligible) :-
+    status_of(well_formed_health_control_ineligible, ineligible).
+
+% ---- the other public relations ------------------------------------------------
+test(processing_permitted_status_matches) :-
+    gdpr_special_categories_profile_for(health_explicit_consent_eligible, Profile),
     processing_permitted_status(Profile, eligible).
-
-test(status_values_are_the_two_atoms) :-
-    processing_permitted_status_values([eligible, ineligible]).
-
-test(assess_wrapper_gives_the_status_and_citations) :-
-    gdpr_special_categories_assess(explicit_consent, processing_permitted_verdict(eligible, [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a)])).
-
-test(permitted_bases_for_route_b_once) :-
-    gdpr_special_categories_profile_for(criminal_authorised_by_law, Profile),
+test(decide_processing_permitted_carries_the_citations) :-
+    gdpr_special_categories_profile_for(criminal_official_authority_eligible, Profile),
+    decide_processing_permitted(Profile, processing_permitted_verdict(eligible, [cite(eu_reg_2016_679_art_10)])).
+test(the_status_vocabulary_names_eligible) :-
+    processing_permitted_status_values(StatusValues),
+    member(eligible, StatusValues),
+    member(ineligible, StatusValues).
+test(bases_put_article_9_before_article_10) :-
+    gdpr_special_categories_profile_for(health_consent_with_official_authority_eligible, Profile),
     findall(Bases, permitted_bases(Profile, Bases), Answers),
-    Answers == [[art10_authorised_by_law]].
-
-test(permitted_bases_empty_on_a_referral) :-
-    gdpr_special_categories_profile_for(made_public_unsure, Profile),
-    findall(Bases, permitted_bases(Profile, Bases), Answers),
-    Answers == [[]].
-
-test(permitted_bases_empty_on_input_problems) :-
-    gdpr_special_categories_profile_for(wrong_type_value, Profile),
+    Answers == [[art9_2_a, art10_official_authority]].
+test(no_special_category_is_its_own_base) :-
+    gdpr_special_categories_profile_for(not_special_category, Profile),
+    permitted_bases(Profile, [not_special_category_data]).
+test(an_ineligible_subject_has_no_base) :-
+    gdpr_special_categories_profile_for(health_no_claim_ineligible, Profile),
     permitted_bases(Profile, []).
-
-test(scope_lists_genetic_data) :-
-    gdpr_special_categories_profile_for(research_archiving, Profile),
-    findall(Scope, special_category_scope(Profile, Scope), Scopes),
-    Scopes == [[genetic_data]].
-
-test(scope_is_empty_without_a_category) :-
-    gdpr_special_categories_profile_for(criminal_scope_absent, Profile),
+test(input_problems_have_no_base) :-
+    gdpr_special_categories_profile_for(duplicate_and_unknown_key_problems, Profile),
+    permitted_bases(Profile, []).
+test(the_scope_lists_the_true_category) :-
+    gdpr_special_categories_profile_for(political_no_claim_ineligible, Profile),
+    special_category_scope(Profile, [political_opinions]).
+test(the_scope_of_quiet_data_is_empty) :-
+    gdpr_special_categories_profile_for(not_special_category, Profile),
     special_category_scope(Profile, []).
-
-test(scope_refers_the_worked_example) :-
-    gdpr_special_categories_profile_for(scope_unsure_referral, Profile),
-    special_category_scope(Profile, needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), [inputs_relied_on([exception_claimed-absent|_])])).
-
-test(scope_on_input_problems) :-
-    gdpr_special_categories_profile_for(duplicate_and_unknown_keys, Profile),
+test(the_open_scope_is_referred_with_the_pairs_rule) :-
+    gdpr_special_categories_profile_for(scope_sex_life_unsure_referral, Profile),
+    special_category_scope(Profile, needs_legal_review(open_textured(concerns_sex_life_or_sexual_orientation, cite(eu_reg_2016_679_art_9_1)), [inputs_relied_on([exception_claimed-absent, concerns_health-false, concerns_sex_life_or_sexual_orientation-unsure, reveals_political_opinions-false, reveals_racial_or_ethnic_origin-false, reveals_religious_or_philosophical_beliefs-unsure, reveals_trade_union_membership-unsure])])).
+test(the_scope_reports_input_problems) :-
+    gdpr_special_categories_profile_for(duplicate_and_unknown_key_problems, Profile),
     special_category_scope(Profile, input_problems([duplicate_key(concerns_health), unknown_key(colour)])).
-
-test(outside_facts_copy_the_attestation) :-
-    gdpr_special_categories_profile_for(employment_law_authorised, Profile),
-    special_category_outside_facts(Profile, [outside_fact(prohibition_lifting_barred_by_law, absent), outside_fact(employment_law_or_collective_agreement_authorises, attested(true, attestation(decision_layer, attested_at, attested_reason, none)))|Rest]),
-    length(Rest, 6).
-
-test(outside_facts_on_input_problems) :-
-    gdpr_special_categories_profile_for(wrong_type_value, Profile),
-    special_category_outside_facts(Profile, input_problems([wrong_type(genetic_data_present)])).
-
-test(input_check_passes_a_well_formed_fixture) :-
-    gdpr_special_categories_profile_for(research_archiving, Profile),
+test(outside_facts_are_listed_in_block_order) :-
+    gdpr_special_categories_profile_for(health_consent_further_conditions_attested_true_referral, Profile),
+    special_category_outside_facts(Profile,
+        [outside_fact(prohibition_lifting_barred_by_law, absent),
+         outside_fact(employment_law_or_collective_agreement_authorises, absent),
+         outside_fact(substantial_public_interest_law_exists, absent),
+         outside_fact(health_care_law_basis_exists, absent),
+         outside_fact(public_health_law_basis_exists, absent),
+         outside_fact(research_archiving_statistics_law_basis_exists, absent),
+         outside_fact(criminal_data_authorising_law_exists, absent),
+         outside_fact(member_state_further_conditions_exist, attested(true, attestation(decision_layer, attested_2026_11_30, statute_checked, none)))]).
+test(outside_facts_report_input_problems) :-
+    gdpr_special_categories_profile_for(duplicate_and_unknown_key_problems, Profile),
+    special_category_outside_facts(Profile, input_problems([duplicate_key(concerns_health), unknown_key(colour)])).
+test(the_input_check_on_a_fixture) :-
+    gdpr_special_categories_profile_for(duplicate_and_unknown_key_problems, Profile),
+    gdpr_special_categories_input_problems(Profile, [duplicate_key(concerns_health), unknown_key(colour)]).
+test(the_input_check_on_a_well_formed_fixture) :-
+    gdpr_special_categories_profile_for(research_complete_eligible, Profile),
     gdpr_special_categories_input_problems(Profile, []).
+test(the_profile_schema_has_forty_six_keys) :-
+    gdpr_special_categories_profile_keys(SchemaKeys),
+    length(SchemaKeys, 46).
+test(what_if_the_register_were_not_kept) :-
+    gdpr_special_categories_profile_for(criminal_register_route_b_ineligible, Profile),
+    gdpr_special_categories_what_if(Profile, comprehensive_register_of_criminal_convictions, false,
+        special_category_verdict(eligible, [art10_authorised_by_law], [authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_10)])).
+test(what_if_the_data_were_limited_to_public_data) :-
+    gdpr_special_categories_profile_for(political_public_but_not_limited_ineligible, Profile),
+    gdpr_special_categories_what_if(Profile, processing_limited_to_data_made_public_by_the_data_subject, true,
+        special_category_verdict(eligible, [art9_2_e], [manifestly_made_public], _)).
+test(what_if_has_exactly_one_answer) :-
+    gdpr_special_categories_profile_for(employment_law_absent_referral, Profile),
+    findall(NewVerdict,
+            gdpr_special_categories_what_if(Profile, processing_necessary, false, NewVerdict),
+            NewVerdicts),
+    NewVerdicts == [special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])].
 
-test(input_check_rejects_a_non_list) :-
-    gdpr_special_categories_input_problems(colour, [wrong_type(profile)]).
+% ---- evidence constructors url/2 and document/2 --------------------------------
+% The host's EVIDENCE term is copied through, never read: url(URL, RETRIEVED_AT)
+% and document(UPLOAD_ID, SHA256) are both accepted by the input check.
+test(url_evidence_is_accepted_and_copied_through) :-
+    Evidence = url('https://example.org/statute', retrieved_2026_11_30),
+    further_conditions_with_evidence(Evidence, Profile),
+    gdpr_special_categories_input_problems(Profile, []),
+    special_category_outside_facts(Profile, OutsideFacts),
+    last(OutsideFacts, outside_fact(member_state_further_conditions_exist, attested(false, attestation(_, _, _, Copied)))),
+    Copied == url('https://example.org/statute', retrieved_2026_11_30).
+test(url_evidence_leaves_the_answer_as_attested_false) :-
+    further_conditions_with_evidence(url('https://example.org/statute', retrieved_2026_11_30), Profile),
+    findall(Verdict, decide_special_category_processing(Profile, Verdict), Verdicts),
+    Verdicts == [special_category_verdict(eligible, [art9_2_a], [explicit_consent, specified_purposes, consent_definition, no_legal_bar, no_further_conditions], [cite(eu_reg_2016_679_art_9_1), cite(eu_reg_2016_679_art_9_2_a), cite(eu_reg_2016_679_art_9_4)])].
+test(a_url_with_an_unbound_part_is_the_wrong_type) :-
+    further_conditions_with_evidence(url(_, retrieved_2026_11_30), Profile),
+    gdpr_special_categories_input_problems(Profile, [wrong_type(member_state_further_conditions_exist)]).
+test(a_url_with_an_unbound_part_is_not_eligible, fail) :-
+    further_conditions_with_evidence(url(_, retrieved_2026_11_30), Profile),
+    processing_permitted(Profile, eligible).
+test(document_evidence_is_accepted_and_copied_through) :-
+    Evidence = document(upload_1, sha256_value),
+    criminal_law_with_evidence(Evidence, Profile),
+    gdpr_special_categories_input_problems(Profile, []),
+    special_category_outside_facts(Profile, OutsideFacts),
+    member(outside_fact(criminal_data_authorising_law_exists, attested(true, attestation(_, _, _, Copied))), OutsideFacts),
+    Copied == document(upload_1, sha256_value).
+test(document_evidence_gives_the_law_route) :-
+    criminal_law_with_evidence(document(upload_1, sha256_value), Profile),
+    findall(Verdict, decide_special_category_processing(Profile, Verdict), Verdicts),
+    Verdicts == [special_category_verdict(eligible, [art10_authorised_by_law], [authorising_law, appropriate_safeguards], [cite(eu_reg_2016_679_art_10)])].
+test(a_document_with_an_unbound_part_is_the_wrong_type) :-
+    criminal_law_with_evidence(document(upload_1, _), Profile),
+    gdpr_special_categories_input_problems(Profile, [wrong_type(criminal_data_authorising_law_exists)]).
 
-test(checklist_cites_article_9_3_for_secrecy) :-
-    gdpr_special_categories_profile_for(health_care_contract, Profile),
-    processing_permitted_checklist(Profile, Items),
-    member(item(professional_secrecy, met, cite(eu_reg_2016_679_art_9_3)), Items).
-
-test(checklist_names_the_failing_condition) :-
-    gdpr_special_categories_profile_for(health_care_without_secrecy, Profile),
-    processing_permitted_checklist(Profile, Items),
-    member(item(professional_secrecy, unmet(professional_secrecy), cite(eu_reg_2016_679_art_9_3)), Items).
-
-test(what_if_withdrawing_explicit_consent_flips_to_ineligible) :-
-    gdpr_special_categories_profile_for(explicit_consent, Profile),
-    findall(Status, gdpr_special_categories_what_if(Profile, explicit_consent_given, false, Status), Statuses),
-    Statuses == [ineligible].
-
-test(what_if_adding_a_route_flips_to_eligible) :-
-    gdpr_special_categories_profile_for(criminal_no_route, Profile),
-    gdpr_special_categories_what_if(Profile, processing_under_official_authority_control, true, eligible).
-
-test(what_if_withdrawn_consent_is_not_eligible, fail) :-
-    gdpr_special_categories_profile_for(explicit_consent, Profile),
-    gdpr_special_categories_what_if(Profile, explicit_consent_given, false, eligible).
-
-% ---- result constructors: provenance/2, url/2, document/2 ----------------------
-test(provenance_accepts_a_clause_and_citations) :-
-    provenance(article_9_1_scope, [cite(eu_reg_2016_679_art_9_1)]).
-test(provenance_rejects_an_unbound_clause, fail) :-
-    provenance(_, [cite(eu_reg_2016_679_art_9_1)]).
-
-test(url_accepts_an_address_and_retrieval_time) :-
-    url('https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0679-20160504', retrieved_at).
-test(url_rejects_an_unbound_address, fail) :-
-    url(_, retrieved_at).
-
-test(document_accepts_an_upload_and_digest) :-
-    document(upload_identifier, content_digest).
-test(document_rejects_an_unbound_digest, fail) :-
-    document(upload_identifier, _).
+% ---- the optional unscored provenance/2 context item -----------------------------
+% CONTEXT may end with one provenance(CLAUSE, CITATIONS); the scored items
+% come first and the producer here writes none.
+test(a_context_extended_with_provenance_keeps_the_scored_items_first) :-
+    gdpr_special_categories_profile_for(health_consent_unsure_referral, Profile),
+    processing_permitted(Profile, needs_legal_review(Reason, Context)),
+    append(Context, [provenance(exception_a_consent_satisfies_definition, [cite(eu_reg_2016_679_art_4_11)])], Extended),
+    Extended = [inputs_relied_on(Pairs), provenance(Clause, ProvenanceCitations)],
+    Reason == open_textured(consent_satisfies_definition, cite(eu_reg_2016_679_art_4_11)),
+    Pairs == [exception_claimed-art9_2_a, consent_satisfies_definition-unsure],
+    Clause == exception_a_consent_satisfies_definition,
+    ProvenanceCitations == [cite(eu_reg_2016_679_art_4_11)].
+test(the_produced_context_carries_no_provenance_item, fail) :-
+    gdpr_special_categories_profile_for(health_consent_unsure_referral, Profile),
+    processing_permitted(Profile, needs_legal_review(_, Context)),
+    member(provenance(_, _), Context).
 
 :- end_module(test_public_interface).

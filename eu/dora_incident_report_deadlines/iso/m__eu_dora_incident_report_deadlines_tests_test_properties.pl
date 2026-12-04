@@ -4,126 +4,117 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_dora_incident_report_deadlines_kernel, [end_rounded_down_to_hour/2]).
-:- use_module(m__eu_dora_incident_report_deadlines_dora_incident_report_deadlines, [decide_dora_incident_report_deadlines/2, dora_incident_report_deadlines_status/2, intermediate_report_deadline_met/9]).
-:- use_module(m__eu_dora_incident_report_deadlines_fixtures, [dora_incident_report_deadlines_subject/1, dora_incident_report_deadlines_request_for/2, dora_incident_report_deadlines_expected_status/2]).
-
-relief_open_profile([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])]).
-
-subject_set(SubjectSet) :-
-    findall(Subject, dora_incident_report_deadlines_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet).
+:- use_module(m__eu_dora_incident_report_deadlines_dora_incident_report_deadlines, [decide_dora_incident_report_deadlines/2, initial_notification_period_end/9, initial_notification_deadline_met/12, intermediate_report_period_end/6, intermediate_report_deadline_met/9, final_report_period_end/4, final_report_deadline_met/7, notification_period_end_other_reading/10, notification_period_end_other_reading/7, initial_notification_delay_notice_period_end/9, initial_notification_delay_notice_deadline_met/12, intermediate_report_delay_notice_period_end/6, intermediate_report_delay_notice_deadline_met/9, final_report_delay_notice_period_end/4, final_report_delay_notice_deadline_met/7, delay_notice_duty_content/3]).
+:- use_module(m__eu_dora_incident_report_deadlines_fixtures, [dora_incident_report_deadlines_subject/1, dora_incident_report_deadlines_profile_for/2]).
 
 subject_classifies(Subject) :-
     dora_incident_report_deadlines_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    decide_dora_incident_report_deadlines(Request, _Verdict).
+    dora_incident_report_deadlines_profile_for(Subject, Profile),
+    decide_dora_incident_report_deadlines(Profile, _Verdict).
 
-subject_is_deterministic(Subject) :-
-    dora_incident_report_deadlines_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    findall(Verdict, decide_dora_incident_report_deadlines(Request, Verdict), [_]).
+subject_verdict_count(Subject, Count) :-
+    dora_incident_report_deadlines_profile_for(Subject, Profile),
+    findall(Verdict, decide_dora_incident_report_deadlines(Profile, Verdict), Verdicts),
+    length(Verdicts, Count).
 
-subject_cites_consistently(Subject) :-
-    dora_incident_report_deadlines_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, Citations)),
-    citations_fit_status(Status, Citations).
+every_query_answers_once(Profile) :-
+    findall(Result, initial_notification_period_end(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, Result, _FirstCitations), FirstAnswers),
+    FirstAnswers = [_],
+    findall(Result, initial_notification_deadline_met(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, date(2025, 12, 1), 16, 50, Result, _SecondCitations), SecondAnswers),
+    SecondAnswers = [_],
+    findall(Result, intermediate_report_period_end(Profile, date(2025, 12, 3), 9, 15, Result, _ThirdCitations), ThirdAnswers),
+    ThirdAnswers = [_],
+    findall(Result, intermediate_report_deadline_met(Profile, date(2025, 12, 3), 9, 15, date(2025, 12, 8), 12, 30, Result, _FourthCitations), FourthAnswers),
+    FourthAnswers = [_],
+    findall(Result, final_report_period_end(Profile, date(2025, 10, 1), Result, _FifthCitations), FifthAnswers),
+    FifthAnswers = [_],
+    findall(Result, final_report_deadline_met(Profile, date(2025, 10, 1), date(2025, 11, 3), 12, 30, Result, _SixthCitations), SixthAnswers),
+    SixthAnswers = [_],
+    findall(Reading - Result, notification_period_end_other_reading(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, Reading, Result, _SeventhCitations), SeventhAnswers),
+    SeventhAnswers = [_],
+    findall(Reading - Result, notification_period_end_other_reading(Profile, date(2025, 12, 3), 9, 15, Reading, Result, _EighthCitations), EighthAnswers),
+    EighthAnswers = [_],
+    findall(Result, initial_notification_delay_notice_period_end(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, Result, _NinthCitations), NinthAnswers),
+    NinthAnswers = [_],
+    findall(Result, initial_notification_delay_notice_deadline_met(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, date(2025, 12, 1), 16, 50, Result, _TenthCitations), TenthAnswers),
+    TenthAnswers = [_],
+    findall(Result, intermediate_report_delay_notice_period_end(Profile, date(2025, 12, 3), 9, 15, Result, _EleventhCitations), EleventhAnswers),
+    EleventhAnswers = [_],
+    findall(Result, intermediate_report_delay_notice_deadline_met(Profile, date(2025, 12, 3), 9, 15, date(2025, 12, 8), 12, 30, Result, _TwelfthCitations), TwelfthAnswers),
+    TwelfthAnswers = [_],
+    findall(Result, final_report_delay_notice_period_end(Profile, date(2025, 10, 1), Result, _ThirteenthCitations), ThirteenthAnswers),
+    ThirteenthAnswers = [_],
+    findall(Result, final_report_delay_notice_deadline_met(Profile, date(2025, 10, 1), date(2025, 11, 3), 12, 30, Result, _FourteenthCitations), FourteenthAnswers),
+    FourteenthAnswers = [_],
+    findall(Result, delay_notice_duty_content(Profile, Result, _FifteenthCitations), FifteenthAnswers),
+    FifteenthAnswers = [_].
 
-subject_matches_expected(Subject) :-
-    dora_incident_report_deadlines_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    dora_incident_report_deadlines_expected_status(Subject, Expected),
-    dora_incident_report_deadlines_status(Request, Status),
-    Status == Expected.
+notice_end_agrees(Profile) :-
+    initial_notification_period_end(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, InitialResult, _InitialCitations),
+    initial_notification_delay_notice_period_end(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, InitialNoticeResult, _InitialNoticeCitations),
+    InitialResult == InitialNoticeResult,
+    intermediate_report_period_end(Profile, date(2025, 12, 3), 9, 15, IntermediateResult, _IntermediateCitations),
+    intermediate_report_delay_notice_period_end(Profile, date(2025, 12, 3), 9, 15, IntermediateNoticeResult, _IntermediateNoticeCitations),
+    IntermediateResult == IntermediateNoticeResult,
+    final_report_period_end(Profile, date(2025, 10, 1), FinalResult, _FinalCitations),
+    final_report_delay_notice_period_end(Profile, date(2025, 10, 1), FinalNoticeResult, _FinalNoticeCitations),
+    FinalResult == FinalNoticeResult.
 
-citations_fit_status(ends(_PeriodEnd), [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-citations_fit_status(met, [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-citations_fit_status(not_met, [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-citations_fit_status(duties(_DutyList), [Citation|Citations]) :-
-    maplist(citation_term, [Citation|Citations]).
-citations_fit_status(indeterminate([MissingKey]), []) :-
-    atom(MissingKey).
-citations_fit_status(input_problems([_|_]), []).
+result_citation_shape(ends(_PeriodEnd), [_FirstCitation|_OtherCitations]).
+result_citation_shape(indeterminate([_MissingKey]), []).
+result_citation_shape(input_problems([_FirstProblem|_OtherProblems]), []).
 
-citation_term(cite(CitationKey)) :-
-    atom(CitationKey).
+citations_have_their_shape(Profile) :-
+    intermediate_report_period_end(Profile, date(2025, 12, 3), 9, 15, IntermediateResult, IntermediateCitations),
+    result_citation_shape(IntermediateResult, IntermediateCitations),
+    final_report_period_end(Profile, date(2025, 10, 1), FinalResult, FinalCitations),
+    result_citation_shape(FinalResult, FinalCitations).
 
-rounded_relation(ends(OwnEnd), ends(OtherEnd)) :-
-    end_rounded_down_to_hour(OwnEnd, OtherEnd).
-rounded_relation(indeterminate(MissingKeys), indeterminate(MissingKeys)).
-rounded_relation(input_problems(Problems), input_problems(Problems)).
+rounded_down(period_end(EndDate, EndHour, _EndMinute), period_end(EndDate, EndHour, 0)) :-
+    EndHour >= 1.
 
-own_query_of(7, initial_notification_period_end).
-own_query_of(4, intermediate_report_period_end).
+other_reading_rounds_down(Profile, moment(MomentDate, MomentHour, MomentMinute)) :-
+    intermediate_report_period_end(Profile, MomentDate, MomentHour, MomentMinute, ends(OwnEnd), _OwnCitations),
+    notification_period_end_other_reading(Profile, MomentDate, MomentHour, MomentMinute, drafters_reading(start_of_hour), ends(OtherEnd), _OtherCitations),
+    rounded_down(OwnEnd, OtherEnd).
 
-other_reading_subject(Subject) :-
-    dora_incident_report_deadlines_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    functor(Request, notification_period_end_other_reading, _InputCount).
-
-other_reading_relation_holds(Subject) :-
-    other_reading_subject(Subject),
-    dora_incident_report_deadlines_request_for(Subject, Request),
-    Request =.. [notification_period_end_other_reading|Inputs],
-    length(Inputs, InputCount),
-    own_query_of(InputCount, OwnQueryName),
-    OwnRequest =.. [OwnQueryName|Inputs],
-    dora_incident_report_deadlines_status(OwnRequest, OwnStatus),
-    dora_incident_report_deadlines_status(Request, OtherStatus),
-    rounded_relation(OwnStatus, OtherStatus).
-
-grid_pair(intermediate_report_period_end(Profile, date(2025, 12, DayOfMonth), ClockHour, ClockMinute), notification_period_end_other_reading(Profile, date(2025, 12, DayOfMonth), ClockHour, ClockMinute)) :-
-    relief_open_profile(Profile),
-    member(DayOfMonth, [2, 3, 5]),
-    member(ClockHour, [0, 10, 23]),
-    member(ClockMinute, [0, 1, 30, 59]).
-
-grid_relation_holds(OwnRequest, OtherRequest) :-
-    grid_pair(OwnRequest, OtherRequest),
-    findall(OwnStatus, dora_incident_report_deadlines_status(OwnRequest, OwnStatus), [OwnStatus]),
-    findall(OtherStatus, dora_incident_report_deadlines_status(OtherRequest, OtherStatus), [OtherStatus]),
-    rounded_relation(OwnStatus, OtherStatus).
-
-test(the_subject_set_is_not_empty) :-
-    subject_set([_|_]).
 test(totality_every_subject_classifies) :-
-    subject_set(SubjectSet),
+    findall(Subject, dora_incident_report_deadlines_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_subject_yields_one_verdict) :-
-    subject_set(SubjectSet),
-    findall(Subject, subject_is_deterministic(Subject), DeterministicSubjects),
-    sort(DeterministicSubjects, SubjectSet).
-test(citation_completeness_on_every_subject) :-
-    subject_set(SubjectSet),
-    findall(Subject, subject_cites_consistently(Subject), CitingSubjects),
-    sort(CitingSubjects, SubjectSet).
-test(every_subject_gets_its_expected_result) :-
-    subject_set(SubjectSet),
-    findall(Subject, subject_matches_expected(Subject), MatchingSubjects),
-    sort(MatchingSubjects, SubjectSet).
-test(the_other_reading_is_the_own_end_rounded_down_on_the_subjects) :-
-    findall(Subject, other_reading_subject(Subject), OtherSubjects),
-    sort(OtherSubjects, OtherSubjectSet),
-    OtherSubjectSet = [_|_],
-    findall(Subject, other_reading_relation_holds(Subject), HoldingSubjects),
-    sort(HoldingSubjects, OtherSubjectSet).
-test(the_other_reading_is_the_own_end_rounded_down_on_the_grid) :-
-    findall(OwnRequest - OtherRequest, grid_pair(OwnRequest, OtherRequest), Pairs),
-    length(Pairs, PairCount),
-    PairCount > 0,
-    findall(OwnRequest - OtherRequest, grid_relation_holds(OwnRequest, OtherRequest), HoldingPairs),
-    length(HoldingPairs, PairCount).
-test(deadline_met_is_monotone_in_the_submission_moment) :-
-    relief_open_profile(Profile),
-    findall(Result, (member(moment(SubmissionDate, SubmissionHour, SubmissionMinute), [moment(date(2025, 12, 6), 10, 0), moment(date(2025, 12, 6), 10, 1), moment(date(2025, 12, 8), 12, 0), moment(date(2025, 12, 8), 12, 1), moment(date(2025, 12, 9), 0, 0)]), intermediate_report_deadline_met(Profile, date(2025, 12, 3), 10, 0, SubmissionDate, SubmissionHour, SubmissionMinute, Result, _Citations)), Results),
-    Results == [met, met, met, not_met, not_met].
+test(determinism_every_subject_has_exactly_one_verdict) :-
+    findall(Subject - Count, (dora_incident_report_deadlines_subject(Subject), subject_verdict_count(Subject, Count)), Counts),
+    findall(Subject - 1, dora_incident_report_deadlines_subject(Subject), Expected),
+    Counts == Expected.
+test(determinism_every_query_answers_each_subject_once) :-
+    findall(Subject, dora_incident_report_deadlines_subject(Subject), Subjects),
+    findall(Subject, (dora_incident_report_deadlines_subject(Subject), dora_incident_report_deadlines_profile_for(Subject, Profile), every_query_answers_once(Profile)), AnsweredSubjects),
+    AnsweredSubjects == Subjects.
+test(the_notice_end_is_the_report_end_for_every_subject) :-
+    findall(Subject, dora_incident_report_deadlines_subject(Subject), Subjects),
+    findall(Subject, (dora_incident_report_deadlines_subject(Subject), dora_incident_report_deadlines_profile_for(Subject, Profile), notice_end_agrees(Profile)), AgreeingSubjects),
+    AgreeingSubjects == Subjects.
+test(status_compounds_carry_no_citation_for_every_subject) :-
+    findall(Subject, dora_incident_report_deadlines_subject(Subject), Subjects),
+    findall(Subject, (dora_incident_report_deadlines_subject(Subject), dora_incident_report_deadlines_profile_for(Subject, Profile), citations_have_their_shape(Profile)), ShapedSubjects),
+    ShapedSubjects == Subjects.
+test(the_other_reading_is_the_own_end_rounded_down) :-
+    dora_incident_report_deadlines_profile_for(credit_institution, Profile),
+    Moments = [moment(date(2025, 12, 1), 10, 30), moment(date(2025, 12, 2), 23, 59), moment(date(2025, 12, 31), 13, 1)],
+    findall(Moment, (member(Moment, Moments), other_reading_rounds_down(Profile, Moment)), RoundedMoments),
+    RoundedMoments == Moments.
+test(an_own_end_just_after_midnight_rounds_down_to_the_day_before) :-
+    dora_incident_report_deadlines_profile_for(credit_institution, Profile),
+    intermediate_report_period_end(Profile, date(2025, 12, 3), 0, 30, ends(period_end(date(2025, 12, 6), 0, 30)), _OwnCitations),
+    notification_period_end_other_reading(Profile, date(2025, 12, 3), 0, 30, drafters_reading(start_of_hour), ends(period_end(date(2025, 12, 5), 24, 0)), _OtherCitations).
+test(the_other_initial_reading_is_the_own_end_rounded_down) :-
+    dora_incident_report_deadlines_profile_for(credit_institution, Profile),
+    initial_notification_period_end(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, ends(OwnEnd), _OwnCitations),
+    notification_period_end_other_reading(Profile, date(2025, 12, 1), 10, 20, date(2025, 12, 1), 12, 45, drafters_reading(start_of_hour), ends(OtherEnd), _OtherCitations),
+    rounded_down(OwnEnd, OtherEnd).
 
-cp_test_names([the_subject_set_is_not_empty, totality_every_subject_classifies, determinism_every_subject_yields_one_verdict, citation_completeness_on_every_subject, every_subject_gets_its_expected_result, the_other_reading_is_the_own_end_rounded_down_on_the_subjects, the_other_reading_is_the_own_end_rounded_down_on_the_grid, deadline_met_is_monotone_in_the_submission_moment]).
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_exactly_one_verdict, determinism_every_query_answers_each_subject_once, the_notice_end_is_the_report_end_for_every_subject, status_compounds_carry_no_citation_for_every_subject, the_other_reading_is_the_own_end_rounded_down, an_own_end_just_after_midnight_rounds_down_to_the_day_before, the_other_initial_reading_is_the_own_end_rounded_down]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

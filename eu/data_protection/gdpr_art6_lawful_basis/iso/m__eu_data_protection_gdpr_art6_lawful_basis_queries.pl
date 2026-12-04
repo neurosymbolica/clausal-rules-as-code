@@ -10,30 +10,16 @@
 gdpr_art6_lawful_basis_profile_keys([basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account]).
 
 gdpr_art6_lawful_basis_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    gdpr_art6_lawful_basis_input_problems(Profile, Problems),
-    what_if_by_shape(Problems, Profile, OverriddenKey, NewValue, NewStatus).
-
-what_if_by_shape([wrong_type(profile)], Profile, _, _, NewStatus) :-
-    gdpr_art6_lawful_basis_status(Profile, NewStatus).
-what_if_by_shape(Problems, Profile, OverriddenKey, NewValue, NewStatus) :-
-    dif(Problems, [wrong_type(profile)]),
-    without_key(Profile, OverriddenKey, Remaining),
-    with_value(NewValue, OverriddenKey, Remaining, Hypothesis),
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     gdpr_art6_lawful_basis_status(Hypothesis, NewStatus).
 
-without_key([], _, []).
-without_key([attribute(ElementKey, _)|Elements], OverriddenKey, Remaining) :-
-    ElementKey == OverriddenKey,
-    without_key(Elements, OverriddenKey, Remaining).
-without_key([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, [attribute(ElementKey, ElementValue)|Remaining]) :-
-    ElementKey \== OverriddenKey,
-    without_key(Elements, OverriddenKey, Remaining).
-
-with_value(NewValue, _, Remaining, Remaining) :-
-    NewValue == absent.
-with_value(NewValue, OverriddenKey, Remaining, Hypothesis) :-
-    NewValue \== absent,
-    append(Remaining, [attribute(OverriddenKey, NewValue)], Hypothesis).
+override_attribute([], Key, Value, [attribute(Key, Value)]).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Rest]) :-
+    ElementKey \== Key,
+    override_attribute(Elements, Key, Value, Rest).
+override_attribute([attribute(ElementKey, _)|Elements], Key, Value, Rest) :-
+    ElementKey == Key,
+    override_attribute(Elements, Key, Value, Rest).
 
 eligible.
 
@@ -46,25 +32,3 @@ purpose_not_compatible.
 compatibility_test_not_engaged.
 
 compatibility_not_ascertained.
-
-test(profile_keys_are_twenty) :-
-    gdpr_art6_lawful_basis_profile_keys(ProfileKeys),
-    length(ProfileKeys, 20).
-test(what_if_makes_contract_necessary) :-
-    gdpr_art6_lawful_basis_what_if([attribute(basis_claimed, contract), attribute(contract_necessary, false)], contract_necessary, true, eligible).
-test(what_if_absent_removes_the_key) :-
-    gdpr_art6_lawful_basis_what_if([attribute(basis_claimed, contract), attribute(contract_necessary, true)], contract_necessary, absent, indeterminate([contract_necessary])).
-test(what_if_replaces_a_duplicated_key) :-
-    gdpr_art6_lawful_basis_what_if([attribute(contract_necessary, true), attribute(contract_necessary, false)], contract_necessary, true, eligible).
-test(what_if_on_a_partial_list_reports_the_profile) :-
-    gdpr_art6_lawful_basis_what_if([attribute(contract_necessary, true)|_], contract_necessary, true, input_problems([wrong_type(profile)])).
-test(what_if_gives_exactly_one_solution) :-
-    findall(NewStatus, gdpr_art6_lawful_basis_what_if([], vital_interests_necessary, true, NewStatus), Statuses),
-    Statuses == [eligible].
-test(result_atoms_are_defined) :-
-    eligible,
-    ineligible,
-    purpose_compatible,
-    purpose_not_compatible,
-    compatibility_test_not_engaged,
-    compatibility_not_ascertained.

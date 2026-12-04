@@ -1,188 +1,166 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_output_mode.clausal -- OUTPUT MODE: every answer argument UNBOUND,
-% the whole solution list read out and compared, for the routes and the
-% at-ceiling / one-unit-over boundary pairs.
+% test_output_mode.clausal -- OUTPUT MODE tests: the answer argument is
+% left UNBOUND and every solution is collected, so a correct answer given
+% twice is a failure. One table row per complete fixture subject gives its
+% SIZE, its scope RESULT and its CLASS with their citations (compared as
+% sets). Every route boundary is a pair of rows (250/249 persons, the
+% turnover and balance sheet ceilings, 50/49 persons, the micro and small
+% ceilings).
 % Run: python -m clausal.testing eu/nis2_scope_entity_class/tests/test_output_mode.clausal
 % =====================================================================
 :- module(test_output_mode, []).
 :- use_module(eu/nis2_scope_entity_class/nis2_scope_entity_class, [
+    decide_nis2_scope_entity_class/2,
+    nis2_scope_entity_class_status/2,
     size_class/3,
     scope_decision/3,
-    entity_class/3,
-    decide_nis2_scope_entity_class/2,
-    nis2_scope_entity_class_status/2
+    entity_class/3
 ]).
 :- use_module(eu/nis2_scope_entity_class/fixtures, [nis2_scope_entity_class_profile_for/2]).
 
-size_answers(Subject, Answers) :-
+% expected(Subject, Size, ScopeResult, ScopeCitationKeys, Class, ClassCitationKeys)
+expected(baseline_micro_entity_outside_the_annexes, microenterprise, out_of_scope, negative, out_of_scope, negative).
+expected(annex_i_entity_at_two_hundred_fifty_persons, large_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), essential_entity, keys([eu_dir_2022_2555_art_3_1_a])).
+expected(annex_i_entity_at_two_hundred_forty_nine_persons, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(annex_i_entity_at_fifty_persons, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(annex_i_entity_at_forty_nine_persons, small_enterprise, out_of_scope, negative, out_of_scope, negative).
+expected(annex_i_entity_at_the_turnover_ceiling, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(annex_i_entity_one_euro_above_the_turnover_ceiling, large_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), essential_entity, keys([eu_dir_2022_2555_art_3_1_a])).
+expected(annex_i_entity_at_the_balance_sheet_ceiling, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(annex_i_entity_one_euro_above_the_balance_sheet_ceiling, large_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), essential_entity, keys([eu_dir_2022_2555_art_3_1_a])).
+expected(nine_persons_at_the_micro_ceilings, microenterprise, out_of_scope, negative, out_of_scope, negative).
+expected(ten_persons_at_the_micro_ceilings, small_enterprise, out_of_scope, negative, out_of_scope, negative).
+expected(nine_persons_one_euro_above_the_micro_ceilings, small_enterprise, out_of_scope, negative, out_of_scope, negative).
+expected(nine_persons_at_the_small_ceilings, small_enterprise, out_of_scope, negative, out_of_scope, negative).
+expected(nine_persons_one_euro_above_the_small_ceilings, medium_sized_enterprise, out_of_scope, negative, out_of_scope, negative).
+expected(critical_entity, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_3]), essential_entity, keys([eu_dir_2022_2555_art_3_1_f])).
+expected(critical_entity_exempted_from_digital_operational_resilience_scope, microenterprise, out_of_scope, keys([eu_dir_2022_2555_art_2_10]), out_of_scope, keys([eu_dir_2022_2555_art_2_10])).
+expected(domain_name_registration_entity, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_4]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(central_government_in_security_areas, microenterprise, out_of_scope, keys([eu_dir_2022_2555_art_2_7, eu_dir_2022_2555_art_2_9]), out_of_scope, keys([eu_dir_2022_2555_art_2_7, eu_dir_2022_2555_art_2_9])).
+expected(central_government_in_security_areas_acting_as_trust_service_provider, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_ii]), essential_entity, keys([eu_dir_2022_2555_art_3_1_d])).
+expected(security_areas_without_public_administration, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_3]), essential_entity, keys([eu_dir_2022_2555_art_3_1_f])).
+expected(central_government_entity, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_f_i]), essential_entity, keys([eu_dir_2022_2555_art_3_1_d])).
+expected(regional_administration_entity, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_f_ii]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(local_administration_entity, microenterprise, out_of_scope, negative, out_of_scope, negative).
+expected(qualified_trust_service_provider, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_ii]), essential_entity, keys([eu_dir_2022_2555_art_3_1_b])).
+expected(non_qualified_trust_service_provider, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_ii]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(qualified_trust_service_provider_outside_the_annexes, microenterprise, out_of_scope, negative, out_of_scope, negative).
+expected(top_level_domain_registry, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_iii]), essential_entity, keys([eu_dir_2022_2555_art_3_1_b])).
+expected(domain_name_system_provider, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_iii]), essential_entity, keys([eu_dir_2022_2555_art_3_1_b])).
+expected(medium_sized_electronic_communications_provider, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_i]), essential_entity, keys([eu_dir_2022_2555_art_3_1_c])).
+expected(small_electronic_communications_provider, small_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_i]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(large_electronic_communications_provider, large_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_a_i]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(sole_provider_of_an_essential_service, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_b]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(disruption_to_public_safety_security_or_health, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_c]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(disruption_inducing_systemic_risk, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_d]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(critical_by_specific_importance, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_e]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(identified_as_essential_by_member_state, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_b]), essential_entity, keys([eu_dir_2022_2555_art_3_1_e])).
+expected(former_operator_kept_essential, microenterprise, in_scope, keys([eu_dir_2022_2555_art_2_2_b]), essential_entity, keys([eu_dir_2022_2555_art_3_1_g])).
+expected(medium_annex_ii_entity_in_the_union, medium_sized_enterprise, in_scope, keys([eu_dir_2022_2555_art_2_1]), important_entity, keys([eu_dir_2022_2555_art_3_2])).
+expected(medium_annex_ii_entity_outside_the_union, medium_sized_enterprise, out_of_scope, negative, out_of_scope, negative).
+
+citation_keys(negative, [eu_dir_2022_2555_art_2_1, eu_dir_2022_2555_art_2_2, eu_dir_2022_2555_art_2_3, eu_dir_2022_2555_art_2_4]).
+citation_keys(keys(Keys), Keys).
+
+expected_citations(Selector, Citations) :-
+    citation_keys(Selector, Keys),
+    maplist(cite_term, Keys, Citations).
+
+cite_term(Key, cite(Key)).
+
+same_set(FirstList, SecondList) :-
+    msort(FirstList, Sorted),
+    msort(SecondList, Sorted).
+
+expected_row(expected(Subject, Size, ScopeResult, ScopeSelector, Class, ClassSelector)) :-
+    expected(Subject, Size, ScopeResult, ScopeSelector, Class, ClassSelector).
+
+size_row_holds(expected(Subject, Size, _, _, _, _)) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    findall(Size-Citations, size_class(Profile, Size, Citations), Answers).
+    findall(Answer-Citations, size_class(Profile, Answer, Citations), [Got-GotCitations]),
+    Got == Size,
+    GotCitations == [cite(eu_dir_2022_2555_art_2_1)].
 
-scope_answers(Subject, Answers) :-
+scope_row_holds(expected(Subject, _, ScopeResult, ScopeSelector, _, _)) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    findall(Result-Citations, scope_decision(Profile, Result, Citations), Answers).
+    findall(Answer-Citations, scope_decision(Profile, Answer, Citations), [Got-GotCitations]),
+    Got == ScopeResult,
+    expected_citations(ScopeSelector, Wanted),
+    same_set(GotCitations, Wanted).
 
-class_answers(Subject, Answers) :-
+class_row_holds(expected(Subject, _, _, _, Class, ClassSelector)) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    findall(Class-Citations, entity_class(Profile, Class, Citations), Answers).
+    findall(Answer-Citations, entity_class(Profile, Answer, Citations), [Got-GotCitations]),
+    Got == Class,
+    expected_citations(ClassSelector, Wanted),
+    same_set(GotCitations, Wanted).
 
-negative_citations([cite(eu_dir_2022_2555_art_2_1), cite(eu_dir_2022_2555_art_2_2), cite(eu_dir_2022_2555_art_2_3), cite(eu_dir_2022_2555_art_2_4)]).
+test(every_tabled_subject_gets_exactly_its_size) :-
+    findall(Row, expected_row(Row), Rows),
+    Rows = [_|_],
+    maplist(size_row_holds, Rows).
 
-% ---- the facade ----
+test(every_tabled_subject_gets_exactly_its_scope_and_citations) :-
+    findall(Row, expected_row(Row), Rows),
+    Rows = [_|_],
+    maplist(scope_row_holds, Rows).
+
+test(every_tabled_subject_gets_exactly_its_class_and_citations) :-
+    findall(Row, expected_row(Row), Rows),
+    Rows = [_|_],
+    maplist(class_row_holds, Rows).
+
+% ---- the status routes -------------------------------------------------------
+test(a_missing_critical_entity_key_is_named_for_scope_and_class) :-
+    nis2_scope_entity_class_profile_for(missing_critical_entity_key, Profile),
+    findall(Result-Citations, scope_decision(Profile, Result, Citations), [indeterminate([critical_entity_under_directive_2022_2557])-[]]),
+    findall(Class-Citations, entity_class(Profile, Class, Citations), [indeterminate([critical_entity_under_directive_2022_2557])-[]]),
+    findall(Size-Citations, size_class(Profile, Size, Citations), [microenterprise-[cite(eu_dir_2022_2555_art_2_1)]]).
+
+test(an_unsure_annex_type_that_decides_the_scope_refers_to_article_2_1) :-
+    nis2_scope_entity_class_profile_for(unsure_annex_i_type_for_a_medium_entity, Profile),
+    Referral = needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type-unsure, annex_ii_type-false, sole_provider_of_an_essential_service_in_a_member_state-false, disruption_could_significantly_impact_public_safety_security_or_health-false, disruption_could_induce_a_significant_systemic_risk-false, critical_by_specific_national_or_regional_importance-false])]),
+    findall(Result-Citations, scope_decision(Profile, Result, Citations), [Referral-[]]),
+    findall(Class-Citations, entity_class(Profile, Class, Citations), [Referral-[]]).
+
+test(an_unsure_annex_i_type_that_decides_only_the_class_refers_to_article_3_1_a) :-
+    nis2_scope_entity_class_profile_for(unsure_annex_i_type_for_a_large_annex_ii_entity, Profile),
+    findall(Result-Citations, scope_decision(Profile, Result, Citations), [in_scope-[cite(eu_dir_2022_2555_art_2_1)]]),
+    findall(Class-Citations, entity_class(Profile, Class, Citations), [needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_3_1_a)), [inputs_relied_on([annex_i_type-unsure, annex_ii_type-true])])-[]]).
+
+test(an_unknown_key_gives_input_problems_alone) :-
+    nis2_scope_entity_class_profile_for(unknown_key_in_profile, Profile),
+    findall(Class-Citations, entity_class(Profile, Class, Citations), [input_problems([unknown_key(colour)])-[]]).
+
+% ---- partial size profiles ---------------------------------------------------
+test(a_small_headcount_and_turnover_settle_a_microenterprise) :-
+    findall(Size-Citations, size_class([attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000)], Size, Citations), [microenterprise-[cite(eu_dir_2022_2555_art_2_1)]]).
+
+test(a_balance_sheet_at_the_ceiling_settles_medium_without_the_turnover) :-
+    findall(Size-Citations, size_class([attribute(staff_headcount, 100), attribute(annual_balance_sheet_total_eur, 43000000)], Size, Citations), [medium_sized_enterprise-[cite(eu_dir_2022_2555_art_2_1)]]).
+
+test(a_turnover_above_the_ceiling_asks_for_the_balance_sheet) :-
+    findall(Size-Citations, size_class([attribute(staff_headcount, 100), attribute(annual_turnover_eur, 60000000)], Size, Citations), [indeterminate([annual_balance_sheet_total_eur])-[]]).
+
+test(both_figures_above_the_ceilings_settle_large_without_the_headcount) :-
+    findall(Size-Citations, size_class([attribute(annual_turnover_eur, 50000001), attribute(annual_balance_sheet_total_eur, 43000001)], Size, Citations), [large_enterprise-[cite(eu_dir_2022_2555_art_2_1)]]).
+
+test(a_dora_exemption_alone_settles_out_of_scope) :-
+    findall(Result-Citations, scope_decision([attribute(exempted_from_dora_scope_by_member_state, true)], Result, Citations), [out_of_scope-[cite(eu_dir_2022_2555_art_2_10)]]).
+
+% ---- the facade ---------------------------------------------------------------
 test(the_baseline_profile_yields_exactly_one_status) :-
-    nis2_scope_entity_class_profile_for(baseline_micro_outside_annexes, Profile),
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
     findall(Status, nis2_scope_entity_class_status(Profile, Status), Statuses),
     Statuses == [out_of_scope].
-test(the_verdict_carries_the_negative_citations) :-
-    nis2_scope_entity_class_profile_for(baseline_micro_outside_annexes, Profile),
-    negative_citations(Negative),
-    findall(Verdict, decide_nis2_scope_entity_class(Profile, Verdict), Verdicts),
-    Verdicts == [nis2_scope_entity_class_verdict(out_of_scope, Negative)].
 
-% ---- size boundaries ----
-test(size_micro_at_the_ceilings) :-
-    size_answers(size_micro_at_ceilings, Answers),
-    Answers == [microenterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_micro_figures_one_euro_over_is_small) :-
-    size_answers(size_micro_turnover_one_euro_over, Answers),
-    Answers == [small_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_ten_persons_is_small) :-
-    size_answers(size_micro_staff_one_over, Answers),
-    Answers == [small_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_small_at_the_turnover_ceiling) :-
-    size_answers(size_small_at_ceiling, Answers),
-    Answers == [small_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_small_turnover_one_euro_over_is_medium) :-
-    size_answers(size_small_turnover_one_euro_over, Answers),
-    Answers == [medium_sized_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_fifty_persons_is_medium) :-
-    size_answers(size_small_staff_one_over, Answers),
-    Answers == [medium_sized_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_medium_at_the_turnover_ceiling) :-
-    size_answers(size_medium_at_turnover_ceiling, Answers),
-    Answers == [medium_sized_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_both_figures_one_euro_over_is_large) :-
-    size_answers(size_medium_turnover_one_euro_over, Answers),
-    Answers == [large_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_medium_at_the_balance_sheet_ceiling) :-
-    size_answers(size_medium_at_balance_sheet_ceiling, Answers),
-    Answers == [medium_sized_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_two_hundred_and_fifty_persons_is_large) :-
-    size_answers(size_medium_staff_one_over, Answers),
-    Answers == [large_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_figures_above_the_ceilings_settle_large_without_staff) :-
-    size_answers(partial_figures_above_ceilings, Answers),
-    Answers == [large_enterprise-[cite(eu_dir_2022_2555_art_2_1)]].
-test(size_missing_staff_is_named) :-
-    size_answers(partial_balance_sheet_only, Answers),
-    Answers == [indeterminate([staff_headcount])-[]].
+test(the_verdict_carries_a_citation) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    decide_nis2_scope_entity_class(Profile, nis2_scope_entity_class_verdict(_Status, [_FirstCitation|_OtherCitations])).
 
-% ---- scope routes ----
-test(scope_baseline_cites_the_negative_answer) :-
-    scope_answers(baseline_micro_outside_annexes, Answers),
-    negative_citations(Negative),
-    Answers == [out_of_scope-Negative].
-test(scope_national_security_exclusion) :-
-    scope_answers(national_security_administration_critical_entity, Answers),
-    Answers == [out_of_scope-[cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]].
-test(scope_trust_service_disapplies_the_exclusion) :-
-    scope_answers(national_security_trust_service_critical_entity, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_3)]].
-test(scope_dora_exemption) :-
-    scope_answers(resilience_exempted_critical_entity, Answers),
-    Answers == [out_of_scope-[cite(eu_dir_2022_2555_art_2_10)]].
-test(scope_domain_name_registration) :-
-    scope_answers(domain_name_registration, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_4)]].
-test(scope_electronic_communications) :-
-    scope_answers(electronic_communications_micro_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_a_i)]].
-test(scope_trust_service) :-
-    scope_answers(non_qualified_trust_service_annex_two, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_a_ii)]].
-test(scope_top_level_domain_registry) :-
-    scope_answers(top_level_domain_registry_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_a_iii)]].
-test(scope_domain_name_system) :-
-    scope_answers(domain_name_system_annex_two, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_a_iii)]].
-test(scope_sole_provider) :-
-    scope_answers(sole_provider_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_b)]].
-test(scope_public_safety_impact) :-
-    scope_answers(public_safety_impact_annex_two, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_c)]].
-test(scope_systemic_risk) :-
-    scope_answers(systemic_risk_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_d)]].
-test(scope_specific_importance) :-
-    scope_answers(specific_importance_annex_two, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_e)]].
-test(scope_central_government) :-
-    scope_answers(central_government_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_f_i)]].
-test(scope_regional_administration) :-
-    scope_answers(regional_administration_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_2_f_ii)]].
-test(scope_size_rule) :-
-    scope_answers(size_rule_medium_annex_one, Answers),
-    Answers == [in_scope-[cite(eu_dir_2022_2555_art_2_1)]].
-test(scope_unsure_annex_type_is_referred) :-
-    scope_answers(unsure_annex_one_communications, Answers),
-    Answers == [needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type-unsure, annex_ii_type-false, sole_provider_of_an_essential_service_in_a_member_state-false, disruption_could_significantly_impact_public_safety_security_or_health-false, disruption_could_induce_a_significant_systemic_risk-false, critical_by_specific_national_or_regional_importance-false])])-[]].
-test(scope_missing_exemption_is_named) :-
-    scope_answers(partial_annex_one_only, Answers),
-    Answers == [indeterminate([exempted_from_dora_scope_by_member_state])-[]].
-test(scope_settled_exemption_without_the_headcount) :-
-    scope_answers(partial_exempted_only, Answers),
-    Answers == [out_of_scope-[cite(eu_dir_2022_2555_art_2_10)]].
-
-% ---- class routes ----
-test(class_large_annex_one) :-
-    class_answers(large_annex_one_essential, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_a)]].
-test(class_medium_annex_one_is_important) :-
-    class_answers(medium_annex_one_at_turnover_ceiling, Answers),
-    Answers == [important_entity-[cite(eu_dir_2022_2555_art_3_2)]].
-test(class_qualified_trust_service) :-
-    class_answers(qualified_trust_service_annex_two, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_b)]].
-test(class_top_level_domain_registry) :-
-    class_answers(top_level_domain_registry_annex_one, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_b)]].
-test(class_domain_name_system) :-
-    class_answers(domain_name_system_annex_two, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_b)]].
-test(class_medium_electronic_communications) :-
-    class_answers(electronic_communications_medium_annex_two, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_c)]].
-test(class_central_government) :-
-    class_answers(central_government_annex_one, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_d)]].
-test(class_member_state_identified) :-
-    class_answers(member_state_identified_essential_annex_one, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_e)]].
-test(class_critical_entity) :-
-    class_answers(critical_entity, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_f)]].
-test(class_former_operator) :-
-    class_answers(former_operator_kept_essential_annex_one, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_g)]].
-test(class_important_default_for_domain_name_registration) :-
-    class_answers(domain_name_registration, Answers),
-    Answers == [important_entity-[cite(eu_dir_2022_2555_art_3_2)]].
-test(class_national_security_exclusion) :-
-    class_answers(national_security_administration_critical_entity, Answers),
-    Answers == [out_of_scope-[cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]].
-test(class_unsure_annex_type_deciding_scope_refers_to_article_two) :-
-    class_answers(unsure_annex_one_communications, Answers),
-    Answers == [needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), [inputs_relied_on([annex_i_type-unsure, annex_ii_type-false, sole_provider_of_an_essential_service_in_a_member_state-false, disruption_could_significantly_impact_public_safety_security_or_health-false, disruption_could_induce_a_significant_systemic_risk-false, critical_by_specific_national_or_regional_importance-false])])-[]].
-test(class_partial_critical_entity_is_settled) :-
-    class_answers(partial_critical_entity_without_exclusions, Answers),
-    Answers == [essential_entity-[cite(eu_dir_2022_2555_art_3_1_f)]].
-test(class_input_problem) :-
-    class_answers(input_negative_headcount, Answers),
-    Answers == [input_problems([wrong_type(staff_headcount)])-[]].
+test(the_verdict_is_the_class_answer) :-
+    nis2_scope_entity_class_profile_for(top_level_domain_registry, Profile),
+    findall(Verdict, decide_nis2_scope_entity_class(Profile, Verdict), [nis2_scope_entity_class_verdict(essential_entity, [cite(eu_dir_2022_2555_art_3_1_b)])]).
 
 :- end_module(test_output_mode).

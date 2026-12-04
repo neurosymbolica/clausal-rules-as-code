@@ -4,14 +4,16 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [gdpr_art6_lawful_basis_input_problems/2, gdpr_art6_lawful_basis_root_keys/1]).
-:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_citations, [citation/2, gdpr_art6_lawful_basis_outside_fact_entry/3, gdpr_art6_lawful_basis_referable/1, implements/1]).
+:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [contract_key_order/1, gdpr_art6_lawful_basis_input_problems/2, key_kind/2]).
+:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_citations, [citation/2, implements/1, outside_fact_entry/3]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_gdpr_art6_lawful_basis, [decide_gdpr_art6_lawful_basis/2, gdpr_art6_lawful_basis_checklist/2, gdpr_art6_lawful_basis_decision_resolvable/1, gdpr_art6_lawful_basis_status/2, gdpr_art6_lawful_basis_status_values/1, lawful_basis_status/4, purpose_compatibility/4]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_queries, [compatibility_not_ascertained/0, compatibility_test_not_engaged/0, eligible/0, gdpr_art6_lawful_basis_profile_keys/1, gdpr_art6_lawful_basis_what_if/4, ineligible/0, purpose_compatible/0, purpose_not_compatible/0]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_fixtures, [gdpr_art6_lawful_basis_assess/2, gdpr_art6_lawful_basis_profile_for/2, gdpr_art6_lawful_basis_subject/1]).
 
 root_export(absent).
 root_export(appropriate_safeguards_taken_into_account).
+root_export(attestation).
+root_export(attested).
 root_export(basis_claimed).
 root_export(child_data_subject).
 root_export(collection_context_taken_into_account).
@@ -23,6 +25,7 @@ root_export(consent_given_and_conditions_met).
 root_export(contract).
 root_export(contract_necessary).
 root_export(cross_reference_unresolved).
+root_export(document).
 root_export(duplicate_key).
 root_export(eligible).
 root_export(flagged).
@@ -55,6 +58,7 @@ root_export(resolution).
 root_export(special_category).
 root_export(unknown_key).
 root_export(unsure).
+root_export(url).
 root_export(vital_interests).
 root_export(vital_interests_necessary).
 root_export(wrong_type).

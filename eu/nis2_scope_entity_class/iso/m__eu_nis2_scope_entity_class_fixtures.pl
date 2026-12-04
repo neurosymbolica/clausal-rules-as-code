@@ -4,134 +4,101 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(reif), [tfilter/3, (=)/3]).
-:- use_module(clausal_lists_extra, [subtract/3]).
-:- use_module(library(reif), [if_/3, memberd_t/3]).
-:- use_module(m__eu_nis2_scope_entity_class_kernel, [nis2_scope_entity_class_input_problems/2, nis2_scope_entity_class_profile_key_order/1]).
 :- use_module(m__eu_nis2_scope_entity_class_nis2_scope_entity_class, [decide_nis2_scope_entity_class/2]).
-
-nis2_scope_entity_class_subject(Subject) :-
-    complete_subject(Subject, _).
-nis2_scope_entity_class_subject(Subject) :-
-    partial_subject(Subject, _, _).
-nis2_scope_entity_class_subject(Subject) :-
-    partial_profile(Subject, _).
-
-nis2_scope_entity_class_profile_for(Subject, Profile) :-
-    complete_subject(Subject, Overrides),
-    baseline_profile(Baseline),
-    maplist(overridden_item(Overrides), Baseline, Profile).
-nis2_scope_entity_class_profile_for(Subject, Profile) :-
-    partial_subject(Subject, Overrides, DroppedKeys),
-    baseline_profile(Baseline),
-    maplist(overridden_item(Overrides), Baseline, Overridden),
-    tfilter(kept_item_t(DroppedKeys), Overridden, Profile).
-nis2_scope_entity_class_profile_for(Subject, Profile) :-
-    partial_profile(Subject, Profile).
 
 baseline_profile([attribute(annex_i_type, false), attribute(annex_ii_type, false), attribute(services_or_activities_in_union, true), attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000), attribute(annual_balance_sheet_total_eur, 1000000), attribute(public_electronic_communications_provider, false), attribute(trust_service_provider_status, not_a_trust_service_provider), attribute(tld_name_registry, false), attribute(dns_service_provider, false), attribute(sole_provider_of_an_essential_service_in_a_member_state, false), attribute(disruption_could_significantly_impact_public_safety_security_or_health, false), attribute(disruption_could_induce_a_significant_systemic_risk, false), attribute(critical_by_specific_national_or_regional_importance, false), attribute(public_administration_kind, not_public_administration), attribute(public_administration_in_national_security_defence_or_law_enforcement, false), attribute(critical_entity_under_directive_2022_2557, false), attribute(domain_name_registration_service_entity, false), attribute(exempted_from_dora_scope_by_member_state, false), attribute(identified_by_member_state_as_essential_entity, false), attribute(former_operator_of_essential_services_kept_essential_by_member_state, false)]).
 
-overridden_item(Overrides, attribute(Key, Value), attribute(Key, NewValue)) :-
-    override_value(Overrides, Key, Value, NewValue).
+subject_changes(baseline_micro_entity_outside_the_annexes, []).
+subject_changes(annex_i_entity_at_two_hundred_fifty_persons, [replace(annex_i_type, true), replace(staff_headcount, 250), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(annex_i_entity_at_two_hundred_forty_nine_persons, [replace(annex_i_type, true), replace(staff_headcount, 249), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(annex_i_entity_at_fifty_persons, [replace(annex_i_type, true), replace(staff_headcount, 50), replace(annual_turnover_eur, 10000000), replace(annual_balance_sheet_total_eur, 10000000)]).
+subject_changes(annex_i_entity_at_forty_nine_persons, [replace(annex_i_type, true), replace(staff_headcount, 49), replace(annual_turnover_eur, 10000000), replace(annual_balance_sheet_total_eur, 10000000)]).
+subject_changes(annex_i_entity_at_the_turnover_ceiling, [replace(annex_i_type, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 50000000), replace(annual_balance_sheet_total_eur, 50000000)]).
+subject_changes(annex_i_entity_one_euro_above_the_turnover_ceiling, [replace(annex_i_type, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 50000001), replace(annual_balance_sheet_total_eur, 50000000)]).
+subject_changes(annex_i_entity_at_the_balance_sheet_ceiling, [replace(annex_i_type, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 60000000), replace(annual_balance_sheet_total_eur, 43000000)]).
+subject_changes(annex_i_entity_one_euro_above_the_balance_sheet_ceiling, [replace(annex_i_type, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 60000000), replace(annual_balance_sheet_total_eur, 43000001)]).
+subject_changes(nine_persons_at_the_micro_ceilings, [replace(staff_headcount, 9), replace(annual_turnover_eur, 2000000), replace(annual_balance_sheet_total_eur, 2000000)]).
+subject_changes(ten_persons_at_the_micro_ceilings, [replace(staff_headcount, 10), replace(annual_turnover_eur, 2000000), replace(annual_balance_sheet_total_eur, 2000000)]).
+subject_changes(nine_persons_one_euro_above_the_micro_ceilings, [replace(staff_headcount, 9), replace(annual_turnover_eur, 2000001), replace(annual_balance_sheet_total_eur, 2000001)]).
+subject_changes(nine_persons_at_the_small_ceilings, [replace(staff_headcount, 9), replace(annual_turnover_eur, 10000000), replace(annual_balance_sheet_total_eur, 10000000)]).
+subject_changes(nine_persons_one_euro_above_the_small_ceilings, [replace(staff_headcount, 9), replace(annual_turnover_eur, 10000001), replace(annual_balance_sheet_total_eur, 10000001)]).
+subject_changes(critical_entity, [replace(critical_entity_under_directive_2022_2557, true)]).
+subject_changes(critical_entity_exempted_from_digital_operational_resilience_scope, [replace(critical_entity_under_directive_2022_2557, true), replace(exempted_from_dora_scope_by_member_state, true)]).
+subject_changes(domain_name_registration_entity, [replace(domain_name_registration_service_entity, true)]).
+subject_changes(central_government_in_security_areas, [replace(annex_i_type, true), replace(public_administration_kind, central_government), replace(public_administration_in_national_security_defence_or_law_enforcement, true)]).
+subject_changes(central_government_in_security_areas_acting_as_trust_service_provider, [replace(annex_i_type, true), replace(public_administration_kind, central_government), replace(public_administration_in_national_security_defence_or_law_enforcement, true), replace(trust_service_provider_status, non_qualified_trust_service_provider)]).
+subject_changes(security_areas_without_public_administration, [replace(public_administration_in_national_security_defence_or_law_enforcement, true), replace(critical_entity_under_directive_2022_2557, true)]).
+subject_changes(central_government_entity, [replace(annex_i_type, true), replace(public_administration_kind, central_government)]).
+subject_changes(regional_administration_entity, [replace(annex_i_type, true), replace(public_administration_kind, regional_with_risk_assessed_services)]).
+subject_changes(local_administration_entity, [replace(annex_i_type, true), replace(public_administration_kind, other_public_administration)]).
+subject_changes(qualified_trust_service_provider, [replace(annex_ii_type, true), replace(trust_service_provider_status, qualified_trust_service_provider)]).
+subject_changes(non_qualified_trust_service_provider, [replace(annex_ii_type, true), replace(trust_service_provider_status, non_qualified_trust_service_provider)]).
+subject_changes(qualified_trust_service_provider_outside_the_annexes, [replace(trust_service_provider_status, qualified_trust_service_provider)]).
+subject_changes(top_level_domain_registry, [replace(annex_i_type, true), replace(tld_name_registry, true)]).
+subject_changes(domain_name_system_provider, [replace(annex_i_type, true), replace(dns_service_provider, true)]).
+subject_changes(medium_sized_electronic_communications_provider, [replace(annex_ii_type, true), replace(public_electronic_communications_provider, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(small_electronic_communications_provider, [replace(annex_ii_type, true), replace(public_electronic_communications_provider, true), replace(staff_headcount, 49), replace(annual_turnover_eur, 10000000), replace(annual_balance_sheet_total_eur, 10000000)]).
+subject_changes(large_electronic_communications_provider, [replace(annex_ii_type, true), replace(public_electronic_communications_provider, true), replace(staff_headcount, 250), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(sole_provider_of_an_essential_service, [replace(annex_ii_type, true), replace(sole_provider_of_an_essential_service_in_a_member_state, true)]).
+subject_changes(disruption_to_public_safety_security_or_health, [replace(annex_ii_type, true), replace(disruption_could_significantly_impact_public_safety_security_or_health, true)]).
+subject_changes(disruption_inducing_systemic_risk, [replace(annex_ii_type, true), replace(disruption_could_induce_a_significant_systemic_risk, true)]).
+subject_changes(critical_by_specific_importance, [replace(annex_ii_type, true), replace(critical_by_specific_national_or_regional_importance, true)]).
+subject_changes(identified_as_essential_by_member_state, [replace(annex_ii_type, true), replace(sole_provider_of_an_essential_service_in_a_member_state, true), replace(identified_by_member_state_as_essential_entity, true)]).
+subject_changes(former_operator_kept_essential, [replace(annex_ii_type, true), replace(sole_provider_of_an_essential_service_in_a_member_state, true), replace(former_operator_of_essential_services_kept_essential_by_member_state, true)]).
+subject_changes(medium_annex_ii_entity_in_the_union, [replace(annex_ii_type, true), replace(staff_headcount, 100), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(medium_annex_ii_entity_outside_the_union, [replace(annex_ii_type, true), replace(services_or_activities_in_union, false), replace(staff_headcount, 100), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(missing_critical_entity_key, [remove(critical_entity_under_directive_2022_2557)]).
+subject_changes(unsure_annex_i_type_for_a_medium_entity, [replace(annex_i_type, unsure), replace(staff_headcount, 100), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(unsure_annex_i_type_for_a_large_annex_ii_entity, [replace(annex_i_type, unsure), replace(annex_ii_type, true), replace(staff_headcount, 300), replace(annual_turnover_eur, 20000000), replace(annual_balance_sheet_total_eur, 20000000)]).
+subject_changes(unknown_key_in_profile, [append_attribute(colour, red)]).
+subject_changes(crisp_key_given_unsure, [replace(tld_name_registry, unsure)]).
 
-override_value([], _, Value, Value).
-override_value([OverrideKey - OverrideValue|Overrides], Key, Value, NewValue) :-
-    if_(OverrideKey = Key, NewValue = OverrideValue, override_value(Overrides, Key, Value, NewValue)).
+nis2_scope_entity_class_subject(Subject) :-
+    subject_changes(Subject, _Changes).
 
-kept_item_t(DroppedKeys, attribute(Key, _), Kept) :-
-    memberd_t(Key, DroppedKeys, Dropped),
-    kept_from_dropped(Dropped, Kept).
+nis2_scope_entity_class_profile_for(Subject, Profile) :-
+    subject_changes(Subject, Changes),
+    baseline_profile(Baseline),
+    apply_changes(Changes, Baseline, Profile).
 
-kept_from_dropped(true, false).
-kept_from_dropped(false, true).
+apply_changes([], Profile, Profile).
+apply_changes([Change|Changes], ProfileIn, ProfileOut) :-
+    apply_change(Change, ProfileIn, ProfileNext),
+    apply_changes(Changes, ProfileNext, ProfileOut).
 
-complete_subject(baseline_micro_outside_annexes, []).
-complete_subject(size_micro_at_ceilings, [staff_headcount - 9, annual_turnover_eur - 2000000, annual_balance_sheet_total_eur - 2000000]).
-complete_subject(size_micro_turnover_one_euro_over, [staff_headcount - 9, annual_turnover_eur - 2000001, annual_balance_sheet_total_eur - 2000001]).
-complete_subject(size_micro_staff_one_over, [staff_headcount - 10, annual_turnover_eur - 2000000, annual_balance_sheet_total_eur - 2000000]).
-complete_subject(size_small_at_ceiling, [staff_headcount - 49, annual_turnover_eur - 10000000, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(size_small_turnover_one_euro_over, [staff_headcount - 49, annual_turnover_eur - 10000001, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(size_small_staff_one_over, [staff_headcount - 50, annual_turnover_eur - 10000000, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(size_medium_at_turnover_ceiling, [staff_headcount - 249, annual_turnover_eur - 50000000, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(size_medium_turnover_one_euro_over, [staff_headcount - 249, annual_turnover_eur - 50000001, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(size_medium_at_balance_sheet_ceiling, [staff_headcount - 249, annual_turnover_eur - 50000001, annual_balance_sheet_total_eur - 43000000]).
-complete_subject(size_medium_staff_one_over, [staff_headcount - 250, annual_turnover_eur - 50000000, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(size_rule_medium_annex_one, [annex_i_type - true, staff_headcount - 49, annual_turnover_eur - 10000001, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(size_rule_small_annex_one, [annex_i_type - true, staff_headcount - 49, annual_turnover_eur - 10000000, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(size_rule_outside_union, [annex_i_type - true, services_or_activities_in_union - false, staff_headcount - 49, annual_turnover_eur - 10000001, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(large_annex_one_essential, [annex_i_type - true, staff_headcount - 100, annual_turnover_eur - 50000001, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(medium_annex_one_at_turnover_ceiling, [annex_i_type - true, staff_headcount - 100, annual_turnover_eur - 50000000, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(large_annex_two_important, [annex_ii_type - true, staff_headcount - 100, annual_turnover_eur - 50000001, annual_balance_sheet_total_eur - 43000001]).
-complete_subject(critical_entity, [critical_entity_under_directive_2022_2557 - true]).
-complete_subject(domain_name_registration, [domain_name_registration_service_entity - true]).
-complete_subject(electronic_communications_micro_annex_one, [annex_i_type - true, public_electronic_communications_provider - true]).
-complete_subject(electronic_communications_outside_annexes, [public_electronic_communications_provider - true]).
-complete_subject(electronic_communications_medium_annex_two, [annex_ii_type - true, public_electronic_communications_provider - true, staff_headcount - 49, annual_turnover_eur - 10000001, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(electronic_communications_small_annex_two, [annex_ii_type - true, public_electronic_communications_provider - true, staff_headcount - 49, annual_turnover_eur - 10000000, annual_balance_sheet_total_eur - 20000000]).
-complete_subject(unsure_annex_one_communications, [annex_i_type - unsure, public_electronic_communications_provider - true]).
-complete_subject(qualified_trust_service_annex_two, [annex_ii_type - true, trust_service_provider_status - qualified_trust_service_provider]).
-complete_subject(non_qualified_trust_service_annex_two, [annex_ii_type - true, trust_service_provider_status - non_qualified_trust_service_provider]).
-complete_subject(qualified_trust_service_outside_annexes, [trust_service_provider_status - qualified_trust_service_provider]).
-complete_subject(top_level_domain_registry_annex_one, [annex_i_type - true, tld_name_registry - true]).
-complete_subject(domain_name_system_annex_two, [annex_ii_type - true, dns_service_provider - true]).
-complete_subject(sole_provider_annex_one, [annex_i_type - true, sole_provider_of_an_essential_service_in_a_member_state - true]).
-complete_subject(sole_provider_denied_annex_one, [annex_i_type - true]).
-complete_subject(public_safety_impact_annex_two, [annex_ii_type - true, disruption_could_significantly_impact_public_safety_security_or_health - true]).
-complete_subject(systemic_risk_annex_one, [annex_i_type - true, disruption_could_induce_a_significant_systemic_risk - true]).
-complete_subject(specific_importance_annex_two, [annex_ii_type - true, critical_by_specific_national_or_regional_importance - true]).
-complete_subject(central_government_annex_one, [annex_i_type - true, public_administration_kind - central_government]).
-complete_subject(regional_administration_annex_one, [annex_i_type - true, public_administration_kind - regional_with_risk_assessed_services]).
-complete_subject(other_public_administration_annex_one, [annex_i_type - true, public_administration_kind - other_public_administration]).
-complete_subject(national_security_administration_critical_entity, [public_administration_in_national_security_defence_or_law_enforcement - true, critical_entity_under_directive_2022_2557 - true]).
-complete_subject(national_security_trust_service_critical_entity, [public_administration_in_national_security_defence_or_law_enforcement - true, trust_service_provider_status - non_qualified_trust_service_provider, critical_entity_under_directive_2022_2557 - true]).
-complete_subject(resilience_exempted_critical_entity, [exempted_from_dora_scope_by_member_state - true, critical_entity_under_directive_2022_2557 - true]).
-complete_subject(member_state_identified_essential_annex_one, [annex_i_type - true, sole_provider_of_an_essential_service_in_a_member_state - true, identified_by_member_state_as_essential_entity - true]).
-complete_subject(former_operator_kept_essential_annex_one, [annex_i_type - true, sole_provider_of_an_essential_service_in_a_member_state - true, former_operator_of_essential_services_kept_essential_by_member_state - true]).
-complete_subject(identified_outside_annexes_registration, [domain_name_registration_service_entity - true, identified_by_member_state_as_essential_entity - true]).
+apply_change(replace(ProfileKey, NewValue), ProfileIn, ProfileOut) :-
+    replace_value(ProfileIn, ProfileKey, NewValue, ProfileOut).
+apply_change(remove(ProfileKey), ProfileIn, ProfileOut) :-
+    remove_key(ProfileIn, ProfileKey, ProfileOut).
+apply_change(append_attribute(ProfileKey, NewValue), ProfileIn, ProfileOut) :-
+    append(ProfileIn, [attribute(ProfileKey, NewValue)], ProfileOut).
 
-partial_subject(partial_exempted_only, [exempted_from_dora_scope_by_member_state - true], [staff_headcount]).
-partial_subject(partial_figures_above_ceilings, [annual_turnover_eur - 60000000, annual_balance_sheet_total_eur - 50000000], [staff_headcount]).
-partial_subject(partial_balance_sheet_only, [annual_balance_sheet_total_eur - 5000000], [staff_headcount, annual_turnover_eur]).
-partial_subject(partial_annex_one_only, [annex_i_type - true, sole_provider_of_an_essential_service_in_a_member_state - true], [exempted_from_dora_scope_by_member_state]).
-partial_subject(partial_critical_entity_without_exclusions, [critical_entity_under_directive_2022_2557 - true], [services_or_activities_in_union]).
+replace_value([attribute(ProfileKey, _)|LaterElements], ProfileKey, NewValue, [attribute(ProfileKey, NewValue)|LaterElements]).
+replace_value([attribute(ElementKey, ElementValue)|LaterElements], ProfileKey, NewValue, [attribute(ElementKey, ElementValue)|ProfileOut]) :-
+    dif(ElementKey, ProfileKey),
+    replace_value(LaterElements, ProfileKey, NewValue, ProfileOut).
 
-partial_profile(input_unknown_key, [attribute(colour, red)]).
-partial_profile(input_negative_headcount, [attribute(staff_headcount, -1)]).
+remove_key([attribute(ProfileKey, _)|LaterElements], ProfileKey, LaterElements).
+remove_key([attribute(ElementKey, ElementValue)|LaterElements], ProfileKey, [attribute(ElementKey, ElementValue)|ProfileOut]) :-
+    dif(ElementKey, ProfileKey),
+    remove_key(LaterElements, ProfileKey, ProfileOut).
 
 nis2_scope_entity_class_assess(Subject, Result) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
     decide_nis2_scope_entity_class(Profile, Result).
 
-test(every_override_names_a_contract_key) :-
-    nis2_scope_entity_class_profile_key_order(ContractKeys),
-    findall(Key, (complete_subject(_, Overrides), member(Key - _, Overrides)), OverrideKeys),
-    subtract(OverrideKeys, ContractKeys, Strangers),
-    Strangers == [].
-test(every_partial_override_and_drop_names_a_contract_key) :-
-    nis2_scope_entity_class_profile_key_order(ContractKeys),
-    findall(Key, (partial_subject(_, Overrides, _), member(Key - _, Overrides)), OverrideKeys),
-    findall(Key, (partial_subject(_, _, Dropped), member(Key, Dropped)), DroppedKeys),
-    append(OverrideKeys, DroppedKeys, NamedKeys),
-    subtract(NamedKeys, ContractKeys, Strangers),
-    Strangers == [].
-test(every_complete_subject_is_well_formed) :-
-    findall(Profile, (complete_subject(Subject, _), nis2_scope_entity_class_profile_for(Subject, Profile)), Profiles),
-    Profiles = [_|_],
-    maplist(well_formed_complete, Profiles).
-test(every_partial_subject_is_well_formed) :-
-    findall(Profile, (partial_subject(Subject, _, _), nis2_scope_entity_class_profile_for(Subject, Profile)), Profiles),
-    Profiles = [_|_],
-    maplist(well_formed_partial, Profiles).
-test(subject_names_are_unique) :-
+test(every_subject_has_exactly_one_profile) :-
     findall(Subject, nis2_scope_entity_class_subject(Subject), Subjects),
-    sort(Subjects, Unique),
-    same_length(Subjects, Unique).
-
-well_formed_complete(Profile) :-
+    findall(Subject - Profile, nis2_scope_entity_class_profile_for(Subject, Profile), Profiles),
+    length(Subjects, Count),
+    length(Profiles, Count).
+test(the_baseline_holds_the_twenty_one_keys) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    length(Profile, 21).
+test(a_removed_key_leaves_twenty_keys) :-
+    nis2_scope_entity_class_profile_for(missing_critical_entity_key, Profile),
+    length(Profile, 20).
+test(a_replaced_key_keeps_twenty_one_keys) :-
+    nis2_scope_entity_class_profile_for(critical_entity, Profile),
     length(Profile, 21),
-    nis2_scope_entity_class_input_problems(Profile, []).
-
-well_formed_partial(Profile) :-
-    length(Profile, Length),
-    Length >= 19,
-    nis2_scope_entity_class_input_problems(Profile, []).
+    member(attribute(critical_entity_under_directive_2022_2557, true), Profile).

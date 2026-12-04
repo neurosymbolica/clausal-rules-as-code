@@ -4,130 +4,157 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_gdpr_art6_lawful_basis, [lawful_basis_status/4, purpose_compatibility/4, gdpr_art6_lawful_basis_status_values/1]).
-:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [gdpr_art6_lawful_basis_input_problems/2]).
+:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_gdpr_art6_lawful_basis, [lawful_basis_status/4, purpose_compatibility/4, gdpr_art6_lawful_basis_status/2, gdpr_art6_lawful_basis_status_values/1]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_fixtures, [gdpr_art6_lawful_basis_profile_for/2]).
 
-lawful_result(Subject, Result) :-
+statement(Value, attested(Value, attestation(controller_host, stated_on_2026_11_30, stated_reason, none))).
+
+fixture_result(Subject, Result) :-
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
     lawful_basis_status(Profile, Result, _, _).
 
-lawful_basis_of(Subject, Basis) :-
-    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
-    lawful_basis_status(Profile, _, Basis, _).
-
-purpose_result(Subject, Result) :-
+fixture_purpose_result(Subject, Result) :-
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
     purpose_compatibility(Profile, Result, _, _).
 
-test(the_status_table_names_both_verdicts) :-
+test(the_status_table_has_a_near_miss_atom) :-
     gdpr_art6_lawful_basis_status_values(StatusValues),
-    StatusValues == [eligible, ineligible].
-test(consent_attested_true_is_eligible) :-
-    lawful_result(claimed_consent_holds, eligible).
-test(consent_attested_false_is_ineligible) :-
-    lawful_result(claimed_consent_refused, ineligible).
-test(consent_absent_is_referred) :-
-    lawful_result(claimed_consent_statement_absent, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_1_a), _), _)).
-test(contract_necessary_is_eligible) :-
-    lawful_result(claimed_contract_holds, eligible).
-test(contract_not_necessary_is_ineligible) :-
-    lawful_result(claimed_contract_not_necessary, ineligible).
-test(legal_obligation_with_law_is_eligible) :-
-    lawful_result(claimed_legal_obligation_holds, eligible).
-test(legal_obligation_law_refused_is_ineligible) :-
-    lawful_result(claimed_legal_obligation_law_refused, ineligible).
-test(legal_obligation_necessary_alone_refers_the_law) :-
-    lawful_basis_status([attribute(basis_claimed, legal_obligation), attribute(legal_obligation_necessary, true)], needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_3), cite(legal_obligation_law_statement)), _), [], []).
-test(vital_interests_necessary_is_eligible) :-
-    lawful_result(claimed_vital_interests_holds, eligible).
-test(vital_interests_not_necessary_is_ineligible) :-
-    lawful_result(claimed_vital_interests_not_necessary, ineligible).
-test(public_interest_task_with_law_is_eligible) :-
-    lawful_result(claimed_public_interest_task_holds, eligible).
-test(public_interest_task_without_law_is_referred) :-
-    lawful_result(claimed_public_interest_task_law_absent, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_3), cite(public_interest_task_law_statement)), _)).
-test(legitimate_interests_not_overridden_is_eligible) :-
-    lawful_result(claimed_legitimate_interests_holds, eligible).
-test(legitimate_interests_overridden_is_ineligible) :-
-    lawful_result(claimed_legitimate_interests_overridden, ineligible).
-test(public_authority_is_ineligible_on_legitimate_interests) :-
-    lawful_result(claimed_legitimate_interests_public_authority, ineligible).
-test(balance_absent_names_the_balance) :-
-    lawful_result(claimed_legitimate_interests_balance_absent, indeterminate([interests_overridden])).
-test(child_is_flagged_when_legitimate_interests_hold) :-
-    lawful_basis_of(legitimate_interests_holds_child_flagged, [flagged(child_data_subject, _)]).
-test(no_child_stated_gives_an_empty_basis) :-
-    lawful_basis_of(claimed_legitimate_interests_holds, []).
-test(special_category_is_flagged_on_an_eligible_answer) :-
-    lawful_basis_of(consent_holds_special_category_flagged, [_, flagged(special_category, _)]).
-test(empty_profile_names_the_one_step_key) :-
-    lawful_result(empty_profile, indeterminate([contract_necessary])).
-test(only_unsure_left_goes_to_a_lawyer) :-
-    lawful_result(only_unsure_contract_left, needs_legal_review(open_textured(contract_necessary, _), _)).
-test(absent_key_is_named_with_an_unsure_one) :-
-    lawful_result(unsure_contract_vital_interests_absent, indeterminate([vital_interests_necessary])).
-test(purpose_not_new_is_not_engaged) :-
-    purpose_result(purpose_test_not_engaged, compatibility_test_not_engaged).
-test(purpose_judged_compatible) :-
-    purpose_result(purpose_compatible, purpose_compatible).
-test(purpose_judged_not_compatible) :-
-    purpose_result(purpose_not_compatible, purpose_not_compatible).
-test(purpose_all_factors_taken_is_compatible) :-
-    purpose_result(purpose_factors_all_taken, purpose_compatible).
-test(purpose_factor_left_out_is_not_ascertained) :-
-    purpose_result(purpose_factor_left_out, compatibility_not_ascertained).
-test(purpose_judgement_absent_is_named) :-
-    purpose_result(purpose_judgement_absent, indeterminate([compatible_purpose])).
-test(single_key_has_no_problem) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(contract_necessary, true)], []).
-test(duplicated_key_gives_input_problems) :-
-    lawful_result(input_duplicate_key, input_problems([duplicate_key(contract_necessary)])).
+    StatusValues = [_, _|_].
+test(the_baseline_profile_yields_exactly_one_status) :-
+    gdpr_art6_lawful_basis_profile_for(todo_baseline_subject, Profile),
+    findall(Status, gdpr_art6_lawful_basis_status(Profile, Status), [_]).
+test(way_a_consent_attested_true_is_eligible) :-
+    fixture_result(consent_claimed_attested_true, eligible).
+test(way_a_near_miss_consent_attested_false_is_ineligible) :-
+    fixture_result(consent_claimed_attested_false, ineligible).
+test(way_b_necessary_is_eligible) :-
+    fixture_result(contract_claimed_necessary, eligible).
+test(way_b_near_miss_not_necessary_is_ineligible) :-
+    fixture_result(contract_claimed_not_necessary, ineligible).
+test(way_c_with_its_law_is_eligible) :-
+    fixture_result(legal_obligation_claimed_with_law, eligible).
+test(way_c_near_miss_without_its_law_is_ineligible) :-
+    fixture_result(legal_obligation_claimed_without_law, ineligible).
+test(way_c_near_miss_not_necessary_is_ineligible) :-
+    fixture_result(legal_obligation_claimed_not_necessary, ineligible).
+test(way_d_necessary_is_eligible) :-
+    fixture_result(vital_interests_claimed_necessary, eligible).
+test(way_d_near_miss_not_necessary_is_ineligible) :-
+    fixture_result(vital_interests_claimed_not_necessary, ineligible).
+test(way_e_with_its_law_is_eligible) :-
+    fixture_result(public_interest_task_claimed_with_law, eligible).
+test(way_e_near_miss_without_its_law_is_ineligible) :-
+    fixture_result(public_interest_task_claimed_without_law, ineligible).
+test(way_f_not_overridden_is_eligible) :-
+    fixture_result(legitimate_interests_claimed_not_overridden, eligible).
+test(way_f_near_miss_public_authority_is_ineligible) :-
+    fixture_result(legitimate_interests_claimed_public_authority, ineligible).
+test(way_f_near_miss_overridden_is_ineligible) :-
+    fixture_result(legitimate_interests_claimed_overridden, ineligible).
+test(way_f_without_a_stated_balance_names_it) :-
+    lawful_basis_status([attribute(basis_claimed, legitimate_interests), attribute(processing_by_public_authority_in_its_tasks, false), attribute(legitimate_interests_pursued, true)], indeterminate([interests_overridden]), [], []).
+test(every_way_ruled_out_is_ineligible) :-
+    fixture_result(every_way_ruled_out, ineligible).
+test(near_miss_one_way_left_is_eligible) :-
+    fixture_result(every_way_ruled_out_but_contract, eligible).
+test(a_claimed_failing_basis_is_ineligible_whatever_another_way_says) :-
+    lawful_basis_status([attribute(basis_claimed, contract), attribute(contract_necessary, false), attribute(vital_interests_necessary, true)], ineligible, [], _).
+test(near_miss_no_claim_considers_every_way) :-
+    lawful_basis_status([attribute(contract_necessary, false), attribute(vital_interests_necessary, true)], eligible, [], _).
+test(step_3a_names_a_one_step_judgement_before_a_one_step_statement) :-
+    fixture_result(empty_profile, indeterminate([contract_necessary])).
+test(near_miss_without_a_one_step_judgement_the_statement_is_referred) :-
+    lawful_basis_status([attribute(contract_necessary, false), attribute(vital_interests_necessary, false)], needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_1_a), cite(consent_basis_statement)), _), [], []).
+test(step_3b_refers_the_one_step_statement) :-
+    fixture_result(one_step_statement_before_missing_judgement, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_1_a), cite(consent_basis_statement)), _)).
+test(near_miss_with_the_statement_attested_false_the_judgement_is_named) :-
+    fixture_result(missing_judgement_of_two_key_way, indeterminate([legal_obligation_necessary])).
+test(step_5_refers_the_absent_law_statement) :-
+    fixture_result(absent_law_statement_before_unsure_judgement, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_6_3), cite(public_interest_task_law_statement)), _)).
+test(near_miss_with_the_law_attested_the_unsure_judgement_is_referred) :-
+    statement(true, Law),
+    lawful_basis_status([attribute(basis_claimed, public_interest_task), attribute(public_interest_task_necessary, unsure), attribute(public_interest_task_laid_down_by_law, Law)], needs_legal_review(open_textured(public_interest_task_necessary, cite(eu_reg_2016_679_art_6_1_e)), [inputs_relied_on([basis_claimed - public_interest_task, public_interest_task_necessary - unsure, public_interest_task_laid_down_by_law - Law])]), [], []).
+test(step_6_an_unsure_judgement_is_referred) :-
+    fixture_result(unsure_contract_necessity, needs_legal_review(open_textured(contract_necessary, cite(eu_reg_2016_679_art_6_1_b)), _)).
+test(near_miss_a_stated_necessity_is_eligible) :-
+    fixture_result(contract_claimed_necessary, eligible).
+test(step_0_an_unknown_key_answers_with_input_problems) :-
+    fixture_result(unknown_key_profile, input_problems([unknown_key(colour)])).
+test(near_miss_without_the_unknown_key_is_eligible) :-
+    lawful_basis_status([attribute(contract_necessary, true)], eligible, [], _).
+test(step_7_no_new_purpose_is_not_engaged) :-
+    fixture_purpose_result(further_processing_not_new_purpose, compatibility_test_not_engaged).
+test(near_miss_a_new_purpose_reads_the_judgement) :-
+    purpose_compatibility([attribute(new_purpose_processing, true), attribute(compatible_purpose, true)], purpose_compatible, [], _).
+test(step_7a_a_factor_left_out_is_not_ascertained) :-
+    fixture_purpose_result(further_processing_factor_left_out, compatibility_not_ascertained).
+test(near_miss_every_factor_taken_into_account_is_compatible) :-
+    fixture_purpose_result(further_processing_compatible, purpose_compatible).
+test(step_8_not_compatible) :-
+    fixture_purpose_result(further_processing_not_compatible, purpose_not_compatible).
+test(step_9_unsure_is_referred) :-
+    fixture_purpose_result(further_processing_compatibility_unsure, needs_legal_review(open_textured(compatible_purpose, cite(eu_reg_2016_679_art_6_4)), _)).
+test(an_absent_factor_leaves_the_judgement_named) :-
+    purpose_compatibility([attribute(new_purpose_processing, true)], indeterminate([compatible_purpose]), [], []).
 
-test(consent_attested_false_is_not_eligible, fail) :-
-    lawful_result(claimed_consent_refused, eligible).
-test(consent_absent_is_not_final, fail) :-
-    lawful_result(claimed_consent_statement_absent, ineligible).
-test(contract_not_necessary_is_not_eligible, fail) :-
-    lawful_result(claimed_contract_not_necessary, eligible).
-test(legal_obligation_law_refused_is_not_eligible, fail) :-
-    lawful_result(claimed_legal_obligation_law_refused, eligible).
-test(legal_obligation_necessary_alone_is_not_eligible, fail) :-
-    lawful_basis_status([attribute(basis_claimed, legal_obligation), attribute(legal_obligation_necessary, true)], eligible, _, _).
-test(vital_interests_not_necessary_is_not_eligible, fail) :-
-    lawful_result(claimed_vital_interests_not_necessary, eligible).
-test(public_interest_task_without_law_is_not_eligible, fail) :-
-    lawful_result(claimed_public_interest_task_law_absent, eligible).
-test(legitimate_interests_overridden_is_not_eligible, fail) :-
-    lawful_result(claimed_legitimate_interests_overridden, eligible).
-test(public_authority_is_not_eligible_on_legitimate_interests, fail) :-
-    lawful_result(claimed_legitimate_interests_public_authority, eligible).
-test(balance_absent_is_not_eligible, fail) :-
-    lawful_result(claimed_legitimate_interests_balance_absent, eligible).
-test(no_child_flag_without_a_stated_child, fail) :-
-    lawful_basis_of(claimed_legitimate_interests_holds, [flagged(child_data_subject, _)]).
-test(special_category_does_not_change_the_result, fail) :-
-    lawful_result(consent_holds_special_category_flagged, ineligible).
-test(empty_profile_is_not_referred, fail) :-
-    lawful_result(empty_profile, needs_legal_review(_, _)).
-test(absent_key_is_named_before_the_unsure_one, fail) :-
-    lawful_result(unsure_contract_vital_interests_absent, needs_legal_review(_, _)).
-test(purpose_not_new_is_not_compatible_answer, fail) :-
-    purpose_result(purpose_test_not_engaged, purpose_compatible).
-test(purpose_judged_not_compatible_is_not_compatible_answer, fail) :-
-    purpose_result(purpose_not_compatible, purpose_compatible).
-test(purpose_factor_left_out_is_not_compatible_answer, fail) :-
-    purpose_result(purpose_factor_left_out, purpose_compatible).
-test(purpose_judgement_absent_names_no_factor, fail) :-
-    purpose_result(purpose_judgement_absent, indeterminate([link_between_purposes_taken_into_account])).
-test(duplicated_key_has_a_problem, fail) :-
-    gdpr_art6_lawful_basis_profile_for(input_duplicate_key, Profile),
-    gdpr_art6_lawful_basis_input_problems(Profile, []).
-test(duplicated_key_gives_no_verdict, fail) :-
-    lawful_result(input_duplicate_key, eligible).
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    gdpr_art6_lawful_basis_profile_for(todo_baseline_subject, Profile),
+    findall(Status, gdpr_art6_lawful_basis_status(Profile, Status), [BaselineStatus]),
+    gdpr_art6_lawful_basis_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    gdpr_art6_lawful_basis_status(Profile, Other).
+test(way_a_near_miss_consent_attested_false_is_not_eligible, fail) :-
+    fixture_result(consent_claimed_attested_false, eligible).
+test(way_b_near_miss_not_necessary_is_not_eligible, fail) :-
+    fixture_result(contract_claimed_not_necessary, eligible).
+test(way_c_near_miss_necessity_alone_is_not_eligible, fail) :-
+    fixture_result(legal_obligation_claimed_without_law, eligible).
+test(way_c_near_miss_the_law_alone_is_not_eligible, fail) :-
+    fixture_result(legal_obligation_claimed_not_necessary, eligible).
+test(way_d_near_miss_not_necessary_is_not_eligible, fail) :-
+    fixture_result(vital_interests_claimed_not_necessary, eligible).
+test(way_e_near_miss_without_its_law_is_not_eligible, fail) :-
+    fixture_result(public_interest_task_claimed_without_law, eligible).
+test(way_f_near_miss_public_authority_is_not_eligible, fail) :-
+    fixture_result(legitimate_interests_claimed_public_authority, eligible).
+test(way_f_near_miss_overridden_is_not_eligible, fail) :-
+    fixture_result(legitimate_interests_claimed_overridden, eligible).
+test(way_f_without_a_stated_balance_is_not_eligible, fail) :-
+    lawful_basis_status([attribute(basis_claimed, legitimate_interests), attribute(processing_by_public_authority_in_its_tasks, false), attribute(legitimate_interests_pursued, true)], eligible, _, _).
+test(near_miss_one_way_left_is_not_ineligible, fail) :-
+    fixture_result(every_way_ruled_out_but_contract, ineligible).
+test(a_claimed_failing_basis_is_not_eligible, fail) :-
+    lawful_basis_status([attribute(basis_claimed, contract), attribute(contract_necessary, false), attribute(vital_interests_necessary, true)], eligible, _, _).
+test(step_3a_never_names_the_consent_statement, fail) :-
+    fixture_result(empty_profile, indeterminate([consent_given_and_conditions_met])).
+test(near_miss_without_a_one_step_judgement_is_not_indeterminate, fail) :-
+    lawful_basis_status([attribute(contract_necessary, false), attribute(vital_interests_necessary, false)], indeterminate(_), _, _).
+test(step_3b_does_not_name_the_judgement_behind_it, fail) :-
+    fixture_result(one_step_statement_before_missing_judgement, indeterminate(_)).
+test(near_miss_with_the_statement_attested_false_nothing_is_referred, fail) :-
+    fixture_result(missing_judgement_of_two_key_way, needs_legal_review(_, _)).
+test(step_5_is_not_an_open_textured_referral, fail) :-
+    fixture_result(absent_law_statement_before_unsure_judgement, needs_legal_review(open_textured(_, _), _)).
+test(step_6_an_unsure_judgement_is_not_eligible, fail) :-
+    fixture_result(unsure_contract_necessity, eligible).
+test(step_0_an_unknown_key_is_not_eligible, fail) :-
+    fixture_result(unknown_key_profile, eligible).
+test(step_7_no_new_purpose_is_not_compatible_either, fail) :-
+    fixture_purpose_result(further_processing_not_new_purpose, purpose_compatible).
+test(step_7a_a_factor_left_out_is_not_compatible, fail) :-
+    fixture_purpose_result(further_processing_factor_left_out, purpose_compatible).
+test(near_miss_every_factor_taken_into_account_is_ascertained, fail) :-
+    fixture_purpose_result(further_processing_compatible, compatibility_not_ascertained).
+test(step_8_not_compatible_is_not_compatible, fail) :-
+    fixture_purpose_result(further_processing_not_compatible, purpose_compatible).
+test(step_9_unsure_is_not_compatible, fail) :-
+    fixture_purpose_result(further_processing_compatibility_unsure, purpose_compatible).
+test(an_absent_factor_is_never_named, fail) :-
+    purpose_compatibility([attribute(new_purpose_processing, true)], indeterminate([link_between_purposes_taken_into_account]), _, _).
 
-cp_test_names([the_status_table_names_both_verdicts, consent_attested_true_is_eligible, consent_attested_false_is_ineligible, consent_absent_is_referred, contract_necessary_is_eligible, contract_not_necessary_is_ineligible, legal_obligation_with_law_is_eligible, legal_obligation_law_refused_is_ineligible, legal_obligation_necessary_alone_refers_the_law, vital_interests_necessary_is_eligible, vital_interests_not_necessary_is_ineligible, public_interest_task_with_law_is_eligible, public_interest_task_without_law_is_referred, legitimate_interests_not_overridden_is_eligible, legitimate_interests_overridden_is_ineligible, public_authority_is_ineligible_on_legitimate_interests, balance_absent_names_the_balance, child_is_flagged_when_legitimate_interests_hold, no_child_stated_gives_an_empty_basis, special_category_is_flagged_on_an_eligible_answer, empty_profile_names_the_one_step_key, only_unsure_left_goes_to_a_lawyer, absent_key_is_named_with_an_unsure_one, purpose_not_new_is_not_engaged, purpose_judged_compatible, purpose_judged_not_compatible, purpose_all_factors_taken_is_compatible, purpose_factor_left_out_is_not_ascertained, purpose_judgement_absent_is_named, single_key_has_no_problem, duplicated_key_gives_input_problems]).
-cp_test_fail_names([consent_attested_false_is_not_eligible, consent_absent_is_not_final, contract_not_necessary_is_not_eligible, legal_obligation_law_refused_is_not_eligible, legal_obligation_necessary_alone_is_not_eligible, vital_interests_not_necessary_is_not_eligible, public_interest_task_without_law_is_not_eligible, legitimate_interests_overridden_is_not_eligible, public_authority_is_not_eligible_on_legitimate_interests, balance_absent_is_not_eligible, no_child_flag_without_a_stated_child, special_category_does_not_change_the_result, empty_profile_is_not_referred, absent_key_is_named_before_the_unsure_one, purpose_not_new_is_not_compatible_answer, purpose_judged_not_compatible_is_not_compatible_answer, purpose_factor_left_out_is_not_compatible_answer, purpose_judgement_absent_names_no_factor, duplicated_key_has_a_problem, duplicated_key_gives_no_verdict]).
+cp_test_names([the_status_table_has_a_near_miss_atom, the_baseline_profile_yields_exactly_one_status, way_a_consent_attested_true_is_eligible, way_a_near_miss_consent_attested_false_is_ineligible, way_b_necessary_is_eligible, way_b_near_miss_not_necessary_is_ineligible, way_c_with_its_law_is_eligible, way_c_near_miss_without_its_law_is_ineligible, way_c_near_miss_not_necessary_is_ineligible, way_d_necessary_is_eligible, way_d_near_miss_not_necessary_is_ineligible, way_e_with_its_law_is_eligible, way_e_near_miss_without_its_law_is_ineligible, way_f_not_overridden_is_eligible, way_f_near_miss_public_authority_is_ineligible, way_f_near_miss_overridden_is_ineligible, way_f_without_a_stated_balance_names_it, every_way_ruled_out_is_ineligible, near_miss_one_way_left_is_eligible, a_claimed_failing_basis_is_ineligible_whatever_another_way_says, near_miss_no_claim_considers_every_way, step_3a_names_a_one_step_judgement_before_a_one_step_statement, near_miss_without_a_one_step_judgement_the_statement_is_referred, step_3b_refers_the_one_step_statement, near_miss_with_the_statement_attested_false_the_judgement_is_named, step_5_refers_the_absent_law_statement, near_miss_with_the_law_attested_the_unsure_judgement_is_referred, step_6_an_unsure_judgement_is_referred, near_miss_a_stated_necessity_is_eligible, step_0_an_unknown_key_answers_with_input_problems, near_miss_without_the_unknown_key_is_eligible, step_7_no_new_purpose_is_not_engaged, near_miss_a_new_purpose_reads_the_judgement, step_7a_a_factor_left_out_is_not_ascertained, near_miss_every_factor_taken_into_account_is_compatible, step_8_not_compatible, step_9_unsure_is_referred, an_absent_factor_leaves_the_judgement_named]).
+cp_test_fail_names([the_baseline_profile_yields_no_other_table_status, way_a_near_miss_consent_attested_false_is_not_eligible, way_b_near_miss_not_necessary_is_not_eligible, way_c_near_miss_necessity_alone_is_not_eligible, way_c_near_miss_the_law_alone_is_not_eligible, way_d_near_miss_not_necessary_is_not_eligible, way_e_near_miss_without_its_law_is_not_eligible, way_f_near_miss_public_authority_is_not_eligible, way_f_near_miss_overridden_is_not_eligible, way_f_without_a_stated_balance_is_not_eligible, near_miss_one_way_left_is_not_ineligible, a_claimed_failing_basis_is_not_eligible, step_3a_never_names_the_consent_statement, near_miss_without_a_one_step_judgement_is_not_indeterminate, step_3b_does_not_name_the_judgement_behind_it, near_miss_with_the_statement_attested_false_nothing_is_referred, step_5_is_not_an_open_textured_referral, step_6_an_unsure_judgement_is_not_eligible, step_0_an_unknown_key_is_not_eligible, step_7_no_new_purpose_is_not_compatible_either, step_7a_a_factor_left_out_is_not_compatible, near_miss_every_factor_taken_into_account_is_ascertained, step_8_not_compatible_is_not_compatible, step_9_unsure_is_not_compatible, an_absent_factor_is_never_named]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

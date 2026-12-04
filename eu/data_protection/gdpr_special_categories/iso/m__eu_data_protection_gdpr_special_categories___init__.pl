@@ -8,7 +8,7 @@
 :- use_module(m__eu_data_protection_gdpr_special_categories_citations, [citation/2, implements/1]).
 :- use_module(m__eu_data_protection_gdpr_special_categories_processing_permitted, [decide_processing_permitted/2, decide_special_category_processing/2, processing_permitted/2, processing_permitted_checklist/2, processing_permitted_decision_resolvable/1, processing_permitted_status/2, processing_permitted_status_values/1, special_category_outside_facts/2, special_category_scope/2]).
 :- use_module(m__eu_data_protection_gdpr_special_categories_permitted_bases, [decide_permitted_bases/2, permitted_bases/2, permitted_bases_checklist/2, permitted_bases_decision_resolvable/1, permitted_bases_status/2, permitted_bases_status_values/1]).
-:- use_module(m__eu_data_protection_gdpr_special_categories_queries, [attestation/4, attested/2, cross_reference_unresolved/2, document/2, duplicate_key/1, gdpr_special_categories_profile_keys/1, gdpr_special_categories_what_if/4, indeterminate/1, input_problems/1, inputs_relied_on/1, needs_legal_review/2, open_textured/2, outside_fact/2, provenance/2, resolution/2, special_category_verdict/4, unknown_key/1, url/2, wrong_type/1]).
+:- use_module(m__eu_data_protection_gdpr_special_categories_queries, [attestation/4, attested/2, cross_reference_unresolved/2, document/2, duplicate_key/1, gdpr_special_categories_profile_keys/1, gdpr_special_categories_what_if/4, indeterminate/1, input_problems/1, inputs_relied_on/1, needs_legal_review/2, open_textured/2, outside_fact/2, provenance/2, resolution/2, special_category_verdict/4, url/2, wrong_type/1]).
 :- use_module(m__eu_data_protection_gdpr_special_categories_fixtures, [gdpr_special_categories_assess/2, gdpr_special_categories_profile_for/2, gdpr_special_categories_subject/1]).
 
 root_export(absent).
@@ -54,6 +54,7 @@ root_export(not_for_profit_body_with_specified_aim).
 root_export(not_special_category_data).
 root_export(processed_under_professional_secrecy).
 root_export(processing_in_course_of_legitimate_activities).
+root_export(processing_limited_to_data_made_public_by_the_data_subject).
 root_export(processing_necessary).
 root_export(processing_relates_solely_to_members_or_regular_contacts).
 root_export(processing_under_official_authority_control).
@@ -72,5 +73,6 @@ root_export(reveals_trade_union_membership).
 root_export(substantial_public_interest).
 root_export(substantial_public_interest_law_exists).
 root_export(suitable_and_specific_measures).
+root_export(unknown_key).
 root_export(unsure).
 root_export(vital_interest_at_stake).

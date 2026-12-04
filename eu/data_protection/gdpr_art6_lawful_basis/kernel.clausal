@@ -3,86 +3,80 @@
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_art6_lawful_basis (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
 % PREDICATES that two or more files CALL.
+% Exception: the scaffold writes the order's input check
+% gdpr_art6_lawful_basis_input_problems/2 here, exported, for every slice to import.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), Art 6(1) (first words, points (a)
-% to (f) and the last subparagraph), Art 6(3) first sentence and Art 6(4)
-% with its points (a) to (e); pinned consolidated English Formex text
-% 02016R0679-20160504 (fetched 2026-09-05). The order has no date argument.
+% Source: Regulation (EU) 2016/679 (GDPR) Art 6(1) (points (a) to (f) and the
+% last subparagraph), Art 6(3) first sentence and Art 6(4) (points (a) to (e)),
+% pinned consolidated English Formex text 02016R0679-20160504 (fetched 2026-09-05).
+% The order has no date argument and answers under that pinned text.
 %
-% Shared here:
-%   gdpr_art6_lawful_basis_input_problems/2 -- THE INPUT CHECK, written by the
-%     scaffold from the typed input contract; every query, the facade and the
-%     fixtures call it first.
-%   gdpr_art6_lawful_basis_root_keys/1 -- the twenty profile keys in
-%     root_exports order (= input_contract order). The input check here and
-%     the determination slice (first-key-in-root-order selection, PAIRS order)
-%     both read it.
+% Shared here (each read by the input check below and by the slice
+% gdpr_art6_lawful_basis.clausal, which takes first keys in root_exports order):
+%   contract_key_order(Keys)  -- the twenty profile keys, in the order of
+%                                root_exports and input_contract;
+%   key_kind(Key, Kind)       -- Kind is judgement, crisp, optional_crisp,
+%                                outside_fact or enumeration.
 %
 % Atoms and data terms need NO declaration and NO import. The comment block
-% below only RECORDS the result terms so every file spells them alike.
+% below RECORDS the result terms so every file spells them alike.
 %
-% RESULT TERMS built by the slice gdpr_art6_lawful_basis.clausal:
-%   lawful_basis_status(Profile, Result, Basis, Citations)  (Art 6(1))
-%   purpose_compatibility(Profile, Result, Basis, Citations) (Art 6(4))
-%     Result   -- ONE of the bare atoms eligible, ineligible (lawful basis);
-%                 purpose_compatible, purpose_not_compatible,
-%                 compatibility_test_not_engaged, compatibility_not_ascertained
-%                 (compatibility); or ONE status compound, never wrapped:
-%                   input_problems(Problems)
-%                   indeterminate([Key])            -- one bare key atom
-%                   needs_legal_review(open_textured(Key, cite(Citation)),
-%                                      [inputs_relied_on(Pairs)])
-%                   needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
-%                                      [resolution(cite(Target), not_attempted),
-%                                       inputs_relied_on([Key-absent])])
-%     Basis    -- flat list of outside_fact(Key, Attested) and
-%                 flagged(Key, Attested), Attested the attested(...) term as
-%                 supplied; [] unless Result is final; always [] for
-%                 purpose_compatibility/4.
-%     Citations -- set-like flat list of cite(Key) terms; [] unless final.
-%   Facade verdict term (scaffold):
-%     gdpr_art6_lawful_basis_verdict(Status, Citations)
-%       Status    -- the Result of lawful_basis_status/4;
-%       Citations -- its Citations list.
-%   Checklist items (formalize_lib item/3):
-%     item(WayIdentifier, Status, cite(PointCitation)), Status met,
-%     unmet(failing_keys(Keys)) or unknown(Keys).
-%   Input problems: duplicate_key(Key), wrong_type(Key), unknown_key(Key);
-%     a profile that is not an attribute list gives [wrong_type(profile)].
-% Shared across files: the checklist row id `overall` and the value atom
-% `absent` (atoms -- nothing to export).
+% Result terms of the called contract (both queries):
+%   lawful_basis_status(Profile, Result, Basis, Citations)
+%     Result: eligible | ineligible | a status compound;
+%     Basis: list of outside_fact(Key, Attested) and flagged(Key, Attested),
+%            Attested the attested(Value, attestation(By, At, Reason, Evidence))
+%            term exactly as supplied; [] unless Result is final;
+%     Citations: set-like list of cite(Key); [] unless Result is final.
+%   purpose_compatibility(Profile, Result, Basis, Citations)
+%     Result: purpose_compatible | purpose_not_compatible |
+%             compatibility_test_not_engaged | compatibility_not_ascertained |
+%             a status compound; Basis always [].
+%   Status compounds (never written bare):
+%     input_problems(Problems)   Problems: duplicate_key(Key), wrong_type(Key),
+%                                unknown_key(Key) terms;
+%     indeterminate([Key])       exactly one bare key atom;
+%     needs_legal_review(open_textured(Key, cite(Citation)),
+%                        [inputs_relied_on(Pairs)])
+%     needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
+%                        [resolution(cite(Target), not_attempted),
+%                         inputs_relied_on([Key-absent])])
+%     Pairs: Key-Value terms (Value as given, or the atom absent).
+% Facade verdict term of the one determination slice:
+%   gdpr_art6_lawful_basis_verdict(Result, Citations)
+%
+% Spell every result and verdict atom exactly as the order pins it: an atom
+% spelled differently is a DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
-:- module(kernel, [gdpr_art6_lawful_basis_input_problems/2, gdpr_art6_lawful_basis_root_keys/1]).
+:- module(kernel, [gdpr_art6_lawful_basis_input_problems/2, contract_key_order/1, key_kind/2]).
 
 :- use_module(library(reif), [memberd_t/3]).
 
-% ---- the twenty profile keys, in root_exports order ---------------
-% basis_claimed (1); the six ways' keys (2) to (11); the two flag-only outside
-% facts (12), (13); the Art 6(4) keys (14), (15); the five OPTIONAL factor
-% keys (16) to (20).
-gdpr_art6_lawful_basis_root_keys([
-    basis_claimed,
-    consent_given_and_conditions_met,
-    contract_necessary,
-    legal_obligation_necessary,
-    legal_obligation_laid_down_by_law,
-    vital_interests_necessary,
-    public_interest_task_necessary,
-    public_interest_task_laid_down_by_law,
-    processing_by_public_authority_in_its_tasks,
-    legitimate_interests_pursued,
-    interests_overridden,
-    child_data_subject,
-    special_category,
-    new_purpose_processing,
-    compatible_purpose,
-    link_between_purposes_taken_into_account,
-    collection_context_taken_into_account,
-    nature_of_data_taken_into_account,
-    possible_consequences_taken_into_account,
-    appropriate_safeguards_taken_into_account
-]).
+% ---- the contract key order (root_exports and input_contract order) ----
+contract_key_order([basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account]).
+
+% ---- the kind of each key (THE PROFILE AND THE ATOMS) ----
+key_kind(basis_claimed, enumeration).
+key_kind(consent_given_and_conditions_met, outside_fact).
+key_kind(contract_necessary, judgement).
+key_kind(legal_obligation_necessary, judgement).
+key_kind(legal_obligation_laid_down_by_law, outside_fact).
+key_kind(vital_interests_necessary, judgement).
+key_kind(public_interest_task_necessary, judgement).
+key_kind(public_interest_task_laid_down_by_law, outside_fact).
+key_kind(processing_by_public_authority_in_its_tasks, crisp).
+key_kind(legitimate_interests_pursued, judgement).
+key_kind(interests_overridden, judgement).
+key_kind(child_data_subject, outside_fact).
+key_kind(special_category, outside_fact).
+key_kind(new_purpose_processing, crisp).
+key_kind(compatible_purpose, judgement).
+key_kind(link_between_purposes_taken_into_account, optional_crisp).
+key_kind(collection_context_taken_into_account, optional_crisp).
+key_kind(nature_of_data_taken_into_account, optional_crisp).
+key_kind(possible_consequences_taken_into_account, optional_crisp).
+key_kind(appropriate_safeguards_taken_into_account, optional_crisp).
 
 % ---- input checks: the problems a profile has, if any -----------
 % gdpr_art6_lawful_basis_input_problems(Profile, Problems): Problems = [] means the profile can be
@@ -104,6 +98,9 @@ gdpr_art6_lawful_basis_root_keys([
 %   outside its type; then unknown_key(Key) for each key outside the contract, in the
 %   order of its first occurrence in Profile. Each key is named once. An absent key is
 %   not a problem.
+% no second argument, or a second argument that is not an attestation term is
+% wrong_type(Key); an attestation argument that is or holds an unbound variable is
+% wrong_type(Key) (value_in_type_t/3 below).
 % Every step is complementary clauses: exactly one clause holds for each input.
 gdpr_art6_lawful_basis_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -111,7 +108,7 @@ gdpr_art6_lawful_basis_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    gdpr_art6_lawful_basis_root_keys(Keys),
+    Keys = [basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -229,7 +226,6 @@ values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     values_in_type_t(Elements, Key, Type, T).
 
 % A value with an unbound part is outside every type; a ground one is checked.
-% This is also the only test made of the four attestation arguments.
 value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
     ground_value_in_type_t(Variables, Type, Value, T).
@@ -290,20 +286,36 @@ attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
 
-test(root_keys_are_twenty) :-
-    gdpr_art6_lawful_basis_root_keys(Keys),
+test(contract_key_order_has_twenty_keys) :-
+    contract_key_order(Keys),
     length(Keys, 20).
-test(empty_profile_has_no_problem) :-
-    gdpr_art6_lawful_basis_input_problems([], []).
-test(unbound_profile_is_wrong_type) :-
-    gdpr_art6_lawful_basis_input_problems(_, [wrong_type(profile)]).
-test(bare_true_outside_fact_is_wrong_type) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(special_category, true)], [wrong_type(special_category)]).
-test(attested_outside_fact_is_well_formed) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(special_category, attested(true, attestation(by, at, reason, none)))], []).
-test(duplicate_key_is_named_once) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(contract_necessary, true), attribute(contract_necessary, unsure)], [duplicate_key(contract_necessary)]).
-test(unknown_key_is_named) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(colour, blue)], [unknown_key(colour)]).
+test(every_contract_key_has_a_kind) :-
+    contract_key_order(Keys),
+    findall(Key, (member(Key, Keys), key_kind(Key, _)), Kinded),
+    Kinded == Keys.
+test(an_empty_profile_has_no_problem) :-
+    gdpr_art6_lawful_basis_input_problems([], Problems),
+    Problems == [].
+test(a_well_formed_attested_value_passes) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(consent_given_and_conditions_met, attested(true, attestation(host, at, reason, none)))], Problems),
+    Problems == [].
+test(a_three_argument_attestation_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(consent_given_and_conditions_met, attested(true, attestation(host, at, reason)))], Problems),
+    Problems == [wrong_type(consent_given_and_conditions_met)].
+test(a_bare_true_for_an_outside_fact_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(special_category, true)], Problems),
+    Problems == [wrong_type(special_category)].
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(new_purpose_processing, unsure)], Problems),
+    Problems == [wrong_type(new_purpose_processing)].
+test(a_duplicate_key_is_named_once) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(contract_necessary, true), attribute(contract_necessary, true)], Problems),
+    Problems == [duplicate_key(contract_necessary)].
+test(an_unbound_profile_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(an_unknown_key_is_named) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(colour, red)], Problems),
+    Problems == [unknown_key(colour)].
 
 :- end_module(kernel).

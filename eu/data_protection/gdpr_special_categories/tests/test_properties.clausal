@@ -1,12 +1,11 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_properties.clausal -- structural PROPERTIES over the subject set.
-% Totality and determinism (every subject yields exactly one answer of
-% each public relation), and domain invariants: the status vocabulary,
-% BASES non-empty exactly when eligible, CITATIONS non-empty exactly for
-% eligible and ineligible, no definition citation in a verdict, and every
-% checklist row carrying its cite(Key). Each invariant helper is paired
-% with a falsifier so the property is not vacuous.
+% Totality: every registered subject yields a verdict.
+% Determinism: every public query yields exactly ONE solution (COUNTING).
+% Invariants: the verdict fields agree with the status; CITATIONS has no
+% duplicate and never names a definition; the projections agree with the
+% verdict; the outside facts list has the eight keys.
 % Run: python -m clausal.testing eu/data_protection/gdpr_special_categories/tests/test_properties.clausal
 % =====================================================================
 :- module(test_properties, []).
@@ -23,7 +22,6 @@
     gdpr_special_categories_subject/1,
     gdpr_special_categories_profile_for/2
 ]).
-:- use_module(formalize_lib, [not_member/2]).
 
 all_subjects(Subjects) :-
     findall(Subject, gdpr_special_categories_subject(Subject), Subjects).
@@ -33,129 +31,99 @@ subject_classifies(Subject) :-
     gdpr_special_categories_profile_for(Subject, Profile),
     decide_processing_permitted(Profile, _Verdict).
 
+verdict_of(Subject, Verdict) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    decide_special_category_processing(Profile, Verdict).
+
+answers_once(Subject) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    findall(Verdict, decide_special_category_processing(Profile, Verdict), [_]),
+    findall(Status, processing_permitted(Profile, Status), [_]),
+    findall(Bases, permitted_bases(Profile, Bases), [_]),
+    findall(Scope, special_category_scope(Profile, Scope), [_]),
+    findall(OutsideFacts, special_category_outside_facts(Profile, OutsideFacts), [_]),
+    findall(Checklist, processing_permitted_checklist(Profile, Checklist), [_]).
+
+% One clause per status: the fields the order allows beside it.
+fields_agree(special_category_verdict(eligible, [_|_], _, [_|_])).
+fields_agree(special_category_verdict(ineligible, [], [], [_|_])).
+fields_agree(special_category_verdict(indeterminate([_|_]), [], [], [])).
+fields_agree(special_category_verdict(needs_legal_review(_, [_|_]), [], [], [])).
+fields_agree(special_category_verdict(input_problems([_|_]), [], [], [])).
+
+verdict_fields_agree(Subject) :-
+    verdict_of(Subject, Verdict),
+    fields_agree(Verdict).
+
+citations_distinct(Subject) :-
+    verdict_of(Subject, special_category_verdict(_, _, _, Citations)),
+    sort(Citations, DistinctCitations),
+    same_length(Citations, DistinctCitations).
+
+status_projection_agrees(Subject) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    decide_special_category_processing(Profile, special_category_verdict(Status, _, _, _)),
+    processing_permitted(Profile, Status).
+
+expected_bases(eligible, VerdictBases, VerdictBases).
+expected_bases(Status, _, []) :-
+    dif(Status, eligible).
+
+bases_projection_agrees(Subject) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    decide_special_category_processing(Profile, special_category_verdict(Status, VerdictBases, _, _)),
+    expected_bases(Status, VerdictBases, Expected),
+    permitted_bases(Profile, Expected).
+
+outside_facts_shape(input_problems([_|_])).
+outside_facts_shape([First|Others]) :-
+    length([First|Others], 8).
+
+outside_facts_complete(Subject) :-
+    gdpr_special_categories_profile_for(Subject, Profile),
+    special_category_outside_facts(Profile, OutsideFacts),
+    outside_facts_shape(OutsideFacts).
+
+definition_key(eu_reg_2016_679_art_4_11).
+definition_key(eu_reg_2016_679_art_4_13).
+definition_key(eu_reg_2016_679_art_4_14).
+definition_key(eu_reg_2016_679_art_4_15).
+
 % sort/2 collapses a subject that classifies more than once.
 test(totality_every_subject_classifies) :-
     all_subjects(Subjects),
     sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-
-exactly_one_answer_each(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    findall(Verdict, decide_special_category_processing(Profile, Verdict), Verdicts),
-    length(Verdicts, 1),
-    findall(Status, processing_permitted(Profile, Status), Statuses),
-    length(Statuses, 1),
-    findall(Bases, permitted_bases(Profile, Bases), BasesAnswers),
-    length(BasesAnswers, 1),
-    findall(Scope, special_category_scope(Profile, Scope), Scopes),
-    length(Scopes, 1),
-    findall(Items, special_category_outside_facts(Profile, Items), OutsideAnswers),
-    length(OutsideAnswers, 1),
-    findall(Checklist, processing_permitted_checklist(Profile, Checklist), Checklists),
-    length(Checklists, 1).
-
-test(determinism_every_subject_answers_exactly_once) :-
+test(determinism_every_query_answers_once_per_subject) :-
     all_subjects(Subjects),
-    maplist(exactly_one_answer_each, Subjects).
-
-% The STATUS vocabulary: two bare atoms and three compounds, never a bare
-% indeterminate.
-status_shape(eligible).
-status_shape(ineligible).
-status_shape(indeterminate([_|_])).
-status_shape(needs_legal_review(open_textured(_, cite(_)), [_|_])).
-status_shape(needs_legal_review(cross_reference_unresolved(cite(_), cite(_)), [resolution(cite(_), _), inputs_relied_on([exception_claimed-_|_])])).
-status_shape(input_problems([_|_])).
-
-subject_status_in_vocabulary(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    processing_permitted(Profile, Status),
-    status_shape(Status).
-
-test(every_status_is_in_the_vocabulary) :-
+    maplist(answers_once, Subjects).
+test(the_verdict_fields_agree_with_the_status) :-
     all_subjects(Subjects),
-    maplist(subject_status_in_vocabulary, Subjects).
-
-test(a_bare_indeterminate_is_not_a_status, fail) :-
-    status_shape(indeterminate).
-
-% BASES non-empty exactly when eligible.
-status_bases(eligible, [_|_]).
-status_bases(Status, []) :-
-    dif(Status, eligible).
-
-subject_bases_agree(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    decide_special_category_processing(Profile, special_category_verdict(Status, Bases, _, _)),
-    status_bases(Status, Bases),
-    permitted_bases(Profile, Bases).
-
-test(bases_agree_with_the_status) :-
+    maplist(verdict_fields_agree, Subjects).
+test(no_citation_is_written_twice) :-
     all_subjects(Subjects),
-    maplist(subject_bases_agree, Subjects).
-
-test(an_ineligible_status_with_a_basis_is_caught, fail) :-
-    status_bases(ineligible, [art9_2_a]).
-
-% CITATIONS non-empty exactly for the two final statuses.
-status_citations(eligible, [_|_]).
-status_citations(ineligible, [_|_]).
-status_citations(indeterminate(_), []).
-status_citations(needs_legal_review(_, _), []).
-status_citations(input_problems(_), []).
-
-subject_citations_agree(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    decide_special_category_processing(Profile, special_category_verdict(Status, _, _, Citations)),
-    status_citations(Status, Citations),
-    maplist(not_definition_citation, Citations).
-
-not_definition_citation(cite(CitationKey)) :-
-    not_member(CitationKey, [eu_reg_2016_679_art_4_11, eu_reg_2016_679_art_4_13, eu_reg_2016_679_art_4_14, eu_reg_2016_679_art_4_15]).
-
-test(citations_agree_with_the_status_and_name_no_definition) :-
+    maplist(citations_distinct, Subjects).
+test(the_status_projection_agrees) :-
     all_subjects(Subjects),
-    maplist(subject_citations_agree, Subjects).
-
-test(a_definition_citation_is_caught, fail) :-
-    not_definition_citation(cite(eu_reg_2016_679_art_4_15)).
-
-test(a_referral_with_citations_is_caught, fail) :-
-    status_citations(needs_legal_review(reason, []), [cite(eu_reg_2016_679_art_9_1)]).
-
-% Justification: every checklist row carries cite(Key).
-cited_item(item(Identifier, _, cite(CitationKey))) :-
-    atom(Identifier),
-    atom(CitationKey).
-
-subject_checklist_cited(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    processing_permitted_checklist(Profile, Items),
-    maplist(cited_item, Items).
-
-test(every_checklist_row_is_cited) :-
+    maplist(status_projection_agrees, Subjects).
+test(the_bases_projection_agrees) :-
     all_subjects(Subjects),
-    maplist(subject_checklist_cited, Subjects).
-
-test(an_uncited_row_is_caught, fail) :-
-    cited_item(item(article_10, met, eu_reg_2016_679_art_10)).
-
-% The outside-facts relation always gives eight items for a judged profile.
-subject_outside_facts_shape(Subject) :-
-    gdpr_special_categories_profile_for(Subject, Profile),
-    special_category_outside_facts(Profile, Answer),
-    outside_facts_shape(Answer).
-
-outside_facts_shape(input_problems([_|_])).
-outside_facts_shape([First|Rest]) :-
-    length([First|Rest], 8).
-
-test(outside_facts_have_eight_items_or_input_problems) :-
+    maplist(bases_projection_agrees, Subjects).
+test(the_outside_facts_name_all_eight_keys) :-
     all_subjects(Subjects),
-    maplist(subject_outside_facts_shape, Subjects).
-
-test(a_short_outside_facts_list_is_caught, fail) :-
-    outside_facts_shape([outside_fact(prohibition_lifting_barred_by_law, absent)]).
+    maplist(outside_facts_complete, Subjects).
+% Paired positive: the membership test does find a citation that is there.
+test(some_verdict_cites_article_9_1) :-
+    verdict_of(health_no_claim_ineligible, special_category_verdict(_, _, _, Citations)),
+    member(cite(eu_reg_2016_679_art_9_1), Citations).
+test(no_verdict_cites_a_definition, fail) :-
+    gdpr_special_categories_subject(Subject),
+    verdict_of(Subject, special_category_verdict(_, _, _, Citations)),
+    member(cite(Definition), Citations),
+    definition_key(Definition).
+test(the_bare_indeterminate_atom_is_never_a_status, fail) :-
+    gdpr_special_categories_subject(Subject),
+    verdict_of(Subject, special_category_verdict(indeterminate, _, _, _)).
 
 :- end_module(test_properties).

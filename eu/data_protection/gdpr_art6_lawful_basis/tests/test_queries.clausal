@@ -1,8 +1,7 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_queries.clausal -- tests for the query layer: the profile-key schema,
-% the re-exported input check, the what-if combinator and the order's result
-% atoms.
+% test_queries.clausal -- tests for the query layer and every predicate
+% registered in manifest.yaml query_interface (#2, #3, #7, #16).
 % Run: python -m clausal.testing eu/data_protection/gdpr_art6_lawful_basis/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
@@ -17,43 +16,74 @@
     compatibility_test_not_engaged/0,
     compatibility_not_ascertained/0
 ]).
-:- use_module(eu/data_protection/gdpr_art6_lawful_basis/kernel, [gdpr_art6_lawful_basis_root_keys/1]).
-:- use_module(eu/data_protection/gdpr_art6_lawful_basis/fixtures, [gdpr_art6_lawful_basis_profile_for/2]).
+:- use_module(eu/data_protection/gdpr_art6_lawful_basis/gdpr_art6_lawful_basis, [
+    lawful_basis_status/4,
+    gdpr_art6_lawful_basis_status/2,
+    gdpr_art6_lawful_basis_checklist/2
+]).
+:- use_module(eu/data_protection/gdpr_art6_lawful_basis/fixtures, [
+    gdpr_art6_lawful_basis_profile_for/2,
+    gdpr_art6_lawful_basis_assess/2
+]).
 
 test(profile_keys_are_the_contract_keys) :-
     gdpr_art6_lawful_basis_profile_keys(ProfileKeys),
     ProfileKeys == [basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account].
-test(profile_keys_follow_the_root_order) :-
-    gdpr_art6_lawful_basis_profile_keys(ProfileKeys),
-    gdpr_art6_lawful_basis_root_keys(RootKeys),
-    ProfileKeys == RootKeys.
 
-test(input_check_is_reachable_from_the_query_layer) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(colour, blue)], [unknown_key(colour)]).
+% #2 eligibility
+test(eligibility_query_answers_once) :-
+    gdpr_art6_lawful_basis_profile_for(todo_baseline_subject, Profile),
+    findall(Result, lawful_basis_status(Profile, Result, _, _), Results),
+    Results == [eligible].
 
-test(what_if_supplies_the_consent_statement) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_consent_statement_absent, Profile),
-    gdpr_art6_lawful_basis_what_if(Profile, consent_given_and_conditions_met, attested(true, attestation(host_system, recorded_moment, stated_reason, none)), eligible).
-test(what_if_supplies_the_law_statement) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_legal_obligation_law_refused, Profile),
-    gdpr_art6_lawful_basis_what_if(Profile, legal_obligation_laid_down_by_law, attested(true, attestation(host_system, recorded_moment, stated_reason, none)), eligible).
-test(what_if_the_balance_comes_out_for_the_controller) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_legitimate_interests_overridden, Profile),
-    gdpr_art6_lawful_basis_what_if(Profile, interests_overridden, false, eligible).
-test(what_if_the_balance_is_unsure) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_legitimate_interests_overridden, Profile),
-    gdpr_art6_lawful_basis_what_if(Profile, interests_overridden, unsure, needs_legal_review(open_textured(interests_overridden, cite(eu_reg_2016_679_art_6_1_f)), _)).
-test(what_if_the_claim_is_removed) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_contract_not_necessary, Profile),
-    gdpr_art6_lawful_basis_what_if(Profile, basis_claimed, absent, indeterminate([vital_interests_necessary])).
-test(what_if_a_wrong_value_reports_it) :-
-    gdpr_art6_lawful_basis_what_if([], new_purpose_processing, unsure, input_problems([wrong_type(new_purpose_processing)])).
-test(what_if_gives_exactly_one_solution) :-
-    gdpr_art6_lawful_basis_profile_for(claimed_legitimate_interests_holds, Profile),
-    findall(NewStatus, gdpr_art6_lawful_basis_what_if(Profile, processing_by_public_authority_in_its_tasks, true, NewStatus), Statuses),
-    Statuses == [ineligible].
+% #3 status determination
+test(status_query_projects_the_functor) :-
+    gdpr_art6_lawful_basis_profile_for(unsure_contract_necessity, Profile),
+    findall(Status, gdpr_art6_lawful_basis_status(Profile, Status), Statuses),
+    Statuses == [needs_legal_review].
 
-test(result_atoms_are_defined) :-
+test(status_query_of_an_input_problem) :-
+    gdpr_art6_lawful_basis_profile_for(duplicate_key_profile, Profile),
+    gdpr_art6_lawful_basis_status(Profile, input_problems).
+
+% #7 justification: each checklist row carries the cite of its point
+test(justification_rows_carry_their_citation) :-
+    gdpr_art6_lawful_basis_profile_for(legitimate_interests_claimed_not_overridden, Profile),
+    gdpr_art6_lawful_basis_checklist(Profile, Items),
+    Items == [item(way_f, met, cite(eu_reg_2016_679_art_6_1_f))].
+
+test(justification_of_an_input_problem) :-
+    gdpr_art6_lawful_basis_profile_for(unknown_key_profile, Profile),
+    gdpr_art6_lawful_basis_checklist(Profile, [item(input_check, unmet(input_problems([unknown_key(colour)])), cite(eu_reg_2016_679_art_6_1))]).
+
+test(the_fixture_wrapper_assesses) :-
+    gdpr_art6_lawful_basis_assess(contract_claimed_not_necessary, gdpr_art6_lawful_basis_verdict(ineligible, _)).
+
+% #16 what-if (keys absent from the profile, so the override only adds one)
+test(what_if_a_stated_necessity_makes_the_empty_profile_eligible) :-
+    gdpr_art6_lawful_basis_what_if([], contract_necessary, true, Status),
+    Status == eligible.
+
+test(what_if_a_claimed_consent_refers_the_statement) :-
+    gdpr_art6_lawful_basis_what_if([], basis_claimed, consent, Status),
+    Status == needs_legal_review.
+
+test(what_if_an_unread_key_keeps_the_baseline_eligible) :-
+    gdpr_art6_lawful_basis_profile_for(todo_baseline_subject, Profile),
+    gdpr_art6_lawful_basis_what_if(Profile, vital_interests_necessary, false, Status),
+    Status == eligible.
+
+test(what_if_a_wrong_value_answers_with_input_problems) :-
+    gdpr_art6_lawful_basis_what_if([], new_purpose_processing, unsure, Status),
+    Status == input_problems.
+
+% the input check re-exported by the query layer
+test(the_re_exported_input_check_answers) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(colour, red)], Problems),
+    Problems == [unknown_key(colour)].
+
+% the result atoms are served
+test(the_result_atoms_are_defined) :-
     eligible,
     ineligible,
     purpose_compatible,

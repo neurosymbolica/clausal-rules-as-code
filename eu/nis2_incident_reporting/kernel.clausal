@@ -1,77 +1,60 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/nis2_incident_reporting (temporal family).
-% Source: Directive (EU) 2022/2555 (NIS 2 Directive) Art 23(1), Art 23(3)(a)
-% and (b), Art 23(4)(a) to (e) and its last sentence; pinned unit text of
-% 32022L2555 (OJ L 333, 27.12.2022; raw sha256
+% Source: Directive (EU) 2022/2555 (NIS 2 Directive), Article 23(1), (3) and (4)
+% (CELEX 32022L2555, OJ L 333, 27.12.2022; pinned raw sha256
 % 6ee66d5c419d9a056fb98d94083cacf9b818803bd6b416435718e0d4919cb589).
 %
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. The one predicate here is the
-% order's input check nis2_incident_reporting_input_problems/2, written by
-% the scaffold from the typed input contract and imported by the slice and
-% by queries.clausal:
-%   :- use_module(eu/nis2_incident_reporting/kernel, [nis2_incident_reporting_input_problems/2]).
-% The one determination slice (nis2_incident_reporting.clausal) owns every
-% other helper, its value facts (the 24 and 72 hour limits, the 24 hour
-% trust service provider limit, the one-month periods) and its tests.
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> nis2_incident_reporting -> queries
+%   -> fixtures -> package facade.
+% It holds ONLY the predicates that two or more files CALL. The one shared
+% predicate is the order's input check nis2_incident_reporting_input_problems/2
+% (INTERFACE - THE INPUT CHECK), which the slice, the queries, the facade
+% and the tests all call. It is structural (it decides no statutory
+% condition), so it carries no implements/1 marker.
 %
-% Atoms and data terms need NO declaration and NO import: nothing
-% vocabulary-shaped lives here; the comment block below only RECORDS the
-% result terms so every file spells them alike.
+% Atoms and data terms need NO declaration and NO import. This comment
+% block only RECORDS the result terms so every file spells them alike.
 %
 % RESULT TERMS (exact spelling; the scorer compares them verbatim):
-%
 %   nis2_incident_reporting_verdict(Status, Citations)
-%     the facade's eligibility verdict (query type #2). Status is the
-%     STATUS of incident_significance/3, Citations its cite(Key) list.
-%
+%       the facade verdict of the one slice. Status is the atom
+%       significant or not_significant, or one status compound below;
+%       Citations is a set-like list of cite(Key) terms ([] for every
+%       non-final Status). Art 23(3).
 %   incident_significance(Profile, Status, Citations)
-%     Status: the atom significant or not_significant, or one status
-%     compound below. Citations: a set-like flat list of cite(Key) terms:
-%     [cite(eu_dir_2022_2555_art_23_3_a)] or [cite(eu_dir_2022_2555_art_23_3_b)]
-%     for significant (the FIRST met limb only), both for not_significant,
-%     [] for every non-final Status.
-%
+%       Status and Citations as above.
 %   incident_reporting_steps(Profile, Steps)
-%     Steps: an ordered flat list of step_due(Step, Limit, cite(Key)) terms
-%     ([] when the incident is not significant), or one status compound
-%     alone. Step: early_warning | incident_notification |
-%     intermediate_report | final_report | progress_report |
-%     final_report_after_handling. Limit: hours_after_awareness(24 or 72) |
-%     on_request_of_csirt_or_competent_authority |
-%     months_after_notification(1) | at_final_report_due |
-%     months_after_handling(1).
-%
+%       Steps is ONE list of step_due(Step, Limit, cite(Key)) terms in the
+%       order early_warning, incident_notification, intermediate_report,
+%       final_report, progress_report, final_report_after_handling; [] when
+%       the incident is not significant; or one status compound alone.
+%       Limit is hours_after_awareness(N) (N 24 or 72),
+%       on_request_of_csirt_or_competent_authority,
+%       months_after_notification(1), at_final_report_due or
+%       months_after_handling(1). Art 23(4) points (a) to (e) and last
+%       sentence.
+%   incident_reporting_steps_settled(Profile, Steps, WaitingKeys)
+%       Steps as above, less the steps an absent
+%       trust_service_provider_incident_affects_trust_services or
+%       incident_ongoing_at_final_report_due would set; WaitingKeys a list
+%       of at most ONE of those two key atoms, [] beside a compound.
 %   reporting_step_timeliness(Profile, Step, HoursElapsed, Result)
-%     Step: early_warning | incident_notification (an argument, not a key).
-%     Result: the atom on_time, or late(hour_limit), or
-%     late(without_undue_delay), or one status compound.
+%       Step early_warning or incident_notification; Result on_time,
+%       late(hour_limit), late(without_undue_delay) or one status compound.
+%       Art 23(4)(a), (b) and last sentence.
+%   STATUS COMPOUNDS (never the bare atom indeterminate):
+%       indeterminate([Key])                 exactly one missing key atom;
+%       needs_legal_review(open_textured(Key, cite(Citation)),
+%                          [inputs_relied_on(Pairs)])
+%                                            Pairs Key-Value, root_exports order;
+%       input_problems(Problems)             duplicate_key(Key), wrong_type(Key),
+%                                            unknown_key(Key) terms.
+%   Judgement value besides true and false: unsure.
 %
-%   STATUS COMPOUNDS (never written as bare atoms):
-%     indeterminate([Key])          -- exactly ONE absent key, the first
-%                                      needed one in root_exports order;
-%     needs_legal_review(open_textured(Key, cite(Citation)),
-%                        [inputs_relied_on(Pairs)])
-%                                   -- Pairs a list of Key-Value terms of
-%                                      the judgement keys read and present,
-%                                      optionally followed by one unscored
-%                                      provenance(Clause, Citations);
-%     input_problems(Problems)      -- Problems the non-empty list from
-%                                      nis2_incident_reporting_input_problems/2
-%                                      (then, for timeliness,
-%                                      wrong_type(step), wrong_type(hours_elapsed)).
-%   PROBLEM TERMS: duplicate_key(Key), wrong_type(Key), unknown_key(Key),
-%     wrong_type(profile).
-%   JUDGEMENT VALUES: true | false | unsure. CRISP VALUES: true | false.
-%
-% PROFILE KEYS (root_exports and input_contract order):
-%   severe_operational_disruption_or_financial_loss         judgement, Art 23(3)(a)
-%   considerable_damage_to_other_persons                    judgement, Art 23(3)(b)
-%   trust_service_provider_incident_affects_trust_services  crisp,     Art 23(4) last sentence
-%   incident_ongoing_at_final_report_due                    crisp,     Art 23(4)(e)
-%   early_warning_without_undue_delay                       judgement, Art 23(4)(a)
-%   incident_notification_without_undue_delay               judgement, Art 23(4)(b)
+% NOTHING SINGLE-CALLER LIVES HERE: a predicate only one file calls is
+% defined in that file.
 % =====================================================================
 
 :- module(kernel, [nis2_incident_reporting_input_problems/2]).
@@ -93,7 +76,7 @@
 %   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
 %   outside its type; then unknown_key(Key) for each key outside the contract, in the
 %   order of its first occurrence in Profile. Each key is named once. An absent key is
-%   not a problem.
+%   not a problem (incident_classified_as_significant included).
 % Every step is complementary clauses: exactly one clause holds for each input.
 nis2_incident_reporting_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -101,17 +84,18 @@ nis2_incident_reporting_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay],
+    Keys = [severe_operational_disruption_or_financial_loss, considerable_damage_to_other_persons, trust_service_provider_incident_affects_trust_services, incident_ongoing_at_final_report_due, early_warning_without_undue_delay, incident_notification_without_undue_delay, incident_classified_as_significant],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
-% The contract: each key and the type of its value.
+% The contract: each key and the type of its value (root_exports order).
 key_type(severe_operational_disruption_or_financial_loss, judgement).
 key_type(considerable_damage_to_other_persons, judgement).
 key_type(trust_service_provider_incident_affects_trust_services, boolean).
 key_type(incident_ongoing_at_final_report_due, boolean).
 key_type(early_warning_without_undue_delay, judgement).
 key_type(incident_notification_without_undue_delay, judgement).
+key_type(incident_classified_as_significant, boolean).
 
 % attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
 % items, each Key ground; false for anything else, an unbound Term included.

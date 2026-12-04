@@ -32,7 +32,7 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-189 domains and 38,219 tests (38,188 in the domains, 31 in the shared procurement vocabulary),
+189 domains and 38,151 tests (38,120 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |

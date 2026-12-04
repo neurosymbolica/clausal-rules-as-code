@@ -1,12 +1,33 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [gdpr_art6_lawful_basis_input_problems/2, gdpr_art6_lawful_basis_root_keys/1]).
+:- module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [gdpr_art6_lawful_basis_input_problems/2, contract_key_order/1, key_kind/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
 
-gdpr_art6_lawful_basis_root_keys([basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account]).
+contract_key_order([basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account]).
+
+key_kind(basis_claimed, enumeration).
+key_kind(consent_given_and_conditions_met, outside_fact).
+key_kind(contract_necessary, judgement).
+key_kind(legal_obligation_necessary, judgement).
+key_kind(legal_obligation_laid_down_by_law, outside_fact).
+key_kind(vital_interests_necessary, judgement).
+key_kind(public_interest_task_necessary, judgement).
+key_kind(public_interest_task_laid_down_by_law, outside_fact).
+key_kind(processing_by_public_authority_in_its_tasks, crisp).
+key_kind(legitimate_interests_pursued, judgement).
+key_kind(interests_overridden, judgement).
+key_kind(child_data_subject, outside_fact).
+key_kind(special_category, outside_fact).
+key_kind(new_purpose_processing, crisp).
+key_kind(compatible_purpose, judgement).
+key_kind(link_between_purposes_taken_into_account, optional_crisp).
+key_kind(collection_context_taken_into_account, optional_crisp).
+key_kind(nature_of_data_taken_into_account, optional_crisp).
+key_kind(possible_consequences_taken_into_account, optional_crisp).
+key_kind(appropriate_safeguards_taken_into_account, optional_crisp).
 
 gdpr_art6_lawful_basis_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -14,7 +35,7 @@ gdpr_art6_lawful_basis_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    gdpr_art6_lawful_basis_root_keys(Keys),
+    Keys = [basis_claimed, consent_given_and_conditions_met, contract_necessary, legal_obligation_necessary, legal_obligation_laid_down_by_law, vital_interests_necessary, public_interest_task_necessary, public_interest_task_laid_down_by_law, processing_by_public_authority_in_its_tasks, legitimate_interests_pursued, interests_overridden, child_data_subject, special_category, new_purpose_processing, compatible_purpose, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -168,18 +189,34 @@ attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
 
-test(root_keys_are_twenty) :-
-    gdpr_art6_lawful_basis_root_keys(Keys),
+test(contract_key_order_has_twenty_keys) :-
+    contract_key_order(Keys),
     length(Keys, 20).
-test(empty_profile_has_no_problem) :-
-    gdpr_art6_lawful_basis_input_problems([], []).
-test(unbound_profile_is_wrong_type) :-
-    gdpr_art6_lawful_basis_input_problems(_, [wrong_type(profile)]).
-test(bare_true_outside_fact_is_wrong_type) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(special_category, true)], [wrong_type(special_category)]).
-test(attested_outside_fact_is_well_formed) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(special_category, attested(true, attestation(by, at, reason, none)))], []).
-test(duplicate_key_is_named_once) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(contract_necessary, true), attribute(contract_necessary, unsure)], [duplicate_key(contract_necessary)]).
-test(unknown_key_is_named) :-
-    gdpr_art6_lawful_basis_input_problems([attribute(colour, blue)], [unknown_key(colour)]).
+test(every_contract_key_has_a_kind) :-
+    contract_key_order(Keys),
+    findall(Key, (member(Key, Keys), key_kind(Key, _)), Kinded),
+    Kinded == Keys.
+test(an_empty_profile_has_no_problem) :-
+    gdpr_art6_lawful_basis_input_problems([], Problems),
+    Problems == [].
+test(a_well_formed_attested_value_passes) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(consent_given_and_conditions_met, attested(true, attestation(host, at, reason, none)))], Problems),
+    Problems == [].
+test(a_three_argument_attestation_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(consent_given_and_conditions_met, attested(true, attestation(host, at, reason)))], Problems),
+    Problems == [wrong_type(consent_given_and_conditions_met)].
+test(a_bare_true_for_an_outside_fact_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(special_category, true)], Problems),
+    Problems == [wrong_type(special_category)].
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(new_purpose_processing, unsure)], Problems),
+    Problems == [wrong_type(new_purpose_processing)].
+test(a_duplicate_key_is_named_once) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(contract_necessary, true), attribute(contract_necessary, true)], Problems),
+    Problems == [duplicate_key(contract_necessary)].
+test(an_unbound_profile_is_wrong_type) :-
+    gdpr_art6_lawful_basis_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(an_unknown_key_is_named) :-
+    gdpr_art6_lawful_basis_input_problems([attribute(colour, red)], Problems),
+    Problems == [unknown_key(colour)].

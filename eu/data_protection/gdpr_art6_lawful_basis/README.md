@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, no date argument. Two bounded questions. (1) lawful_basis_status/4: whether one processing, described by one attribute-list profile, has a lawful basis under Art 6(1), and which of points (a) to (f) holds: point (a) read as the host's attested statement that consent was given with its conditions met (Art 7 is decided by the order gdpr-consent-conditions); points (b) to (e) as caller judgements of necessity; points (c) and (e) also need the attested statement that the basis is laid down by Union or Member State law (Art 6(3) first sentence); point (f) needs the caller's judgement of the legitimate interest and of the balance, and is barred for a public authority in its tasks (Art 6(1) last subparagraph). basis_claimed restricts the question to one point. (2) purpose_compatibility/4: the Art 6(4) compatibility test for processing for a new purpose, with the five factors of points (a) to (e) as optional crisp keys and the weighing left to the caller's judgement. Open-textured judgements are stated by the caller and an unsure one goes to a lawyer (needs_legal_review). Out of scope: compliance with the Regulation ...
+Regulation (EU) 2016/679 (GDPR), pinned consolidated text 02016R0679-20160504. Decided here: whether ONE processing described by ONE profile has a lawful basis under Art 6(1) and which of the points (a) to (f) holds (lawful_basis_status/4), with Art 6(3) first sentence read as two attested outside facts for points (c) and (e) and the last subparagraph of Art 6(1) barring point (f) for public authorities in their tasks; and the compatibility test of Art 6(4) for processing for a new purpose (purpose_compatibility/4), with the five factors of Art 6(4)(a) to (e) read only as taken into account or not. Necessity, the balance of point (f) and compatibility are judgements the caller states; unsure ones go to a lawyer. Consent (Art 7) is read only as the host's attested answer of the order gdpr-consent-conditions. Out of scope and never answered: compliance with the Regulation as a whole, Art 5(1)(a), Art 9 (special categories, only flagged), Art 10, Arts 12 to 14, Art 8 (a child's consent), Art 6(2) and the rest of Art 6(3), and Art 23(1).
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, no date 
 
 ## What was checked
 
-- 247 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 265 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

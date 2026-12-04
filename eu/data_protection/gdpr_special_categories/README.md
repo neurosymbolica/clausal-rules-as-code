@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR) Art 9(1)-(4) and Art 10: is the proposed processing barred by the Art 9(1) prohibition on special categories of personal data (unless the one exception claimed under Art 9(2)(a)-(j) applies, with the Art 9(3) professional-secrecy condition for point (h) and the Art 9(4) Member State further conditions for genetic, biometric and health data), or by the Art 10 limits on personal data relating to criminal convictions and offences (official authority, or authorisation by Union or Member State law with appropriate safeguards; no comprehensive register outside official authority)? eligible means only that Art 9 and Art 10 do not bar the processing. Open-textured terms are the user's judgements and the existence of Union or Member State law is an attested outside fact; both are referred, never invented. Out of scope: the Art 6 lawful basis (sibling eu/data-protection/gdpr-art6-lawfulness), the Art 7 consent conditions and withdrawal, the Art 89(1) safeguards (a judgement here), the content of national law, and Arts 5, 22(4), 35 and 37.
+Regulation (EU) 2016/679 (GDPR) Articles 9 and 10. Decided here: whether the Article 9(1) prohibition on processing special categories of personal data reaches the processing (eight categories; genetic and biometric data read with Art 4(13) and 4(14), health data with Art 4(15)); whether the ONE claimed Article 9(2) exception, points (a) to (j) (point (a) with the consent definition of Art 4(11), point (h) with the professional secrecy of Art 9(3)), lifts it; how Member State further conditions under Article 9(4) affect an otherwise met exception; and whether criminal-offence data may be processed under Article 10 (official authority, or an authorising law with appropriate safeguards; a comprehensive register only under official authority). Open-textured judgements are the user's and are referred when unsure; the existence of Union or Member State law is an attested outside fact (ruling A2). Out of scope: the Article 6(1) lawful basis (sibling gdpr-art6-lawful-basis), the Article 7 conditions and withdrawal of consent, the Article 89(1) safeguards (a user judgement), the content of the Union or Member State law referred to, and Articles 5, 22(4), 35 and 37.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2016/679 (GDPR) Art 9(1)-(4) and Art 10: is the proposed process
 
 ## What was checked
 
-- 247 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 192 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

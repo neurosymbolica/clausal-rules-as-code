@@ -1,44 +1,48 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% queries.clausal -- QUERY layer for eu/data_protection/gdpr_special_categories.
+% queries.clausal -- QUERY-COMBINATOR layer for eu/data_protection/gdpr_special_categories.
 % A TOP-LAYER consumer: it imports the determination slices' PUBLIC
 % predicates it calls, and nothing else.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), consolidated text
-% 02016R0679-20160504, Art 9(1)-(4) and Art 10.
+% Query types this order declares, and where each is served:
+%   #3  status_determination -- decide_special_category_processing/2
+%       (the whole verdict), with decide_processing_permitted/2 and
+%       processing_permitted_status/2 (processing_permitted.clausal).
+%   #13 compliance_check     -- processing_permitted/2: is the proposed
+%       processing allowed (eligible) under Articles 9 and 10.
+%   #7  justification        -- processing_permitted_checklist/2 and
+%       permitted_bases_checklist/2: every item carries cite(...).
+%   #16 what-if              -- gdpr_special_categories_what_if/4 below:
+%       the whole verdict after one key is set to a new value.
 %
-% Declared query types and where each is served (manifest query_interface):
-%   #3  status_determination: processing_permitted_status/2
-%       (processing_permitted.clausal) gives the STATUS of
-%       special_category_verdict/4.
-%   #13 compliance_check: processing_permitted/2 answers whether the
-%       proposed processing is allowed under Art 9 and Art 10 (eligible),
-%       barred (ineligible), or not yet decidable (the compounds).
-%   #7  justification: processing_permitted_checklist/2 gives one
-%       item(RequirementId, Outcome, cite(Key)) per evaluated requirement.
-%   #16 what-if: gdpr_special_categories_what_if/4 (here) re-evaluates the
-%       STATUS with one key hypothetically set. The profile is an attribute
-%       list, not a dict, so the kit's override_key/4 (a dict primitive)
-%       does not apply; the override below is attribute-list plumbing.
+% gdpr_special_categories_profile_keys/1: top-level profile key schema
+% gdpr_special_categories_input_problems/2: the problems a profile has ([] = none)
 %
-% This file also holds:
-%   gdpr_special_categories_profile_keys/1: the 45 contract keys;
-%   gdpr_special_categories_input_problems/2: re-exported from the kernel;
-%   the RESULT CONSTRUCTORS the order names (input_problems/1 ..
-%   document/2): shape predicates that hold for a well-formed result term.
-%   They are exported so the manifest can list them; they are never called
-%   as queries and decide nothing statutory.
+% RESULT CONSTRUCTORS: the order exports its result terms
+% (special_category_verdict/4, input_problems/1, ..., document/2) as
+% predicates. They are defined here as shape RECOGNISERS: each holds for a
+% term of its own shape and decides nothing statutory, so none carries a
+% provenance marker. They are never called as queries. unknown_key/1 is a
+% pure constructor (its key may be the very unbound variable the profile
+% gave, UNBOUND KEY): it is data and has no clauses.
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the kit's dict-shaped
+% override_key/4 does not apply; the override below is list plumbing only
+% (it decides nothing statutory and carries no provenance marker). Every
+% occurrence of the key is replaced by one attribute(Key, Value) at the end
+% of the list; a term that is not a list passes through unchanged, so the
+% verdict then reports the input problem.
 % =====================================================================
 
 :- module(queries, [
     gdpr_special_categories_profile_keys/1,
     gdpr_special_categories_input_problems/2,
     gdpr_special_categories_what_if/4,
+    special_category_verdict/4,
     input_problems/1,
     unknown_key/1,
     wrong_type/1,
     duplicate_key/1,
-    special_category_verdict/4,
     indeterminate/1,
     needs_legal_review/2,
     open_textured/2,
@@ -54,52 +58,69 @@
 ]).
 
 :- use_module(eu/data_protection/gdpr_special_categories/kernel, [gdpr_special_categories_input_problems/2]).
-:- use_module(eu/data_protection/gdpr_special_categories/processing_permitted, [processing_permitted/2]).
+:- use_module(eu/data_protection/gdpr_special_categories/processing_permitted, [decide_special_category_processing/2]).
 
-% schema of top-level profile keys: the keys of the order's typed input contract
-gdpr_special_categories_profile_keys([accordance_with_article_89_1, appropriate_safeguards, authorising_law_proportionate_and_respects_essence, biometric_data_present, biometric_used_for_unique_identification, comprehensive_register_of_criminal_convictions, concerns_health, concerns_sex_life_or_sexual_orientation, consent_purposes_specified, consent_satisfies_definition, criminal_data_authorising_law_exists, criminal_data_law_safeguards_appropriate, criminal_offence_data_present, data_not_disclosed_outside_body_without_consent, data_subject_incapable_of_giving_consent, employment_law_or_collective_agreement_authorises, employment_social_security_or_social_protection_field, exception_claimed, explicit_consent_given, genetic_data_present, health_care_law_basis_exists, manifestly_made_public_by_data_subject, member_state_further_conditions_exist, not_for_profit_body_with_specified_aim, processed_under_professional_secrecy, processing_in_course_of_legitimate_activities, processing_necessary, processing_relates_solely_to_members_or_regular_contacts, processing_under_official_authority_control, prohibition_lifting_barred_by_law, public_health_law_basis_exists, public_health_public_interest, purpose_is_archiving_research_or_statistics, purpose_is_health_or_social_care, purpose_is_legal_claims_or_judicial_capacity, pursuant_to_contract_with_health_professional, research_archiving_statistics_law_basis_exists, reveals_political_opinions, reveals_racial_or_ethnic_origin, reveals_religious_or_philosophical_beliefs, reveals_trade_union_membership, substantial_public_interest, substantial_public_interest_law_exists, suitable_and_specific_measures, vital_interest_at_stake]).
+:- constructors([unknown_key(key)]).
 
-% ---- #16 what-if ------------------------------------------------------
-% The STATUS after setting OverriddenKey to NewValue: every occurrence of the
-% key is dropped and the one new attribute is put first. Profile plumbing
-% only (no statutory decision), so it carries no marker; the decision is
-% the one processing_permitted/2 makes on the hypothesis.
-gdpr_special_categories_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+gdpr_special_categories_profile_keys([accordance_with_article_89_1, appropriate_safeguards, authorising_law_proportionate_and_respects_essence, biometric_data_present, biometric_used_for_unique_identification, comprehensive_register_of_criminal_convictions, concerns_health, concerns_sex_life_or_sexual_orientation, consent_purposes_specified, consent_satisfies_definition, criminal_data_authorising_law_exists, criminal_data_law_safeguards_appropriate, criminal_offence_data_present, data_not_disclosed_outside_body_without_consent, data_subject_incapable_of_giving_consent, employment_law_or_collective_agreement_authorises, employment_social_security_or_social_protection_field, exception_claimed, explicit_consent_given, genetic_data_present, health_care_law_basis_exists, manifestly_made_public_by_data_subject, member_state_further_conditions_exist, not_for_profit_body_with_specified_aim, processed_under_professional_secrecy, processing_in_course_of_legitimate_activities, processing_limited_to_data_made_public_by_the_data_subject, processing_necessary, processing_relates_solely_to_members_or_regular_contacts, processing_under_official_authority_control, prohibition_lifting_barred_by_law, public_health_law_basis_exists, public_health_public_interest, purpose_is_archiving_research_or_statistics, purpose_is_health_or_social_care, purpose_is_legal_claims_or_judicial_capacity, pursuant_to_contract_with_health_professional, research_archiving_statistics_law_basis_exists, reveals_political_opinions, reveals_racial_or_ethnic_origin, reveals_religious_or_philosophical_beliefs, reveals_trade_union_membership, substantial_public_interest, substantial_public_interest_law_exists, suitable_and_specific_measures, vital_interest_at_stake]).
+
+% #16 what-if: the whole verdict with one key hypothetically set.
+gdpr_special_categories_what_if(Profile, OverriddenKey, NewValue, NewVerdict) :-
     override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
-    processing_permitted(Hypothesis, NewStatus).
+    decide_special_category_processing(Hypothesis, NewVerdict).
 
-override_attribute(Profile, Key, Value, [attribute(Key, Value)|Rest]) :-
-    without_key(Profile, Key, Rest).
+% ---- attribute-list override (plumbing) --------------------------------
+override_attribute(Items, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]) :-
+    Items == [].
+override_attribute(Items, OverriddenKey, NewValue, Hypothesis) :-
+    nonvar(Items),
+    Items = [ProfileItem|RemainingItems],
+    superseded_t(ProfileItem, OverriddenKey, Superseded),
+    override_step(Superseded, ProfileItem, RemainingItems, OverriddenKey, NewValue, Hypothesis).
+override_attribute(Items, _, _, Items) :-
+    var(Items).
+override_attribute(Items, _, _, Items) :-
+    nonvar(Items),
+    Items \== [],
+    Items \= [_|_].
 
-without_key([], _, []).
-without_key([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Rest]) :-
-    ElementKey \== Key,
-    without_key(Elements, Key, Rest).
-without_key([attribute(ElementKey, _)|Elements], Key, Rest) :-
-    ElementKey == Key,
-    without_key(Elements, Key, Rest).
-without_key([Element|Elements], Key, [Element|Rest]) :-
-    Element \= attribute(_, _),
-    without_key(Elements, Key, Rest).
+override_step(true, _, RemainingItems, OverriddenKey, NewValue, Hypothesis) :-
+    override_attribute(RemainingItems, OverriddenKey, NewValue, Hypothesis).
+override_step(false, ProfileItem, RemainingItems, OverriddenKey, NewValue, [ProfileItem|Hypothesis]) :-
+    override_attribute(RemainingItems, OverriddenKey, NewValue, Hypothesis).
 
-% ---- result constructors (shape predicates, never queries) -------------
-input_problems(Problems) :-
-    is_list(Problems).
+% superseded_t(ProfileItem, OverriddenKey, Truth): true when the item gives
+% the overridden key (compared by identity, never by binding).
+superseded_t(ProfileItem, _, false) :-
+    var(ProfileItem).
+superseded_t(ProfileItem, OverriddenKey, true) :-
+    nonvar(ProfileItem),
+    ProfileItem = attribute(ItemKey, _),
+    ItemKey == OverriddenKey.
+superseded_t(ProfileItem, OverriddenKey, false) :-
+    nonvar(ProfileItem),
+    ProfileItem = attribute(ItemKey, _),
+    ItemKey \== OverriddenKey.
+superseded_t(ProfileItem, _, false) :-
+    nonvar(ProfileItem),
+    ProfileItem \= attribute(_, _).
 
-unknown_key(Key) :-
-    ground(Key).
-
-wrong_type(Key) :-
-    atom(Key).
-
-duplicate_key(Key) :-
-    atom(Key).
-
+% ---- result constructors (shape recognisers; never called as queries) ----
 special_category_verdict(Status, Bases, Conditions, Citations) :-
     nonvar(Status),
     is_list(Bases),
     is_list(Conditions),
     is_list(Citations).
+
+input_problems(Problems) :-
+    is_list(Problems).
+
+wrong_type(ProblemKey) :-
+    atom(ProblemKey).
+
+duplicate_key(ProblemKey) :-
+    atom(ProblemKey).
 
 indeterminate(MissingKeys) :-
     is_list(MissingKeys).
@@ -108,17 +129,17 @@ needs_legal_review(Reason, Context) :-
     nonvar(Reason),
     is_list(Context).
 
-open_textured(Input, cite(CitationKey)) :-
+open_textured(Input, Citation) :-
     atom(Input),
-    atom(CitationKey).
+    nonvar(Citation).
 
-cross_reference_unresolved(cite(CitationKey), cite(TargetKey)) :-
-    atom(CitationKey),
-    atom(TargetKey).
+cross_reference_unresolved(Citation, Target) :-
+    nonvar(Citation),
+    nonvar(Target).
 
-resolution(cite(TargetKey), Status) :-
-    atom(TargetKey),
-    member(Status, [not_attempted, attested_not_modelled]).
+resolution(Target, ResolutionStatus) :-
+    nonvar(Target),
+    atom(ResolutionStatus).
 
 inputs_relied_on(Pairs) :-
     is_list(Pairs).
@@ -127,12 +148,13 @@ provenance(Clause, Citations) :-
     nonvar(Clause),
     is_list(Citations).
 
-outside_fact(Key, Attested) :-
-    atom(Key),
-    nonvar(Attested).
+outside_fact(FactKey, Arrival) :-
+    atom(FactKey),
+    nonvar(Arrival).
 
-attested(Value, attestation(_, _, _, _)) :-
-    member(Value, [true, false]).
+attested(AttestedValue, Attestation) :-
+    atom(AttestedValue),
+    nonvar(Attestation).
 
 attestation(AttestedBy, AttestedAt, Reason, Evidence) :-
     ground(AttestedBy),
@@ -144,29 +166,49 @@ url(Address, RetrievedAt) :-
     ground(Address),
     ground(RetrievedAt).
 
-document(UploadIdentifier, ContentDigest) :-
+document(UploadIdentifier, ContentHash) :-
     ground(UploadIdentifier),
-    ground(ContentDigest).
+    ground(ContentHash).
 
-% ---- tests ----------------------------------------------------------------
-test(what_if_a_claim_names_its_missing_condition) :-
-    findall(Status, gdpr_special_categories_what_if([attribute(concerns_health, true), attribute(criminal_offence_data_present, false)], exception_claimed, art9_2_e, Status), Statuses),
-    Statuses == [indeterminate([manifestly_made_public_by_data_subject])].
+% ---- tests ---------------------------------------------------------
+barred_consent_profile([
+    attribute(concerns_health, true),
+    attribute(criminal_offence_data_present, false),
+    attribute(exception_claimed, art9_2_a),
+    attribute(explicit_consent_given, true),
+    attribute(consent_purposes_specified, true),
+    attribute(consent_satisfies_definition, true),
+    attribute(prohibition_lifting_barred_by_law, attested(true, attestation(decision_layer, attested_2026_11_30, statute_checked, none)))
+]).
 
-test(what_if_replaces_an_existing_key) :-
-    gdpr_special_categories_what_if([attribute(concerns_health, false), attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_political_opinions, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(criminal_offence_data_present, false)], concerns_health, true, ineligible).
-
-test(what_if_replaced_key_is_not_still_eligible, fail) :-
-    gdpr_special_categories_what_if([attribute(concerns_health, false), attribute(reveals_racial_or_ethnic_origin, false), attribute(reveals_political_opinions, false), attribute(reveals_religious_or_philosophical_beliefs, false), attribute(reveals_trade_union_membership, false), attribute(genetic_data_present, false), attribute(biometric_data_present, false), attribute(concerns_sex_life_or_sexual_orientation, false), attribute(criminal_offence_data_present, false)], concerns_health, true, eligible).
-
-test(profile_keys_are_the_45_contract_keys) :-
-    gdpr_special_categories_profile_keys(Keys),
-    length(Keys, 45).
-
-test(resolution_status_is_closed) :-
-    resolution(cite(eu_reg_2016_679_art_9_4), attested_not_modelled).
-
-test(resolution_status_rejects_another_atom, fail) :-
-    resolution(cite(eu_reg_2016_679_art_9_4), fetched).
+test(the_profile_schema_has_the_forty_six_contract_keys) :-
+    gdpr_special_categories_profile_keys(SchemaKeys),
+    length(SchemaKeys, 46).
+test(the_barred_profile_is_ineligible_as_it_stands) :-
+    barred_consent_profile(Profile),
+    decide_special_category_processing(Profile, special_category_verdict(ineligible, [], [], [cite(eu_reg_2016_679_art_9_1)])).
+test(what_if_the_legal_bar_were_attested_false) :-
+    barred_consent_profile(Profile),
+    gdpr_special_categories_what_if(Profile,
+                                    prohibition_lifting_barred_by_law,
+                                    attested(false, attestation(decision_layer, attested_2026_11_30, statute_checked, none)),
+                                    special_category_verdict(eligible, [art9_2_a], _, _)).
+test(what_if_has_exactly_one_answer) :-
+    barred_consent_profile(Profile),
+    findall(NewVerdict,
+            gdpr_special_categories_what_if(Profile, explicit_consent_given, false, NewVerdict),
+            NewVerdicts),
+    length(NewVerdicts, 1).
+test(what_if_on_a_non_list_reports_the_input_problem) :-
+    gdpr_special_categories_what_if(profile, concerns_health, true,
+                                    special_category_verdict(input_problems([wrong_type(profile)]), [], [], [])).
+test(the_verdict_constructor_recognises_a_verdict) :-
+    special_category_verdict(eligible, [art9_2_a], [explicit_consent], [cite(eu_reg_2016_679_art_9_1)]).
+test(the_verdict_constructor_rejects_a_non_list_bases_field, fail) :-
+    special_category_verdict(eligible, art9_2_a, [], []).
+test(the_attestation_constructor_recognises_a_ground_attestation) :-
+    attestation(decision_layer, attested_2026_11_30, statute_checked, none).
+test(the_attestation_constructor_rejects_an_unbound_part, fail) :-
+    attestation(_, attested_2026_11_30, statute_checked, none).
 
 :- end_module(queries).

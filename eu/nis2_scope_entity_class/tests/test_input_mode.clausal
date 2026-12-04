@@ -1,8 +1,9 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_input_mode.clausal -- INPUT MODE: public predicates called with the
-% result argument BOUND (verdict and citations given, not read out), and
-% INPUT TOLERANCE: how the queries treat malformed or reordered profiles.
+% result argument BOUND (verdict given, not read out), and INPUT TOLERANCE:
+% how the queries treat profiles in other orders and profiles outside the
+% typed input contract (THE INPUT CHECK comes first, for every query).
 % Run: python -m clausal.testing eu/nis2_scope_entity_class/tests/test_input_mode.clausal
 % =====================================================================
 :- module(test_input_mode, []).
@@ -10,74 +11,130 @@
     size_class/3,
     scope_decision/3,
     entity_class/3,
-    nis2_scope_entity_class_status/2
+    nis2_scope_entity_class_status/2,
+    nis2_scope_entity_class_status_values/1
 ]).
+:- use_module(eu/nis2_scope_entity_class/kernel, [nis2_scope_entity_class_input_problems/2]).
 :- use_module(eu/nis2_scope_entity_class/fixtures, [nis2_scope_entity_class_profile_for/2]).
 
-profile_of(Subject, Profile) :-
-    nis2_scope_entity_class_profile_for(Subject, Profile).
+% ---- the baseline with its status bound ----------------------------------
+test(status_holds_with_the_verdict_bound) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [BaselineStatus]),
+    nis2_scope_entity_class_status(Profile, BaselineStatus).
 
-% ---- bound verdicts ----
-test(the_baseline_status_holds_bound) :-
-    profile_of(baseline_micro_outside_annexes, Profile),
+test(the_baseline_status_is_out_of_scope) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
     nis2_scope_entity_class_status(Profile, out_of_scope).
-test(the_baseline_is_not_important, fail) :-
-    profile_of(baseline_micro_outside_annexes, Profile),
-    nis2_scope_entity_class_status(Profile, important_entity).
-test(the_baseline_is_not_essential, fail) :-
-    profile_of(baseline_micro_outside_annexes, Profile),
-    nis2_scope_entity_class_status(Profile, essential_entity).
-test(a_critical_entity_is_essential_with_its_citation_bound) :-
-    profile_of(critical_entity, Profile),
-    entity_class(Profile, essential_entity, [cite(eu_dir_2022_2555_art_3_1_f)]).
-test(a_critical_entity_with_a_wrong_bound_citation_is_rejected, fail) :-
-    profile_of(critical_entity, Profile),
-    entity_class(Profile, essential_entity, [cite(eu_dir_2022_2555_art_3_1_a)]).
-test(a_critical_entity_is_in_scope_bound) :-
-    profile_of(critical_entity, Profile),
-    scope_decision(Profile, in_scope, [cite(eu_dir_2022_2555_art_2_3)]).
-test(a_micro_size_bound) :-
-    profile_of(size_micro_at_ceilings, Profile),
-    size_class(Profile, microenterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(a_micro_size_is_not_small_bound, fail) :-
-    profile_of(size_micro_at_ceilings, Profile),
-    size_class(Profile, small_enterprise, _).
-test(an_exempted_entity_is_out_of_scope_bound) :-
-    profile_of(resilience_exempted_critical_entity, Profile),
-    scope_decision(Profile, out_of_scope, [cite(eu_dir_2022_2555_art_2_10)]).
-test(a_domain_name_registration_entity_is_important_bound) :-
-    profile_of(domain_name_registration, Profile),
-    entity_class(Profile, important_entity, [cite(eu_dir_2022_2555_art_3_2)]).
-test(a_missing_exemption_is_named_bound) :-
-    profile_of(partial_annex_one_only, Profile),
-    scope_decision(Profile, indeterminate([exempted_from_dora_scope_by_member_state]), []).
 
-% ---- input tolerance ----
-test(the_attribute_order_does_not_change_the_answer) :-
-    profile_of(central_government_annex_one, Profile),
+% No other table status holds when bound. Stated as `fail` with dif/2;
+% status_holds_with_the_verdict_bound above pins that the baseline yields
+% exactly one status, so this cannot pass vacuously.
+test(every_other_bound_status_is_rejected, fail) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [BaselineStatus]),
+    nis2_scope_entity_class_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    nis2_scope_entity_class_status(Profile, Other).
+
+% ---- one bound answer per route ------------------------------------------
+test(a_bound_essential_class_holds_for_a_critical_entity) :-
+    nis2_scope_entity_class_profile_for(critical_entity, Profile),
+    entity_class(Profile, essential_entity, [cite(eu_dir_2022_2555_art_3_1_f)]).
+
+test(a_bound_important_class_is_refused_for_a_critical_entity, fail) :-
+    nis2_scope_entity_class_profile_for(critical_entity, Profile),
+    entity_class(Profile, important_entity, _).
+
+test(a_bound_wrong_citation_is_refused, fail) :-
+    nis2_scope_entity_class_profile_for(critical_entity, Profile),
+    entity_class(Profile, essential_entity, [cite(eu_dir_2022_2555_art_3_1_a)]).
+
+test(a_bound_important_class_holds_for_a_regional_administration) :-
+    nis2_scope_entity_class_profile_for(regional_administration_entity, Profile),
+    entity_class(Profile, important_entity, [cite(eu_dir_2022_2555_art_3_2)]).
+
+test(a_bound_in_scope_holds_for_a_domain_name_registration_entity) :-
+    nis2_scope_entity_class_profile_for(domain_name_registration_entity, Profile),
+    scope_decision(Profile, in_scope, [cite(eu_dir_2022_2555_art_2_4)]).
+
+test(a_bound_out_of_scope_holds_for_a_dora_exempted_critical_entity) :-
+    nis2_scope_entity_class_profile_for(critical_entity_exempted_from_digital_operational_resilience_scope, Profile),
+    scope_decision(Profile, out_of_scope, [cite(eu_dir_2022_2555_art_2_10)]).
+
+test(a_bound_in_scope_is_refused_for_a_dora_exempted_critical_entity, fail) :-
+    nis2_scope_entity_class_profile_for(critical_entity_exempted_from_digital_operational_resilience_scope, Profile),
+    scope_decision(Profile, in_scope, _).
+
+test(a_bound_size_holds_at_the_headcount_ceiling) :-
+    nis2_scope_entity_class_profile_for(annex_i_entity_at_two_hundred_fifty_persons, Profile),
+    size_class(Profile, large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
+
+test(a_bound_medium_size_is_refused_at_the_headcount_ceiling, fail) :-
+    nis2_scope_entity_class_profile_for(annex_i_entity_at_two_hundred_fifty_persons, Profile),
+    size_class(Profile, medium_sized_enterprise, _).
+
+test(a_bound_missing_key_holds) :-
+    nis2_scope_entity_class_profile_for(missing_critical_entity_key, Profile),
+    scope_decision(Profile, indeterminate([critical_entity_under_directive_2022_2557]), []).
+
+% ---- input tolerance: order of the attributes ------------------------------
+test(the_order_of_the_attributes_does_not_change_the_class) :-
+    nis2_scope_entity_class_profile_for(central_government_entity, Profile),
     reverse(Profile, Reversed),
     entity_class(Reversed, essential_entity, [cite(eu_dir_2022_2555_art_3_1_d)]).
-test(a_profile_that_is_not_a_list_is_refused) :-
-    size_class(foo, input_problems([wrong_type(profile)]), []).
-test(a_list_with_a_foreign_element_is_refused) :-
-    scope_decision([attribute(annex_i_type, true), foo], input_problems([wrong_type(profile)]), []).
-test(a_duplicate_key_is_refused) :-
-    scope_decision([attribute(tld_name_registry, true), attribute(tld_name_registry, true)], input_problems([duplicate_key(tld_name_registry)]), []).
-test(a_crisp_key_given_unsure_is_refused) :-
-    entity_class([attribute(critical_entity_under_directive_2022_2557, unsure)], input_problems([wrong_type(critical_entity_under_directive_2022_2557)]), []).
-test(a_fractional_headcount_is_refused) :-
-    size_class([attribute(staff_headcount, 12.5)], input_problems([wrong_type(staff_headcount)]), []).
-test(an_atom_headcount_is_refused) :-
-    size_class([attribute(staff_headcount, many)], input_problems([wrong_type(staff_headcount)]), []).
-test(an_unknown_key_is_refused_by_every_query) :-
-    size_class([attribute(colour, red)], input_problems([unknown_key(colour)]), []),
-    scope_decision([attribute(colour, red)], input_problems([unknown_key(colour)]), []),
-    entity_class([attribute(colour, red)], input_problems([unknown_key(colour)]), []).
-test(a_key_the_size_query_does_not_read_is_still_checked) :-
-    size_class([attribute(staff_headcount, 250), attribute(annex_i_type, maybe)], input_problems([wrong_type(annex_i_type)]), []).
-test(an_unsure_judgement_is_accepted) :-
-    size_class([attribute(annex_i_type, unsure), attribute(staff_headcount, 250)], large_enterprise, [cite(eu_dir_2022_2555_art_2_1)]).
-test(an_absent_key_is_not_an_input_problem, fail) :-
-    size_class([attribute(staff_headcount, 5)], input_problems(_), _).
+
+test(the_order_of_the_attributes_does_not_change_the_scope) :-
+    nis2_scope_entity_class_profile_for(sole_provider_of_an_essential_service, Profile),
+    reverse(Profile, Reversed),
+    scope_decision(Reversed, in_scope, [cite(eu_dir_2022_2555_art_2_2_b)]).
+
+% ---- input tolerance: THE INPUT CHECK --------------------------------------
+test(an_absent_key_is_not_a_problem) :-
+    nis2_scope_entity_class_input_problems([], []).
+
+test(a_profile_that_is_not_a_list_is_wrong_type_profile_for_every_query) :-
+    size_class(no_profile, input_problems([wrong_type(profile)]), []),
+    scope_decision(no_profile, input_problems([wrong_type(profile)]), []),
+    entity_class(no_profile, input_problems([wrong_type(profile)]), []).
+
+test(a_pair_element_makes_the_list_not_an_attribute_list) :-
+    nis2_scope_entity_class_input_problems([attribute(staff_headcount, 5), staff_headcount-5], [wrong_type(profile)]).
+
+test(an_unbound_profile_is_wrong_type_profile) :-
+    nis2_scope_entity_class_input_problems(_UnboundProfile, [wrong_type(profile)]).
+
+test(a_key_given_three_times_is_one_duplicate_key) :-
+    size_class([attribute(staff_headcount, 5), attribute(staff_headcount, 6), attribute(staff_headcount, 7)], input_problems([duplicate_key(staff_headcount)]), []).
+
+test(a_float_headcount_is_wrong_type) :-
+    size_class([attribute(staff_headcount, 5.0)], input_problems([wrong_type(staff_headcount)]), []).
+
+test(an_unknown_enumeration_atom_is_wrong_type) :-
+    scope_decision([attribute(public_administration_kind, local_government)], input_problems([wrong_type(public_administration_kind)]), []).
+
+test(a_judgement_given_another_atom_is_wrong_type) :-
+    entity_class([attribute(annex_ii_type, perhaps)], input_problems([wrong_type(annex_ii_type)]), []).
+
+test(an_unknown_key_is_named_once_in_first_occurrence_order) :-
+    nis2_scope_entity_class_input_problems([attribute(colour, red), attribute(shape, round), attribute(colour, blue)], [unknown_key(colour), unknown_key(shape)]).
+
+test(a_key_size_class_does_not_read_is_still_checked) :-
+    size_class([attribute(staff_headcount, 5), attribute(annual_turnover_eur, 1000000), attribute(tld_name_registry, unsure)], input_problems([wrong_type(tld_name_registry)]), []).
+
+test(a_crisp_key_given_unsure_is_refused_by_every_query) :-
+    nis2_scope_entity_class_profile_for(crisp_key_given_unsure, Profile),
+    size_class(Profile, input_problems([wrong_type(tld_name_registry)]), []),
+    scope_decision(Profile, input_problems([wrong_type(tld_name_registry)]), []),
+    entity_class(Profile, input_problems([wrong_type(tld_name_registry)]), []).
+
+test(a_profile_with_a_problem_gets_its_problems) :-
+    nis2_scope_entity_class_profile_for(unknown_key_in_profile, Profile),
+    entity_class(Profile, input_problems([unknown_key(colour)]), []).
+
+test(a_profile_with_a_problem_gets_no_class, fail) :-
+    nis2_scope_entity_class_profile_for(unknown_key_in_profile, Profile),
+    entity_class(Profile, out_of_scope, _).
 
 :- end_module(test_input_mode).

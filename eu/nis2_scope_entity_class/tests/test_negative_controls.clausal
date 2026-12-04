@@ -1,11 +1,12 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_negative_controls.clausal -- NEGATIVE CONTROLS.
-% For each route: a POSITIVE case paired with a near-miss control (one
-% required condition changed -> a different verdict), proving the route is
-% LOAD-BEARING and a wrong answer is NOT produced. Every `fail` test is paired
-% with a positive test over the same subject that names the verdict it DOES
-% get, so a misspelt atom shows up as a failing positive test.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one required condition changed -> different verdict), proving the route
+% is LOAD-BEARING and a wrong answer is NOT produced. A negative states
+% "no solution" as `test(Name, fail) :- Goal.` Every near-miss also has a
+% positive test of the answer it DOES get, and the near-miss atoms are
+% checked against the slice's status table, so a misspelt atom shows up.
 % Run: python -m clausal.testing eu/nis2_scope_entity_class/tests/test_negative_controls.clausal
 % =====================================================================
 :- module(test_negative_controls, []).
@@ -13,202 +14,208 @@
     size_class/3,
     scope_decision/3,
     entity_class/3,
+    nis2_scope_entity_class_status/2,
     nis2_scope_entity_class_status_values/1
 ]).
 :- use_module(eu/nis2_scope_entity_class/fixtures, [nis2_scope_entity_class_profile_for/2]).
 
-size_of(Subject, Size) :-
+class_of(Subject, Class) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    size_class(Profile, Size, _).
+    entity_class(Profile, Class, _Citations).
 
 scope_of(Subject, Result) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    scope_decision(Profile, Result, _).
+    scope_decision(Profile, Result, _Citations).
 
-class_of(Subject, Class) :-
+size_of(Subject, Size) :-
     nis2_scope_entity_class_profile_for(Subject, Profile),
-    entity_class(Profile, Class, _).
+    size_class(Profile, Size, _Citations).
 
-test(the_near_miss_atoms_are_verdict_atoms) :-
+% THE GATE OF X1: the same facts, only the kind of public administration differs.
+security_profile(Kind, [
+    attribute(public_administration_in_national_security_defence_or_law_enforcement, true),
+    attribute(trust_service_provider_status, not_a_trust_service_provider),
+    attribute(critical_entity_under_directive_2022_2557, true),
+    attribute(exempted_from_dora_scope_by_member_state, false),
+    attribute(public_administration_kind, Kind)
+]).
+
+test(the_near_miss_atoms_are_table_atoms) :-
     nis2_scope_entity_class_status_values(StatusValues),
-    StatusValues == [essential_entity, important_entity, out_of_scope].
+    member(essential_entity, StatusValues),
+    member(important_entity, StatusValues),
+    member(out_of_scope, StatusValues).
 
-% ---- size ceilings ----
-test(size_micro_positive) :-
-    size_of(size_micro_at_ceilings, microenterprise).
-test(size_micro_near_miss_is_small) :-
-    size_of(size_micro_turnover_one_euro_over, small_enterprise).
-test(size_micro_near_miss_is_not_micro, fail) :-
-    size_of(size_micro_turnover_one_euro_over, microenterprise).
-test(size_medium_positive) :-
-    size_of(size_medium_at_turnover_ceiling, medium_sized_enterprise).
-test(size_medium_near_miss_is_large) :-
-    size_of(size_medium_staff_one_over, large_enterprise).
-test(size_medium_near_miss_is_not_medium, fail) :-
-    size_of(size_medium_staff_one_over, medium_sized_enterprise).
+test(the_baseline_profile_yields_exactly_one_status) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [_]).
 
-% ---- X1 Art 2(7) with Art 2(9) ----
-test(exclusion_national_security_positive) :-
-    scope_of(national_security_administration_critical_entity, out_of_scope).
-test(exclusion_national_security_trust_service_near_miss) :-
-    scope_of(national_security_trust_service_critical_entity, in_scope).
-test(exclusion_national_security_trust_service_is_not_excluded, fail) :-
-    scope_of(national_security_trust_service_critical_entity, out_of_scope).
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    nis2_scope_entity_class_profile_for(baseline_micro_entity_outside_the_annexes, Profile),
+    findall(Status, nis2_scope_entity_class_status(Profile, Status), [BaselineStatus]),
+    nis2_scope_entity_class_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    nis2_scope_entity_class_status(Profile, Other).
 
-% ---- X2 Art 2(10) ----
-test(exclusion_dora_positive) :-
-    scope_of(resilience_exempted_critical_entity, out_of_scope).
-test(exclusion_dora_near_miss) :-
-    scope_of(critical_entity, in_scope).
-test(exclusion_dora_near_miss_is_not_excluded, fail) :-
-    scope_of(critical_entity, out_of_scope).
+% ---- Art 3(1)(a): the headcount ceiling of 250 persons -----------------------
+test(two_hundred_fifty_persons_of_annex_i_type_is_essential) :-
+    class_of(annex_i_entity_at_two_hundred_fifty_persons, essential_entity).
+test(two_hundred_forty_nine_persons_is_important) :-
+    class_of(annex_i_entity_at_two_hundred_forty_nine_persons, important_entity).
+test(two_hundred_forty_nine_persons_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_two_hundred_forty_nine_persons, essential_entity).
 
-% ---- G1 and G2: no Annex type needed ----
-test(scope_critical_entity_positive) :-
-    scope_of(critical_entity, in_scope).
-test(scope_domain_name_registration_positive) :-
-    scope_of(domain_name_registration, in_scope).
-test(scope_baseline_near_miss) :-
-    scope_of(baseline_micro_outside_annexes, out_of_scope).
-test(scope_baseline_is_not_in_scope, fail) :-
-    scope_of(baseline_micro_outside_annexes, in_scope).
+% ---- Art 3(1)(a): the turnover ceiling --------------------------------------
+test(one_euro_above_the_turnover_ceiling_is_essential) :-
+    class_of(annex_i_entity_one_euro_above_the_turnover_ceiling, essential_entity).
+test(the_turnover_ceiling_itself_is_important) :-
+    class_of(annex_i_entity_at_the_turnover_ceiling, important_entity).
+test(the_turnover_ceiling_itself_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_the_turnover_ceiling, essential_entity).
 
-% ---- G3 Art 2(2)(a)(i): the Annex type is load-bearing ----
-test(scope_electronic_communications_positive) :-
-    scope_of(electronic_communications_micro_annex_one, in_scope).
-test(scope_electronic_communications_near_miss) :-
-    scope_of(electronic_communications_outside_annexes, out_of_scope).
-test(scope_electronic_communications_near_miss_is_not_in_scope, fail) :-
-    scope_of(electronic_communications_outside_annexes, in_scope).
+% ---- Art 3(1)(a): the balance sheet ceiling ---------------------------------
+test(one_euro_above_the_balance_sheet_ceiling_is_essential) :-
+    class_of(annex_i_entity_one_euro_above_the_balance_sheet_ceiling, essential_entity).
+test(the_balance_sheet_ceiling_itself_is_important) :-
+    class_of(annex_i_entity_at_the_balance_sheet_ceiling, important_entity).
+test(the_balance_sheet_ceiling_itself_is_not_essential, fail) :-
+    class_of(annex_i_entity_at_the_balance_sheet_ceiling, essential_entity).
 
-% ---- G4 Art 2(2)(a)(ii) ----
-test(scope_trust_service_positive) :-
-    scope_of(non_qualified_trust_service_annex_two, in_scope).
-test(scope_trust_service_near_miss) :-
-    scope_of(qualified_trust_service_outside_annexes, out_of_scope).
-test(scope_trust_service_near_miss_is_not_in_scope, fail) :-
-    scope_of(qualified_trust_service_outside_annexes, in_scope).
+% ---- Art 2(1): medium-sized or larger ---------------------------------------
+test(fifty_persons_of_annex_i_type_is_in_scope) :-
+    scope_of(annex_i_entity_at_fifty_persons, in_scope).
+test(forty_nine_persons_is_out_of_scope) :-
+    scope_of(annex_i_entity_at_forty_nine_persons, out_of_scope).
+test(forty_nine_persons_is_not_in_scope, fail) :-
+    scope_of(annex_i_entity_at_forty_nine_persons, in_scope).
 
-% ---- G5 to G10: the point is load-bearing ----
-test(scope_top_level_domain_registry_positive) :-
-    scope_of(top_level_domain_registry_annex_one, in_scope).
-test(scope_domain_name_system_positive) :-
-    scope_of(domain_name_system_annex_two, in_scope).
-test(scope_sole_provider_positive) :-
-    scope_of(sole_provider_annex_one, in_scope).
-test(scope_public_safety_impact_positive) :-
-    scope_of(public_safety_impact_annex_two, in_scope).
-test(scope_systemic_risk_positive) :-
-    scope_of(systemic_risk_annex_one, in_scope).
-test(scope_specific_importance_positive) :-
-    scope_of(specific_importance_annex_two, in_scope).
-test(scope_annex_type_without_a_point_near_miss) :-
-    scope_of(sole_provider_denied_annex_one, out_of_scope).
-test(scope_annex_type_without_a_point_is_not_in_scope, fail) :-
-    scope_of(sole_provider_denied_annex_one, in_scope).
+% ---- Art 2(1): activity within the Union ------------------------------------
+test(a_medium_annex_ii_entity_in_the_union_is_in_scope) :-
+    scope_of(medium_annex_ii_entity_in_the_union, in_scope).
+test(a_medium_annex_ii_entity_outside_the_union_is_out_of_scope) :-
+    scope_of(medium_annex_ii_entity_outside_the_union, out_of_scope).
+test(a_medium_annex_ii_entity_outside_the_union_is_not_in_scope, fail) :-
+    scope_of(medium_annex_ii_entity_outside_the_union, in_scope).
 
-% ---- G11 and G12 Art 2(2)(f) ----
-test(scope_central_government_positive) :-
-    scope_of(central_government_annex_one, in_scope).
-test(scope_regional_administration_positive) :-
-    scope_of(regional_administration_annex_one, in_scope).
-test(scope_other_public_administration_near_miss) :-
-    scope_of(other_public_administration_annex_one, out_of_scope).
-test(scope_other_public_administration_is_not_in_scope, fail) :-
-    scope_of(other_public_administration_annex_one, in_scope).
+% ---- Recommendation 2003/361/EC Annex Art 2(2) and (3) ----------------------
+test(nine_persons_at_the_micro_ceilings_is_micro) :-
+    size_of(nine_persons_at_the_micro_ceilings, microenterprise).
+test(ten_persons_at_the_micro_ceilings_is_small) :-
+    size_of(ten_persons_at_the_micro_ceilings, small_enterprise).
+test(ten_persons_is_not_micro, fail) :-
+    size_of(ten_persons_at_the_micro_ceilings, microenterprise).
+test(one_euro_above_the_micro_ceilings_is_small) :-
+    size_of(nine_persons_one_euro_above_the_micro_ceilings, small_enterprise).
+test(one_euro_above_the_micro_ceilings_is_not_micro, fail) :-
+    size_of(nine_persons_one_euro_above_the_micro_ceilings, microenterprise).
+test(nine_persons_at_the_small_ceilings_is_small) :-
+    size_of(nine_persons_at_the_small_ceilings, small_enterprise).
+test(one_euro_above_the_small_ceilings_is_medium_sized) :-
+    size_of(nine_persons_one_euro_above_the_small_ceilings, medium_sized_enterprise).
+test(one_euro_above_the_small_ceilings_is_not_small, fail) :-
+    size_of(nine_persons_one_euro_above_the_small_ceilings, small_enterprise).
 
-% ---- G13 Art 2(1) ----
-test(scope_size_rule_positive) :-
-    scope_of(size_rule_medium_annex_one, in_scope).
-test(scope_size_rule_small_near_miss) :-
-    scope_of(size_rule_small_annex_one, out_of_scope).
-test(scope_size_rule_small_is_not_in_scope, fail) :-
-    scope_of(size_rule_small_annex_one, in_scope).
-test(scope_size_rule_outside_union_near_miss) :-
-    scope_of(size_rule_outside_union, out_of_scope).
-test(scope_size_rule_outside_union_is_not_in_scope, fail) :-
-    scope_of(size_rule_outside_union, in_scope).
-
-% ---- E1 Art 3(1)(a) ----
-test(class_large_annex_one_positive) :-
-    class_of(large_annex_one_essential, essential_entity).
-test(class_medium_annex_one_near_miss) :-
-    class_of(medium_annex_one_at_turnover_ceiling, important_entity).
-test(class_medium_annex_one_is_not_essential, fail) :-
-    class_of(medium_annex_one_at_turnover_ceiling, essential_entity).
-test(class_large_annex_two_near_miss) :-
-    class_of(large_annex_two_important, important_entity).
-test(class_large_annex_two_is_not_essential, fail) :-
-    class_of(large_annex_two_important, essential_entity).
-
-% ---- E2 Art 3(1)(b) ----
-test(class_qualified_trust_service_positive) :-
-    class_of(qualified_trust_service_annex_two, essential_entity).
-test(class_non_qualified_trust_service_near_miss) :-
-    class_of(non_qualified_trust_service_annex_two, important_entity).
-test(class_non_qualified_trust_service_is_not_essential, fail) :-
-    class_of(non_qualified_trust_service_annex_two, essential_entity).
-
-% ---- E3, E4 Art 3(1)(b), E9 Art 3(1)(g) against the sole-provider control ----
-test(class_top_level_domain_registry_positive) :-
-    class_of(top_level_domain_registry_annex_one, essential_entity).
-test(class_domain_name_system_positive) :-
-    class_of(domain_name_system_annex_two, essential_entity).
-test(class_former_operator_positive) :-
-    class_of(former_operator_kept_essential_annex_one, essential_entity).
-test(class_sole_provider_near_miss) :-
-    class_of(sole_provider_annex_one, important_entity).
-test(class_sole_provider_is_not_essential, fail) :-
-    class_of(sole_provider_annex_one, essential_entity).
-
-% ---- E5 Art 3(1)(c) ----
-test(class_medium_electronic_communications_positive) :-
-    class_of(electronic_communications_medium_annex_two, essential_entity).
-test(class_small_electronic_communications_near_miss) :-
-    class_of(electronic_communications_small_annex_two, important_entity).
-test(class_small_electronic_communications_is_not_essential, fail) :-
-    class_of(electronic_communications_small_annex_two, essential_entity).
-
-% ---- E6 Art 3(1)(d) ----
-test(class_central_government_positive) :-
-    class_of(central_government_annex_one, essential_entity).
-test(class_regional_administration_near_miss) :-
-    class_of(regional_administration_annex_one, important_entity).
-test(class_regional_administration_is_not_essential, fail) :-
-    class_of(regional_administration_annex_one, essential_entity).
-
-% ---- E7 Art 3(1)(e): the Annex type is load-bearing ----
-test(class_member_state_identified_positive) :-
-    class_of(member_state_identified_essential_annex_one, essential_entity).
-test(class_identified_outside_annexes_near_miss) :-
-    class_of(identified_outside_annexes_registration, important_entity).
-test(class_identified_outside_annexes_is_not_essential, fail) :-
-    class_of(identified_outside_annexes_registration, essential_entity).
-
-% ---- E8 Art 3(1)(f) and the Art 3(2) default ----
-test(class_critical_entity_positive) :-
+% ---- Art 2(3) and Art 3(1)(f) against Art 2(10) -----------------------------
+test(a_critical_entity_is_essential) :-
     class_of(critical_entity, essential_entity).
-test(class_domain_name_registration_near_miss) :-
-    class_of(domain_name_registration, important_entity).
-test(class_domain_name_registration_is_not_essential, fail) :-
-    class_of(domain_name_registration, essential_entity).
+test(a_dora_exempted_critical_entity_is_out_of_scope) :-
+    class_of(critical_entity_exempted_from_digital_operational_resilience_scope, out_of_scope).
+test(a_dora_exempted_critical_entity_is_not_essential, fail) :-
+    class_of(critical_entity_exempted_from_digital_operational_resilience_scope, essential_entity).
 
-% ---- referral and missing key: never a final answer ----
-test(referral_positive) :-
-    scope_of(unsure_annex_one_communications, needs_legal_review(open_textured(annex_i_type, cite(eu_dir_2022_2555_art_2_1)), _)).
-test(referral_is_not_in_scope, fail) :-
-    scope_of(unsure_annex_one_communications, in_scope).
-test(referral_near_miss_decided_annex_type) :-
-    scope_of(electronic_communications_micro_annex_one, in_scope).
-test(missing_key_positive) :-
-    scope_of(partial_annex_one_only, indeterminate([exempted_from_dora_scope_by_member_state])).
-test(missing_key_is_not_in_scope, fail) :-
-    scope_of(partial_annex_one_only, in_scope).
+% ---- Art 2(7) with Art 2(9) ---------------------------------------------------
+test(central_government_in_security_areas_is_out_of_scope) :-
+    scope_of(central_government_in_security_areas, out_of_scope).
+test(acting_as_trust_service_provider_disapplies_the_exclusion) :-
+    scope_of(central_government_in_security_areas_acting_as_trust_service_provider, in_scope).
+test(acting_as_trust_service_provider_is_not_out_of_scope, fail) :-
+    scope_of(central_government_in_security_areas_acting_as_trust_service_provider, out_of_scope).
 
-% ---- input check ----
-test(input_problem_positive) :-
-    class_of(input_unknown_key, input_problems([unknown_key(colour)])).
-test(input_problem_is_not_out_of_scope, fail) :-
-    class_of(input_unknown_key, out_of_scope).
+% ---- THE GATE OF X1 (reading (12)) -------------------------------------------
+test(the_exclusion_applies_to_central_government) :-
+    security_profile(central_government, Profile),
+    scope_decision(Profile, out_of_scope, Citations),
+    msort(Citations, [cite(eu_dir_2022_2555_art_2_7), cite(eu_dir_2022_2555_art_2_9)]).
+test(the_gate_admits_a_critical_entity_that_is_not_public_administration) :-
+    security_profile(not_public_administration, Profile),
+    scope_decision(Profile, in_scope, [cite(eu_dir_2022_2555_art_2_3)]).
+test(the_gate_gives_no_exclusion_outside_public_administration, fail) :-
+    security_profile(not_public_administration, Profile),
+    scope_decision(Profile, out_of_scope, _).
+test(the_fixture_without_public_administration_is_essential) :-
+    class_of(security_areas_without_public_administration, essential_entity).
+
+% ---- Art 2(2): an Annex type is needed (open question Q2) ---------------------
+test(a_qualified_trust_service_provider_of_annex_ii_type_is_essential) :-
+    class_of(qualified_trust_service_provider, essential_entity).
+test(a_qualified_trust_service_provider_outside_the_annexes_is_out_of_scope) :-
+    scope_of(qualified_trust_service_provider_outside_the_annexes, out_of_scope).
+test(a_qualified_trust_service_provider_outside_the_annexes_is_not_in_scope, fail) :-
+    scope_of(qualified_trust_service_provider_outside_the_annexes, in_scope).
+
+% ---- Art 3(1)(b): qualified against non-qualified trust services -------------
+test(a_non_qualified_trust_service_provider_is_important) :-
+    class_of(non_qualified_trust_service_provider, important_entity).
+test(a_non_qualified_trust_service_provider_is_not_essential, fail) :-
+    class_of(non_qualified_trust_service_provider, essential_entity).
+test(a_top_level_domain_registry_is_essential) :-
+    class_of(top_level_domain_registry, essential_entity).
+test(a_domain_name_system_provider_is_essential) :-
+    class_of(domain_name_system_provider, essential_entity).
+
+% ---- Art 3(1)(c): medium-sized electronic communications ---------------------
+test(a_medium_sized_electronic_communications_provider_is_essential) :-
+    class_of(medium_sized_electronic_communications_provider, essential_entity).
+test(a_small_electronic_communications_provider_is_important) :-
+    class_of(small_electronic_communications_provider, important_entity).
+test(a_small_electronic_communications_provider_is_not_essential, fail) :-
+    class_of(small_electronic_communications_provider, essential_entity).
+test(a_large_electronic_communications_provider_of_annex_ii_type_is_important) :-
+    class_of(large_electronic_communications_provider, important_entity).
+test(a_large_electronic_communications_provider_of_annex_ii_type_is_not_essential, fail) :-
+    class_of(large_electronic_communications_provider, essential_entity).
+
+% ---- Art 2(2)(f) and Art 3(1)(d) ----------------------------------------------
+test(a_central_government_entity_is_essential) :-
+    class_of(central_government_entity, essential_entity).
+test(a_regional_administration_entity_is_important) :-
+    class_of(regional_administration_entity, important_entity).
+test(a_regional_administration_entity_is_not_essential, fail) :-
+    class_of(regional_administration_entity, essential_entity).
+test(a_local_administration_entity_is_out_of_scope) :-
+    scope_of(local_administration_entity, out_of_scope).
+test(a_local_administration_entity_is_not_in_scope, fail) :-
+    scope_of(local_administration_entity, in_scope).
+
+% ---- Art 2(2)(b) to (e) against the baseline that meets none ------------------
+test(the_baseline_is_out_of_scope) :-
+    scope_of(baseline_micro_entity_outside_the_annexes, out_of_scope).
+test(the_baseline_is_not_in_scope, fail) :-
+    scope_of(baseline_micro_entity_outside_the_annexes, in_scope).
+test(a_sole_provider_is_in_scope) :-
+    scope_of(sole_provider_of_an_essential_service, in_scope).
+test(a_disruption_to_public_safety_is_in_scope) :-
+    scope_of(disruption_to_public_safety_security_or_health, in_scope).
+test(a_systemic_risk_is_in_scope) :-
+    scope_of(disruption_inducing_systemic_risk, in_scope).
+test(a_specific_importance_is_in_scope) :-
+    scope_of(critical_by_specific_importance, in_scope).
+
+% ---- Art 3(1)(e) and (g) against the same sole provider -----------------------
+test(a_sole_provider_is_important) :-
+    class_of(sole_provider_of_an_essential_service, important_entity).
+test(a_sole_provider_is_not_essential, fail) :-
+    class_of(sole_provider_of_an_essential_service, essential_entity).
+test(a_sole_provider_identified_as_essential_is_essential) :-
+    class_of(identified_as_essential_by_member_state, essential_entity).
+test(a_former_operator_kept_essential_is_essential) :-
+    class_of(former_operator_kept_essential, essential_entity).
+
+% ---- Art 2(4) and the important default (open question Q10) -------------------
+test(a_domain_name_registration_entity_is_important) :-
+    class_of(domain_name_registration_entity, important_entity).
+test(a_domain_name_registration_entity_is_not_out_of_scope, fail) :-
+    class_of(domain_name_registration_entity, out_of_scope).
 
 :- end_module(test_negative_controls).

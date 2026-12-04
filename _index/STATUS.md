@@ -55,7 +55,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/data_protection/gdpr_administrative_fine_maximum` | 164/164 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art15_access_copy` | 172/172 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art36_3_consultation_request` | 147/147 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/data_protection/gdpr_art6_lawful_basis` | 247/247 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_protection/gdpr_art6_lawful_basis` | 265/265 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art89_research_safeguards` | 146/146 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_arts33_34_breach_notification` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_binding_corporate_rules` | 214/214 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -95,7 +95,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/data_protection/gdpr_records_and_officer` | 200/200 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_representation_and_suspension` | 205/205 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_representative_in_the_union` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/data_protection/gdpr_special_categories` | 247/247 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_protection/gdpr_special_categories` | 192/192 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_territorial_material_scope` | 170/170 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_transfer_dpf` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_transfer_scc` | 232/232 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -116,7 +116,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/dora_ict_third_party_entity_duties` | 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_incident_classification_thresholds` | 256/256 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_incident_report_content` | 264/264 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_incident_report_deadlines` | 278/278 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_incident_report_deadlines` | 224/224 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_incident_reporting` | 228/228 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_information_sharing_arrangements` | 148/148 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_oversight_information_and_investigations` | 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -158,12 +158,12 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/nis2_implementing_regulation_significant_incidents` | 241/241 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_incident_report_content` | 195/195 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_incident_report_deadlines` | 186/186 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/nis2_incident_reporting` | 174/174 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/nis2_incident_reporting` | 228/228 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_information_sharing_voluntary_notification` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_jurisdiction_registration` | 216/216 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_lex_specialis_and_definitions` | 157/157 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_mutual_assistance_and_supervision_cooperation` | 210/210 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/nis2_scope_entity_class` | 242/242 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/nis2_scope_entity_class` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/nis2_supervision_fines` | 191/191 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/procurement/espd_articles_59_60` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/procurement/framework_agreements` | 200/200 | enforced: 13 units: 12 formalized, 1 deferred (1 authorized, 0 expansion), 0 unaccounted | pass | pass | pass |

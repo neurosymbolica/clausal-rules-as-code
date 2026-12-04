@@ -1,24 +1,31 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for eu/nis2_incident_reporting.
-% A TOP-LAYER consumer: import the determination slices' PUBLIC predicates
+% A TOP-LAYER consumer: import the determination slice's PUBLIC predicates
 % you call -- that is the whole import list. Profile keys and subject ids
 % are atoms and need no import.
 %
-% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). Each route has a positive subject and a one-unit
-% near-miss control:
-%   severe_disruption_met            / neither_limb_met                  (limb (a) true / false)
-%   damage_met_disruption_unsure     / disruption_unsure_damage_not_met  (limb (b) true / false)
-%   trust_provider_ongoing_prompt    / ordinary_provider_settled_prompt  (24 / 72 hour notification, point (e) on / off)
-%   disruption_unanswered            / damage_unanswered_disruption_unsure (which key is asked for)
-%   damage_unsure_facts_complete     / disruption_unsure_damage_not_met  (referral / TSP asked first)
-%   ordinary_provider_delayed        / ordinary_provider_delay_unsure    (late / referral inside the limit)
-%   trust_service_unanswered         (TSP asked for between 25 and 72 hours)
-%   significant_ongoing_unanswered   (ONG asked for)
-%   duplicate_and_unknown_keys       / crisp_key_given_unsure            (input problems)
-% The hour boundaries (24/25 and 72/73) are driven in the tests with these
-% subjects, since HOURS_ELAPSED is an argument, not a profile key.
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). The hour counts of reporting_step_timeliness/4 are query
+% ARGUMENTS, not profile keys: the tests pair each timeliness subject with
+% its at-boundary and one-hour-over counts (24/25 and 72/73).
+%
+% Routes and their near-miss controls (one unit apart):
+%   ordinary_entity_limb_a_true          significant, point (a); steps with 72 h
+%   ordinary_entity_both_limbs_false     control: not significant; no step
+%   trust_service_limb_b_true_ongoing    significant, point (b); 24 h + point (e)
+%   limb_b_false_limb_a_unsure           control: limb (b) false -> referral
+%   recorded_significant_both_limbs_false  recorded true settles significant
+%   recorded_not_significant_both_limbs_false  control: recorded false changes nothing
+%   recorded_not_significant_beside_limb_b_true  limb given true comes first
+%   limb_a_absent_limb_b_unsure          absent limb (a) named before referral
+%   significant_trust_service_absent     steps name TSP; settled steps wait on it
+%   significant_ongoing_absent           control: TSP given -> waits on ONG only
+%   limb_a_unsure_trust_service_absent   reading (13): TSP named before referral
+%   early_warning_unsure                 unsure without-undue-delay -> referral
+%   duplicate_and_unknown_key            input problems
+%   crisp_key_given_unsure               input problem: crisp key not boolean
+%   profile_not_a_list                   input problem: wrong_type(profile)
 % =====================================================================
 
 :- module(fixtures, [
@@ -30,98 +37,104 @@
 :- use_module(eu/nis2_incident_reporting/nis2_incident_reporting, [decide_nis2_incident_reporting/2]).
 
 % ---- Subject registry ------------------------------------------------
-nis2_incident_reporting_subject(severe_disruption_met).
-nis2_incident_reporting_subject(neither_limb_met).
-nis2_incident_reporting_subject(damage_met_disruption_unsure).
-nis2_incident_reporting_subject(disruption_unsure_damage_not_met).
-nis2_incident_reporting_subject(disruption_unanswered).
-nis2_incident_reporting_subject(damage_unanswered_disruption_unsure).
-nis2_incident_reporting_subject(trust_provider_ongoing_prompt).
-nis2_incident_reporting_subject(ordinary_provider_settled_prompt).
-nis2_incident_reporting_subject(damage_unsure_facts_complete).
-nis2_incident_reporting_subject(significant_ongoing_unanswered).
-nis2_incident_reporting_subject(ordinary_provider_delayed).
-nis2_incident_reporting_subject(ordinary_provider_delay_unsure).
-nis2_incident_reporting_subject(trust_service_unanswered).
-nis2_incident_reporting_subject(duplicate_and_unknown_keys).
+nis2_incident_reporting_subject(ordinary_entity_limb_a_true).
+nis2_incident_reporting_subject(ordinary_entity_both_limbs_false).
+nis2_incident_reporting_subject(trust_service_limb_b_true_ongoing).
+nis2_incident_reporting_subject(limb_b_false_limb_a_unsure).
+nis2_incident_reporting_subject(recorded_significant_both_limbs_false).
+nis2_incident_reporting_subject(recorded_not_significant_both_limbs_false).
+nis2_incident_reporting_subject(recorded_not_significant_beside_limb_b_true).
+nis2_incident_reporting_subject(limb_a_absent_limb_b_unsure).
+nis2_incident_reporting_subject(significant_trust_service_absent).
+nis2_incident_reporting_subject(significant_ongoing_absent).
+nis2_incident_reporting_subject(limb_a_unsure_trust_service_absent).
+nis2_incident_reporting_subject(early_warning_unsure).
+nis2_incident_reporting_subject(duplicate_and_unknown_key).
 nis2_incident_reporting_subject(crisp_key_given_unsure).
+nis2_incident_reporting_subject(profile_not_a_list).
 
 % ---- Profiles --------------------------------------------------------
-nis2_incident_reporting_profile_for(severe_disruption_met, [
-    attribute(severe_operational_disruption_or_financial_loss, true)
-]).
-nis2_incident_reporting_profile_for(neither_limb_met, [
-    attribute(severe_operational_disruption_or_financial_loss, false),
-    attribute(considerable_damage_to_other_persons, false)
-]).
-nis2_incident_reporting_profile_for(damage_met_disruption_unsure, [
-    attribute(severe_operational_disruption_or_financial_loss, unsure),
-    attribute(considerable_damage_to_other_persons, true)
-]).
-nis2_incident_reporting_profile_for(disruption_unsure_damage_not_met, [
-    attribute(severe_operational_disruption_or_financial_loss, unsure),
-    attribute(considerable_damage_to_other_persons, false)
-]).
-nis2_incident_reporting_profile_for(disruption_unanswered, [
-    attribute(considerable_damage_to_other_persons, false)
-]).
-nis2_incident_reporting_profile_for(damage_unanswered_disruption_unsure, [
-    attribute(severe_operational_disruption_or_financial_loss, unsure)
-]).
-nis2_incident_reporting_profile_for(trust_provider_ongoing_prompt, [
+nis2_incident_reporting_profile_for(ordinary_entity_limb_a_true, [
     attribute(severe_operational_disruption_or_financial_loss, true),
+    attribute(considerable_damage_to_other_persons, false),
+    attribute(trust_service_provider_incident_affects_trust_services, false),
+    attribute(incident_ongoing_at_final_report_due, false),
+    attribute(early_warning_without_undue_delay, true),
+    attribute(incident_notification_without_undue_delay, true)
+]).
+nis2_incident_reporting_profile_for(ordinary_entity_both_limbs_false, [
+    attribute(severe_operational_disruption_or_financial_loss, false),
+    attribute(considerable_damage_to_other_persons, false),
+    attribute(trust_service_provider_incident_affects_trust_services, false),
+    attribute(incident_ongoing_at_final_report_due, false),
+    attribute(early_warning_without_undue_delay, true),
+    attribute(incident_notification_without_undue_delay, true)
+]).
+nis2_incident_reporting_profile_for(trust_service_limb_b_true_ongoing, [
+    attribute(severe_operational_disruption_or_financial_loss, unsure),
+    attribute(considerable_damage_to_other_persons, true),
+    attribute(trust_service_provider_incident_affects_trust_services, true),
+    attribute(incident_ongoing_at_final_report_due, true),
+    attribute(early_warning_without_undue_delay, true),
+    attribute(incident_notification_without_undue_delay, true)
+]).
+nis2_incident_reporting_profile_for(limb_b_false_limb_a_unsure, [
+    attribute(severe_operational_disruption_or_financial_loss, unsure),
     attribute(considerable_damage_to_other_persons, false),
     attribute(trust_service_provider_incident_affects_trust_services, true),
     attribute(incident_ongoing_at_final_report_due, true),
     attribute(early_warning_without_undue_delay, true),
     attribute(incident_notification_without_undue_delay, true)
 ]).
-nis2_incident_reporting_profile_for(ordinary_provider_settled_prompt, [
-    attribute(severe_operational_disruption_or_financial_loss, true),
+nis2_incident_reporting_profile_for(recorded_significant_both_limbs_false, [
+    attribute(severe_operational_disruption_or_financial_loss, false),
     attribute(considerable_damage_to_other_persons, false),
     attribute(trust_service_provider_incident_affects_trust_services, false),
     attribute(incident_ongoing_at_final_report_due, false),
-    attribute(early_warning_without_undue_delay, true),
-    attribute(incident_notification_without_undue_delay, true)
+    attribute(incident_classified_as_significant, true)
 ]).
-nis2_incident_reporting_profile_for(damage_unsure_facts_complete, [
+nis2_incident_reporting_profile_for(recorded_not_significant_both_limbs_false, [
     attribute(severe_operational_disruption_or_financial_loss, false),
-    attribute(considerable_damage_to_other_persons, unsure),
-    attribute(trust_service_provider_incident_affects_trust_services, false),
-    attribute(incident_ongoing_at_final_report_due, false)
-]).
-nis2_incident_reporting_profile_for(significant_ongoing_unanswered, [
-    attribute(considerable_damage_to_other_persons, true),
-    attribute(trust_service_provider_incident_affects_trust_services, false)
-]).
-nis2_incident_reporting_profile_for(ordinary_provider_delayed, [
-    attribute(severe_operational_disruption_or_financial_loss, true),
+    attribute(considerable_damage_to_other_persons, false),
     attribute(trust_service_provider_incident_affects_trust_services, false),
     attribute(incident_ongoing_at_final_report_due, false),
-    attribute(early_warning_without_undue_delay, false),
-    attribute(incident_notification_without_undue_delay, false)
+    attribute(incident_classified_as_significant, false)
 ]).
-nis2_incident_reporting_profile_for(ordinary_provider_delay_unsure, [
+nis2_incident_reporting_profile_for(recorded_not_significant_beside_limb_b_true, [
+    attribute(considerable_damage_to_other_persons, true),
+    attribute(incident_classified_as_significant, false)
+]).
+nis2_incident_reporting_profile_for(limb_a_absent_limb_b_unsure, [
+    attribute(considerable_damage_to_other_persons, unsure)
+]).
+nis2_incident_reporting_profile_for(significant_trust_service_absent, [
+    attribute(severe_operational_disruption_or_financial_loss, true)
+]).
+nis2_incident_reporting_profile_for(significant_ongoing_absent, [
+    attribute(severe_operational_disruption_or_financial_loss, true),
+    attribute(trust_service_provider_incident_affects_trust_services, true)
+]).
+nis2_incident_reporting_profile_for(limb_a_unsure_trust_service_absent, [
+    attribute(severe_operational_disruption_or_financial_loss, unsure),
+    attribute(considerable_damage_to_other_persons, false)
+]).
+nis2_incident_reporting_profile_for(early_warning_unsure, [
     attribute(severe_operational_disruption_or_financial_loss, true),
     attribute(trust_service_provider_incident_affects_trust_services, false),
     attribute(incident_ongoing_at_final_report_due, false),
     attribute(early_warning_without_undue_delay, unsure),
-    attribute(incident_notification_without_undue_delay, unsure)
+    attribute(incident_notification_without_undue_delay, false)
 ]).
-nis2_incident_reporting_profile_for(trust_service_unanswered, [
-    attribute(severe_operational_disruption_or_financial_loss, true),
-    attribute(incident_ongoing_at_final_report_due, false),
-    attribute(incident_notification_without_undue_delay, true)
-]).
-nis2_incident_reporting_profile_for(duplicate_and_unknown_keys, [
+nis2_incident_reporting_profile_for(duplicate_and_unknown_key, [
     attribute(severe_operational_disruption_or_financial_loss, true),
     attribute(severe_operational_disruption_or_financial_loss, false),
-    attribute(unrelated_key, true)
+    attribute(entity_size, large)
 ]).
 nis2_incident_reporting_profile_for(crisp_key_given_unsure, [
     attribute(severe_operational_disruption_or_financial_loss, true),
     attribute(trust_service_provider_incident_affects_trust_services, unsure)
 ]).
+nis2_incident_reporting_profile_for(profile_not_a_list, not_an_attribute_list).
 
 % ---- Convenience wrapper ---------------------------------------------
 nis2_incident_reporting_assess(Subject, Result) :-

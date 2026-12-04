@@ -16,7 +16,7 @@ engines.</p>
 
 <div class="facts" markdown>
 <div><strong>189</strong><span>domains: 149 EU, 2 German, 5 Swiss, 11 UK, 3 Chinese, 5 Indian, 3 US, 6 Singapore, 4 UAE, 1 Jersey</span></div>
-<div><strong>38,188</strong><span>domain tests, all passing</span></div>
+<div><strong>38,120</strong><span>domain tests, all passing</span></div>
 <div><strong>121</strong><span>statute units tracked in the first eight domains: 65 formalized, 56 left out with a stated reason</span></div>
 <div><strong>EUPL-1.2</strong><span>open source, the EU's own licence</span></div>
 </div>

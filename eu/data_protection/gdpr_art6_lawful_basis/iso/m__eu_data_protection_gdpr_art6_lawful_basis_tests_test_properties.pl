@@ -4,135 +4,154 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(reif), [memberd_t/3]).
-:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_gdpr_art6_lawful_basis, [lawful_basis_status/4, purpose_compatibility/4, decide_gdpr_art6_lawful_basis/2, gdpr_art6_lawful_basis_checklist/2]).
+:- use_module(formalize_lib, [profile_lacks/2]).
+:- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_gdpr_art6_lawful_basis, [lawful_basis_status/4, purpose_compatibility/4, decide_gdpr_art6_lawful_basis/2]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_kernel, [gdpr_art6_lawful_basis_input_problems/2]).
 :- use_module(m__eu_data_protection_gdpr_art6_lawful_basis_fixtures, [gdpr_art6_lawful_basis_subject/1, gdpr_art6_lawful_basis_profile_for/2]).
+
+statement(Value, attested(Value, attestation(controller_host, stated_on_2026_11_30, stated_reason, none))).
+
+subject_set(SubjectSet) :-
+    findall(Subject, gdpr_art6_lawful_basis_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet).
 
 subject_classifies(Subject) :-
     gdpr_art6_lawful_basis_subject(Subject),
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
     decide_gdpr_art6_lawful_basis(Profile, _Verdict).
 
-result_kind(eligible, final).
-result_kind(ineligible, final).
-result_kind(purpose_compatible, final).
-result_kind(purpose_not_compatible, final).
-result_kind(compatibility_test_not_engaged, final).
-result_kind(compatibility_not_ascertained, final).
-result_kind(indeterminate([_]), not_final).
-result_kind(needs_legal_review(_, _), not_final).
-result_kind(input_problems([_|_]), not_final).
+lawful_answer_term(Profile, answer(Result, Basis, Citations)) :-
+    lawful_basis_status(Profile, Result, Basis, Citations).
 
-query_names([lawful_basis_status, purpose_compatibility, input_check, checklist]).
+purpose_answer_term(Profile, answer(Result, Basis, Citations)) :-
+    purpose_compatibility(Profile, Result, Basis, Citations).
 
-answer_count(Profile, lawful_basis_status, Count) :-
-    findall(Result, lawful_basis_status(Profile, Result, _, _), Results),
-    length(Results, Count).
-answer_count(Profile, purpose_compatibility, Count) :-
-    findall(Result, purpose_compatibility(Profile, Result, _, _), Results),
-    length(Results, Count).
-answer_count(Profile, input_check, Count) :-
-    findall(Problems, gdpr_art6_lawful_basis_input_problems(Profile, Problems), ProblemLists),
-    length(ProblemLists, Count).
-answer_count(Profile, checklist, Count) :-
-    findall(Items, gdpr_art6_lawful_basis_checklist(Profile, Items), ItemLists),
-    length(ItemLists, Count).
+lawful_deterministic(Subject) :-
+    gdpr_art6_lawful_basis_subject(Subject),
+    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
+    findall(Answer, lawful_answer_term(Profile, Answer), [_]).
 
-lawful_outputs(Subject, Kind, Basis, Citations) :-
+purpose_deterministic(Subject) :-
+    gdpr_art6_lawful_basis_subject(Subject),
+    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
+    findall(Answer, purpose_answer_term(Profile, Answer), [_]).
+
+input_check_deterministic(Subject) :-
+    gdpr_art6_lawful_basis_subject(Subject),
+    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
+    findall(Problems, gdpr_art6_lawful_basis_input_problems(Profile, Problems), [_]).
+
+lawful_citation(cite(Key)) :-
+    member(Key, [eu_reg_2016_679_art_6_1, eu_reg_2016_679_art_6_1_a, eu_reg_2016_679_art_6_1_b, eu_reg_2016_679_art_6_1_c, eu_reg_2016_679_art_6_1_d, eu_reg_2016_679_art_6_1_e, eu_reg_2016_679_art_6_1_f, eu_reg_2016_679_art_6_1_second_subpara, eu_reg_2016_679_art_6_3]).
+
+purpose_citation(cite(Key)) :-
+    member(Key, [eu_reg_2016_679_art_6_4, eu_reg_2016_679_art_6_4_a, eu_reg_2016_679_art_6_4_b, eu_reg_2016_679_art_6_4_c, eu_reg_2016_679_art_6_4_d, eu_reg_2016_679_art_6_4_e]).
+
+eligible_basis_item(outside_fact(_, attested(true, _))).
+eligible_basis_item(flagged(_, attested(true, _))).
+
+ineligible_basis_item(outside_fact(_, attested(false, _))).
+
+lawful_shape(eligible, Basis, Citations) :-
+    member(cite(eu_reg_2016_679_art_6_1), Citations),
+    maplist(lawful_citation, Citations),
+    maplist(eligible_basis_item, Basis).
+lawful_shape(ineligible, Basis, Citations) :-
+    member(cite(eu_reg_2016_679_art_6_1), Citations),
+    maplist(lawful_citation, Citations),
+    maplist(ineligible_basis_item, Basis).
+lawful_shape(indeterminate([_]), [], []).
+lawful_shape(needs_legal_review(_, _), [], []).
+lawful_shape(input_problems([_|_]), [], []).
+
+purpose_shape(compatibility_test_not_engaged, [], [cite(eu_reg_2016_679_art_6_4)]).
+purpose_shape(purpose_compatible, [], [cite(eu_reg_2016_679_art_6_4)]).
+purpose_shape(purpose_not_compatible, [], [cite(eu_reg_2016_679_art_6_4)]).
+purpose_shape(compatibility_not_ascertained, [], Citations) :-
+    length(Citations, 6),
+    maplist(purpose_citation, Citations).
+purpose_shape(indeterminate([_]), [], []).
+purpose_shape(needs_legal_review(_, _), [], []).
+purpose_shape(input_problems([_|_]), [], []).
+
+lawful_well_shaped(Subject) :-
     gdpr_art6_lawful_basis_subject(Subject),
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
     lawful_basis_status(Profile, Result, Basis, Citations),
-    result_kind(Result, Kind).
+    lawful_shape(Result, Basis, Citations).
 
-purpose_outputs(Subject, Kind, Basis, Citations) :-
+purpose_well_shaped(Subject) :-
     gdpr_art6_lawful_basis_subject(Subject),
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
     purpose_compatibility(Profile, Result, Basis, Citations),
-    result_kind(Result, Kind).
+    purpose_shape(Result, Basis, Citations).
 
-lawful_citation_vocabulary([cite(eu_reg_2016_679_art_6_1), cite(eu_reg_2016_679_art_6_1_a), cite(eu_reg_2016_679_art_6_1_b), cite(eu_reg_2016_679_art_6_1_c), cite(eu_reg_2016_679_art_6_1_d), cite(eu_reg_2016_679_art_6_1_e), cite(eu_reg_2016_679_art_6_1_f), cite(eu_reg_2016_679_art_6_1_second_subpara), cite(eu_reg_2016_679_art_6_3)]).
-
-never_named_keys([consent_given_and_conditions_met, legal_obligation_laid_down_by_law, public_interest_task_laid_down_by_law, child_data_subject, special_category, link_between_purposes_taken_into_account, collection_context_taken_into_account, nature_of_data_taken_into_account, possible_consequences_taken_into_account, appropriate_safeguards_taken_into_account]).
-
-named_missing_key(Subject, MissingKey) :-
+lacks_key(Key, Subject) :-
     gdpr_art6_lawful_basis_subject(Subject),
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
-    lawful_basis_status(Profile, indeterminate([MissingKey]), _, _).
-named_missing_key(Subject, MissingKey) :-
+    profile_lacks(Profile, Key).
+
+special_category_changes_nothing(Subject) :-
     gdpr_art6_lawful_basis_subject(Subject),
     gdpr_art6_lawful_basis_profile_for(Subject, Profile),
-    purpose_compatibility(Profile, indeterminate([MissingKey]), _, _).
+    profile_lacks(Profile, special_category),
+    statement(true, Special),
+    lawful_basis_status(Profile, Result, _, Citations),
+    lawful_basis_status([attribute(special_category, Special)|Profile], Result, _, Citations).
+
+child_changes_nothing(Subject) :-
+    gdpr_art6_lawful_basis_subject(Subject),
+    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
+    profile_lacks(Profile, child_data_subject),
+    statement(true, Child),
+    lawful_basis_status(Profile, Result, _, Citations),
+    lawful_basis_status([attribute(child_data_subject, Child)|Profile], ChildResult, _, Citations),
+    functor(Result, Name, Arity),
+    functor(ChildResult, Name, Arity).
 
 test(totality_every_subject_classifies) :-
-    findall(Subject, gdpr_art6_lawful_basis_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
+    subject_set(SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_query_answers_once) :-
-    findall(Subject, gdpr_art6_lawful_basis_subject(Subject), Subjects),
-    length(Subjects, SubjectCount),
-    query_names(QueryNames),
-    length(QueryNames, QueryCount),
-    findall(Subject - QueryName, (member(Subject, Subjects), gdpr_art6_lawful_basis_profile_for(Subject, Profile), member(QueryName, QueryNames), answer_count(Profile, QueryName, 1)), Ones),
-    length(Ones, OneCount),
-    ExpectedCount is SubjectCount * QueryCount,
-    OneCount =:= ExpectedCount.
-test(every_lawful_result_is_in_the_vocabulary) :-
-    findall(Subject, gdpr_art6_lawful_basis_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, lawful_outputs(Subject, _, _, _), Classified),
-    sort(Classified, SubjectSet).
-test(every_purpose_result_is_in_the_vocabulary) :-
-    findall(Subject, gdpr_art6_lawful_basis_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, purpose_outputs(Subject, _, _, _), Classified),
-    sort(Classified, SubjectSet).
-test(some_lawful_answers_are_not_final) :-
-    lawful_outputs(empty_profile, not_final, [], []).
-test(a_final_answer_cites_article_6_1) :-
-    lawful_outputs(claimed_contract_holds, final, _, Citations),
-    memberd_t(cite(eu_reg_2016_679_art_6_1), Citations, true).
-test(a_final_citation_is_in_the_vocabulary) :-
-    lawful_outputs(every_way_fails, final, _, [Citation|_]),
-    lawful_citation_vocabulary(Vocabulary),
-    memberd_t(Citation, Vocabulary, true).
-test(purpose_basis_is_empty) :-
-    purpose_outputs(purpose_compatible, final, [], [_]).
-test(a_missing_key_is_named) :-
-    named_missing_key(empty_profile, contract_necessary).
+test(determinism_lawful_basis_status_answers_once) :-
+    subject_set(SubjectSet),
+    findall(Subject, lawful_deterministic(Subject), Deterministic),
+    sort(Deterministic, SubjectSet).
+test(determinism_purpose_compatibility_answers_once) :-
+    subject_set(SubjectSet),
+    findall(Subject, purpose_deterministic(Subject), Deterministic),
+    sort(Deterministic, SubjectSet).
+test(determinism_the_input_check_answers_once) :-
+    subject_set(SubjectSet),
+    findall(Subject, input_check_deterministic(Subject), Deterministic),
+    sort(Deterministic, SubjectSet).
+test(every_lawful_basis_answer_has_its_shape) :-
+    subject_set(SubjectSet),
+    findall(Subject, lawful_well_shaped(Subject), Shaped),
+    sort(Shaped, SubjectSet).
+test(every_purpose_compatibility_answer_has_its_shape) :-
+    subject_set(SubjectSet),
+    findall(Subject, purpose_well_shaped(Subject), Shaped),
+    sort(Shaped, SubjectSet).
+test(a_special_category_never_changes_result_or_citations) :-
+    findall(Subject, lacks_key(special_category, Subject), Lacking),
+    sort(Lacking, LackingSet),
+    LackingSet = [_|_],
+    findall(Subject, special_category_changes_nothing(Subject), Unchanged),
+    sort(Unchanged, LackingSet).
+test(a_child_never_changes_the_kind_of_result_or_citations) :-
+    findall(Subject, lacks_key(child_data_subject, Subject), Lacking),
+    sort(Lacking, LackingSet),
+    LackingSet = [_|_],
+    findall(Subject, child_changes_nothing(Subject), Unchanged),
+    sort(Unchanged, LackingSet).
+test(the_input_check_answers_once_for_odd_terms) :-
+    findall(Problems, gdpr_art6_lawful_basis_input_problems(_, Problems), [[wrong_type(profile)]]),
+    findall(Problems, gdpr_art6_lawful_basis_input_problems([attribute(_, _)|_], Problems), [[wrong_type(profile)]]),
+    findall(Problems, gdpr_art6_lawful_basis_input_problems(42, Problems), [[wrong_type(profile)]]).
 
-test(no_query_answers_twice_or_never, fail) :-
-    gdpr_art6_lawful_basis_subject(Subject),
-    gdpr_art6_lawful_basis_profile_for(Subject, Profile),
-    query_names(QueryNames),
-    member(QueryName, QueryNames),
-    answer_count(Profile, QueryName, Count),
-    dif(Count, 1).
-test(a_not_final_lawful_answer_carries_no_basis_or_citation, fail) :-
-    lawful_outputs(_, not_final, Basis, Citations),
-    dif(Basis - Citations, [] - []).
-test(a_final_answer_without_article_6_1, fail) :-
-    lawful_outputs(_, final, _, Citations),
-    memberd_t(cite(eu_reg_2016_679_art_6_1), Citations, false).
-test(a_final_citation_outside_the_vocabulary, fail) :-
-    lawful_outputs(_, final, _, Citations),
-    member(Citation, Citations),
-    lawful_citation_vocabulary(Vocabulary),
-    memberd_t(Citation, Vocabulary, false).
-test(purpose_basis_is_never_filled, fail) :-
-    purpose_outputs(_, _, Basis, _),
-    dif(Basis, []).
-test(a_not_final_purpose_answer_carries_no_citation, fail) :-
-    purpose_outputs(_, not_final, _, Citations),
-    dif(Citations, []).
-test(an_outside_fact_or_optional_key_is_never_named_missing, fail) :-
-    named_missing_key(_, MissingKey),
-    never_named_keys(NeverNamed),
-    memberd_t(MissingKey, NeverNamed, true).
-
-cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_once, every_lawful_result_is_in_the_vocabulary, every_purpose_result_is_in_the_vocabulary, some_lawful_answers_are_not_final, a_final_answer_cites_article_6_1, a_final_citation_is_in_the_vocabulary, purpose_basis_is_empty, a_missing_key_is_named]).
-cp_test_fail_names([no_query_answers_twice_or_never, a_not_final_lawful_answer_carries_no_basis_or_citation, a_final_answer_without_article_6_1, a_final_citation_outside_the_vocabulary, purpose_basis_is_never_filled, a_not_final_purpose_answer_carries_no_citation, an_outside_fact_or_optional_key_is_never_named_missing]).
+cp_test_names([totality_every_subject_classifies, determinism_lawful_basis_status_answers_once, determinism_purpose_compatibility_answers_once, determinism_the_input_check_answers_once, every_lawful_basis_answer_has_its_shape, every_purpose_compatibility_answer_has_its_shape, a_special_category_never_changes_result_or_citations, a_child_never_changes_the_kind_of_result_or_citations, the_input_check_answers_once_for_odd_terms]).
+cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

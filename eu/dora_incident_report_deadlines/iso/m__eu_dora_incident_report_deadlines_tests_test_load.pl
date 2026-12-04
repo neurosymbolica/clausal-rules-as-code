@@ -4,73 +4,88 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_dora_incident_report_deadlines_kernel, [dora_incident_report_deadlines_input_problems/2, real_gregorian_date/1, argument_problems/2, add_hours_to_moment/5, moment_not_later_than/4, moment_later_than/4, next_working_day/3, end_rounded_down_to_hour/2]).
-:- use_module(m__eu_dora_incident_report_deadlines_citations, [citation/2, implements/1, citation_vocabulary/1]).
+:- use_module(m__eu_dora_incident_report_deadlines_kernel, [dora_incident_report_deadlines_input_problems/2, dora_incident_report_deadlines_argument_problems/2]).
+:- use_module(m__eu_dora_incident_report_deadlines_citations, [citation/2, implements/1]).
 
+test(the_kernel_input_check_loads) :-
+    dora_incident_report_deadlines_input_problems([], []).
+test(the_kernel_input_check_gives_one_answer) :-
+    findall(Problems, dora_incident_report_deadlines_input_problems([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [date(2025, 12, 25)])], Problems), Answers),
+    Answers == [[]].
+test(the_kernel_input_check_refuses_a_non_list) :-
+    dora_incident_report_deadlines_input_problems(profile, [wrong_type(profile)]).
+test(the_kernel_argument_check_loads) :-
+    dora_incident_report_deadlines_argument_problems([date_argument(awareness_date, date(2025, 12, 1)), hour_argument(awareness_hour, 10), minute_argument(awareness_minute, 30)], []).
+test(the_kernel_argument_check_names_an_hour_at_fault) :-
+    dora_incident_report_deadlines_argument_problems([hour_argument(intermediate_report_hour, 24)], [wrong_type(intermediate_report_hour)]).
 test(the_deadline_atoms_are_distinct) :-
     dif(met, not_met).
 test(the_duty_atoms_are_distinct) :-
     dif(inform_competent_authority_of_inability, explain_reasons_for_delay).
-test(the_status_compounds_are_distinct) :-
-    dif(indeterminate([bank_holidays]), input_problems([wrong_type(profile)])).
-test(the_end_term_carries_date_hour_and_minute) :-
+test(the_reading_atom_is_not_a_deadline_atom) :-
+    dif(start_of_hour, met),
+    dif(start_of_hour, not_met).
+test(met_is_met) :-
+    met == met.
+test(the_period_end_result_builds_and_destructures) :-
     Result = ends(period_end(date(2025, 12, 4), 10, 30)),
     Result = ends(period_end(EndDate, EndHour, EndMinute)),
     EndDate == date(2025, 12, 4),
     EndHour == 10,
     EndMinute == 30.
-test(the_reading_term_carries_start_of_hour) :-
+test(a_midnight_end_is_hour_twenty_four) :-
+    Result = ends(period_end(date(2025, 12, 5), 24, 0)),
+    Result = ends(period_end(_, EndHour, EndMinute)),
+    EndHour == 24,
+    EndMinute == 0.
+test(the_reading_term_builds_and_destructures) :-
     Reading = drafters_reading(start_of_hour),
     Reading = drafters_reading(ReadingName),
     ReadingName == start_of_hour.
-test(the_duty_term_lists_the_two_parts_in_order) :-
+test(the_duty_term_keeps_the_order_of_the_unit) :-
     Result = duties([inform_competent_authority_of_inability, explain_reasons_for_delay]),
     Result = duties([FirstDuty, SecondDuty]),
     FirstDuty == inform_competent_authority_of_inability,
     SecondDuty == explain_reasons_for_delay.
-test(the_facade_verdict_carries_status_and_citations) :-
+test(the_indeterminate_status_names_one_key) :-
+    Status = indeterminate([bank_holidays]),
+    Status = indeterminate([MissingKey]),
+    MissingKey == bank_holidays.
+test(the_input_problems_status_carries_its_items) :-
+    Status = input_problems([wrong_type(profile), contradictory_inputs([awareness_date, initial_notification_date])]),
+    Status = input_problems([FirstProblem, SecondProblem]),
+    FirstProblem == wrong_type(profile),
+    SecondProblem = contradictory_inputs([StartKey, MomentKey]),
+    StartKey == awareness_date,
+    MomentKey == initial_notification_date.
+test(the_verdict_term_carries_status_and_citations) :-
     Verdict = dora_incident_report_deadlines_verdict(met, [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]),
     Verdict = dora_incident_report_deadlines_verdict(Status, Citations),
     Status == met,
     Citations == [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)].
-test(the_weekend_rule_citation_is_recorded) :-
-    citation(eu_reg_2025_301_art_5_4, _Record).
+test(the_initial_notification_citation_is_recorded) :-
+    citation(eu_reg_2025_301_art_5_1_a, _Record).
+test(the_final_report_citations_are_recorded) :-
+    citation(eu_reg_2025_301_art_5_1_c, _MonthRecord),
+    citation(eu_reg_1971_1182_art_3_1, _DayRecord),
+    citation(eu_reg_1971_1182_art_3_2_c, _EndRecord).
 test(the_delay_notice_citation_is_recorded) :-
-    citation(eu_reg_2025_301_art_5_3, _Record).
-test(the_one_month_citation_is_an_answer_key) :-
-    citation_vocabulary(eu_reg_1971_1182_art_3_2_c).
+    citation(eu_reg_2025_301_art_5_3, Record),
+    member(label - _Label, Record),
+    member(ref - _Reference, Record),
+    member(verbatim - _Verbatim, Record).
 test(a_provision_marker_is_implemented) :-
     implements(eu_reg_2025_301_art_5_5).
-test(a_well_formed_profile_has_no_problem) :-
-    dora_incident_report_deadlines_input_problems([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [date(2025, 12, 8)])], []).
-test(an_unknown_key_is_named) :-
-    dora_incident_report_deadlines_input_problems([attribute(unexpected, 1)], [unknown_key(unexpected)]).
-test(an_hour_out_of_range_is_wrong_type) :-
-    argument_problems([argument(awareness_hour, hour, 24)], [wrong_type(awareness_hour)]).
-test(a_real_input_day) :-
-    real_gregorian_date(date(2024, 2, 29)).
-test(seventy_two_hours_from_half_past_ten) :-
-    add_hours_to_moment(date(2025, 12, 1), 10, 30, 72, period_end(date(2025, 12, 4), 10, 30)).
-test(the_end_at_the_minute_is_not_later) :-
-    moment_not_later_than(date(2025, 12, 4), 10, 30, period_end(date(2025, 12, 4), 10, 30)).
-test(one_minute_after_the_end_is_later) :-
-    moment_later_than(date(2025, 12, 4), 10, 31, period_end(date(2025, 12, 4), 10, 30)).
-test(the_next_working_day_after_a_saturday) :-
-    next_working_day(date(2025, 12, 6), [], date(2025, 12, 8)).
-test(the_other_reading_rounds_down_to_the_hour) :-
-    end_rounded_down_to_hour(period_end(date(2025, 12, 4), 10, 30), period_end(date(2025, 12, 4), 10, 0)).
 
-test(a_provision_marker_is_not_an_answer_key, fail) :-
-    citation_vocabulary(eu_reg_2025_301_art_5_5).
-test(an_invented_citation_is_not_recorded, fail) :-
-    citation(eu_todo_primary_source, _Record).
-test(a_day_that_does_not_exist_is_not_a_date, fail) :-
-    real_gregorian_date(date(2025, 2, 29)).
-test(one_minute_after_the_end_is_not_not_later, fail) :-
-    moment_not_later_than(date(2025, 12, 4), 10, 31, period_end(date(2025, 12, 4), 10, 30)).
+test(a_good_hour_is_not_named_at_fault, fail) :-
+    dora_incident_report_deadlines_argument_problems([hour_argument(intermediate_report_hour, 23)], [wrong_type(intermediate_report_hour)]).
+test(met_is_not_not_met, fail) :-
+    met == not_met.
+test(a_shortened_citation_is_not_recorded, fail) :-
+    citation(eu_reg_2025_301_art_5, _Record).
 
-cp_test_names([the_deadline_atoms_are_distinct, the_duty_atoms_are_distinct, the_status_compounds_are_distinct, the_end_term_carries_date_hour_and_minute, the_reading_term_carries_start_of_hour, the_duty_term_lists_the_two_parts_in_order, the_facade_verdict_carries_status_and_citations, the_weekend_rule_citation_is_recorded, the_delay_notice_citation_is_recorded, the_one_month_citation_is_an_answer_key, a_provision_marker_is_implemented, a_well_formed_profile_has_no_problem, an_unknown_key_is_named, an_hour_out_of_range_is_wrong_type, a_real_input_day, seventy_two_hours_from_half_past_ten, the_end_at_the_minute_is_not_later, one_minute_after_the_end_is_later, the_next_working_day_after_a_saturday, the_other_reading_rounds_down_to_the_hour]).
-cp_test_fail_names([a_provision_marker_is_not_an_answer_key, an_invented_citation_is_not_recorded, a_day_that_does_not_exist_is_not_a_date, one_minute_after_the_end_is_not_not_later]).
+cp_test_names([the_kernel_input_check_loads, the_kernel_input_check_gives_one_answer, the_kernel_input_check_refuses_a_non_list, the_kernel_argument_check_loads, the_kernel_argument_check_names_an_hour_at_fault, the_deadline_atoms_are_distinct, the_duty_atoms_are_distinct, the_reading_atom_is_not_a_deadline_atom, met_is_met, the_period_end_result_builds_and_destructures, a_midnight_end_is_hour_twenty_four, the_reading_term_builds_and_destructures, the_duty_term_keeps_the_order_of_the_unit, the_indeterminate_status_names_one_key, the_input_problems_status_carries_its_items, the_verdict_term_carries_status_and_citations, the_initial_notification_citation_is_recorded, the_final_report_citations_are_recorded, the_delay_notice_citation_is_recorded, a_provision_marker_is_implemented]).
+cp_test_fail_names([a_good_hour_is_not_named_at_fault, met_is_not_not_met, a_shortened_citation_is_not_recorded]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

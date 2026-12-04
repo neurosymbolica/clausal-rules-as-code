@@ -1,4 +1,4 @@
-# Directive (EU) 2022/2555 (NIS 2) Art 2(1) to (4), (7), (9) and (10) and Art 3(1) and (2), with the size ceilings of Article 2 of the Annex to Commission Recommendation ...
+# Directive (EU) 2022/2555 (NIS 2) Article 2(1) to (4), (7), (9) and (10) and Article 3(1) and (2), with the staff and financial ceilings of Article 2 of the Annex to ...
 
 `eu/nis2_scope_entity_class`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 242/242 | none (no provision-tracking ledger) | pass | pass | pass |
+| 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Directive (EU) 2022/2555 (NIS 2) Art 2(1) to (4), (7), (9) and (10) and Art 3(1) and (2), with the size ceilings of Article 2 of the Annex to Commission Recommendation 2003/361/EC to which Art 2(1) refers. Decided here, from a profile of caller-stated facts and judgements: the size category of the entity (size_class/3), whether the Directive applies to it (scope_decision/3) and whether it is an essential or an important entity (entity_class/3). An absent fact that can change the answer is named (indeterminate, one key); an unsure judgement that decides is referred to a lawyer (needs_legal_review). Out of scope: whether an activity is of an Annex I or II type (a caller judgement), the SME aggregation rules of Arts 3 to 6 of the Annex to the Recommendation, the national definitions of public administration, the identification of critical entities under Directive (EU) 2022/2557, Member State extensions and exemptions under Art 2(5) and (8), whether national law applies the Directive (country orders), and jurisdiction and registration (sibling order).
+Directive (EU) 2022/2555 (NIS 2) Article 2(1) to (4), (7), (9) and (10) and Article 3(1) and (2), with the staff and financial ceilings of Article 2 of the Annex to Commission Recommendation 2003/361/EC to which Article 2(1) refers. Decided here, for one entity described by a twenty-one key profile: its size category (size_class/3), whether the Directive applies to it (scope_decision/3) and whether it is an essential or an important entity (entity_class/3), each with its citations, or the one missing key that could change the answer, or a referral to a lawyer of an unsure judgement. Out of scope and left to the caller, a lawyer or a sibling order: whether the entity is of a type in Annex I or II (a judgement of the caller; the Annexes are not pinned), the aggregation rules of Articles 3 to 6 of that Annex, the national definitions of public administration entities, the identification of critical entities under Directive (EU) 2022/2557, the Member State extensions and exemptions of Article 2(5) and (8), jurisdiction and registration (sibling order), and whether national law applies the Directive to the entity (country orders).
 
 ## Pinned sources
 

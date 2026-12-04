@@ -20,7 +20,8 @@ modules:
 # per submodule -- keep in sync with the :- module(...) export lists re-exported
 # via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
-  # -- kernel.clausal -- (gdpr_special_categories_input_problems/2 is re-exported by queries.clausal)
+  # -- kernel.clausal --
+  # (gdpr_special_categories_input_problems/2 is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
   # -- processing_permitted.clausal --
@@ -44,11 +45,11 @@ public_interface:
   - "gdpr_special_categories_profile_keys/1"
   - "gdpr_special_categories_input_problems/2"
   - "gdpr_special_categories_what_if/4"
+  - "special_category_verdict/4"
   - "input_problems/1"
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  - "special_category_verdict/4"
   - "indeterminate/1"
   - "needs_legal_review/2"
   - "open_textured/2"
@@ -71,34 +72,39 @@ public_interface:
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. None: the domain imports only the kit (formalize_lib).
+# domain imports. It imports only the kit (formalize_lib) and library(reif),
+# no domain backbone package.
 uses: []
 
-scope: "Regulation (EU) 2016/679 (GDPR) Art 9(1)-(4) and Art 10: is the proposed
-  processing barred by the Art 9(1) prohibition on special categories of personal
-  data (unless the one exception claimed under Art 9(2)(a)-(j) applies, with the
-  Art 9(3) professional-secrecy condition for point (h) and the Art 9(4) Member
-  State further conditions for genetic, biometric and health data), or by the
-  Art 10 limits on personal data relating to criminal convictions and offences
-  (official authority, or authorisation by Union or Member State law with
-  appropriate safeguards; no comprehensive register outside official authority)?
-  eligible means only that Art 9 and Art 10 do not bar the processing. Open-textured
-  terms are the user's judgements and the existence of Union or Member State law is
-  an attested outside fact; both are referred, never invented. Out of scope: the
-  Art 6 lawful basis (sibling eu/data-protection/gdpr-art6-lawfulness), the Art 7
-  consent conditions and withdrawal, the Art 89(1) safeguards (a judgement here),
-  the content of national law, and Arts 5, 22(4), 35 and 37."
+scope: "Regulation (EU) 2016/679 (GDPR) Articles 9 and 10. Decided here: whether
+  the Article 9(1) prohibition on processing special categories of personal data
+  reaches the processing (eight categories; genetic and biometric data read with
+  Art 4(13) and 4(14), health data with Art 4(15)); whether the ONE claimed Article
+  9(2) exception, points (a) to (j) (point (a) with the consent definition of Art
+  4(11), point (h) with the professional secrecy of Art 9(3)), lifts it; how Member
+  State further conditions under Article 9(4) affect an otherwise met exception;
+  and whether criminal-offence data may be processed under Article 10 (official
+  authority, or an authorising law with appropriate safeguards; a comprehensive
+  register only under official authority). Open-textured judgements are the user's
+  and are referred when unsure; the existence of Union or Member State law is an
+  attested outside fact (ruling A2). Out of scope: the Article 6(1) lawful basis
+  (sibling gdpr-art6-lawful-basis), the Article 7 conditions and withdrawal of
+  consent, the Article 89(1) safeguards (a user judgement), the content of the
+  Union or Member State law referred to, and Articles 5, 22(4), 35 and 37."
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504: Art 9(1), Art 9(2) points (a)-(j), Art 9(3), Art 9(4)"
-  - "Regulation (EU) 2016/679, consolidated text 02016R0679-20160504: Art 10 (processing of personal data relating to criminal convictions and offences)"
-  - "Regulation (EU) 2016/679, consolidated text 02016R0679-20160504: Art 4(11) (consent), Art 4(13) (genetic data), Art 4(14) (biometric data), Art 4(15) (data concerning health), applied as definitions and never cited in a verdict"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27
+    April 2016 on the protection of natural persons with regard to the processing
+    of personal data and on the free movement of such data (General Data Protection
+    Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504:
+    Article 4(11), 4(13), 4(14), 4(15), Article 9(1), 9(2)(a)-(j), 9(3), 9(4) and
+    Article 10"
 
 query_interface:
-  3: "processing_permitted_status/2"         # status_determination: the STATUS of the verdict
-  7: "processing_permitted_checklist/2"      # justification: item(Id, Outcome, cite(Key)) per requirement
-  13: "processing_permitted/2"               # compliance_check: is the proposed processing allowed
-  16: "gdpr_special_categories_what_if/4"    # what_if: re-evaluate under an overridden key
+  3: "decide_special_category_processing/2"   # status_determination: the whole verdict
+  13: "processing_permitted/2"                # compliance_check: is the processing allowed
+  7: "processing_permitted_checklist/2"       # justification: one cite(...) per checklist item
+  16: "gdpr_special_categories_what_if/4"     # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings
@@ -156,12 +162,13 @@ deferred_set:
   open: formalisable; to be formalised in a later change to the orders, not in this
     order's rules; the deferral stands for this run.
 - not_formalized_because: in_sibling
-  decided_in: gdpr-art6-lawfulness
+  decided_in: gdpr-art6-lawful-basis
   what: art6_lawful_basis
   instrument: Regulation (EU) 2016/679 Art 6
   reason: Art 9 prohibits special-category processing and Art 10 limits offence-data
-    processing in addition to the Art 6 lawful basis; the sibling eu/data-protection/gdpr-art6-lawfulness
-    owns that determination.
+    processing in addition to the Art 6 lawful basis; the sibling eu/data_protection/gdpr-art6-lawful-basis
+    owns that determination (Art 6(1)(a) to (f); the earlier sibling gdpr-art6-lawfulness
+    is retired, the project owner's the ruling).
   consequence: eligible here does not mean lawful. The caller must still establish
     an Art 6(1) lawful basis itself (for example with the sibling Article 6 order),
     and Art 10 reaches only processing based on Article 6(1).
@@ -187,18 +194,20 @@ deferred_set:
     refers instead of being checked.
   declaration: exception_modelled
 - debt: true
-  what: genetic_and_biometric_definitions_stated_by_user
+  what: genetic_and_biometric_definitions_as_crisp_flags
   units:
   - 02016R0679-20160504#point_004_13
   - 02016R0679-20160504#point_004_14
   reason: 'Open question Q8: genetic data (Art 4(13)) and biometric data (Art 4(14))
-    are crisp flags (genetic_data_present, biometric_data_present) that the user states
-    from the definitions; the definitions are not decomposed into their elements and
-    no limb tests them.'
+    are crisp flags the user states (genetic_data_present, biometric_data_present);
+    the definitions are not decomposed into their elements, and the order names no
+    citation key for them in any verdict or referral.'
   consequence: The caller must apply the Art 4(13) and Art 4(14) definitions itself
-    when setting genetic_data_present and biometric_data_present; the answer takes
-    those flags as given.
+    before stating genetic_data_present or biometric_data_present; the order takes
+    each flag as given.
   declaration: answered_with_caveat
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
 
 excluded_set:
 - what: consent_withdrawal_and_conditions
