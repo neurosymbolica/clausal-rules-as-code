@@ -16,10 +16,10 @@ test(an_unknown_key_is_named) :-
     findall(Problems, je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(not_a_key_of_the_contract, true)], Problems), Answers),
     Answers = [Problems],
     memberchk(unknown_key(not_a_key_of_the_contract), Problems).
-test(a_value_outside_the_type_of_breach_unlikely_to_result_in_risk_is_named) :-
-    findall(Problems, je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, outside_the_type)], Problems), Answers),
+test(a_value_outside_the_type_of_personal_data_breach_occurred_is_named) :-
+    findall(Problems, je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(personal_data_breach_occurred, outside_the_type)], Problems), Answers),
     Answers = [Problems],
-    memberchk(wrong_type(breach_unlikely_to_result_in_risk), Problems).
+    memberchk(wrong_type(personal_data_breach_occurred), Problems).
 test(a_value_outside_the_type_of_party_role_is_named) :-
     findall(Problems, je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, outside_the_type)], Problems), Answers),
     Answers = [Problems],
@@ -29,7 +29,7 @@ test(a_value_outside_the_type_of_notification_accompanied_by_reasons_for_delay_i
     Answers = [Problems],
     memberchk(wrong_type(notification_accompanied_by_reasons_for_delay), Problems).
 
-cp_test_names([an_empty_attribute_list_gets_exactly_one_answer, a_profile_that_is_not_a_list_gets_one_non_empty_answer, an_unknown_key_is_named, a_value_outside_the_type_of_breach_unlikely_to_result_in_risk_is_named, a_value_outside_the_type_of_party_role_is_named, a_value_outside_the_type_of_notification_accompanied_by_reasons_for_delay_is_named]).
+cp_test_names([an_empty_attribute_list_gets_exactly_one_answer, a_profile_that_is_not_a_list_gets_one_non_empty_answer, an_unknown_key_is_named, a_value_outside_the_type_of_personal_data_breach_occurred_is_named, a_value_outside_the_type_of_party_role_is_named, a_value_outside_the_type_of_notification_accompanied_by_reasons_for_delay_is_named]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

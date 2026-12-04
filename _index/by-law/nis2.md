@@ -2,12 +2,13 @@
 
 NIS2 Directive (EU) 2022/2555
 
-10 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+11 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
 | [`eu/nis2_domain_name_data`](../../eu/nis2_domain_name_data/) | 28 |
 | [`eu/nis2_governance_risk_measures`](../../eu/nis2_governance_risk_measures/) | 20, 21 |
+| [`eu/nis2_incident_report_content`](../../eu/nis2_incident_report_content/) | 23 |
 | [`eu/nis2_incident_report_deadlines`](../../eu/nis2_incident_report_deadlines/) | 23 |
 | [`eu/nis2_incident_reporting`](../../eu/nis2_incident_reporting/) | 23 |
 | [`eu/nis2_information_sharing_voluntary_notification`](../../eu/nis2_information_sharing_voluntary_notification/) | 29, 30 |

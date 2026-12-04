@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR) Article 58(2), the chapeau and points (a) to (j), pinned unit text of the consolidated text of 4 May 2016. Decided here: whether the text NAMES one given corrective power for a stated situation and against which addressees (corrective_power_named/4), and which of the ten powers it names, in the order of the points (corrective_powers_named/3). Every final answer carries authority_discretion: the text states no rule of choice among the powers and no duty to use one, and this order decides neither. The five legal conclusions (intended processing likely to infringe, processing that has infringed, processing not in compliance, a ground under Articles 16 to 18, certification requirements not met) are tri-state judgements the caller states; unsure refers to a lawyer. Out of scope: whether there is an infringement, which authority is competent, Article 58(1) and (3), the safeguards of Article 58(4), Member State powers under Article 58(5) and (6), Articles 16 to 19, 33 and 34, 42 and 43, Article 83 (gdpr-administrative-fine-maximum) and Chapter V (gdpr-chapter-v-transfers). No date and no amount is computed.
+Regulation (EU) 2016/679 (GDPR), Article 58(2), chapeau and points (a) to (j), consolidated text of 4 May 2016. Decided here, from the pinned text only: whether the text NAMES one given corrective power for a stated situation and against whom (corrective_power_named/4), and which of the ten powers it names, in the order of the points (corrective_powers_named/3). Every final answer carries authority_discretion, recording that the text states no rule of choice among the named powers and no duty to use one, and that this order decides neither. The five infringement, ground and requirement questions are tri-state judgements the caller states; unsure is handed to a lawyer (needs_legal_review). Out of scope: whether there is an infringement, which authority is competent, Article 58(1) and (3) to (6), Articles 4(12), 16 to 19, 33, 34, 42, 43, 57 and 83 and Chapter V (deferred or excluded set; sibling domains gdpr-administrative-fine-maximum, gdpr-breach-notification and gdpr-chapter-v-transfers). No date or amount is computed.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2016/679 (GDPR) Article 58(2), the chapeau and points (a) to (j)
 
 ## What was checked
 
-- 156 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 182 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

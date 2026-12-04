@@ -2,63 +2,71 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_competence_and_lead_authority (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This order has ONE determination
-% slice (gdpr_competence_and_lead_authority.clausal), so no domain predicate
-% is shared and none lives here.
+% PREDICATES that two or more files CALL. The one slice of this order
+% (gdpr_competence_and_lead_authority.clausal) owns every rule, value
+% fact and helper, so the only export is the scaffold's input check.
 % Exception: the scaffold writes the order's input check
-% gdpr_competence_and_lead_authority_input_problems/2 here, exported, for every
-% slice to import:
-%   :- use_module(eu/data_protection/gdpr_competence_and_lead_authority/kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
-% deontic family: the answer is an ALLOCATION of competence (which
-% supervisory authority 'shall be competent'), read as the text states it.
+% gdpr_competence_and_lead_authority_input_problems/2 here, exported, for
+% every slice, the queries module and the fixtures to import.
 %
 % Source: Regulation (EU) 2016/679 (GDPR), consolidated text of 4 May 2016
-% (02016R0679-20160504), Article 55(1) and (2) (competence) and Article 56(1)
-% to (6) (competence of the lead supervisory authority). Art 55(3) is deferred.
-% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+% (02016R0679-20160504), Art 55(1) [parag_055.001], Art 55(2)
+% [parag_055.002] and Art 56(1) to (6) [parag_056.001 to parag_056.006].
+% Art 55(3) [parag_055.003] is deferred (reading (16), Q13).
+% Drafter's reading. Not lawyer-reviewed. Not legal advice.
 %
-% Atoms and data terms need NO declaration and NO import. The comment block
-% below only RECORDS the result terms so every file spells them alike.
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
 %
-% RESULT TERMS built by the slice (every query: lead_authority_check/3,
-% case_handling_check/3, interlocutor_check/3, each (PROFILE, RESULT, CITATIONS)):
+% RESULT TERMS (THE CALLED CONTRACT, ANSWER FORM):
 %   competence_result(Outcome, Authority)
-%       the final answer. Outcome is the bare atom of the rule that decided:
-%         lead_authority_check: gdpr_does_not_apply | article_55_2_applies |
-%           no_lead_processing_not_cross_border |
-%           no_lead_main_or_single_establishment_not_identified |
-%           lead_authority_of_the_main_or_single_establishment
-%         case_handling_check: gdpr_does_not_apply | article_55_2_applies |
-%           no_lead_processing_not_cross_border |
-%           no_lead_main_or_single_establishment_not_identified |
-%           seized_authority_is_the_lead | not_a_local_case_lead_authority_handles |
-%           local_case_handled_by_the_lead_under_article_60 |
-%           local_case_handled_by_the_informing_authority |
-%           local_case_awaiting_the_lead_decision
-%         interlocutor_check: gdpr_does_not_apply | article_55_2_applies |
-%           no_lead_processing_not_cross_border |
-%           no_lead_main_or_single_establishment_not_identified |
-%           is_the_sole_interlocutor | is_not_the_sole_interlocutor
-%       Authority is the bare atom no_authority_named, or the compound
+%     the final answer of lead_authority_check/3, case_handling_check/3
+%     and interlocutor_check/3.
+%     Outcome   -- the bare atom of the rule that decided:
+%       lead_authority_check: gdpr_does_not_apply, article_55_2_applies,
+%         no_lead_processing_not_cross_border,
+%         no_lead_main_or_single_establishment_not_identified,
+%         lead_authority_of_the_main_or_single_establishment;
+%       case_handling_check: gdpr_does_not_apply, article_55_2_applies,
+%         no_lead_processing_not_cross_border,
+%         no_lead_main_or_single_establishment_not_identified,
+%         seized_authority_is_the_lead,
+%         not_a_local_case_lead_authority_handles,
+%         local_case_handled_by_the_lead_under_article_60,
+%         local_case_handled_by_the_informing_authority,
+%         local_case_awaiting_the_lead_decision;
+%       interlocutor_check: gdpr_does_not_apply, article_55_2_applies,
+%         no_lead_processing_not_cross_border,
+%         no_lead_main_or_single_establishment_not_identified,
+%         is_the_sole_interlocutor, is_not_the_sole_interlocutor.
+%     Authority -- the atom no_authority_named, or the compound
 %       supervisory_authority_of(MemberState), MemberState one of the
-%       twenty-seven Member State atoms (austria ... sweden).
+%       twenty-seven Member State atoms the caller stated.
 %   indeterminate([Key])
-%       not final: the ONE first missing key the ladder names. The bare
-%       atom indeterminate is never written.
+%     a status: exactly one missing key, the FIRST the ladder needs.
+%     The bare atom indeterminate is NEVER written.
 %   needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_56_2)),
 %                      [inputs_relied_on(Pairs)])
-%       not final: an unsure Art 56(2) judgement Key decides; Pairs is a list of
-%       Key-Value terms for each present key the query reads, in root_exports order.
+%     a status: Key one of the two judgement keys of Art 56(2); Pairs a
+%     list of Key-Value terms, one per PRESENT key the query reads, in
+%     root_exports order (THE PAIRS RULE).
 %   input_problems(Problems)
-%       not final: Problems is the non-empty list from the input check below,
-%       items duplicate_key(Key), wrong_type(Key), unknown_key(Key), or the one
-%       item wrong_type(profile).
-% CITATIONS is a list of cite(Key) terms: the fixed FINAL CITATIONS of the
-% Outcome for that query, and [] for every non-final RESULT and for
-% gdpr_does_not_apply.
-% Facade verdict of the slice:
+%     a status: Problems a non-empty list of duplicate_key(Key),
+%     wrong_type(Key) and unknown_key(Key) terms (THE INPUT CHECK).
+%   Citations -- a list of cite(Key) terms: the query's FINAL CITATIONS
+%     for the Outcome of a final answer, [] for every status.
+%
+% Facade verdict (scaffold, built by the slice from lead_authority_check/3):
 %   gdpr_competence_and_lead_authority_verdict(Status, Citations)
-%   Status the Outcome atom of lead_authority_check, or its status compound.
+%     Status is the lead Outcome atom when the lead answer is final,
+%     otherwise the status compound itself; Citations as above.
+% Checklist rows: item(StepId, Status, cite(Key)), Status met,
+%   unmet(Reason) or unknown([Key]).
+%
+% Spell every result and verdict atom exactly as REQUIRED PUBLIC
+% PREDICATES and the order pin it: an atom spelled differently is a
+% DIFFERENT atom, and nothing will warn you.
 % =====================================================================
 
 :- module(kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
@@ -76,10 +84,11 @@
 % Key named as given:
 % - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
 %   an unbound Profile, a partial list, a list holding an unbound item or an item that is
-%   not attribute(_, _), or an item whose Key is a compound holding an unbound variable
-%   (INTERFACE - THE INPUT CHECK);
-% - a Key that is not an atom (a number, a string, a ground compound term, an unbound
-%   variable) is a key outside the contract: unknown_key(Key), Key as given;
+%   not attribute(_, _), or an item whose Key is a compound term holding an unbound
+%   variable (INTERFACE - THE INPUT CHECK);
+% - a Key that is not one of the ten key atoms (another atom, a number, a string, a
+%   ground compound term, an unbound variable) is a key outside the contract:
+%   unknown_key(Key), Key as given;
 % - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
 %   the key occurs more than once in Profile (whatever its values: none of them is read,
 %   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
@@ -110,7 +119,8 @@ key_type(lead_authority_decision, lead_decision).
 key_type(interlocutor_member_state, member_state).
 
 % attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
-% items, each Key well-shaped; false for anything else, an unbound Term or item included.
+% items, each Key unbound or free of unbound variables; false for anything else, an
+% unbound Term or item included.
 attribute_list_t(Term, false) :-
     var(Term).
 attribute_list_t(Term, true) :-
@@ -131,25 +141,23 @@ attribute_t(Element, false) :-
 attribute_t(Element, T) :-
     nonvar(Element),
     Element = attribute(Key, _),
-    key_shape_t(Key, T).
+    attribute_key_t(Key, T).
 attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
-% key_shape_t(Key, T): the order's rule on KEY shapes. An unbound variable, an atomic
-% term or a ground compound is a well-shaped key (a key outside the ten is then
-% unknown_key(Key)); a compound holding an unbound variable makes the PROFILE not an
-% attribute list, [wrong_type(profile)].
-key_shape_t(Key, true) :-
+% attribute_key_t(Key, T): an unbound Key is well-shaped (named as unknown_key(Key));
+% a bound Key is well-shaped only when it holds no unbound variable (a compound key
+% holding one makes the profile not an attribute list: INTERFACE - THE INPUT CHECK).
+attribute_key_t(Key, true) :-
     var(Key).
-key_shape_t(Key, true) :-
-    atomic(Key).
-key_shape_t(Key, true) :-
-    compound(Key),
-    ground(Key).
-key_shape_t(Key, false) :-
-    compound(Key),
-    term_variables(Key, [_|_]).
+attribute_key_t(Key, T) :-
+    nonvar(Key),
+    term_variables(Key, Variables),
+    no_variables_t(Variables, T).
+
+no_variables_t([], true).
+no_variables_t([_|_], false).
 
 % Unknown keys, in profile order, each once: Known grows by each key named. A key is
 % known when it is identical (==) to one in Known, so an unbound Key is never bound:
@@ -265,5 +273,31 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(a_well_formed_profile_has_no_problem) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies), attribute(main_or_single_establishment_member_state, ireland)], []).
+test(an_empty_profile_has_no_problem) :-
+    gdpr_competence_and_lead_authority_input_problems([], []).
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    gdpr_competence_and_lead_authority_input_problems(_, [wrong_type(profile)]).
+test(a_compound_key_holding_a_variable_is_not_an_attribute) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(f(_), a), attribute(nope, b)], [wrong_type(profile)]).
+test(a_ground_compound_key_is_unknown) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(f(a), b)], [unknown_key(f(a))]).
+test(a_duplicate_key_is_never_also_wrong_type) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies), attribute(gdpr_applies, true)], [duplicate_key(gdpr_applies)]).
+test(a_non_member_state_is_wrong_type) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(interlocutor_member_state, norway)], [wrong_type(interlocutor_member_state)]).
+test(no_establishment_is_wrong_type_for_the_seized_key) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(seized_authority_member_state, no_main_or_single_establishment_identified)], [wrong_type(seized_authority_member_state)]).
+test(unsure_is_wrong_type_for_the_crisp_key) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(processing_by_body_acting_on_article_6_1_c_or_e, unsure)], [wrong_type(processing_by_body_acting_on_article_6_1_c_or_e)]).
+test(two_unbound_keys_are_two_unknown_keys) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(First, a), attribute(Second, b)], Problems),
+    Problems = [unknown_key(NamedFirst), unknown_key(NamedSecond)],
+    NamedFirst == First,
+    NamedSecond == Second.
+test(a_well_formed_profile_is_not_refused, fail) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies)], [_|_]).
 
 :- end_module(kernel).

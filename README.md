@@ -32,21 +32,21 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-184 domains and 37,050 tests (37,019 in the domains, 31 in the shared procurement vocabulary),
+189 domains and 38,219 tests (38,188 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
 |---|---|
-| EU: GDPR (including the GDPR Procedural Regulation) | 46 |
+| EU: GDPR (including the GDPR Procedural Regulation) | 48 |
 | EU: AI Act | 14 |
-| EU: NIS 2 Directive and its implementing regulation | 10 |
+| EU: NIS 2 Directive and its implementing regulation | 11 |
 | EU: public procurement (Directives 2014/24 and 2014/25) | 7, plus the shared vocabulary `eu/procurement/directive_2014_24/` |
 | EU: state aid (de minimis, single undertaking, SME definition, GBER general conditions) | 4 |
 | EU: working time (daily rest, weekly rest, weekly limit, night work) | 4 |
 | EU: anti-money laundering (AMLR beneficial ownership) | 2 |
 | EU: CBAM (de minimis, origin exclusions) | 2 |
 | EU: ePrivacy Directive | 4 |
-| EU: Digital Operational Resilience Act (DORA) | 36 |
+| EU: Digital Operational Resilience Act (DORA) | 38 |
 | EU: Cyber Resilience Act (Art 14 reporting, administrative fines, manufacturer duties) | 3 |
 | EU: Digital Markets Act (Art 3, Art 5(2), Arts 6(9) and 6(10)) | 3 |
 | EU: Digital Services Act (Art 14 terms and conditions, Art 28 minors, Arts 20 and 21 complaints, Arts 25 and 26 interface and advertising) | 4 |

@@ -1,0 +1,35 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_nis2_incident_report_content_fixtures, [nis2_incident_report_content_subject/1, nis2_incident_report_content_profile_for/2, nis2_incident_report_content_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_nis2_incident_report_content_nis2_incident_report_content, [decide_nis2_incident_report_content/2]).
+
+nis2_incident_report_content_subject(both_duties).
+nis2_incident_report_content_subject(competent_authority_domestic).
+nis2_incident_report_content_subject(csirt_cross_border).
+nis2_incident_report_content_subject(no_duty).
+nis2_incident_report_content_subject(unsure_judgement).
+nis2_incident_report_content_subject(missing_judgement).
+nis2_incident_report_content_subject(missing_member_state_choice).
+nis2_incident_report_content_subject(fact_key_unsure).
+nis2_incident_report_content_subject(duplicate_fact_key).
+nis2_incident_report_content_subject(unknown_key_present).
+nis2_incident_report_content_subject(not_attribute_list).
+
+nis2_incident_report_content_profile_for(both_duties, [attribute(member_state_provides_notification_to_competent_authority, true), attribute(significant_incident_cross_border_or_cross_sectoral, true)]).
+nis2_incident_report_content_profile_for(competent_authority_domestic, [attribute(member_state_provides_notification_to_competent_authority, true), attribute(significant_incident_cross_border_or_cross_sectoral, false)]).
+nis2_incident_report_content_profile_for(csirt_cross_border, [attribute(member_state_provides_notification_to_competent_authority, false), attribute(significant_incident_cross_border_or_cross_sectoral, true)]).
+nis2_incident_report_content_profile_for(no_duty, [attribute(member_state_provides_notification_to_competent_authority, false), attribute(significant_incident_cross_border_or_cross_sectoral, false)]).
+nis2_incident_report_content_profile_for(unsure_judgement, [attribute(member_state_provides_notification_to_competent_authority, true), attribute(significant_incident_cross_border_or_cross_sectoral, unsure)]).
+nis2_incident_report_content_profile_for(missing_judgement, [attribute(member_state_provides_notification_to_competent_authority, true)]).
+nis2_incident_report_content_profile_for(missing_member_state_choice, [attribute(significant_incident_cross_border_or_cross_sectoral, unsure)]).
+nis2_incident_report_content_profile_for(fact_key_unsure, [attribute(member_state_provides_notification_to_competent_authority, unsure), attribute(significant_incident_cross_border_or_cross_sectoral, true)]).
+nis2_incident_report_content_profile_for(duplicate_fact_key, [attribute(member_state_provides_notification_to_competent_authority, true), attribute(significant_incident_cross_border_or_cross_sectoral, true), attribute(member_state_provides_notification_to_competent_authority, false)]).
+nis2_incident_report_content_profile_for(unknown_key_present, [attribute(member_state_provides_notification_to_competent_authority, false), attribute(significant_incident_cross_border_or_cross_sectoral, false), attribute(reporting_member_state, deu)]).
+nis2_incident_report_content_profile_for(not_attribute_list, [member_state_provides_notification_to_competent_authority - true, significant_incident_cross_border_or_cross_sectoral - true]).
+
+nis2_incident_report_content_assess(Subject, Result) :-
+    nis2_incident_report_content_profile_for(Subject, Profile),
+    decide_nis2_incident_report_content(Profile, Result).

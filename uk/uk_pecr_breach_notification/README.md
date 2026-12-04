@@ -4,7 +4,7 @@
 
 ## Scope
 
-UK law in force (drafter's reading, not a lawyer's). Regulation 5A(1) to (7) of the Privacy and Electronic Communications (EC Directive) Regulations 2003 (S.I. 2003/2426), in the legislation.gov.uk revised text valid from 30 September 2026, read with reg 5(1) (service provider) and the definitions in reg 2(1), and with Art 2(1) to (3) of Commission Regulation (EU) No 611/2013 as it has effect in the United Kingdom. Four questions are answered: which notifications of a personal data breach are due, to the Commission only or to the Commission and the subscriber or user (personal_data_breach_notification_status/3); whether the notification to the Commission was in time and in order, the caller giving the whole hours since awareness with a partial hour rounded up and this order comparing that number with 72 (breach_notification_verdict/4); whether that notification holds what reg 5A(4) asks (authority_notification_content_check/3); and whether the notification to the subscriber or user meets reg 5A(3) timing and reg 5A(5) content (subscriber_or_user_notification_check/3). Open-textured points (provider of a public electronic communications service, personal data breach, likely adverse ...
+UK law in force (drafter's reading, not a lawyer's): regulation 5A of the Privacy and Electronic Communications (EC Directive) Regulations 2003 (S.I. 2003/2426), text valid from 30 September 2026, read with reg 2(1) and reg 5(1) and with Article 2(1) to (3) of Regulation (EU) No 611/2013 as it has effect in the United Kingdom. Decided here: which notifications of a personal data breach are due (to the Information Commission, and to the subscriber or user under reg 5A(3), (6) and (7)); whether the notification to the Commission was in time and in order (reg 5A(2) and (3A), 72 hours compared with the caller's HOURS_ELAPSED, a partial hour rounded up); whether it holds what reg 5A(4) asks; whether a notification to the subscriber or user meets reg 5A(3) timing and reg 5A(5); and on which day and hour (UTC) the 72 hours end, by this order's own end_of_hour reading (Art 3 of Regulation (EEC, Euratom) No 1182/71, through Art 2(2) of Regulation No 611/2013) and by the drafter's start_of_hour reading, one hour earlier. Open-textured judgements (service provider, personal data breach, likely adverse effect, undue delay, where feasible) are stated by the user, and an unsure judgement that ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ UK law in force (drafter's reading, not a lawyer's). Regulation 5A(1) to (7) of 
 
 ## What was checked
 
-- 175 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 199 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

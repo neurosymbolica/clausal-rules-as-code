@@ -4,40 +4,40 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504
-% (pinned 2026-11-11): Art 5(2), 24(1)-(2), 25(1)-(2), 26(1)-(2), 32(1), (2), (4).
+% Query types served by the package (manifest query_interface):
+%   #2 eligibility    decide_gdpr_accountability_security/2 (the slice):
+%                     all_duties_met | duties_unresolved | a_duty_not_met |
+%                     input_problems(Problems), over the seven duties;
+%   #7 justification  gdpr_accountability_security_checklist/2 (the slice):
+%                     one item(Duty, Status, Citations) per duty, each cited;
+%                     the called-contract queries duty_status/5 and
+%                     joint_controller_arrangement_content/4 copy the
+%                     outside fact relied on into BASIS;
+%   #16 what-if       gdpr_accountability_security_what_if/4 (here): override
+%                     one profile key, re-evaluate the facade status.
 %
-% Query types this domain serves, and where each lives:
-%   #2 eligibility    decide_gdpr_accountability_security/2 and
-%                     gdpr_accountability_security_status/2 (the slice): compliant |
-%                     review_required | not_compliant | input_problems(Problems)
-%   #7 justification  gdpr_accountability_security_checklist/2 (the slice): one
-%                     item(Duty, Status, cite(Key)) per duty, met items cited too
-%   #16 what-if       gdpr_accountability_security_what_if/4 (here): override one key
-%                     of the ATTRIBUTE LIST profile, then re-decide. The kit's
-%                     override_key/4 works on dicts only and raises type_error(dict, _)
-%                     on an attribute list, so the override is written here over
-%                     attribute(Key, Value) items.
-%   called contract   duty_status/5, non_binding_items/3,
-%                     joint_controller_arrangement/3,
-%                     joint_controller_arrangement_content/4 (the slice)
+% The open-textured terms ('appropriate', 'jointly determine', 'duly
+% reflect') are never decided here: they reach the caller as attested
+% outside facts or as an unsure judgement that goes to a lawyer.
 %
 % gdpr_accountability_security_profile_keys/1: top-level profile key schema
-% gdpr_accountability_security_input_problems/2: the problems a profile has ([] = none),
-%   re-exported from the kernel as the scaffold wrote it.
+% gdpr_accountability_security_input_problems/2: the problems a profile has ([] = none)
 %
-% RESULT CONSTRUCTORS and ROOT ATOMS: the order names its result atoms, its
-% result constructors, its seventeen profile keys, its seven duty atoms, its two
-% topic atoms and the judgement value unsure as package-root exports. The root
-% atoms are defined here as facts; the result constructors are DATA and have no
-% clauses: they are exported and their fields are named by the constructors
-% declaration below.
+% The profile is an ATTRIBUTE LIST (the order's typed input contract), not a
+% dict, so the what-if replaces attribute(Key, _) items itself rather than
+% calling query_combinators' dict-based override_key/4.
 %
-% This layer decides no statutory condition (it delegates every decision to
-% the slice), so it carries no implements/1 marker. The order hands every
-% open-textured judgement ('appropriate', 'jointly determine') to the user
-% through attested outside facts and the unsure judgement value; no query here
-% invents a crisp test for one.
+% RESULT CONSTRUCTORS: indeterminate/1, needs_legal_review/2, open_textured/2,
+% cross_reference_unresolved/2, resolution/2, inputs_relied_on/1,
+% provenance/2, outside_fact/2, attested/2, attestation/4, url/2,
+% document/2, non_binding_item/2, input_problems/1, unknown_key/1,
+% wrong_type/1 and duplicate_key/1 are exported as data terms of the
+% contract: a constructor is data and has no clauses.
+%
+% ROOT EXPORTS: the result atoms, the seventeen profile keys, the seven
+% duty atoms, the two topic atoms and the judgement value unsure are
+% exported names that are never called as queries. They are recorded here,
+% once, as facts.
 % =====================================================================
 
 :- module(queries, [
@@ -101,62 +101,64 @@
 :- use_module(eu/data_protection/gdpr_accountability_security/kernel, [gdpr_accountability_security_input_problems/2]).
 :- use_module(eu/data_protection/gdpr_accountability_security/gdpr_accountability_security, [gdpr_accountability_security_status/2]).
 
-% ---- result constructors (exported, data only, no clauses) -------------
-:- constructors([
-    indeterminate(missing_keys),
-    needs_legal_review(reason, context),
-    open_textured(input, citation),
-    cross_reference_unresolved(citation, target),
-    resolution(target, resolution),
-    inputs_relied_on(pairs),
-    provenance(source, detail),
-    outside_fact(key, attested),
-    attested(value, attestation),
-    attestation(by, at, reason, evidence),
-    url(location, retrieved_at),
-    document(upload_identifier, digest),
-    non_binding_item(name, citation),
-    input_problems(problems),
-    unknown_key(key),
-    wrong_type(key),
-    duplicate_key(key)
-]).
-
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 gdpr_accountability_security_profile_keys([accountability_demonstrated, controller_measures_implemented_and_reviewed, data_protection_policies_implemented, by_design_measures_implemented, by_default_only_necessary_data_processed, security_level_appropriate_to_risk, authorised_persons_process_only_on_instructions, controllers_jointly_determine_purposes_and_means, responsibilities_set_by_union_or_member_state_law, arrangement_between_controllers_exists, arrangement_reflects_roles_and_relationships, essence_of_arrangement_made_available, by_default_amount_collected_limited_to_necessary, by_default_extent_of_processing_limited_to_necessary, by_default_storage_period_limited_to_necessary, by_default_accessibility_limited_to_necessary, by_default_not_accessible_to_indefinite_number_without_intervention]).
 
-% #16 what-if: re-evaluate with one key hypothetically overridden
+% ---- #16 what-if --------------------------------------------------------
+% Re-evaluate the facade status with one key hypothetically set: every
+% attribute(Key, _) item is dropped and attribute(Key, NewValue) is added.
+% A profile that is not an attribute list is passed on unchanged, so the
+% facade still reports its input problem. Exactly one solution.
 gdpr_accountability_security_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    attribute_list_shape_t(Profile, IsAttributeList),
+    override_profile(IsAttributeList, Profile, OverriddenKey, NewValue, Hypothesis),
     gdpr_accountability_security_status(Hypothesis, NewStatus).
 
-% override_attribute(Profile, Key, Value, Hypothesis): every item for Key is
-% dropped and attribute(Key, Value) is added at the end. Other items are kept
-% as they are (a foreign item too, so the input check still sees it).
-override_attribute(Profile, Key, Value, Hypothesis) :-
-    remove_key(Profile, Key, Kept),
-    append(Kept, [attribute(Key, Value)], Hypothesis).
+override_profile(false, Profile, _, _, Profile).
+override_profile(true, Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|KeptAttributes]) :-
+    drop_attribute(Profile, OverriddenKey, KeptAttributes).
 
-remove_key([], _, []).
-remove_key([Element|Elements], Key, Kept) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey == Key,
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey \== Key,
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
-    nonvar(Element),
-    Element \= attribute(_, _),
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
-    var(Element),
-    remove_key(Elements, Key, Kept).
+% attribute_list_shape_t(Term, T): T is true when Term is a proper list of
+% attribute(Key, Value) items; false otherwise (an unbound Term, a partial
+% list or an unbound or foreign item included).
+attribute_list_shape_t(Term, false) :-
+    var(Term).
+attribute_list_shape_t(Term, true) :-
+    Term == [].
+attribute_list_shape_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_item_t(Element, ElementIsAttribute),
+    attribute_list_shape_t(Elements, ElementsAreAttributes),
+    shape_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_shape_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
 
-% ---- result atoms (INTERFACE - THE CALLED CONTRACT) -------------------
+attribute_item_t(Element, false) :-
+    var(Element).
+attribute_item_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_item_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+shape_and(true, T, T).
+shape_and(false, _, false).
+
+% drop_attribute(Attributes, Key, Kept): Kept is Attributes without the items
+% whose key is identical (==) to Key; an unbound key is never bound.
+drop_attribute([], _, []).
+drop_attribute([attribute(ElementKey, _)|Attributes], OverriddenKey, KeptAttributes) :-
+    ElementKey == OverriddenKey,
+    drop_attribute(Attributes, OverriddenKey, KeptAttributes).
+drop_attribute([attribute(ElementKey, ElementValue)|Attributes], OverriddenKey, [attribute(ElementKey, ElementValue)|KeptAttributes]) :-
+    ElementKey \== OverriddenKey,
+    drop_attribute(Attributes, OverriddenKey, KeptAttributes).
+
+% ---- final RESULT atoms (exported, never called as queries) --------------
 met.
 not_met.
 not_joint_controllers.
@@ -166,7 +168,8 @@ arrangement_missing.
 content_requirements_met.
 content_requirements_not_met.
 
-% ---- root atoms: the seventeen profile keys, in root_exports order ------
+% ---- root exports (read as package-root attributes, never queried) -------
+% The seventeen profile keys, in root_exports order.
 accountability_demonstrated.
 controller_measures_implemented_and_reviewed.
 data_protection_policies_implemented.
@@ -185,7 +188,7 @@ by_default_storage_period_limited_to_necessary.
 by_default_accessibility_limited_to_necessary.
 by_default_not_accessible_to_indefinite_number_without_intervention.
 
-% ---- root atoms: the seven duties, the two topics, the judgement value ---
+% The seven duty atoms.
 accountability.
 controller_measures.
 data_protection_policies.
@@ -193,8 +196,12 @@ data_protection_by_design.
 data_protection_by_default.
 security_of_processing.
 processing_on_instructions.
+
+% The two topic atoms.
 accountability_principles.
 security_measures.
+
+% The judgement value besides true and false.
 unsure.
 
 :- end_module(queries).

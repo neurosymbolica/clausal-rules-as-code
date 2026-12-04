@@ -1,12 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_ai_act_conformity_marking_registration_kernel, [conformity_marking_registration_input_problems/2, real_calendar_day_t/2]).
+:- module(m__eu_ai_act_conformity_marking_registration_kernel, [conformity_marking_registration_input_problems/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(error), [must_be/2]).
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(deadline_lib, [month_last_day/3]).
 
 conformity_marking_registration_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -149,79 +147,3 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
-
-real_calendar_day_t(Term, false) :-
-    var(Term).
-real_calendar_day_t(Term, T) :-
-    nonvar(Term),
-    Term = date(Year, Month, Day),
-    integer_t(Year, YearIsInteger),
-    integer_t(Month, MonthIsInteger),
-    integer_t(Day, DayIsInteger),
-    truth_and(YearIsInteger, MonthIsInteger, YearAndMonthAreIntegers),
-    truth_and(YearAndMonthAreIntegers, DayIsInteger, FieldsAreIntegers),
-    calendar_fields_t(FieldsAreIntegers, Year, Month, Day, T).
-real_calendar_day_t(Term, false) :-
-    nonvar(Term),
-    Term \= date(_, _, _).
-
-integer_t(Term, T) :-
-    catch(integer_check(Term, T), error(_, _), T = false).
-
-integer_check(Term, true) :-
-    must_be(integer, Term).
-
-calendar_fields_t(false, _, _, _, false).
-calendar_fields_t(true, Year, Month, Day, T) :-
-    range_t(Year, 1, 9999, YearInRange),
-    range_t(Month, 1, 12, MonthInRange),
-    truth_and(YearInRange, MonthInRange, YearAndMonthInRange),
-    month_day_t(YearAndMonthInRange, Year, Month, Day, T).
-
-month_day_t(false, _, _, _, false).
-month_day_t(true, Year, Month, Day, T) :-
-    month_last_day(Year, Month, LastDay),
-    range_t(Day, 1, LastDay, T).
-
-range_t(Value, Low, High, true) :-
-    Value >= Low,
-    Value =< High.
-range_t(Value, Low, _, false) :-
-    Value < Low.
-range_t(Value, _, High, false) :-
-    Value > High.
-
-test(an_empty_profile_has_no_problem) :-
-    conformity_marking_registration_input_problems([], []).
-test(a_well_typed_profile_has_no_problem) :-
-    conformity_marking_registration_input_problems([attribute(annex_iii_point, annex_iii_point_2), attribute(substantial_modification, unsure)], []).
-test(a_crisp_key_given_unsure_is_a_wrong_type) :-
-    conformity_marking_registration_input_problems([attribute(provided_digitally, unsure)], [wrong_type(provided_digitally)]).
-test(a_repeated_key_is_a_duplicate_only) :-
-    conformity_marking_registration_input_problems([attribute(provided_digitally, true), attribute(provided_digitally, maybe)], [duplicate_key(provided_digitally)]).
-test(a_key_outside_the_contract_is_unknown) :-
-    conformity_marking_registration_input_problems([attribute(colour, red)], [unknown_key(colour)]).
-test(a_term_that_is_not_a_list_is_not_a_profile) :-
-    conformity_marking_registration_input_problems(colour, [wrong_type(profile)]).
-test(an_unbound_profile_is_not_a_profile) :-
-    conformity_marking_registration_input_problems(_, [wrong_type(profile)]).
-test(the_input_check_has_one_answer) :-
-    findall(Problems, conformity_marking_registration_input_problems([attribute(annex_iii_point, point_nine)], Problems), Answers),
-    Answers == [[wrong_type(annex_iii_point)]].
-test(a_leap_day_is_a_real_day) :-
-    real_calendar_day_t(date(2028, 2, 29), true).
-test(a_leap_day_in_a_common_year_is_not_a_real_day) :-
-    real_calendar_day_t(date(2027, 2, 29), false).
-test(an_ordinary_day_is_a_real_day) :-
-    real_calendar_day_t(date(2027, 12, 2), true).
-test(month_thirteen_is_not_a_real_day) :-
-    real_calendar_day_t(date(2027, 13, 1), false).
-test(an_atom_is_not_a_date) :-
-    real_calendar_day_t(tomorrow, false).
-test(an_unbound_date_is_not_a_date) :-
-    real_calendar_day_t(_, false).
-test(a_date_with_an_unbound_field_is_not_a_date) :-
-    real_calendar_day_t(date(2027, _, 1), false).
-test(the_calendar_check_has_one_answer) :-
-    findall(Truth, real_calendar_day_t(date(2030, 12, 31), Truth), Answers),
-    Answers == [true].

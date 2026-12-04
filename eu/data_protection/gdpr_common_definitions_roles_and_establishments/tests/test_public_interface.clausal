@@ -2,9 +2,8 @@
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
 % through the generated package facade (what an external caller sees).
-% Each fixture subject resolves to its EXPECTED answer for the relation it
-% exercises; each near-miss control gets the opposite verdict; every negative
-% test is paired with a positive test over the same case.
+% Each fixture subject resolves to its expected definition_answer; each
+% near-miss control gets the opposite status; the checklist carries cites.
 % Run: python -m clausal.testing eu/data_protection/gdpr_common_definitions_roles_and_establishments/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
@@ -36,267 +35,518 @@
 profile(Subject, Profile) :-
     gdpr_common_definitions_roles_and_establishments_profile_for(Subject, Profile).
 
-% ---- Art 4(7) controller ----------------------------------------------
+relation_name(party_is_controller).
+relation_name(party_is_processor).
+relation_name(genetic_data).
+relation_name(biometric_data).
+relation_name(data_concerning_health).
+relation_name(main_establishment).
+relation_name(enterprise).
+relation_name(group_of_undertakings).
+relation_name(supervisory_authority_concerned).
+relation_name(cross_border_processing).
+relation_name(relevant_and_reasoned_objection).
+
+answer_of(party_is_controller, Profile, Answer) :-
+    party_is_controller(Profile, Answer).
+answer_of(party_is_processor, Profile, Answer) :-
+    party_is_processor(Profile, Answer).
+answer_of(genetic_data, Profile, Answer) :-
+    genetic_data(Profile, Answer).
+answer_of(biometric_data, Profile, Answer) :-
+    biometric_data(Profile, Answer).
+answer_of(data_concerning_health, Profile, Answer) :-
+    data_concerning_health(Profile, Answer).
+answer_of(main_establishment, Profile, Answer) :-
+    main_establishment(Profile, Answer).
+answer_of(enterprise, Profile, Answer) :-
+    enterprise(Profile, Answer).
+answer_of(group_of_undertakings, Profile, Answer) :-
+    group_of_undertakings(Profile, Answer).
+answer_of(supervisory_authority_concerned, Profile, Answer) :-
+    supervisory_authority_concerned(Profile, Answer).
+answer_of(cross_border_processing, Profile, Answer) :-
+    cross_border_processing(Profile, Answer).
+answer_of(relevant_and_reasoned_objection, Profile, Answer) :-
+    relevant_and_reasoned_objection(Profile, Answer).
+
+% ---- Art 4(7) controller ---------------------------------------------
 test(controller_by_judgement_is_met) :-
     profile(controller_by_judgement, Profile),
     party_is_controller(Profile, definition_answer(met, determines_purposes_and_means, [cite(eu_reg_2016_679_art_4_7)])).
-test(controller_judgement_false_is_not_met) :-
-    profile(controller_judgement_false, Profile),
+
+test(controller_neither_way_is_not_met) :-
+    profile(controller_neither_way, Profile),
     party_is_controller(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_7)])).
-test(controller_judgement_false_is_not_met_as_well, fail) :-
-    profile(controller_judgement_false, Profile),
+
+test(controller_neither_way_is_not_met_as_met, fail) :-
+    profile(controller_neither_way, Profile),
     party_is_controller(Profile, definition_answer(met, _, _)).
-test(law_designated_controller_attested_is_met) :-
-    profile(law_designated_controller_attested, Profile),
+
+test(controller_by_law_attested_is_met) :-
+    profile(controller_by_law_attested, Profile),
     party_is_controller(Profile, definition_answer(met, provided_for_by_law, [cite(eu_reg_2016_679_art_4_7)])).
-test(law_designated_controller_attested_false_is_not_met) :-
-    profile(law_designated_controller_attested_false, Profile),
+
+test(controller_by_law_attested_false_is_not_met) :-
+    profile(controller_by_law_attested_false, Profile),
     party_is_controller(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_7)])).
-test(law_designated_controller_unattested_refers) :-
-    profile(law_designated_controller_unattested, Profile),
-    party_is_controller(Profile, definition_answer(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_4_7), cite(union_or_member_state_law_providing_for_controller)), [resolution(cite(union_or_member_state_law_providing_for_controller), not_attempted), inputs_relied_on([party_determines_purposes_and_means-false, purposes_and_means_determined_by_law-true])]), none, [cite(eu_reg_2016_679_art_4_7), cite(union_or_member_state_law_providing_for_controller)])).
-test(law_designated_controller_unattested_is_not_final, fail) :-
-    profile(law_designated_controller_unattested, Profile),
+
+test(controller_by_law_attested_false_is_not_met_as_met, fail) :-
+    profile(controller_by_law_attested_false, Profile),
     party_is_controller(Profile, definition_answer(met, _, _)).
 
-% ---- the attestation EVIDENCE forms: url/2 and document/2 ---------------
-test(url_evidence_is_well_formed_copied_and_met) :-
-    Attested = attested(true, attestation(by, at, reason, url('https://eur-lex.europa.eu/example', retrieved_at))),
-    Profile = [attribute(party_determines_purposes_and_means, false), attribute(purposes_and_means_determined_by_law, true), attribute(party_provided_for_as_controller_by_law, Attested)],
-    gdpr_common_definitions_roles_and_establishments_input_problems(Profile, []),
-    roles_and_establishments_outside_facts(Profile, [outside_fact(party_provided_for_as_controller_by_law, attested(true, attestation(by, at, reason, url('https://eur-lex.europa.eu/example', retrieved_at))))]),
-    party_is_controller(Profile, definition_answer(met, provided_for_by_law, [cite(eu_reg_2016_679_art_4_7)])).
-test(url_evidence_attested_true_is_not_not_met, fail) :-
-    Profile = [attribute(party_determines_purposes_and_means, false), attribute(purposes_and_means_determined_by_law, true), attribute(party_provided_for_as_controller_by_law, attested(true, attestation(by, at, reason, url('https://eur-lex.europa.eu/example', retrieved_at))))],
-    party_is_controller(Profile, definition_answer(not_met, _, _)).
-test(document_evidence_is_well_formed_copied_and_not_met) :-
-    Attested = attested(false, attestation(by, at, reason, document(upload_one, sha_digest))),
-    Profile = [attribute(party_determines_purposes_and_means, false), attribute(purposes_and_means_determined_by_law, true), attribute(party_provided_for_as_controller_by_law, Attested)],
-    gdpr_common_definitions_roles_and_establishments_input_problems(Profile, []),
-    roles_and_establishments_outside_facts(Profile, [outside_fact(party_provided_for_as_controller_by_law, attested(false, attestation(by, at, reason, document(upload_one, sha_digest))))]),
-    party_is_controller(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_7)])).
-test(document_evidence_attested_false_is_not_met_only, fail) :-
-    Profile = [attribute(party_determines_purposes_and_means, false), attribute(purposes_and_means_determined_by_law, true), attribute(party_provided_for_as_controller_by_law, attested(false, attestation(by, at, reason, document(upload_one, sha_digest))))],
-    party_is_controller(Profile, definition_answer(met, _, _)).
+test(controller_by_law_not_attested_refers_to_the_law) :-
+    profile(controller_by_law_not_attested, Profile),
+    party_is_controller(Profile,
+        definition_answer(
+            needs_legal_review(
+                cross_reference_unresolved(cite(eu_reg_2016_679_art_4_7),
+                                           cite(union_or_member_state_law_providing_for_controller)),
+                [resolution(cite(union_or_member_state_law_providing_for_controller), not_attempted),
+                 inputs_relied_on([party_determines_purposes_and_means-unsure,
+                                   purposes_and_means_determined_by_law-true])]),
+            none,
+            [cite(eu_reg_2016_679_art_4_7),
+             cite(union_or_member_state_law_providing_for_controller)])).
 
-% ---- provenance/2: optional, never appended by this order ---------------
-test(provenance_item_destructures_and_is_not_appended_to_pairs) :-
-    Item = provenance(open_textured, [cite(eu_reg_2016_679_art_4_24)]),
-    Item = provenance(Clause, Citations),
-    Clause == open_textured,
-    Citations == [cite(eu_reg_2016_679_art_4_24)],
-    profile(objection_risks_unsure, Profile),
-    relevant_and_reasoned_objection(Profile, definition_answer(needs_legal_review(_, [inputs_relied_on(Pairs)]), none, _)),
-    Pairs == [objection_to_draft_decision-true, objection_concerns_infringement_or_envisaged_action-true, objection_demonstrates_significance_of_risks-unsure].
-test(provenance_item_is_absent_from_the_pairs, fail) :-
-    profile(objection_risks_unsure, Profile),
-    relevant_and_reasoned_objection(Profile, definition_answer(needs_legal_review(_, [inputs_relied_on(Pairs)]), none, _)),
-    member(provenance(_, _), Pairs).
+test(controller_nothing_given_lists_every_missing_key) :-
+    profile(controller_nothing_given, Profile),
+    party_is_controller(Profile,
+        definition_answer(indeterminate([party_determines_purposes_and_means,
+                                         purposes_and_means_determined_by_law]),
+                          none,
+                          [cite(eu_reg_2016_679_art_4_7)])).
 
-% ---- Art 4(8) processor -----------------------------------------------
-test(cloud_processor_is_met) :-
-    profile(cloud_processor, Profile),
+% ---- Art 4(8) processor ----------------------------------------------
+test(processor_on_behalf_is_met) :-
+    profile(processor_on_behalf, Profile),
     party_is_processor(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_8)])).
-test(not_on_behalf_of_controller_is_not_met) :-
-    profile(not_on_behalf_of_controller, Profile),
+
+test(processor_not_on_behalf_is_not_met) :-
+    profile(processor_not_on_behalf, Profile),
     party_is_processor(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_8)])).
-test(not_on_behalf_of_controller_is_not_met_as_well, fail) :-
-    profile(not_on_behalf_of_controller, Profile),
+
+test(processor_not_on_behalf_is_not_met_as_met, fail) :-
+    profile(processor_not_on_behalf, Profile),
     party_is_processor(Profile, definition_answer(met, _, _)).
 
-% ---- Art 4(13), (14), (15) special data --------------------------------
-test(genetic_test_laboratory_is_met) :-
-    profile(genetic_test_laboratory, Profile),
+test(processor_unsure_goes_to_a_lawyer) :-
+    profile(processor_unsure, Profile),
+    party_is_processor(Profile,
+        definition_answer(
+            needs_legal_review(
+                open_textured(party_processes_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)),
+                [inputs_relied_on([party_processes_on_behalf_of_controller-unsure])]),
+            none,
+            [cite(eu_reg_2016_679_art_4_8)])).
+
+% ---- Art 4(13)-(15) special data -------------------------------------
+test(genetic_data_present_is_met) :-
+    profile(genetic_data_present, Profile),
     genetic_data(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_13)])).
+
 test(genetic_data_not_personal_is_not_met) :-
     profile(genetic_data_not_personal, Profile),
     genetic_data(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_13)])).
-test(genetic_data_not_personal_is_not_met_as_well, fail) :-
+
+test(genetic_data_not_personal_is_not_met_as_met, fail) :-
     profile(genetic_data_not_personal, Profile),
     genetic_data(Profile, definition_answer(met, _, _)).
-test(biometric_access_control_is_met) :-
-    profile(biometric_access_control, Profile),
+
+test(genetic_data_unsure_personal_data_refers_with_point_one) :-
+    profile(genetic_data_personal_data_unsure, Profile),
+    genetic_data(Profile,
+        definition_answer(
+            needs_legal_review(
+                open_textured(data_are_personal_data, cite(eu_reg_2016_679_art_4_1)),
+                [inputs_relied_on([data_are_personal_data-unsure])]),
+            none,
+            [cite(eu_reg_2016_679_art_4_1)])).
+
+test(biometric_data_present_is_met) :-
+    profile(biometric_data_present, Profile),
     biometric_data(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_14)])).
-test(biometric_personal_data_unsure_refers_to_point_one) :-
-    profile(biometric_personal_data_unsure, Profile),
-    biometric_data(Profile, definition_answer(needs_legal_review(open_textured(data_are_personal_data, cite(eu_reg_2016_679_art_4_1)), [inputs_relied_on([data_are_personal_data-unsure])]), none, [cite(eu_reg_2016_679_art_4_1)])).
-test(biometric_personal_data_unsure_is_not_met, fail) :-
-    profile(biometric_personal_data_unsure, Profile),
+
+test(biometric_data_no_unique_identification_is_not_met) :-
+    profile(biometric_data_no_unique_identification, Profile),
+    biometric_data(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_14)])).
+
+test(biometric_data_no_unique_identification_is_not_met_as_met, fail) :-
+    profile(biometric_data_no_unique_identification, Profile),
     biometric_data(Profile, definition_answer(met, _, _)).
-test(hospital_health_data_is_met) :-
-    profile(hospital_health_data, Profile),
+
+test(health_data_present_is_met) :-
+    profile(health_data_present, Profile),
     data_concerning_health(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_15)])).
-test(health_status_not_revealed_is_not_met) :-
-    profile(health_status_not_revealed, Profile),
+
+test(health_data_no_health_status_is_not_met) :-
+    profile(health_data_no_health_status, Profile),
     data_concerning_health(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_15)])).
-test(health_status_not_revealed_is_not_met_as_well, fail) :-
-    profile(health_status_not_revealed, Profile),
+
+test(health_data_no_health_status_is_not_met_as_met, fail) :-
+    profile(health_data_no_health_status, Profile),
     data_concerning_health(Profile, definition_answer(met, _, _)).
 
-% ---- Art 4(16) main establishment --------------------------------------
-test(controller_with_deciding_establishment_is_met) :-
-    profile(controller_with_deciding_establishment, Profile),
-    main_establishment(Profile, definition_answer(met, establishment_taking_decisions, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
-test(controller_central_administration_is_met) :-
-    profile(controller_central_administration, Profile),
-    main_establishment(Profile, definition_answer(met, central_administration, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
-test(controller_without_main_establishment_is_not_met) :-
-    profile(controller_without_main_establishment, Profile),
-    main_establishment(Profile, definition_answer(not_met, no_main_establishment_identified, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
-test(controller_without_main_establishment_is_not_met_as_well, fail) :-
-    profile(controller_without_main_establishment, Profile),
-    main_establishment(Profile, definition_answer(met, _, _)).
-test(controller_power_to_implement_unsure_names_central_administration) :-
-    profile(controller_power_to_implement_unsure, Profile),
-    main_establishment(Profile, definition_answer(indeterminate([central_administration_in_union]), none, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
-test(single_member_state_party_is_not_met) :-
-    profile(single_member_state_party, Profile),
-    main_establishment(Profile, definition_answer(not_met, not_established_in_more_than_one_member_state, [cite(eu_reg_2016_679_art_4_16)])).
-test(cloud_processor_two_member_states_is_met) :-
-    profile(cloud_processor_two_member_states, Profile),
-    main_establishment(Profile, definition_answer(met, establishment_of_main_processing_activities, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_b)])).
-test(processor_without_specific_obligations_is_not_met) :-
-    profile(processor_without_specific_obligations, Profile),
-    main_establishment(Profile, definition_answer(not_met, no_main_establishment_identified, [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_b)])).
-test(processor_without_specific_obligations_is_not_met_as_well, fail) :-
-    profile(processor_without_specific_obligations, Profile),
+% ---- Art 4(16) main establishment ------------------------------------
+test(main_establishment_deciding_establishment_is_met) :-
+    profile(main_establishment_deciding_establishment, Profile),
+    main_establishment(Profile,
+        definition_answer(met, establishment_taking_decisions,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
+
+test(main_establishment_controller_central_administration_is_met) :-
+    profile(main_establishment_controller_central_administration, Profile),
+    main_establishment(Profile,
+        definition_answer(met, central_administration,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
+
+test(main_establishment_controller_no_place_is_not_met) :-
+    profile(main_establishment_controller_no_place, Profile),
+    main_establishment(Profile,
+        definition_answer(not_met, no_main_establishment_identified,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
+
+test(main_establishment_controller_no_place_is_not_met_as_met, fail) :-
+    profile(main_establishment_controller_no_place, Profile),
     main_establishment(Profile, definition_answer(met, _, _)).
 
-% ---- Art 4(18) enterprise, Art 4(19) group ------------------------------
-test(trading_partnership_is_met) :-
-    profile(trading_partnership, Profile),
+test(main_establishment_single_member_state_is_not_met) :-
+    profile(main_establishment_single_member_state, Profile),
+    main_establishment(Profile,
+        definition_answer(not_met, not_established_in_more_than_one_member_state,
+                          [cite(eu_reg_2016_679_art_4_16)])).
+
+test(main_establishment_single_member_state_is_not_met_as_met, fail) :-
+    profile(main_establishment_single_member_state, Profile),
+    main_establishment(Profile, definition_answer(met, _, _)).
+
+test(main_establishment_asks_for_central_administration_first) :-
+    profile(main_establishment_power_unsure_administration_absent, Profile),
+    main_establishment(Profile,
+        definition_answer(indeterminate([central_administration_in_union]), none,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_a)])).
+
+test(main_establishment_refers_the_power_to_implement) :-
+    profile(main_establishment_power_unsure_administration_given, Profile),
+    main_establishment(Profile,
+        definition_answer(
+            needs_legal_review(
+                open_textured(other_establishment_can_have_decisions_implemented, cite(eu_reg_2016_679_art_4_16_a)),
+                [inputs_relied_on([decisions_taken_in_other_union_establishment-true,
+                                   other_establishment_can_have_decisions_implemented-unsure])]),
+            none,
+            [cite(eu_reg_2016_679_art_4_16_a)])).
+
+test(main_establishment_processor_central_administration_is_met) :-
+    profile(main_establishment_processor_central_administration, Profile),
+    main_establishment(Profile,
+        definition_answer(met, central_administration,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_b)])).
+
+test(main_establishment_processor_main_processing_is_met) :-
+    profile(main_establishment_processor_main_processing, Profile),
+    main_establishment(Profile,
+        definition_answer(met, establishment_of_main_processing_activities,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_b)])).
+
+test(main_establishment_processor_no_place_is_not_met) :-
+    profile(main_establishment_processor_no_place, Profile),
+    main_establishment(Profile,
+        definition_answer(not_met, no_main_establishment_identified,
+                          [cite(eu_reg_2016_679_art_4_16), cite(eu_reg_2016_679_art_4_16_b)])).
+
+test(main_establishment_processor_no_place_is_not_met_as_met, fail) :-
+    profile(main_establishment_processor_no_place, Profile),
+    main_establishment(Profile, definition_answer(met, _, _)).
+
+% ---- Art 4(18) enterprise, Art 4(19) group ---------------------------
+test(enterprise_engaged_is_met) :-
+    profile(enterprise_engaged, Profile),
     enterprise(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_18)])).
-test(partnership_without_economic_activity_is_not_met) :-
-    profile(partnership_without_economic_activity, Profile),
+
+test(enterprise_wrong_form_is_not_met) :-
+    profile(enterprise_wrong_form, Profile),
     enterprise(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_18)])).
-test(partnership_without_economic_activity_is_not_met_as_well, fail) :-
-    profile(partnership_without_economic_activity, Profile),
+
+test(enterprise_wrong_form_is_not_met_as_met, fail) :-
+    profile(enterprise_wrong_form, Profile),
     enterprise(Profile, definition_answer(met, _, _)).
-test(holding_group_is_met) :-
-    profile(holding_group, Profile),
+
+test(group_controlled_is_met) :-
+    profile(group_controlled, Profile),
     group_of_undertakings(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_19)])).
-test(undertakings_without_control_is_not_met) :-
-    profile(undertakings_without_control, Profile),
+
+test(group_not_controlled_is_not_met) :-
+    profile(group_not_controlled, Profile),
     group_of_undertakings(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_19)])).
-test(undertakings_without_control_is_not_met_as_well, fail) :-
-    profile(undertakings_without_control, Profile),
+
+test(group_not_controlled_is_not_met_as_met, fail) :-
+    profile(group_not_controlled, Profile),
     group_of_undertakings(Profile, definition_answer(met, _, _)).
 
-% ---- Art 4(22) supervisory authority concerned --------------------------
-test(complaint_only_authority_is_met_by_point_c) :-
-    profile(complaint_only_authority, Profile),
-    supervisory_authority_concerned(Profile, definition_answer(met, point_c, [cite(eu_reg_2016_679_art_4_22), cite(eu_reg_2016_679_art_4_22_c)])).
-test(authority_not_concerned_is_not_met) :-
-    profile(authority_not_concerned, Profile),
-    supervisory_authority_concerned(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_22)])).
-test(authority_not_concerned_is_not_met_as_well, fail) :-
-    profile(authority_not_concerned, Profile),
-    supervisory_authority_concerned(Profile, definition_answer(met, _, _)).
-test(complaint_with_unsure_effect_names_point_c) :-
-    profile(complaint_with_unsure_effect, Profile),
-    supervisory_authority_concerned(Profile, definition_answer(met, point_c, [cite(eu_reg_2016_679_art_4_22), cite(eu_reg_2016_679_art_4_22_c)])).
-test(complaint_with_unsure_effect_does_not_name_point_b, fail) :-
-    profile(complaint_with_unsure_effect, Profile),
-    supervisory_authority_concerned(Profile, definition_answer(met, point_b, _)).
+% ---- Art 4(22) supervisory authority concerned -----------------------
+test(authority_point_a_is_met) :-
+    profile(authority_point_a, Profile),
+    supervisory_authority_concerned(Profile,
+        definition_answer(met, point_a,
+                          [cite(eu_reg_2016_679_art_4_22), cite(eu_reg_2016_679_art_4_22_a)])).
 
-% ---- Art 4(23) cross-border processing ----------------------------------
-test(establishments_in_several_member_states_is_point_a) :-
-    profile(establishments_in_several_member_states, Profile),
-    cross_border_processing(Profile, definition_answer(met, point_a, [cite(eu_reg_2016_679_art_4_23), cite(eu_reg_2016_679_art_4_23_a)])).
-test(single_establishment_cross_border_is_point_b) :-
-    profile(single_establishment_cross_border, Profile),
-    cross_border_processing(Profile, definition_answer(met, point_b, [cite(eu_reg_2016_679_art_4_23), cite(eu_reg_2016_679_art_4_23_b)])).
-test(single_establishment_local_effect_is_not_met) :-
-    profile(single_establishment_local_effect, Profile),
-    cross_border_processing(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_23)])).
-test(single_establishment_local_effect_is_not_met_as_well, fail) :-
-    profile(single_establishment_local_effect, Profile),
+test(authority_point_b_is_met) :-
+    profile(authority_point_b, Profile),
+    supervisory_authority_concerned(Profile,
+        definition_answer(met, point_b,
+                          [cite(eu_reg_2016_679_art_4_22), cite(eu_reg_2016_679_art_4_22_b)])).
+
+test(authority_point_c_is_met) :-
+    profile(authority_point_c, Profile),
+    supervisory_authority_concerned(Profile,
+        definition_answer(met, point_c,
+                          [cite(eu_reg_2016_679_art_4_22), cite(eu_reg_2016_679_art_4_22_c)])).
+
+test(authority_none_is_not_met) :-
+    profile(authority_none, Profile),
+    supervisory_authority_concerned(Profile,
+        definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_22)])).
+
+test(authority_none_is_not_met_as_met, fail) :-
+    profile(authority_none, Profile),
+    supervisory_authority_concerned(Profile, definition_answer(met, _, _)).
+
+% ---- Art 4(23) cross-border processing -------------------------------
+test(cross_border_point_a_is_met) :-
+    profile(cross_border_point_a, Profile),
+    cross_border_processing(Profile,
+        definition_answer(met, point_a,
+                          [cite(eu_reg_2016_679_art_4_23), cite(eu_reg_2016_679_art_4_23_a)])).
+
+test(cross_border_point_b_is_met) :-
+    profile(cross_border_point_b, Profile),
+    cross_border_processing(Profile,
+        definition_answer(met, point_b,
+                          [cite(eu_reg_2016_679_art_4_23), cite(eu_reg_2016_679_art_4_23_b)])).
+
+test(cross_border_neither_is_not_met) :-
+    profile(cross_border_neither, Profile),
+    cross_border_processing(Profile,
+        definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_23)])).
+
+test(cross_border_neither_is_not_met_as_met, fail) :-
+    profile(cross_border_neither, Profile),
     cross_border_processing(Profile, definition_answer(met, _, _)).
 
-% ---- Art 4(24) relevant and reasoned objection --------------------------
-test(reasoned_objection_is_met) :-
-    profile(reasoned_objection, Profile),
-    relevant_and_reasoned_objection(Profile, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_24)])).
-test(objection_incomplete_is_not_met) :-
-    profile(objection_incomplete, Profile),
-    relevant_and_reasoned_objection(Profile, definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_24)])).
-test(objection_incomplete_is_not_met_as_well, fail) :-
-    profile(objection_incomplete, Profile),
+test(cross_border_lists_every_missing_key) :-
+    profile(cross_border_list_all_missing, Profile),
+    cross_border_processing(Profile,
+        definition_answer(
+            indeterminate([established_in_more_than_one_member_state,
+                           processing_in_context_of_single_union_establishment,
+                           substantially_affects_data_subjects_in_more_than_one_member_state]),
+            none,
+            [cite(eu_reg_2016_679_art_4_23)])).
+
+% ---- Art 4(24) relevant and reasoned objection -----------------------
+test(objection_relevant_and_reasoned_is_met) :-
+    profile(objection_relevant_and_reasoned, Profile),
+    relevant_and_reasoned_objection(Profile,
+        definition_answer(met, none, [cite(eu_reg_2016_679_art_4_24)])).
+
+test(objection_not_to_draft_decision_is_not_met) :-
+    profile(objection_not_to_draft_decision, Profile),
+    relevant_and_reasoned_objection(Profile,
+        definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_24)])).
+
+test(objection_not_to_draft_decision_is_not_met_as_met, fail) :-
+    profile(objection_not_to_draft_decision, Profile),
     relevant_and_reasoned_objection(Profile, definition_answer(met, _, _)).
-test(objection_risks_unsure_refers) :-
-    profile(objection_risks_unsure, Profile),
-    relevant_and_reasoned_objection(Profile, definition_answer(needs_legal_review(open_textured(objection_demonstrates_significance_of_risks, cite(eu_reg_2016_679_art_4_24)), [inputs_relied_on([objection_to_draft_decision-true, objection_concerns_infringement_or_envisaged_action-true, objection_demonstrates_significance_of_risks-unsure])]), none, [cite(eu_reg_2016_679_art_4_24)])).
 
-% ---- the input check and the outside facts ------------------------------
-test(malformed_profile_has_its_problems) :-
-    profile(malformed_profile_duplicate_and_unknown, Profile),
-    gdpr_common_definitions_roles_and_establishments_input_problems(Profile, [duplicate_key(party_role), unknown_key(stray)]).
-test(malformed_profile_answers_every_relation_with_input_problems) :-
-    profile(malformed_profile_duplicate_and_unknown, Profile),
-    main_establishment(Profile, definition_answer(input_problems([duplicate_key(party_role), unknown_key(stray)]), none, [])),
-    party_is_controller(Profile, definition_answer(input_problems([duplicate_key(party_role), unknown_key(stray)]), none, [])),
-    roles_and_establishments_outside_facts(Profile, input_problems([duplicate_key(party_role), unknown_key(stray)])).
-test(malformed_profile_gets_no_final_answer, fail) :-
-    profile(malformed_profile_duplicate_and_unknown, Profile),
-    main_establishment(Profile, definition_answer(met, _, _)).
-test(a_well_formed_fixture_has_no_problem) :-
-    profile(cloud_processor_two_member_states, Profile),
+test(objection_significance_unsure_goes_to_a_lawyer) :-
+    profile(objection_significance_unsure, Profile),
+    relevant_and_reasoned_objection(Profile,
+        definition_answer(
+            needs_legal_review(
+                open_textured(objection_demonstrates_significance_of_risks, cite(eu_reg_2016_679_art_4_24)),
+                [inputs_relied_on([objection_to_draft_decision-true,
+                                   objection_concerns_infringement_or_envisaged_action-true,
+                                   objection_demonstrates_significance_of_risks-unsure])]),
+            none,
+            [cite(eu_reg_2016_679_art_4_24)])).
+
+% ---- the input check -------------------------------------------------
+test(malformed_profile_names_its_problems) :-
+    profile(malformed_profile, Profile),
+    gdpr_common_definitions_roles_and_establishments_input_problems(Profile,
+        [duplicate_key(party_role), unknown_key(colour)]).
+
+test(malformed_profile_is_answered_only_with_its_problems) :-
+    profile(malformed_profile, Profile),
+    findall(Relation-Answer,
+            ( relation_name(Relation),
+              answer_of(Relation, Profile, Answer) ),
+            Rows),
+    findall(Answer, member(_-Answer, Rows), Answers),
+    sort(Answers, [definition_answer(input_problems([duplicate_key(party_role), unknown_key(colour)]), none, [])]),
+    length(Rows, 11).
+
+test(malformed_profile_outside_facts_report_the_problems) :-
+    profile(malformed_profile, Profile),
+    roles_and_establishments_outside_facts(Profile,
+        input_problems([duplicate_key(party_role), unknown_key(colour)])).
+
+test(a_good_profile_has_no_problem) :-
+    profile(every_key_true, Profile),
     gdpr_common_definitions_roles_and_establishments_input_problems(Profile, []).
-test(outside_fact_as_given) :-
-    profile(law_designated_controller_attested, Profile),
-    roles_and_establishments_outside_facts(Profile, [outside_fact(party_provided_for_as_controller_by_law, attested(true, attestation(by, at, reason, none)))]).
-test(outside_fact_absent) :-
-    profile(law_designated_controller_unattested, Profile),
-    roles_and_establishments_outside_facts(Profile, [outside_fact(party_provided_for_as_controller_by_law, absent)]).
 
-% ---- the facade over every subject --------------------------------------
-answers_once(Subject) :-
-    findall(Result, gdpr_common_definitions_roles_and_establishments_assess(Subject, Result), Results),
-    length(Results, 1),
-    Results = [gdpr_common_definitions_roles_and_establishments_verdict(Definitions, _Citations)],
-    length(Definitions, 11).
+% ---- the outside facts -----------------------------------------------
+test(outside_fact_attested_is_copied) :-
+    profile(controller_by_law_attested, Profile),
+    roles_and_establishments_outside_facts(Profile,
+        [outside_fact(party_provided_for_as_controller_by_law,
+                      attested(true, attestation(by, at, reason, none)))]).
 
-checklist_carries_items(Subject) :-
-    profile(Subject, Profile),
-    gdpr_common_definitions_roles_and_establishments_checklist(Profile, Items),
-    Items = [_|_],
-    length(Items, 11).
+test(outside_fact_absent_is_marked_absent) :-
+    profile(controller_by_law_not_attested, Profile),
+    roles_and_establishments_outside_facts(Profile,
+        [outside_fact(party_provided_for_as_controller_by_law, absent)]).
 
-test(every_subject_answers_exactly_once) :-
+% ---- evidence forms: url/2 and document/2 are copied, never read ------
+test(outside_fact_with_url_evidence_is_copied_and_met) :-
+    Profile = [attribute(party_determines_purposes_and_means, false),
+               attribute(purposes_and_means_determined_by_law, true),
+               attribute(party_provided_for_as_controller_by_law,
+                         attested(true, attestation(host, attested_at, statute_names_party,
+                                                    url(statute_link, retrieved_at))))],
+    gdpr_common_definitions_roles_and_establishments_input_problems(Profile, []),
+    roles_and_establishments_outside_facts(Profile,
+        [outside_fact(party_provided_for_as_controller_by_law,
+                      attested(true, attestation(host, attested_at, statute_names_party,
+                                                 url(statute_link, retrieved_at))))]),
+    party_is_controller(Profile,
+        definition_answer(met, provided_for_by_law, [cite(eu_reg_2016_679_art_4_7)])).
+
+test(outside_fact_with_document_evidence_is_copied_and_not_met) :-
+    Profile = [attribute(party_determines_purposes_and_means, false),
+               attribute(purposes_and_means_determined_by_law, true),
+               attribute(party_provided_for_as_controller_by_law,
+                         attested(false, attestation(host, attested_at, statute_names_another,
+                                                     document(upload_identifier, sha_digest))))],
+    gdpr_common_definitions_roles_and_establishments_input_problems(Profile, []),
+    roles_and_establishments_outside_facts(Profile,
+        [outside_fact(party_provided_for_as_controller_by_law,
+                      attested(false, attestation(host, attested_at, statute_names_another,
+                                                  document(upload_identifier, sha_digest))))]),
+    party_is_controller(Profile,
+        definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_7)])).
+
+test(outside_fact_with_document_evidence_is_not_met_as_met, fail) :-
+    Profile = [attribute(party_determines_purposes_and_means, false),
+               attribute(purposes_and_means_determined_by_law, true),
+               attribute(party_provided_for_as_controller_by_law,
+                         attested(false, attestation(host, attested_at, statute_names_another,
+                                                     document(upload_identifier, sha_digest))))],
+    party_is_controller(Profile, definition_answer(met, _, _)).
+
+% ---- provenance/2: the optional, uncompared last item of PAIRS ---------
+test(provenance_item_follows_the_pairs_and_destructures) :-
+    Context = [inputs_relied_on([party_processes_on_behalf_of_controller-unsure,
+                                 provenance(processor_on_behalf, [cite(eu_reg_2016_679_art_4_8)])])],
+    Context = [inputs_relied_on(Items)],
+    last(Items, provenance(Clause, Citations)),
+    Clause == processor_on_behalf,
+    Citations == [cite(eu_reg_2016_679_art_4_8)],
+    profile(processor_unsure, Profile),
+    party_is_processor(Profile,
+        definition_answer(needs_legal_review(open_textured(party_processes_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)),
+                                             [inputs_relied_on(Pairs)]),
+                          none, _)),
+    append(Pairs, [provenance(Clause, Citations)], Items).
+
+% ---- the whole profile -----------------------------------------------
+test(every_key_true_meets_the_first_ways) :-
+    profile(every_key_true, Profile),
+    party_is_controller(Profile, definition_answer(met, determines_purposes_and_means, _)),
+    main_establishment(Profile, definition_answer(met, establishment_taking_decisions, _)),
+    supervisory_authority_concerned(Profile, definition_answer(met, point_a, _)),
+    cross_border_processing(Profile, definition_answer(met, point_a, _)).
+
+% ---- the facade: verdict, status, checklist --------------------------
+test(well_formed_subject_is_classified) :-
+    gdpr_common_definitions_roles_and_establishments_assess(processor_on_behalf,
+        gdpr_common_definitions_roles_and_establishments_verdict(classified, [_|_])).
+
+test(malformed_subject_is_rejected) :-
+    gdpr_common_definitions_roles_and_establishments_assess(malformed_profile,
+        gdpr_common_definitions_roles_and_establishments_verdict(rejected, [])).
+
+test(malformed_subject_is_not_classified, fail) :-
+    gdpr_common_definitions_roles_and_establishments_assess(malformed_profile,
+        gdpr_common_definitions_roles_and_establishments_verdict(classified, _)).
+
+test(status_is_a_facade_status_value) :-
+    profile(enterprise_engaged, Profile),
+    gdpr_common_definitions_roles_and_establishments_status(Profile, classified),
+    gdpr_common_definitions_roles_and_establishments_status_values(StatusValues),
+    member(classified, StatusValues).
+
+test(every_subject_resolves_once) :-
+    findall(Subject-Status,
+            ( gdpr_common_definitions_roles_and_establishments_subject(Subject),
+              gdpr_common_definitions_roles_and_establishments_assess(Subject,
+                  gdpr_common_definitions_roles_and_establishments_verdict(Status, _)) ),
+            Rows),
     findall(Subject, gdpr_common_definitions_roles_and_establishments_subject(Subject), Subjects),
-    Subjects = [_|_],
-    maplist(answers_once, Subjects).
-test(every_subject_has_a_full_checklist) :-
-    findall(Subject, gdpr_common_definitions_roles_and_establishments_subject(Subject), Subjects),
-    maplist(checklist_carries_items, Subjects).
-test(checklist_item_carries_cite_provenance) :-
-    profile(hospital_health_data, Profile),
-    gdpr_common_definitions_roles_and_establishments_checklist(Profile, Items),
-    member(item(data_concerning_health, met, [cite(eu_reg_2016_679_art_4_15)]), Items).
-test(verdict_lists_the_definition_and_its_citation) :-
-    profile(holding_group, Profile),
-    decide_gdpr_common_definitions_roles_and_establishments(Profile, gdpr_common_definitions_roles_and_establishments_verdict(Definitions, Citations)),
-    member(defined_term(group_of_undertakings, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_19)])), Definitions),
-    member(cite(eu_reg_2016_679_art_4_19), Citations).
-test(status_projection_gives_the_eleven_definitions) :-
-    profile(reasoned_objection, Profile),
-    gdpr_common_definitions_roles_and_establishments_status(Profile, Statuses),
-    length(Statuses, 11),
-    member(defined_term(relevant_and_reasoned_objection, definition_answer(met, none, _)), Statuses).
-test(terminal_status_values) :-
-    gdpr_common_definitions_roles_and_establishments_status_values([met, not_met]).
-test(decision_resolvable_on_a_fixture) :-
-    profile(controller_by_judgement, Profile),
-    gdpr_common_definitions_roles_and_establishments_decision_resolvable(Profile).
+    length(Rows, Count),
+    length(Subjects, Count),
+    findall(Status, member(_-Status, Rows), Statuses),
+    sort(Statuses, [classified, rejected]).
 
-% ---- what-if ------------------------------------------------------------
-test(what_if_flips_the_near_miss_controller) :-
-    profile(controller_judgement_false, Profile),
-    gdpr_common_definitions_roles_and_establishments_what_if(Profile, party_determines_purposes_and_means, true, Statuses),
-    member(defined_term(party_is_controller, definition_answer(met, determines_purposes_and_means, [cite(eu_reg_2016_679_art_4_7)])), Statuses).
-test(what_if_flips_the_near_miss_processor_main_establishment) :-
-    profile(processor_without_specific_obligations, Profile),
-    gdpr_common_definitions_roles_and_establishments_what_if(Profile, processor_subject_to_specific_obligations, true, Statuses),
-    member(defined_term(main_establishment, definition_answer(met, establishment_of_main_processing_activities, _)), Statuses).
+test(every_relation_gives_exactly_one_answer_for_every_subject) :-
+    findall(Count,
+            ( gdpr_common_definitions_roles_and_establishments_subject(Subject),
+              profile(Subject, Profile),
+              relation_name(Relation),
+              findall(Answer, answer_of(Relation, Profile, Answer), Answers),
+              length(Answers, Count) ),
+            Counts),
+    sort(Counts, [1]).
+
+test(checklist_is_non_empty_and_cites_each_item) :-
+    profile(processor_on_behalf, Profile),
+    gdpr_common_definitions_roles_and_establishments_decision_resolvable(Profile),
+    gdpr_common_definitions_roles_and_establishments_checklist(Profile, [_|_]),
+    gdpr_common_definitions_roles_and_establishments_checklist(Profile, Items),
+    length(Items, 11),
+    member(item(party_is_processor, met, [cite(eu_reg_2016_679_art_4_8)]), Items),
+    findall(Citations, (member(item(_, _, Citations), Items), Citations = [cite(_)|_]), Cited),
+    length(Cited, 11).
+
+test(checklist_near_miss_item_is_not_met) :-
+    profile(processor_not_on_behalf, Profile),
+    gdpr_common_definitions_roles_and_establishments_checklist(Profile, Items),
+    member(item(party_is_processor, not_met, [cite(eu_reg_2016_679_art_4_8)]), Items).
+
+% ---- what-if ---------------------------------------------------------
+test(what_if_flips_the_near_miss_to_met) :-
+    profile(processor_not_on_behalf, Profile),
+    gdpr_common_definitions_roles_and_establishments_what_if(
+        definition(party_is_processor, Profile),
+        party_processes_on_behalf_of_controller,
+        true,
+        definition_answer(met, none, [cite(eu_reg_2016_679_art_4_8)])).
+
+test(what_if_flips_the_positive_to_not_met) :-
+    profile(enterprise_engaged, Profile),
+    gdpr_common_definitions_roles_and_establishments_what_if(
+        definition(enterprise, Profile),
+        entity_is_person_partnership_or_association,
+        false,
+        definition_answer(not_met, none, [cite(eu_reg_2016_679_art_4_18)])).
+
+test(what_if_supplies_the_missing_central_administration) :-
+    profile(main_establishment_power_unsure_administration_absent, Profile),
+    gdpr_common_definitions_roles_and_establishments_what_if(
+        definition(main_establishment, Profile),
+        central_administration_in_union,
+        true,
+        definition_answer(needs_legal_review(open_textured(other_establishment_can_have_decisions_implemented, _), _), none, _)).
 
 :- end_module(test_public_interface).

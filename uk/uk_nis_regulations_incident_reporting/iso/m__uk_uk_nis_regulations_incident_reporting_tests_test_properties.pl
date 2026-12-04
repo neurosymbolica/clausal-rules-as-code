@@ -4,103 +4,146 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__uk_uk_nis_regulations_incident_reporting_uk_nis_regulations_incident_reporting, [decide_uk_nis_regulations_incident_reporting/2, incident_significance/3, incident_reporting_steps/2, reporting_step_timeliness/4]).
+:- use_module(library(clpz)).
+:- use_module(m__uk_uk_nis_regulations_incident_reporting_uk_nis_regulations_incident_reporting, [decide_uk_nis_regulations_incident_reporting/2, incident_significance/3, incident_reporting_steps/2, reporting_step_timeliness/4, incident_notification_content_check/3, incident_notification_period_end/3, notification_period_end_other_reading/4]).
 :- use_module(m__uk_uk_nis_regulations_incident_reporting_kernel, [uk_nis_regulations_incident_reporting_input_problems/2]).
 :- use_module(m__uk_uk_nis_regulations_incident_reporting_fixtures, [uk_nis_regulations_incident_reporting_subject/1, uk_nis_regulations_incident_reporting_profile_for/2]).
 
-subject_profile(Subject, Profile) :-
+subject_classifies(Subject) :-
     uk_nis_regulations_incident_reporting_subject(Subject),
-    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile).
-
-query_answers(verdict, Profile, Answers) :-
-    findall(Verdict, decide_uk_nis_regulations_incident_reporting(Profile, Verdict), Answers).
-query_answers(significance, Profile, Answers) :-
-    findall(Status - Citations, incident_significance(Profile, Status, Citations), Answers).
-query_answers(steps, Profile, Answers) :-
-    findall(Steps, incident_reporting_steps(Profile, Steps), Answers).
-query_answers(timeliness_at_zero, Profile, Answers) :-
-    findall(Result, reporting_step_timeliness(Profile, incident_notification, 0, Result), Answers).
-query_answers(timeliness_at_limit, Profile, Answers) :-
-    findall(Result, reporting_step_timeliness(Profile, incident_notification, 72, Result), Answers).
-query_answers(timeliness_past_limit, Profile, Answers) :-
-    findall(Result, reporting_step_timeliness(Profile, incident_notification, 73, Result), Answers).
-
-single_answer_subject(Query, Subject) :-
-    subject_profile(Subject, Profile),
-    query_answers(Query, Profile, [_]).
-
-exactly_one_answer_everywhere(Query) :-
-    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, single_answer_subject(Query, Subject), SingleSubjects),
-    sort(SingleSubjects, SubjectSet).
-
-several_answers_somewhere(Query) :-
-    subject_profile(_, Profile),
-    query_answers(Query, Profile, Answers),
-    length(Answers, Count),
-    dif(Count, 1).
+    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
+    decide_uk_nis_regulations_incident_reporting(Profile, _Verdict).
 
 test(totality_every_subject_classifies) :-
-    exactly_one_answer_everywhere(verdict).
-test(determinism_incident_significance) :-
-    exactly_one_answer_everywhere(significance).
-test(determinism_incident_reporting_steps) :-
-    exactly_one_answer_everywhere(steps).
-test(determinism_timeliness_at_zero_hours) :-
-    exactly_one_answer_everywhere(timeliness_at_zero).
-test(determinism_timeliness_at_the_limit) :-
-    exactly_one_answer_everywhere(timeliness_at_limit).
-test(determinism_timeliness_past_the_limit) :-
-    exactly_one_answer_everywhere(timeliness_past_limit).
-test(final_status_carries_citations) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    incident_significance(Profile, significant, [_|_]).
-test(a_steps_list_can_hold_one_term) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
-    incident_reporting_steps(Profile, [_]).
-test(an_operator_step_goes_to_the_competent_authority) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    incident_reporting_steps(Profile, [step_due(_, designated_competent_authority, _, _)]).
-test(a_well_formed_subject_is_late_past_the_limit) :-
-    uk_nis_regulations_incident_reporting_profile_for(class_absent_no_duty, Profile),
-    reporting_step_timeliness(Profile, incident_notification, 73, late(hour_limit)).
+    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
+test(determinism_every_subject_has_one_answer_per_query) :-
+    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
+    findall(Subject, subject_is_deterministic(Subject), Deterministic),
+    Deterministic == Subjects.
+test(citation_completeness_over_the_subjects) :-
+    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
+    findall(Subject, subject_citations_fit(Subject), Fitting),
+    Fitting == Subjects.
+test(steps_and_significance_grid_one_answer_each) :-
+    findall(Profile, steps_grid_profile(Profile), Profiles),
+    length(Profiles, 144),
+    findall(Profile, (member(Profile, Profiles), steps_count(Profile, 1), significance_count(Profile, 1)), Deterministic),
+    length(Deterministic, 144).
+test(timeliness_grid_one_answer_each) :-
+    findall(Case, timeliness_grid_case(Case), Cases),
+    length(Cases, 144),
+    findall(Case, (member(Case, Cases), case_is_deterministic(Case)), Deterministic),
+    length(Deterministic, 144).
+test(past_the_limit_is_always_hour_limit_late) :-
+    findall(Profile, (timeliness_grid_case(Profile - 73), reporting_step_timeliness(Profile, incident_notification, 73, late(hour_limit))), Late),
+    length(Late, 48).
+test(other_reading_is_one_hour_before_the_own_end) :-
+    findall(AwarenessHour, (between(1, 23, AwarenessHour), hour_pair_agrees(date(2026, 12, 31), AwarenessHour)), Hours),
+    length(Hours, 23).
+test(period_queries_one_answer_for_every_hour) :-
+    findall(AwarenessHour, (between(-1, 24, AwarenessHour), period_queries_deterministic(date(2028, 2, 27), AwarenessHour)), Hours),
+    length(Hours, 26).
 
-test(no_subject_gives_several_significance_answers, fail) :-
-    several_answers_somewhere(significance).
-test(no_subject_gives_several_steps_answers, fail) :-
-    several_answers_somewhere(steps).
-test(no_subject_gives_several_timeliness_answers, fail) :-
-    several_answers_somewhere(timeliness_at_limit).
-test(non_final_status_has_no_citation, fail) :-
-    subject_profile(_, Profile),
-    incident_significance(Profile, Status, Citations),
-    dif(Status, significant),
-    dif(Status, not_significant),
-    dif(Citations, []).
-test(no_steps_list_holds_two_terms, fail) :-
-    subject_profile(_, Profile),
-    incident_reporting_steps(Profile, [_, _|_]).
-test(no_due_step_has_another_limit, fail) :-
-    subject_profile(_, Profile),
-    incident_reporting_steps(Profile, [step_due(_, _, Limit, _)]),
-    dif(Limit, hours_after_awareness(72)).
-test(no_operator_step_goes_to_the_information_commission, fail) :-
-    subject_profile(_, Profile),
-    member(attribute(entity_class, operator_of_essential_services), Profile),
-    incident_reporting_steps(Profile, [step_due(_, information_commission, _, _)]).
-test(no_provider_step_goes_to_the_competent_authority, fail) :-
-    subject_profile(_, Profile),
-    member(attribute(entity_class, relevant_digital_service_provider), Profile),
-    incident_reporting_steps(Profile, [step_due(_, designated_competent_authority, _, _)]).
-test(no_well_formed_subject_escapes_the_hour_limit, fail) :-
-    subject_profile(_, Profile),
-    uk_nis_regulations_incident_reporting_input_problems(Profile, []),
-    reporting_step_timeliness(Profile, incident_notification, 73, Result),
-    dif(Result, late(hour_limit)).
+facade_count(Profile, Count) :-
+    findall(Verdict, decide_uk_nis_regulations_incident_reporting(Profile, Verdict), Verdicts),
+    length(Verdicts, Count).
 
-cp_test_names([totality_every_subject_classifies, determinism_incident_significance, determinism_incident_reporting_steps, determinism_timeliness_at_zero_hours, determinism_timeliness_at_the_limit, determinism_timeliness_past_the_limit, final_status_carries_citations, a_steps_list_can_hold_one_term, an_operator_step_goes_to_the_competent_authority, a_well_formed_subject_is_late_past_the_limit]).
-cp_test_fail_names([no_subject_gives_several_significance_answers, no_subject_gives_several_steps_answers, no_subject_gives_several_timeliness_answers, non_final_status_has_no_citation, no_steps_list_holds_two_terms, no_due_step_has_another_limit, no_operator_step_goes_to_the_information_commission, no_provider_step_goes_to_the_competent_authority, no_well_formed_subject_escapes_the_hour_limit]).
+significance_count(Profile, Count) :-
+    findall(Status - Citations, incident_significance(Profile, Status, Citations), Answers),
+    length(Answers, Count).
+
+steps_count(Profile, Count) :-
+    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
+    length(Answers, Count).
+
+timeliness_count(Profile, HoursElapsed, Count) :-
+    findall(Result, reporting_step_timeliness(Profile, incident_notification, HoursElapsed, Result), Answers),
+    length(Answers, Count).
+
+content_count(Profile, Count) :-
+    findall(Result - Citations, incident_notification_content_check(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+
+input_check_count(Profile, Count) :-
+    findall(Problems, uk_nis_regulations_incident_reporting_input_problems(Profile, Problems), Answers),
+    length(Answers, Count).
+
+subject_is_deterministic(Subject) :-
+    uk_nis_regulations_incident_reporting_subject(Subject),
+    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
+    facade_count(Profile, 1),
+    significance_count(Profile, 1),
+    steps_count(Profile, 1),
+    timeliness_count(Profile, 0, 1),
+    timeliness_count(Profile, 72, 1),
+    timeliness_count(Profile, 73, 1),
+    content_count(Profile, 1),
+    input_check_count(Profile, 1).
+
+significance_citations_fit(significant, [_|_]).
+significance_citations_fit(not_significant, [_|_]).
+significance_citations_fit(indeterminate(_), []).
+significance_citations_fit(needs_legal_review(_, _), []).
+significance_citations_fit(input_problems(_), []).
+
+content_citations_fit(all_requirements_met, [_|_]).
+content_citations_fit(requirements_not_met(_), [_|_]).
+content_citations_fit(indeterminate(_), []).
+content_citations_fit(needs_legal_review(_, _), []).
+content_citations_fit(input_problems(_), []).
+
+subject_citations_fit(Subject) :-
+    uk_nis_regulations_incident_reporting_subject(Subject),
+    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
+    incident_significance(Profile, Status, SignificanceCitations),
+    significance_citations_fit(Status, SignificanceCitations),
+    incident_notification_content_check(Profile, Result, ContentCitations),
+    content_citations_fit(Result, ContentCitations).
+
+grid_attribute(_, absent, []).
+grid_attribute(Key, Value, [attribute(Key, Value)]) :-
+    dif(Value, absent).
+
+steps_grid_profile(Profile) :-
+    member(Class, [absent, operator_of_essential_services, relevant_digital_service_provider]),
+    member(OperatorImpact, [absent, true, false, unsure]),
+    member(ProviderImpact, [absent, true, false, unsure]),
+    member(InformationAccess, [absent, true, false]),
+    grid_attribute(entity_class, Class, ClassAttributes),
+    grid_attribute(significant_impact_on_continuity_of_essential_service, OperatorImpact, OperatorAttributes),
+    grid_attribute(substantial_impact_on_provision_of_digital_service, ProviderImpact, ProviderAttributes),
+    grid_attribute(digital_service_provider_has_information_to_assess_impact, InformationAccess, InformationAttributes),
+    append([ClassAttributes, OperatorAttributes, ProviderAttributes, InformationAttributes], Profile).
+
+timeliness_grid_case(Profile - HoursElapsed) :-
+    member(Class, [absent, operator_of_essential_services, relevant_digital_service_provider]),
+    member(OperatorPromptness, [absent, true, false, unsure]),
+    member(ProviderPromptness, [absent, true, false, unsure]),
+    member(HoursElapsed, [0, 72, 73]),
+    grid_attribute(entity_class, Class, ClassAttributes),
+    grid_attribute(operator_notification_without_undue_delay, OperatorPromptness, OperatorAttributes),
+    grid_attribute(provider_notification_without_undue_delay, ProviderPromptness, ProviderAttributes),
+    append([ClassAttributes, OperatorAttributes, ProviderAttributes], Profile).
+
+case_is_deterministic(Profile - HoursElapsed) :-
+    timeliness_count(Profile, HoursElapsed, 1).
+
+hour_pair_agrees(Aware, AwarenessHour) :-
+    incident_notification_period_end(Aware, AwarenessHour, period_end(EndDay, OwnHour)),
+    notification_period_end_other_reading(Aware, AwarenessHour, drafters_reading(start_of_hour), period_end(EndDay, AwarenessHour)),
+    OwnHour #= AwarenessHour + 1.
+
+period_queries_deterministic(Aware, AwarenessHour) :-
+    findall(PeriodEnd, incident_notification_period_end(Aware, AwarenessHour, PeriodEnd), OwnAnswers),
+    length(OwnAnswers, 1),
+    findall(Reading - PeriodEnd, notification_period_end_other_reading(Aware, AwarenessHour, Reading, PeriodEnd), OtherAnswers),
+    length(OtherAnswers, 1).
+
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_one_answer_per_query, citation_completeness_over_the_subjects, steps_and_significance_grid_one_answer_each, timeliness_grid_one_answer_each, past_the_limit_is_always_hour_limit_late, other_reading_is_one_hour_before_the_own_end, period_queries_one_answer_for_every_hour]).
+cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

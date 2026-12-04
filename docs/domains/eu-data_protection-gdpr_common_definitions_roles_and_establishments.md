@@ -1,4 +1,4 @@
-# Regulation (EU) 2016/679 (GDPR) Art 4, points (7), (8), (13), (14), (15), (16), (18), (19), (22), (23) and (24): given one profile of facts about one situation, whether ...
+# Regulation (EU) 2016/679 (GDPR) Article 4, the definitions of the roles, the special data, the establishments and the authority notions: given one profile describing one ...
 
 `eu/data_protection/gdpr_common_definitions_roles_and_establishments`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 213/213 | none (no provision-tracking ledger) | pass | pass | pass |
+| 257/257 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR) Art 4, points (7), (8), (13), (14), (15), (16), (18), (19), (22), (23) and (24): given one profile of facts about one situation, whether each defined term is met (controller, processor, genetic data, biometric data, data concerning health, main establishment, enterprise, group of undertakings, supervisory authority concerned, cross-border processing, relevant and reasoned objection), with personal data (Art 4(1)) carried as one judgement and the one outside fact of Art 4(7) (law providing for the controller) read as an attested value. Open-textured judgements are the user's; an unsure judgement or an absent outside fact that decides is referred for legal review. Out of scope: whether any obligation applies or which supervisory authority leads; points 4(17), 4(20) and 4(21) (deferred; 4(20) in the sibling order gdpr-binding-corporate-rules) and the other points of Art 4 (sibling order gdpr-common-definitions-data-and-processing).
+Regulation (EU) 2016/679 (GDPR) Article 4, the definitions of the roles, the special data, the establishments and the authority notions: given one profile describing one situation, say for each of points 4(7) controller, 4(8) processor, 4(13) genetic data, 4(14) biometric data, 4(15) data concerning health, 4(16) main establishment, 4(18) enterprise, 4(19) group of undertakings, 4(22) supervisory authority concerned, 4(23) cross-border processing and 4(24) relevant and reasoned objection whether the defined term is met (met, not_met, indeterminate on missing facts, needs_legal_review on an unsure judgement or an unattested outside fact). Point 4(1) personal data is carried as one judgement key, decided in the sibling order gdpr-common-definitions-data-and-processing, which also handles the other points of Art 4. Out of scope: 4(17) representative and 4(21) supervisory authority (deferred), 4(20) binding corporate rules (sibling order gdpr-binding-corporate-rules), and every question whether an obligation applies or which supervisory authority leads.
 
 ## Pinned sources
 

@@ -4,105 +4,109 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_compensation_and_liability_gdpr_compensation_and_liability, [compensation_liability/4, gdpr_compensation_and_liability_status/2, gdpr_compensation_and_liability_status_values/1]).
+:- use_module(m__eu_data_protection_gdpr_compensation_and_liability_gdpr_compensation_and_liability, [compensation_liability/4, gdpr_compensation_and_liability_status_values/1]).
 :- use_module(m__eu_data_protection_gdpr_compensation_and_liability_fixtures, [gdpr_compensation_and_liability_profile_for/2]).
 
-result_of(Subject, Result) :-
+subject_result(Subject, Result) :-
     gdpr_compensation_and_liability_profile_for(Subject, Profile),
     compensation_liability(Profile, Result, _Basis, _Citations).
 
-test(every_final_atom_named_below_is_a_verdict_atom) :-
+test(the_status_table_has_a_near_miss_atom) :-
     gdpr_compensation_and_liability_status_values(StatusValues),
-    member(liable_for_damage, StatusValues),
-    member(exempt_from_liability, StatusValues),
-    member(not_liable_for_damage, StatusValues),
-    member(right_not_established, StatusValues).
-test(liable_controller_is_liable) :-
-    result_of(liable_controller, liable_for_damage).
-test(exempt_controller_is_exempt) :-
-    result_of(exempt_controller, exempt_from_liability).
-test(not_liable_processor_is_not_liable) :-
-    result_of(not_liable_processor, not_liable_for_damage).
-test(breaching_processor_is_liable) :-
-    result_of(liable_processor_breach, liable_for_damage).
-test(uninvolved_controller_is_not_liable) :-
-    result_of(not_liable_uninvolved_controller, not_liable_for_damage).
-test(no_damage_is_right_not_established) :-
-    result_of(right_not_established_no_damage, right_not_established).
-test(no_infringement_is_right_not_established) :-
-    result_of(right_not_established_no_infringement, right_not_established).
-test(no_causation_is_right_not_established) :-
-    result_of(right_not_established_no_causation, right_not_established).
-test(outside_caller_with_a_false_condition_is_right_not_established) :-
-    result_of(right_not_established_outside_caller, right_not_established).
-test(absent_causation_is_named) :-
-    result_of(indeterminate_judgement_absent, indeterminate([damage_resulted_from_the_infringement])).
-test(absent_role_is_named) :-
-    result_of(indeterminate_role_absent, indeterminate([party_role])).
-test(absent_involvement_is_named) :-
-    result_of(indeterminate_involvement_absent, indeterminate([involved_in_the_processing])).
-test(absent_second_processor_ground_is_named) :-
-    result_of(indeterminate_processor_ground_absent, indeterminate([processor_acted_outside_or_contrary_to_lawful_instructions])).
-test(one_true_processor_ground_is_liable) :-
-    result_of(liable_processor_instructions, liable_for_damage).
-test(outside_with_unsure_is_referred) :-
-    result_of(referred_outside_unsure, needs_legal_review(open_textured(infringement_of_the_regulation_occurred, cite(eu_reg_2016_679_art_82_1)), _Context)).
-test(absent_statement_is_a_cross_reference) :-
-    result_of(referred_statement_absent, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), _Context)).
-test(outside_caller_without_statement_is_not_referred) :-
-    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, false), attribute(damage_suffered, true), attribute(infringement_of_the_regulation_occurred, true), attribute(damage_resulted_from_the_infringement, true)], not_liable_for_damage, [], [cite(eu_reg_2016_679_art_82_2)]).
-test(inside_with_unsure_is_referred) :-
-    result_of(referred_inside_unsure, needs_legal_review(open_textured(damage_suffered, cite(eu_reg_2016_679_art_82_1)), _Context)).
-test(unknown_key_is_refused) :-
-    result_of(input_problem_unknown_key, input_problems([unknown_key(colour)])).
-test(wrong_type_is_refused) :-
-    result_of(input_problem_wrong_type, input_problems([wrong_type(involved_in_the_processing)])).
-test(duplicate_key_is_refused) :-
-    result_of(input_problem_duplicate_key, input_problems([duplicate_key(damage_suffered)])).
-test(the_baseline_status_is_liable) :-
-    gdpr_compensation_and_liability_profile_for(todo_baseline_subject, Profile),
-    gdpr_compensation_and_liability_status(Profile, liable_for_damage).
+    StatusValues = [_, _|_].
+test(liable_positive) :-
+    subject_result(controller_liable, liable_for_damage).
+test(liable_near_miss_is_exempt) :-
+    subject_result(controller_exempt, exempt_from_liability).
+test(controller_outside_positive) :-
+    subject_result(controller_not_involved, not_liable_for_damage).
+test(processor_inside_positive) :-
+    subject_result(processor_liable_instructions, liable_for_damage).
+test(processor_no_breach_positive) :-
+    subject_result(processor_no_breach, not_liable_for_damage).
+test(no_damage_positive) :-
+    subject_result(no_damage, right_not_established).
+test(no_infringement_positive) :-
+    subject_result(no_infringement, right_not_established).
+test(no_causal_link_positive) :-
+    subject_result(no_causal_link, right_not_established).
+test(a_false_judgement_beats_an_outside_caller) :-
+    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, false), attribute(damage_resulted_from_the_infringement, false)], right_not_established, [], [cite(eu_reg_2016_679_art_82_1)]).
+test(inside_statement_absent_positive) :-
+    subject_result(inside_statement_absent, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), _Context)).
+test(an_absent_judgement_is_left_out_of_the_pairs) :-
+    compensation_liability([attribute(party_role, processor), attribute(processor_breached_obligations_directed_to_processors, true), attribute(infringement_of_the_regulation_occurred, unsure)], Result, [], []),
+    Result == needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), [resolution(cite(non_responsibility_statement), not_attempted), inputs_relied_on([infringement_of_the_regulation_occurred - unsure, not_in_any_way_responsible_for_the_event - absent])]).
+test(undecided_statement_absent_positive) :-
+    subject_result(undecided_role_absent, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), _Context)).
+test(undecided_statement_present_names_the_role) :-
+    subject_result(undecided_role_named, indeterminate([party_role])).
+test(an_outside_caller_without_the_statement_is_answered) :-
+    compensation_liability([attribute(involved_in_the_processing, false), attribute(processor_breached_obligations_directed_to_processors, false), attribute(processor_acted_outside_or_contrary_to_lawful_instructions, false), attribute(damage_suffered, true), attribute(infringement_of_the_regulation_occurred, true), attribute(damage_resulted_from_the_infringement, true)], not_liable_for_damage, [], [cite(eu_reg_2016_679_art_82_2)]).
+test(outside_judgement_absent_positive) :-
+    subject_result(outside_judgement_absent, indeterminate([damage_suffered])).
+test(processor_limb_key_absent_positive) :-
+    subject_result(processor_limb_key_absent, indeterminate([processor_acted_outside_or_contrary_to_lawful_instructions])).
+test(a_role_inside_under_both_roles_is_not_asked_for_its_role) :-
+    compensation_liability([attribute(involved_in_the_processing, true), attribute(processor_breached_obligations_directed_to_processors, true), attribute(damage_suffered, true), attribute(infringement_of_the_regulation_occurred, true), attribute(damage_resulted_from_the_infringement, true), attribute(not_in_any_way_responsible_for_the_event, attested(false, attestation(host, moment, reason, none)))], liable_for_damage, _Basis, _Citations).
+test(outside_unsure_positive) :-
+    subject_result(outside_unsure, needs_legal_review(open_textured(infringement_of_the_regulation_occurred, cite(eu_reg_2016_679_art_82_1)), _Context)).
+test(inside_unsure_positive) :-
+    subject_result(inside_unsure, needs_legal_review(open_textured(damage_suffered, cite(eu_reg_2016_679_art_82_1)), _Context)).
+test(unknown_key_positive) :-
+    subject_result(input_unknown_key, input_problems([unknown_key(colour)])).
+test(unknown_key_neighbour_is_referred) :-
+    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, true)], needs_legal_review(cross_reference_unresolved(_, _), _), [], []).
+test(duplicate_key_positive) :-
+    subject_result(input_duplicate_key, input_problems([duplicate_key(damage_suffered)])).
+test(wrong_type_positive) :-
+    subject_result(input_wrong_type_crisp, input_problems([wrong_type(involved_in_the_processing)])).
+test(not_attribute_list_positive) :-
+    subject_result(input_not_attribute_list, input_problems([wrong_type(profile)])).
 
-test(exempt_controller_is_not_liable_for_damage, fail) :-
-    result_of(exempt_controller, liable_for_damage).
-test(liable_controller_is_not_exempt, fail) :-
-    result_of(liable_controller, exempt_from_liability).
-test(breaching_processor_is_not_outside, fail) :-
-    result_of(liable_processor_breach, not_liable_for_damage).
-test(involved_controller_is_not_outside, fail) :-
-    result_of(liable_controller, not_liable_for_damage).
-test(all_conditions_true_is_not_right_not_established, fail) :-
-    result_of(liable_controller, right_not_established).
-test(outside_caller_with_a_false_condition_is_not_not_liable, fail) :-
-    result_of(right_not_established_outside_caller, not_liable_for_damage).
-test(outside_caller_with_true_conditions_is_not_right_not_established, fail) :-
-    result_of(not_liable_uninvolved_controller, right_not_established).
-test(present_causation_is_not_indeterminate, fail) :-
-    result_of(liable_controller, indeterminate(_)).
-test(one_true_processor_ground_needs_not_the_other, fail) :-
-    result_of(liable_processor_instructions, indeterminate(_)).
-test(outside_with_unsure_is_not_not_liable, fail) :-
-    result_of(referred_outside_unsure, not_liable_for_damage).
-test(outside_with_all_true_is_not_referred, fail) :-
-    result_of(not_liable_uninvolved_controller, needs_legal_review(_, _)).
-test(absent_statement_is_not_liable_for_damage, fail) :-
-    result_of(referred_statement_absent, liable_for_damage).
-test(present_statement_is_not_a_cross_reference, fail) :-
-    result_of(liable_controller, needs_legal_review(cross_reference_unresolved(_, _), _)).
-test(inside_with_unsure_is_not_liable_for_damage, fail) :-
-    result_of(referred_inside_unsure, liable_for_damage).
-test(inside_with_all_true_is_not_open_textured, fail) :-
-    result_of(liable_controller, needs_legal_review(open_textured(_, _), _)).
-test(unknown_key_is_not_liable_for_damage, fail) :-
-    result_of(input_problem_unknown_key, liable_for_damage).
-test(a_well_formed_profile_is_not_refused, fail) :-
-    result_of(liable_controller, input_problems(_)).
-test(the_baseline_status_is_not_not_liable, fail) :-
-    gdpr_compensation_and_liability_profile_for(todo_baseline_subject, Profile),
-    gdpr_compensation_and_liability_status(Profile, not_liable_for_damage).
+test(liable_near_miss_is_not_liable, fail) :-
+    subject_result(controller_exempt, liable_for_damage).
+test(exempt_near_miss_is_not_exempt, fail) :-
+    subject_result(controller_liable, exempt_from_liability).
+test(controller_involved_is_not_outside, fail) :-
+    subject_result(controller_liable, not_liable_for_damage).
+test(controller_not_involved_is_not_liable, fail) :-
+    subject_result(controller_not_involved, liable_for_damage).
+test(processor_no_breach_is_not_liable, fail) :-
+    subject_result(processor_no_breach, liable_for_damage).
+test(processor_breach_is_not_outside, fail) :-
+    subject_result(processor_liable_instructions, not_liable_for_damage).
+test(three_true_judgements_establish_the_right, fail) :-
+    subject_result(controller_liable, right_not_established).
+test(a_false_judgement_beats_an_absent_statement, fail) :-
+    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, true), attribute(damage_suffered, false)], needs_legal_review(_, _), _, _).
+test(a_present_statement_is_not_referred, fail) :-
+    subject_result(controller_liable, needs_legal_review(cross_reference_unresolved(_, _), _)).
+test(undecided_statement_present_is_not_referred, fail) :-
+    subject_result(undecided_role_named, needs_legal_review(_, _)).
+test(an_outside_caller_without_the_statement_is_not_referred, fail) :-
+    subject_result(outside_unsure, needs_legal_review(cross_reference_unresolved(_, _), _)).
+test(outside_judgements_present_are_not_indeterminate, fail) :-
+    subject_result(controller_not_involved, indeterminate(_)).
+test(processor_limb_keys_present_are_not_indeterminate, fail) :-
+    subject_result(processor_no_breach, indeterminate(_)).
+test(outside_all_true_is_not_referred, fail) :-
+    subject_result(processor_no_breach, needs_legal_review(_, _)).
+test(inside_unsure_is_not_liable, fail) :-
+    subject_result(inside_unsure, liable_for_damage).
+test(inside_all_true_is_not_referred, fail) :-
+    subject_result(controller_liable, needs_legal_review(_, _)).
+test(unknown_key_neighbour_has_no_problem, fail) :-
+    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, true)], input_problems(_), _, _).
+test(duplicate_key_neighbour_has_no_problem, fail) :-
+    compensation_liability([attribute(party_role, controller), attribute(damage_suffered, true)], input_problems(_), _, _).
+test(wrong_type_neighbour_has_no_problem, fail) :-
+    compensation_liability([attribute(party_role, controller), attribute(involved_in_the_processing, true)], input_problems(_), _, _).
+test(attribute_list_neighbour_has_no_problem, fail) :-
+    compensation_liability([attribute(party_role, controller)], input_problems(_), _, _).
 
-cp_test_names([every_final_atom_named_below_is_a_verdict_atom, liable_controller_is_liable, exempt_controller_is_exempt, not_liable_processor_is_not_liable, breaching_processor_is_liable, uninvolved_controller_is_not_liable, no_damage_is_right_not_established, no_infringement_is_right_not_established, no_causation_is_right_not_established, outside_caller_with_a_false_condition_is_right_not_established, absent_causation_is_named, absent_role_is_named, absent_involvement_is_named, absent_second_processor_ground_is_named, one_true_processor_ground_is_liable, outside_with_unsure_is_referred, absent_statement_is_a_cross_reference, outside_caller_without_statement_is_not_referred, inside_with_unsure_is_referred, unknown_key_is_refused, wrong_type_is_refused, duplicate_key_is_refused, the_baseline_status_is_liable]).
-cp_test_fail_names([exempt_controller_is_not_liable_for_damage, liable_controller_is_not_exempt, breaching_processor_is_not_outside, involved_controller_is_not_outside, all_conditions_true_is_not_right_not_established, outside_caller_with_a_false_condition_is_not_not_liable, outside_caller_with_true_conditions_is_not_right_not_established, present_causation_is_not_indeterminate, one_true_processor_ground_needs_not_the_other, outside_with_unsure_is_not_not_liable, outside_with_all_true_is_not_referred, absent_statement_is_not_liable_for_damage, present_statement_is_not_a_cross_reference, inside_with_unsure_is_not_liable_for_damage, inside_with_all_true_is_not_open_textured, unknown_key_is_not_liable_for_damage, a_well_formed_profile_is_not_refused, the_baseline_status_is_not_not_liable]).
+cp_test_names([the_status_table_has_a_near_miss_atom, liable_positive, liable_near_miss_is_exempt, controller_outside_positive, processor_inside_positive, processor_no_breach_positive, no_damage_positive, no_infringement_positive, no_causal_link_positive, a_false_judgement_beats_an_outside_caller, inside_statement_absent_positive, an_absent_judgement_is_left_out_of_the_pairs, undecided_statement_absent_positive, undecided_statement_present_names_the_role, an_outside_caller_without_the_statement_is_answered, outside_judgement_absent_positive, processor_limb_key_absent_positive, a_role_inside_under_both_roles_is_not_asked_for_its_role, outside_unsure_positive, inside_unsure_positive, unknown_key_positive, unknown_key_neighbour_is_referred, duplicate_key_positive, wrong_type_positive, not_attribute_list_positive]).
+cp_test_fail_names([liable_near_miss_is_not_liable, exempt_near_miss_is_not_exempt, controller_involved_is_not_outside, controller_not_involved_is_not_liable, processor_no_breach_is_not_liable, processor_breach_is_not_outside, three_true_judgements_establish_the_right, a_false_judgement_beats_an_absent_statement, a_present_statement_is_not_referred, undecided_statement_present_is_not_referred, an_outside_caller_without_the_statement_is_not_referred, outside_judgements_present_are_not_indeterminate, processor_limb_keys_present_are_not_indeterminate, outside_all_true_is_not_referred, inside_unsure_is_not_liable, inside_all_true_is_not_referred, unknown_key_neighbour_has_no_problem, duplicate_key_neighbour_has_no_problem, wrong_type_neighbour_has_no_problem, attribute_list_neighbour_has_no_problem]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

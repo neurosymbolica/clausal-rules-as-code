@@ -4,118 +4,95 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_nis2_incident_report_deadlines_nis2_incident_report_deadlines, [report_period_end/6, report_deadline_met/8, nis2_incident_report_deadlines_status_values/1]).
-:- use_module(m__eu_nis2_incident_report_deadlines_fixtures, [nis2_incident_report_deadlines_subject/1, nis2_incident_report_deadlines_assess/2]).
-:- use_module(m__eu_nis2_incident_report_deadlines_kernel, [nis2_incident_report_deadlines_day_number/2, nis2_incident_report_deadlines_date_of_day_number/2]).
+:- use_module(m__eu_nis2_incident_report_deadlines_nis2_incident_report_deadlines, [decide_nis2_incident_report_deadlines/2, report_period_end/6, notification_period_end_other_reading/7]).
+:- use_module(m__eu_nis2_incident_report_deadlines_fixtures, [nis2_incident_report_deadlines_subject/1, nis2_incident_report_deadlines_profile_for/2]).
 
-subject_set(SubjectSet) :-
-    findall(Subject, nis2_incident_report_deadlines_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet).
+subject_classifies(Subject) :-
+    nis2_incident_report_deadlines_subject(Subject),
+    nis2_incident_report_deadlines_profile_for(Subject, Case),
+    decide_nis2_incident_report_deadlines(Case, _Verdict).
 
-classifies(Subject) :-
-    nis2_incident_report_deadlines_assess(Subject, _Verdict).
+subject_has_one_verdict(Subject) :-
+    nis2_incident_report_deadlines_profile_for(Subject, Case),
+    findall(Verdict, decide_nis2_incident_report_deadlines(Case, Verdict), Verdicts),
+    Verdicts = [_].
 
-one_verdict(Subject) :-
-    findall(Verdict, nis2_incident_report_deadlines_assess(Subject, Verdict), Verdicts),
-    length(Verdicts, 1).
+result_kind(ends(_), final).
+result_kind(met, final).
+result_kind(not_met, final).
+result_kind(indeterminate(_), not_final).
+result_kind(input_problems(_), not_final).
 
-well_formed_subject(Subject) :-
-    nis2_incident_report_deadlines_assess(Subject, Verdict),
-    well_formed_verdict(Verdict).
+citations_fit(final, [_|_]).
+citations_fit(not_final, []).
 
-well_formed_verdict(nis2_incident_report_deadlines_verdict(ends(period_end(date(Year, Month, Day), Hour)), [Citation|Citations])) :-
-    integer(Year),
-    integer(Month),
-    integer(Day),
-    integer(Hour),
-    Hour >= 0,
-    Hour =< 24,
-    allowed_citations([Citation|Citations]).
-well_formed_verdict(nis2_incident_report_deadlines_verdict(met, [Citation|Citations])) :-
-    allowed_citations([Citation|Citations]).
-well_formed_verdict(nis2_incident_report_deadlines_verdict(not_met, [Citation|Citations])) :-
-    allowed_citations([Citation|Citations]).
-well_formed_verdict(nis2_incident_report_deadlines_verdict(indeterminate([Key]), [])) :-
-    atom(Key).
-well_formed_verdict(nis2_incident_report_deadlines_verdict(input_problems([_|_]), [])).
+citation_vocabulary([eu_dir_2022_2555_art_23_4, eu_dir_2022_2555_art_23_4_a, eu_dir_2022_2555_art_23_4_b, eu_dir_2022_2555_art_23_4_d, eu_dir_2022_2555_art_23_4_e, eu_reg_1971_1182_art_2_1, eu_reg_1971_1182_art_2_2, eu_reg_1971_1182_art_3_1, eu_reg_1971_1182_art_3_2, eu_reg_1971_1182_art_3_2_a, eu_reg_1971_1182_art_3_2_c, eu_reg_1971_1182_art_3_3, eu_reg_1971_1182_art_3_4, eu_reg_1971_1182_art_3_5]).
 
-allowed_citations([]).
-allowed_citations([cite(Key)|Citations]) :-
-    allowed_citation(Key),
-    allowed_citations(Citations).
+vocabulary_citation(cite(Key)) :-
+    citation_vocabulary(Keys),
+    member(Key, Keys).
 
-allowed_citation(eu_dir_2022_2555_art_23_4).
-allowed_citation(eu_dir_2022_2555_art_23_4_a).
-allowed_citation(eu_dir_2022_2555_art_23_4_b).
-allowed_citation(eu_dir_2022_2555_art_23_4_d).
-allowed_citation(eu_dir_2022_2555_art_23_4_e).
-allowed_citation(eu_reg_1971_1182_art_2_1).
-allowed_citation(eu_reg_1971_1182_art_2_2).
-allowed_citation(eu_reg_1971_1182_art_3_1).
-allowed_citation(eu_reg_1971_1182_art_3_2).
-allowed_citation(eu_reg_1971_1182_art_3_2_c).
-allowed_citation(eu_reg_1971_1182_art_3_3).
-allowed_citation(eu_reg_1971_1182_art_3_4).
-allowed_citation(eu_reg_1971_1182_art_3_5).
+subject_citations_fit(Subject) :-
+    nis2_incident_report_deadlines_profile_for(Subject, Case),
+    decide_nis2_incident_report_deadlines(Case, nis2_incident_report_deadlines_verdict(Result, Citations)),
+    result_kind(Result, Kind),
+    citations_fit(Kind, Citations),
+    maplist(vocabulary_citation, Citations),
+    sort(Citations, CitationSet),
+    length(Citations, CitationCount),
+    length(CitationSet, CitationCount).
 
-result_family(ends(_), ends).
-result_family(met, met).
-result_family(not_met, not_met).
-result_family(indeterminate(_), indeterminate).
-result_family(input_problems(_), input_problems).
+hour_pair_rule(Profile, Step, AnchorDate, AnchorHour) :-
+    report_period_end(Profile, Step, AnchorDate, AnchorHour, ends(period_end(BookDate, BookHour)), _),
+    notification_period_end_other_reading(Profile, Step, AnchorDate, AnchorHour, end_of_hour, ends(period_end(OtherDate, OtherHour)), _),
+    OtherDate == BookDate,
+    OtherHour =:= BookHour + 1.
 
-family_in_table(Subject) :-
-    nis2_incident_report_deadlines_assess(Subject, nis2_incident_report_deadlines_verdict(Result, _)),
-    result_family(Result, Family),
-    nis2_incident_report_deadlines_status_values(StatusValues),
-    member(Family, StatusValues).
+month_pair_rule(Profile, AnchorDate, Step) :-
+    report_period_end(Profile, Step, AnchorDate, 9, BookResult, BookCitations),
+    notification_period_end_other_reading(Profile, Step, AnchorDate, 9, end_of_hour, OtherResult, OtherCitations),
+    BookResult == OtherResult,
+    BookCitations == OtherCitations.
 
-holidays_never_make_the_end_earlier(AnchorDate) :-
-    report_period_end([attribute(public_holidays, [])], final_report, AnchorDate, 0, ends(period_end(PlainDay, 24)), _),
-    report_period_end([attribute(public_holidays, [date(2025, 2, 28), date(2025, 4, 14), date(2025, 4, 15), date(2026, 1, 26)])], final_report, AnchorDate, 0, ends(period_end(HolidayDay, 24)), _),
-    nis2_incident_report_deadlines_day_number(PlainDay, PlainNumber),
-    nis2_incident_report_deadlines_day_number(HolidayDay, HolidayNumber),
-    PlainNumber =< HolidayNumber.
-
-end_agrees_with_met(AnchorDate) :-
-    Profile = [attribute(public_holidays, [date(2025, 4, 14)])],
-    report_period_end(Profile, final_report, AnchorDate, 0, ends(period_end(LastDay, 24)), _),
-    report_deadline_met(Profile, final_report, AnchorDate, 0, LastDay, 23, met, _),
-    nis2_incident_report_deadlines_day_number(LastDay, LastNumber),
-    AfterNumber is LastNumber + 1,
-    nis2_incident_report_deadlines_date_of_day_number(AfterNumber, AfterDay),
-    report_deadline_met(Profile, final_report, AnchorDate, 0, AfterDay, 0, not_met, _).
+status_pair_rule(Profile, Step) :-
+    report_period_end(Profile, Step, date(2026, 12, 1), 10, BookResult, []),
+    notification_period_end_other_reading(Profile, Step, date(2026, 12, 1), 10, end_of_hour, OtherResult, []),
+    BookResult == OtherResult.
 
 test(totality_every_subject_classifies) :-
-    subject_set(SubjectSet),
-    maplist(classifies, SubjectSet).
-test(determinism_every_subject_yields_exactly_one_verdict) :-
-    subject_set(SubjectSet),
-    maplist(one_verdict, SubjectSet).
-test(every_verdict_is_well_formed_with_canonical_citations) :-
-    subject_set(SubjectSet),
-    maplist(well_formed_subject, SubjectSet).
-test(every_result_family_is_in_the_status_table) :-
-    subject_set(SubjectSet),
-    maplist(family_in_table, SubjectSet).
-test(the_subject_set_is_not_empty) :-
-    subject_set([_, _|_]).
-test(the_early_warning_ends_one_day_later_at_every_anchor_hour) :-
-    findall(Hour, (between(0, 23, Hour), report_period_end([], early_warning, date(2025, 12, 31), Hour, ends(period_end(date(2026, 1, 1), Hour)), _)), Hours),
-    length(Hours, 24).
-test(listed_holidays_never_make_a_month_end_earlier) :-
-    maplist(holidays_never_make_the_end_earlier, [date(2025, 3, 12), date(2025, 3, 14), date(2025, 1, 31), date(2025, 12, 24)]).
-test(a_month_end_agrees_with_the_deadline_answer) :-
-    maplist(end_agrees_with_met, [date(2025, 3, 12), date(2025, 3, 14), date(2025, 1, 31), date(2024, 1, 31)]).
-test(an_hour_end_agrees_with_the_deadline_answer) :-
-    Profile = [attribute(trust_service_provider_incident_affects_trust_services, false)],
-    report_period_end(Profile, incident_notification, date(2025, 3, 14), 10, ends(period_end(date(2025, 3, 17), 10)), _),
-    report_deadline_met(Profile, incident_notification, date(2025, 3, 14), 10, date(2025, 3, 17), 9, met, _),
-    report_deadline_met(Profile, incident_notification, date(2025, 3, 14), 10, date(2025, 3, 17), 10, not_met, _).
-test(an_action_at_the_anchor_is_met) :-
-    report_deadline_met([], early_warning, date(2025, 3, 14), 10, date(2025, 3, 14), 10, met, _).
+    findall(Subject, nis2_incident_report_deadlines_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
+test(determinism_every_subject_has_exactly_one_verdict) :-
+    findall(Subject, nis2_incident_report_deadlines_subject(Subject), Subjects),
+    Subjects = [_|_],
+    maplist(subject_has_one_verdict, Subjects).
+test(citations_fit_every_subject) :-
+    findall(Subject, nis2_incident_report_deadlines_subject(Subject), Subjects),
+    maplist(subject_citations_fit, Subjects).
+test(pair_rule_early_warning_is_one_hour_later) :-
+    numlist(0, 22, AnchorHours),
+    maplist(hour_pair_rule([], early_warning, date(2026, 12, 1)), AnchorHours).
+test(pair_rule_incident_notification_is_one_hour_later) :-
+    numlist(0, 22, AnchorHours),
+    maplist(hour_pair_rule([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1)), AnchorHours),
+    maplist(hour_pair_rule([attribute(trust_service_provider_incident_affects_trust_services, true)], incident_notification, date(2026, 12, 1)), AnchorHours).
+test(pair_rule_month_steps_have_the_same_end) :-
+    maplist(month_pair_rule([attribute(public_holidays, [date(2026, 3, 2)])], date(2026, 1, 31)), [final_report, progress_report, final_report_after_handling]).
+test(pair_rule_statuses_are_the_same) :-
+    maplist(status_pair_rule(foo), [early_warning, incident_notification, final_report]),
+    status_pair_rule([], incident_notification),
+    status_pair_rule([], final_report_after_handling).
+test(the_progress_report_has_the_final_report_end) :-
+    report_period_end([attribute(public_holidays, [])], final_report, date(2024, 2, 29), 0, FinalResult, _),
+    report_period_end([attribute(public_holidays, [])], progress_report, date(2024, 2, 29), 0, ProgressResult, _),
+    FinalResult == ProgressResult.
+test(the_reading_is_end_of_hour_on_every_call) :-
+    findall(Reading, notification_period_end_other_reading(_, _, foo, bar, Reading, _, _), Readings),
+    Readings == [end_of_hour].
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_yields_exactly_one_verdict, every_verdict_is_well_formed_with_canonical_citations, every_result_family_is_in_the_status_table, the_subject_set_is_not_empty, the_early_warning_ends_one_day_later_at_every_anchor_hour, listed_holidays_never_make_a_month_end_earlier, a_month_end_agrees_with_the_deadline_answer, an_hour_end_agrees_with_the_deadline_answer, an_action_at_the_anchor_is_met]).
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_exactly_one_verdict, citations_fit_every_subject, pair_rule_early_warning_is_one_hour_later, pair_rule_incident_notification_is_one_hour_later, pair_rule_month_steps_have_the_same_end, pair_rule_statuses_are_the_same, the_progress_report_has_the_final_report_end, the_reading_is_end_of_hour_on_every_call]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

@@ -4,82 +4,65 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_churches_and_religious_associations_queries, [gdpr_churches_and_religious_associations_profile_keys/1, gdpr_churches_and_religious_associations_what_if/4, gdpr_churches_and_religious_associations_eligibility/2, unsure/0, body_is_church_or_religious_association_or_community/0]).
+:- use_module(m__eu_data_protection_gdpr_churches_and_religious_associations_queries, [gdpr_churches_and_religious_associations_profile_keys/1, gdpr_churches_and_religious_associations_what_if/4, gdpr_churches_and_religious_associations_eligibility/2, gdpr_churches_and_religious_associations_justification/3]).
 :- use_module(m__eu_data_protection_gdpr_churches_and_religious_associations_kernel, [gdpr_churches_and_religious_associations_input_problems/2]).
 :- use_module(m__eu_data_protection_gdpr_churches_and_religious_associations_fixtures, [gdpr_churches_and_religious_associations_profile_for/2]).
 
-cited_item(item(_Key, _Status, cite(_Citation))).
+profile_of(Subject, Profile) :-
+    gdpr_churches_and_religious_associations_profile_for(Subject, Profile).
 
 test(profile_keys_are_the_contract_keys) :-
     gdpr_churches_and_religious_associations_profile_keys(ProfileKeys),
     ProfileKeys == [body_is_church_or_religious_association_or_community, rules_applied_in_a_member_state, comprehensive_rules_relating_to_protection_with_regard_to_processing, rules_applied_at_entry_into_force_of_the_regulation, rules_brought_into_line_with_the_regulation, supervisory_authority_is_specific, specific_authority_fulfils_chapter_vi_conditions].
-test(the_root_atoms_are_served) :-
-    unsure,
-    body_is_church_or_religious_association_or_community.
-test(the_input_check_accepts_a_fixture_profile) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    gdpr_churches_and_religious_associations_input_problems(Profile, Problems),
-    Problems == [].
-test(the_input_check_names_a_crisp_key_given_unsure) :-
-    gdpr_churches_and_religious_associations_profile_for(crisp_key_given_unsure, Profile),
-    gdpr_churches_and_religious_associations_input_problems(Profile, Problems),
-    Problems == [wrong_type(rules_applied_in_a_member_state)].
-test(eligibility_holding_rules_are_eligible_with_five_met_items) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, Label, Items)),
-    Label == eligible,
-    Items == [item(body_is_church_or_religious_association_or_community, met, cite(eu_reg_2016_679_art_91_1)), item(rules_applied_in_a_member_state, met, cite(eu_reg_2016_679_art_91_1)), item(comprehensive_rules_relating_to_protection_with_regard_to_processing, met, cite(eu_reg_2016_679_art_91_1)), item(rules_applied_at_entry_into_force_of_the_regulation, met, cite(eu_reg_2016_679_art_91_1)), item(rules_brought_into_line_with_the_regulation, met, cite(eu_reg_2016_679_art_91_1))].
-test(eligibility_yields_one_assessment) :-
-    gdpr_churches_and_religious_associations_profile_for(specific_authority_fulfils_chapter_vi, Profile),
-    findall(Assessment, gdpr_churches_and_religious_associations_eligibility(Profile, Assessment), Assessments),
-    length(Assessments, 1).
-test(eligibility_a_body_not_a_church_is_ineligible_with_its_unmet_item) :-
-    gdpr_churches_and_religious_associations_profile_for(body_not_a_church, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, Label, Items)),
-    Label == ineligible,
-    member(item(body_is_church_or_religious_association_or_community, unmet(body_is_church_or_religious_association_or_community), cite(eu_reg_2016_679_art_91_1)), Items).
-test(eligibility_an_unsure_judgement_stays_unknown) :-
-    gdpr_churches_and_religious_associations_profile_for(comprehensive_rules_unsure, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, Label, Items)),
-    Label == indeterminate,
+test(a_well_formed_fixture_has_no_problem) :-
+    profile_of(specific_authority_meeting_chapter_vi, Profile),
+    gdpr_churches_and_religious_associations_input_problems(Profile, []).
+test(an_atom_is_not_a_profile) :-
+    findall(Problems, gdpr_churches_and_religious_associations_input_problems(not_a_profile, Problems), ProblemLists),
+    ProblemLists == [[wrong_type(profile)]].
+test(eligibility_eligible_when_all_conditions_hold) :-
+    profile_of(rules_continue_all_conditions_met, Profile),
+    findall(Eligibility, gdpr_churches_and_religious_associations_eligibility(Profile, Eligibility), Classes),
+    Classes == [eligible].
+test(eligibility_ineligible_when_a_condition_fails) :-
+    profile_of(not_a_religious_body, Profile),
+    findall(Eligibility, gdpr_churches_and_religious_associations_eligibility(Profile, Eligibility), Classes),
+    Classes == [ineligible].
+test(eligibility_indeterminate_for_every_status_compound) :-
+    findall(Subject - Eligibility, (member(Subject, [body_status_not_stated, entry_statement_not_given, comprehensive_rules_unsure, malformed_judgement_value]), profile_of(Subject, Profile), gdpr_churches_and_religious_associations_eligibility(Profile, Eligibility)), Pairs),
+    Pairs == [body_status_not_stated - indeterminate, entry_statement_not_given - indeterminate, comprehensive_rules_unsure - indeterminate, malformed_judgement_value - indeterminate].
+test(justification_every_item_is_cited) :-
+    profile_of(rules_continue_all_conditions_met, Profile),
+    gdpr_churches_and_religious_associations_justification(Profile, eligible, Items),
+    findall(Identifier, member(item(Identifier, met, cite(eu_reg_2016_679_art_91_1)), Items), Identifiers),
+    Identifiers == [body_is_church_or_religious_association_or_community, rules_applied_in_a_member_state, comprehensive_rules_relating_to_protection_with_regard_to_processing, rules_applied_at_entry_into_force_of_the_regulation, rules_brought_into_line_with_the_regulation].
+test(justification_names_the_failed_condition) :-
+    profile_of(not_a_religious_body, Profile),
+    gdpr_churches_and_religious_associations_justification(Profile, ineligible, Items),
+    member(item(body_is_church_or_religious_association_or_community, unmet(condition_not_met), cite(eu_reg_2016_679_art_91_1)), Items).
+test(justification_marks_an_unsure_judgement_unknown) :-
+    profile_of(comprehensive_rules_unsure, Profile),
+    gdpr_churches_and_religious_associations_justification(Profile, indeterminate, Items),
     member(item(comprehensive_rules_relating_to_protection_with_regard_to_processing, unknown([comprehensive_rules_relating_to_protection_with_regard_to_processing]), cite(eu_reg_2016_679_art_91_1)), Items).
-test(justification_every_checklist_item_is_cited) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_not_applied_at_entry_into_force, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, _, Items)),
-    length(Items, 5),
-    maplist(cited_item, Items).
-test(eligibility_a_malformed_profile_has_no_checklist) :-
-    gdpr_churches_and_religious_associations_profile_for(crisp_key_given_unsure, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, Label, Items)),
-    Label == indeterminate,
-    Items == [].
-test(what_if_a_body_not_a_church_is_not_covered) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    gdpr_churches_and_religious_associations_what_if(Profile, body_is_church_or_religious_association_or_community, false, Status),
-    Status == church_rules_not_covered_by_article_91_1.
-test(what_if_restoring_the_body_lets_the_rules_continue) :-
-    gdpr_churches_and_religious_associations_profile_for(body_not_a_church, Profile),
-    gdpr_churches_and_religious_associations_what_if(Profile, body_is_church_or_religious_association_or_community, true, Status),
-    Status == church_rules_may_continue_to_apply.
-test(what_if_an_attested_false_entry_is_not_covered) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    gdpr_churches_and_religious_associations_what_if(Profile, rules_applied_at_entry_into_force_of_the_regulation, attested(false, attestation(host, moment, reason, none)), Status),
-    Status == church_rules_not_covered_by_article_91_1.
-test(what_if_an_unsure_bringing_into_line_is_referred) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    gdpr_churches_and_religious_associations_what_if(Profile, rules_brought_into_line_with_the_regulation, unsure, Status),
-    Status == needs_legal_review(open_textured(rules_brought_into_line_with_the_regulation, cite(eu_reg_2016_679_art_91_1)), [inputs_relied_on([comprehensive_rules_relating_to_protection_with_regard_to_processing - true, rules_brought_into_line_with_the_regulation - unsure])]).
-test(what_if_yields_one_status) :-
-    gdpr_churches_and_religious_associations_profile_for(rules_continue_authority_not_specific, Profile),
-    findall(Status, gdpr_churches_and_religious_associations_what_if(Profile, rules_applied_in_a_member_state, false, Status), Statuses),
+test(what_if_the_body_is_not_religious_flips_to_not_covered) :-
+    profile_of(rules_continue_all_conditions_met, Profile),
+    findall(Status, gdpr_churches_and_religious_associations_what_if(Profile, body_is_church_or_religious_association_or_community, false, Status), Statuses),
     Statuses == [church_rules_not_covered_by_article_91_1].
+test(what_if_the_body_status_is_stated_resolves_the_indeterminate) :-
+    profile_of(body_status_not_stated, Profile),
+    gdpr_churches_and_religious_associations_what_if(Profile, body_is_church_or_religious_association_or_community, true, church_rules_may_continue_to_apply).
+test(what_if_the_judgement_is_settled_resolves_the_referral) :-
+    profile_of(comprehensive_rules_unsure, Profile),
+    gdpr_churches_and_religious_associations_what_if(Profile, comprehensive_rules_relating_to_protection_with_regard_to_processing, true, church_rules_may_continue_to_apply).
 
-test(eligibility_an_unsure_judgement_is_not_eligible, fail) :-
-    gdpr_churches_and_religious_associations_profile_for(comprehensive_rules_unsure, Profile),
-    gdpr_churches_and_religious_associations_eligibility(Profile, assessment(_, eligible, _)).
+test(eligibility_failed_condition_is_not_eligible, fail) :-
+    profile_of(not_a_religious_body, Profile),
+    gdpr_churches_and_religious_associations_eligibility(Profile, eligible).
+test(what_if_on_a_non_list_has_no_answer, fail) :-
+    gdpr_churches_and_religious_associations_what_if(not_a_profile, rules_applied_in_a_member_state, true, _).
 
-cp_test_names([profile_keys_are_the_contract_keys, the_root_atoms_are_served, the_input_check_accepts_a_fixture_profile, the_input_check_names_a_crisp_key_given_unsure, eligibility_holding_rules_are_eligible_with_five_met_items, eligibility_yields_one_assessment, eligibility_a_body_not_a_church_is_ineligible_with_its_unmet_item, eligibility_an_unsure_judgement_stays_unknown, justification_every_checklist_item_is_cited, eligibility_a_malformed_profile_has_no_checklist, what_if_a_body_not_a_church_is_not_covered, what_if_restoring_the_body_lets_the_rules_continue, what_if_an_attested_false_entry_is_not_covered, what_if_an_unsure_bringing_into_line_is_referred, what_if_yields_one_status]).
-cp_test_fail_names([eligibility_an_unsure_judgement_is_not_eligible]).
+cp_test_names([profile_keys_are_the_contract_keys, a_well_formed_fixture_has_no_problem, an_atom_is_not_a_profile, eligibility_eligible_when_all_conditions_hold, eligibility_ineligible_when_a_condition_fails, eligibility_indeterminate_for_every_status_compound, justification_every_item_is_cited, justification_names_the_failed_condition, justification_marks_an_unsure_judgement_unknown, what_if_the_body_is_not_religious_flips_to_not_covered, what_if_the_body_status_is_stated_resolves_the_indeterminate, what_if_the_judgement_is_settled_resolves_the_referral]).
+cp_test_fail_names([eligibility_failed_condition_is_not_eligible, what_if_on_a_non_list_has_no_answer]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

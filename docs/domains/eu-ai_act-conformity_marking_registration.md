@@ -1,4 +1,4 @@
-# For ONE AI system and its provider (and, for the registration of Art 49(3), one deployer of it), under Regulation (EU) 2024/1689 (Artificial Intelligence Act) as ...
+# Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744, valid from 27 July 2026). For ...
 
 `eu/ai_act/conformity_marking_registration`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 264/264 | none (no provision-tracking ledger) | pass | pass | pass |
+| 251/251 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-For ONE AI system and its provider (and, for the registration of Art 49(3), one deployer of it), under Regulation (EU) 2024/1689 (Artificial Intelligence Act) as consolidated on 27 July 2026 (amended by Regulation (EU) 2026/1744): which conformity assessment procedure Art 43(1) to (3) gives the system; who acts as notified body for the procedure of Annex VII (Art 43(1), third subparagraph); whether a change asks for a new conformity assessment (Art 43(4), Art 3(23)); which EU declaration of conformity Art 47(1) and (3) asks for and whether it must still be kept ten years on (Art 47(1)); which of five elements of the CE marking Art 48 asks for; which registration Art 49 asks of the provider or a deployer; and the item lists of Annexes VI, VII (points 3.1 and 4.2), VIII and IX and of Art 49(4). Each answer is judged at its date (Art 113(c)(i) and (ii)) and through the transitions of Art 111(1) and (2). Out of scope: whether the system is an AI system, whether the Regulation applies (Art 2), who holds which role (order scope-and-roles), whether the system is high-risk (Art 6; the caller gives the classification keys), whether a procedure, declaration, marking or registration was made ...
+Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744, valid from 27 July 2026). For ONE AI system and its provider (or one deployer for registration): which conformity assessment procedure Art 43(1) to (3) gives it; who acts as notified body for the procedure of Annex VII (Art 43(1), third subparagraph); whether a change asks for a new conformity assessment (Art 43(4), Art 3(23)); which EU declaration of conformity Art 47(1) and (3) asks for and whether it must still be kept ten years on (Art 47(1)); which of five CE-marking elements Art 48 asks for; which registration Art 49 asks of the provider or a deployer; each judged at the dates of Art 113(c)(i) and (ii) and through the transitions of Art 111(1) and (2); and the item lists of Annexes VI, VII (points 3.1 and 4.2), VIII (Sections A, B, C) and IX and of Art 49(4). Open-textured judgements (significant changes, intended use, substantial modification, affixing possible and warranted, putting into service by law-enforcement or Union bodies) are handed to the user. Out of scope: whether the Regulation applies (Art 2), the classification as high-risk ...
 
 ## Pinned sources
 
@@ -35,7 +35,7 @@ For ONE AI system and its provider (and, for the registration of Art 49(3), one 
 
 ??? info "annex_vii_points_notified_bodies_and_product_rules_in_article_43_3"
 
-    **Why:** Art 43(3) says which points of Annex VII apply in the procedure of the harmonisation legislation, gives notified bodies notified under that legislation the power to assess conformity on conditions, sets the designation deadline of 28 January 2028, and says that the classification does not affect the manufacturer's choice of procedure; the order formalises only the route and the option of the fifth sentence (reading (5)).
+    **Why:** Art 43(3) says which points of Annex VII apply in the procedure of the harmonisation legislation, gives notified bodies notified under that legislation the power to assess conformity on conditions, sets the designation deadline of 28 January 2028, and says that the classification does not affect the manufacturer's choice of procedure; the order formalises only the route and the option of the sixth sentence (reading (5)).
 
     **Consequence for a user:** An answer naming the procedure of the harmonisation legislation does not say which points of Annex VII apply or which notified body may act.
 

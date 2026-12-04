@@ -1,9 +1,9 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_input_mode.clausal -- INPUT MODE: public predicates called with the
-% result argument BOUND (verdict given, not read out), and INPUT TOLERANCE:
-% the input check answers once for every term it is given (unbound profile,
-% partial list, foreign element, unbound key, unbound value, ...).
+% result argument BOUND (verdict given, not read out). One bound-verdict
+% case per major route, each paired with a bound wrong answer that must
+% have no solution.
 % Run: python -m clausal.testing eu/data_protection/gdpr_accountability_security/tests/test_input_mode.clausal
 % =====================================================================
 :- module(test_input_mode, []).
@@ -15,119 +15,111 @@
     joint_controller_arrangement/3,
     joint_controller_arrangement_content/4
 ]).
-:- use_module(eu/data_protection/gdpr_accountability_security/kernel, [gdpr_accountability_security_input_problems/2]).
 :- use_module(eu/data_protection/gdpr_accountability_security/fixtures, [gdpr_accountability_security_profile_for/2]).
+:- use_module(eu/data_protection/gdpr_accountability_security/kernel, [gdpr_accountability_security_input_problems/2]).
 
-false_statement(attested(false, attestation(host_system, attestation_time, controller_statement, none))).
+% ---- facade status, bound -------------------------------------------------
+test(all_duties_met_holds_bound) :-
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
+    gdpr_accountability_security_status(Profile, all_duties_met).
 
-% ---- bound verdicts, one per facade route ------------------------------
-test(compliant_holds_with_the_verdict_bound) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
-    gdpr_accountability_security_status(Profile, compliant).
-
-test(not_compliant_holds_with_the_verdict_bound) :-
+test(a_duty_not_met_holds_bound) :-
     gdpr_accountability_security_profile_for(security_statement_false, Profile),
-    gdpr_accountability_security_status(Profile, not_compliant).
+    gdpr_accountability_security_status(Profile, a_duty_not_met).
 
-test(review_required_holds_with_the_verdict_bound) :-
+test(duties_unresolved_holds_bound) :-
     gdpr_accountability_security_profile_for(accountability_statement_absent, Profile),
-    gdpr_accountability_security_status(Profile, review_required).
+    gdpr_accountability_security_status(Profile, duties_unresolved).
 
-test(input_problems_hold_with_the_verdict_bound) :-
-    gdpr_accountability_security_profile_for(duplicated_accountability_statement, Profile),
-    gdpr_accountability_security_status(Profile, input_problems([duplicate_key(accountability_demonstrated)])).
+test(input_problems_hold_bound) :-
+    gdpr_accountability_security_profile_for(unknown_key_profile, Profile),
+    gdpr_accountability_security_status(Profile, input_problems([unknown_key(surprise_entry)])).
 
 test(every_other_bound_status_is_rejected, fail) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
     gdpr_accountability_security_status_values(StatusValues),
     member(Other, StatusValues),
-    dif(Other, compliant),
+    dif(Other, all_duties_met),
     gdpr_accountability_security_status(Profile, Other).
 
-% ---- bound answers of the called contract ------------------------------
-test(duty_not_met_holds_with_every_output_bound) :-
+% ---- duty_status/5, bound -------------------------------------------------
+test(duty_met_holds_bound) :-
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
+    duty_status(Profile, controller_measures, met, [outside_fact(controller_measures_implemented_and_reviewed, _)], [cite(eu_reg_2016_679_art_24_1)]).
+
+test(duty_not_met_is_rejected_when_met, fail) :-
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
+    duty_status(Profile, controller_measures, not_met, _, _).
+
+test(duty_not_met_holds_bound) :-
     gdpr_accountability_security_profile_for(security_statement_false, Profile),
-    false_statement(FalseStatement),
-    duty_status(Profile, security_of_processing, not_met, [outside_fact(security_level_appropriate_to_risk, FalseStatement)], [cite(eu_reg_2016_679_art_32_1), cite(eu_reg_2016_679_art_32_2)]).
+    duty_status(Profile, security_of_processing, not_met, [outside_fact(security_level_appropriate_to_risk, attested(false, _))], [cite(eu_reg_2016_679_art_32_1), cite(eu_reg_2016_679_art_32_2)]).
 
-test(duty_met_is_rejected_when_the_statement_is_false, fail) :-
-    gdpr_accountability_security_profile_for(security_statement_false, Profile),
-    duty_status(Profile, security_of_processing, met, _, _).
+test(duty_referral_holds_bound) :-
+    gdpr_accountability_security_profile_for(accountability_statement_absent, Profile),
+    duty_status(Profile, accountability, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_5_2), cite(controller_compliance_demonstration)), [resolution(cite(controller_compliance_demonstration), not_attempted), inputs_relied_on([accountability_demonstrated-absent])]), [], []).
 
-test(arrangement_in_place_holds_bound) :-
-    gdpr_accountability_security_profile_for(joint_arrangement_in_place, Profile),
-    joint_controller_arrangement(Profile, arrangement_in_place, [cite(eu_reg_2016_679_art_26_1)]).
+test(by_default_cut_holds_bound) :-
+    gdpr_accountability_security_profile_for(by_default_crisp_accessibility_false, Profile),
+    duty_status(Profile, data_protection_by_default, not_met, [], [cite(eu_reg_2016_679_art_25_2)]).
 
-test(content_not_met_holds_bound) :-
-    gdpr_accountability_security_profile_for(content_essence_not_available, Profile),
-    joint_controller_arrangement_content(Profile, content_requirements_not_met, [], [cite(eu_reg_2016_679_art_26_2)]).
+test(every_duty_refers_on_the_empty_profile) :-
+    findall(Duty, duty_status([], Duty, needs_legal_review(cross_reference_unresolved(_, _), _), [], []), _),
+    duty_status([], accountability, needs_legal_review(_, _), [], []),
+    duty_status([], controller_measures, needs_legal_review(_, _), [], []),
+    duty_status([], data_protection_policies, needs_legal_review(_, _), [], []),
+    duty_status([], data_protection_by_design, needs_legal_review(_, _), [], []),
+    duty_status([], data_protection_by_default, needs_legal_review(_, _), [], []),
+    duty_status([], security_of_processing, needs_legal_review(_, _), [], []),
+    duty_status([], processing_on_instructions, needs_legal_review(_, _), [], []).
 
-% ---- input tolerance: the check answers once for every term -----------
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    findall(Problems, gdpr_accountability_security_input_problems(_Profile, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
+% ---- non_binding_items/3, bound ------------------------------------------
+test(accountability_principles_hold_bound) :-
+    non_binding_items([], accountability_principles, [
+        non_binding_item(lawfulness_fairness_transparency, cite(eu_reg_2016_679_art_5_1_a)),
+        non_binding_item(purpose_limitation, cite(eu_reg_2016_679_art_5_1_b)),
+        non_binding_item(data_minimisation, cite(eu_reg_2016_679_art_5_1_c)),
+        non_binding_item(accuracy, cite(eu_reg_2016_679_art_5_1_d)),
+        non_binding_item(storage_limitation, cite(eu_reg_2016_679_art_5_1_e)),
+        non_binding_item(integrity_and_confidentiality, cite(eu_reg_2016_679_art_5_1_f))
+    ]).
 
-test(a_partial_list_is_not_an_attribute_list) :-
-    gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true)|_Tail], [wrong_type(profile)]).
+test(the_other_topic_list_is_rejected, fail) :-
+    non_binding_items([], security_measures, [non_binding_item(lawfulness_fairness_transparency, _)|_]).
 
-test(an_unbound_element_is_not_an_attribute) :-
-    gdpr_accountability_security_input_problems([_Element], [wrong_type(profile)]).
+% ---- joint_controller_arrangement/3, bound -------------------------------
+test(arrangement_missing_holds_bound) :-
+    gdpr_accountability_security_profile_for(joint_controllers_arrangement_missing, Profile),
+    joint_controller_arrangement(Profile, arrangement_missing, [cite(eu_reg_2016_679_art_26_1)]).
 
-test(a_foreign_element_makes_the_whole_profile_wrong) :-
-    findall(Problems, gdpr_accountability_security_input_problems([attribute(stray, true), stray], Problems), Answers),
-    Answers == [[wrong_type(profile)]].
+test(arrangement_in_place_is_rejected_when_missing, fail) :-
+    gdpr_accountability_security_profile_for(joint_controllers_arrangement_missing, Profile),
+    joint_controller_arrangement(Profile, arrangement_in_place, _).
 
-test(an_atom_is_not_an_attribute_list) :-
-    gdpr_accountability_security_input_problems(profile, [wrong_type(profile)]).
+% ---- joint_controller_arrangement_content/4, bound -----------------------
+test(content_requirements_met_holds_bound) :-
+    gdpr_accountability_security_profile_for(arrangement_content_met, Profile),
+    joint_controller_arrangement_content(Profile, content_requirements_met, [outside_fact(arrangement_reflects_roles_and_relationships, attested(true, _))], [cite(eu_reg_2016_679_art_26_2)]).
 
-test(an_unbound_key_is_an_unknown_key_as_given) :-
-    gdpr_accountability_security_input_problems([attribute(Key, true)], Problems),
-    Problems = [unknown_key(Found)],
-    Found == Key.
+test(content_not_met_is_rejected_when_met, fail) :-
+    gdpr_accountability_security_profile_for(arrangement_content_met, Profile),
+    joint_controller_arrangement_content(Profile, content_requirements_not_met, _, _).
 
-test(a_number_key_is_an_unknown_key) :-
-    gdpr_accountability_security_input_problems([attribute(42, true)], [unknown_key(42)]).
+% ---- the input check, bound ------------------------------------------------
+test(crisp_unsure_is_wrong_type_bound) :-
+    gdpr_accountability_security_profile_for(crisp_key_given_unsure, Profile),
+    gdpr_accountability_security_input_problems(Profile, [wrong_type(essence_of_arrangement_made_available)]).
 
-test(an_unbound_value_is_a_wrong_type) :-
-    gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, _Value)], [wrong_type(essence_of_arrangement_made_available)]).
+test(unbound_attestation_is_wrong_type_bound) :-
+    gdpr_accountability_security_profile_for(unbound_attestation_part, Profile),
+    gdpr_accountability_security_input_problems(Profile, [wrong_type(accountability_demonstrated)]).
 
-test(a_repeated_unknown_key_is_named_once) :-
-    gdpr_accountability_security_input_problems([attribute(stray, first), attribute(stray, second)], [unknown_key(stray)]).
+test(well_formed_profile_has_no_problem_bound) :-
+    gdpr_accountability_security_profile_for(by_default_all_cut_keys_true, Profile),
+    gdpr_accountability_security_input_problems(Profile, []).
 
-test(a_duplicate_key_is_never_also_a_wrong_type) :-
-    gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true), attribute(essence_of_arrangement_made_available, maybe)], [duplicate_key(essence_of_arrangement_made_available)]).
-
-test(a_crisp_key_given_unsure_is_a_wrong_type) :-
-    gdpr_accountability_security_input_problems([attribute(arrangement_between_controllers_exists, unsure)], [wrong_type(arrangement_between_controllers_exists)]).
-
-test(the_judgement_accepts_unsure) :-
-    gdpr_accountability_security_input_problems([attribute(controllers_jointly_determine_purposes_and_means, unsure)], []).
-
-test(a_bare_boolean_outside_fact_is_a_wrong_type) :-
-    gdpr_accountability_security_input_problems([attribute(accountability_demonstrated, true)], [wrong_type(accountability_demonstrated)]).
-
-test(an_attestation_of_three_arguments_is_a_wrong_type) :-
-    gdpr_accountability_security_input_problems([attribute(accountability_demonstrated, attested(true, attestation(host, moment, statement)))], [wrong_type(accountability_demonstrated)]).
-
-test(contract_problems_come_before_unknown_keys) :-
-    gdpr_accountability_security_input_problems([attribute(stray, true), attribute(essence_of_arrangement_made_available, maybe)], [wrong_type(essence_of_arrangement_made_available), unknown_key(stray)]).
-
-test(an_absent_key_is_never_a_problem) :-
-    gdpr_accountability_security_input_problems([], []).
-
-% ---- every query passes input problems on, once ------------------------
-test(duty_status_passes_input_problems_on) :-
-    findall(Result-Basis-Citations, duty_status([stray], accountability, Result, Basis, Citations), Answers),
-    Answers == [input_problems([wrong_type(profile)])-[]-[]].
-
-test(non_binding_items_pass_input_problems_on_alone) :-
-    findall(Items, non_binding_items(_Profile, accountability_principles, Items), Answers),
-    Answers == [input_problems([wrong_type(profile)])].
-
-test(joint_arrangement_passes_input_problems_on) :-
-    joint_controller_arrangement([attribute(stray, true)], input_problems([unknown_key(stray)]), []).
-
-test(content_passes_input_problems_on) :-
-    joint_controller_arrangement_content([attribute(essence_of_arrangement_made_available, maybe)], input_problems([wrong_type(essence_of_arrangement_made_available)]), [], []).
+test(well_formed_profile_is_not_reported, fail) :-
+    gdpr_accountability_security_profile_for(by_default_all_cut_keys_true, Profile),
+    gdpr_accountability_security_input_problems(Profile, [_|_]).
 
 :- end_module(test_input_mode).

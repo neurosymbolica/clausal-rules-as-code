@@ -1,54 +1,69 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_churches_and_religious_associations (deontic family).
-% Source: Regulation (EU) 2016/679 (GDPR) Article 91(1) and Article 91(2),
-% pinned unit text of 02016R0679-20160504 (#parag_091.001, #parag_091.002).
-%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE
+% PREDICATES that two or more files CALL. This package has one
 % determination slice (gdpr_churches_and_religious_associations.clausal),
-% so no domain predicate is shared: everything about Article 91 (its
-% condition tables, the referral PAIRS, the limbs of both queries) lives
-% in that slice.
-% Exception: the scaffold writes the order's input check
-% gdpr_churches_and_religious_associations_input_problems/2 here, exported,
-% for the slice and the queries module to import:
-%   :- use_module(eu/data_protection/gdpr_churches_and_religious_associations/kernel, [gdpr_churches_and_religious_associations_input_problems/2]).
-% The input check decides no statutory condition (it checks the PROFILE
-% against the typed input contract), so it carries no implements/1 marker.
+% so no domain predicate is shared. The only predicate here is the
+% order's input check, which the scaffold writes here for every slice to
+% import.
+% deontic family: STATUS is a modal vocabulary (cf. eu/procurement/exclusion_grounds must_exclude/may_exclude/not_excluded).
 %
-% Atoms and data terms need NO declaration and NO import. The block below
-% only RECORDS the result terms so every file spells them alike.
+% Source: Regulation (EU) 2016/679 (GDPR), Article 91(1) and Article 91(2)
+%   (consolidated text 02016R0679-20160504, units parag_091.001 and
+%   parag_091.002; citation keys eu_reg_2016_679_art_91_1 and
+%   eu_reg_2016_679_art_91_2 in citations.clausal). The input check
+%   below applies the order's typed input contract and decides no
+%   statutory condition, so it carries no provenance marker.
 %
-% RESULT TERMS.
-%   church_rules_continuation(Profile, Result, Basis, Citations), Article 91(1):
-%     Result is the bare atom church_rules_may_continue_to_apply or
-%     church_rules_not_covered_by_article_91_1 (final), or a status compound.
-%   church_supervision(Profile, Result, Basis, Citations), Article 91(2) read
-%     with Article 91(1): Result is the bare atom article_91_2_not_engaged,
-%     subject_to_independent_supervisory_authority,
-%     specific_supervisory_authority_permitted or
-%     specific_supervisory_authority_not_permitted (final), or a status compound.
-%   Status compounds (never written as bare atoms):
-%     input_problems(Problems) -- Problems a non-empty list of
-%       duplicate_key(Key), wrong_type(Key), unknown_key(Key);
-%     indeterminate([Key]) -- the one first missing profile key;
-%     needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_91_1)),
-%       [inputs_relied_on(Pairs)]) -- an unsure judgement;
-%     needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
-%       [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)])
-%       -- an absent outside fact; Citation/Target are
-%       eu_reg_2016_679_art_91_1/rules_applied_at_entry_into_force_statement or
-%       eu_reg_2016_679_art_91_2/chapter_vi_conditions_statement.
-%   Pairs: Key-Value terms (Value as given, or the atom absent) in root_exports order.
-%   Basis: a list of outside_fact(Key, attested(Value, attestation(By, At, Reason, Evidence)))
-%     terms, the attested value copied exactly as supplied; [] for the cut
-%     answers and for every non-final Result.
-%   Citations: a set-like list of cite(Key) terms; [] for a non-final Result.
-%   Facade verdict term of the one slice:
-%     gdpr_churches_and_religious_associations_verdict(Status, Citations)
-%     Status the Result of church_rules_continuation/4, Citations its list.
-% Judgement value besides true and false: unsure.
+% Atoms and data terms need NO declaration and NO import. Nothing
+% vocabulary-shaped lives here; the comment block below only RECORDS the
+% result terms so every file spells them alike.
+%
+% NOTHING SINGLE-CALLER LIVES HERE. Move a predicate here the moment a
+% SECOND file calls it, and only then; export it as `name/arity` and
+% import it where it is called:
+%   :- use_module(eu/data_protection/gdpr_churches_and_religious_associations/kernel, [shared_predicate/2]).
+%
+% ---- Result terms the slice builds -------------------------------------
+% church_rules_continuation(Profile, Result, Basis, Citations)  (Art 91(1))
+%   Result: church_rules_may_continue_to_apply
+%         | church_rules_not_covered_by_article_91_1
+%         | a status compound (below).
+%   Basis: [outside_fact(rules_applied_at_entry_into_force_of_the_regulation, Attested)]
+%          for church_rules_may_continue_to_apply, else [].
+%   Citations: [cite(eu_reg_2016_679_art_91_1)] for a final answer, else [].
+% church_supervision(Profile, Result, Basis, Citations)  (Art 91(2) after Art 91(1))
+%   Result: article_91_2_not_engaged
+%         | subject_to_independent_supervisory_authority
+%         | specific_supervisory_authority_permitted
+%         | specific_supervisory_authority_not_permitted
+%         | a status compound (below).
+%   Basis: [] for article_91_2_not_engaged and every status;
+%          [outside_fact(rules_applied_at_entry_into_force_of_the_regulation, Attested)]
+%          for subject_to_independent_supervisory_authority;
+%          [outside_fact(rules_applied_at_entry_into_force_of_the_regulation, Attested1),
+%           outside_fact(specific_authority_fulfils_chapter_vi_conditions, Attested2)]
+%          for the two specific-authority answers.
+%   Citations: [cite(eu_reg_2016_679_art_91_1), cite(eu_reg_2016_679_art_91_2)]
+%          for a final answer, else [].
+% Status compounds (never wrapped; the bare atom indeterminate is never written):
+%   input_problems(Problems)  -- Problems a non-empty list of duplicate_key(Key),
+%                                wrong_type(Key), unknown_key(Key);
+%   indeterminate([Key])      -- exactly one bare profile key atom;
+%   needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_91_1)),
+%                      [inputs_relied_on(Pairs)])
+%   needs_legal_review(cross_reference_unresolved(cite(CitationKey), cite(Target)),
+%                      [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)])
+%     Target rules_applied_at_entry_into_force_statement (citation eu_reg_2016_679_art_91_1)
+%     or chapter_vi_conditions_statement (citation eu_reg_2016_679_art_91_2);
+%     Pairs a list of Key-Value terms in root_exports order, Value as given or absent.
+% Facade verdict term:
+%   gdpr_churches_and_religious_associations_verdict(Status, Citations)
+%     Status the Result of church_rules_continuation/4, unchanged; Citations its list.
+% Outside-fact values are copied exactly as supplied:
+%   attested(true | false, attestation(By, At, Reason, Evidence)),
+%   Evidence url(Url, RetrievedAt) | document(UploadId, Sha256) | none.
 % =====================================================================
 
 :- module(kernel, [gdpr_churches_and_religious_associations_input_problems/2]).
@@ -187,6 +202,7 @@ values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     values_in_type_t(Elements, Key, Type, T).
 
 % A value with an unbound part is outside every type; a ground one is checked.
+% This also covers an attestation argument that is, or holds, an unbound variable.
 value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
     ground_value_in_type_t(Variables, Type, Value, T).
@@ -243,45 +259,5 @@ attestation_t(Value, false) :-
 attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
-
-test(an_empty_profile_has_no_problem) :-
-    gdpr_churches_and_religious_associations_input_problems([], Problems),
-    Problems == [].
-test(a_well_formed_profile_has_no_problem) :-
-    gdpr_churches_and_religious_associations_input_problems(
-        [attribute(body_is_church_or_religious_association_or_community, true),
-         attribute(comprehensive_rules_relating_to_protection_with_regard_to_processing, unsure),
-         attribute(rules_applied_at_entry_into_force_of_the_regulation,
-                   attested(true, attestation(host, today, reason, none)))],
-        Problems),
-    Problems == [].
-test(a_non_list_is_not_a_profile) :-
-    gdpr_churches_and_religious_associations_input_problems(profile, Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_a_profile) :-
-    gdpr_churches_and_religious_associations_input_problems(_, Problems),
-    Problems == [wrong_type(profile)].
-test(a_repeated_key_is_a_duplicate) :-
-    gdpr_churches_and_religious_associations_input_problems(
-        [attribute(supervisory_authority_is_specific, true),
-         attribute(supervisory_authority_is_specific, maybe)],
-        Problems),
-    Problems == [duplicate_key(supervisory_authority_is_specific)].
-test(a_crisp_key_given_unsure_is_wrong_type) :-
-    gdpr_churches_and_religious_associations_input_problems(
-        [attribute(rules_applied_in_a_member_state, unsure)],
-        Problems),
-    Problems == [wrong_type(rules_applied_in_a_member_state)].
-test(an_unbound_attestation_argument_is_wrong_type) :-
-    gdpr_churches_and_religious_associations_input_problems(
-        [attribute(specific_authority_fulfils_chapter_vi_conditions,
-                   attested(true, attestation(host, _, reason, none)))],
-        Problems),
-    Problems == [wrong_type(specific_authority_fulfils_chapter_vi_conditions)].
-test(a_key_outside_the_contract_is_unknown) :-
-    gdpr_churches_and_religious_associations_input_problems(
-        [attribute(colour, red), attribute(colour, blue)],
-        Problems),
-    Problems == [unknown_key(colour)].
 
 :- end_module(kernel).

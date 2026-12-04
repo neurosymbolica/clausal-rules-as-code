@@ -1,346 +1,401 @@
 # SIGNATURE — eu/data_protection/gdpr_competence_and_lead_authority
 
-Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+Drafter's reading. Not lawyer-reviewed. Not legal advice.
 
-The package layout is kept as scaffolded:
+## 0. Public query surface (summary)
 
-`kernel -> citations -> parameters -> gdpr_competence_and_lead_authority -> queries -> fixtures -> package facade`
+### Contract queries
 
-It has one determination slice, `gdpr_competence_and_lead_authority.clausal`. Predicate prefix: `gdpr_competence_and_lead_authority_`. Shape family: deontic.
+The called contract is non-negotiable. Each query takes PROFILE first.
 
-## 1. Public query surface (summary)
+- `lead_authority_check(Profile, Result, Citations)`
+- `case_handling_check(Profile, Result, Citations)`
+- `interlocutor_check(Profile, Result, Citations)`
+- `gdpr_competence_and_lead_authority_input_problems(Profile, Problems)`
 
-The contract queries, each yielding exactly ONE solution for every input:
+### Scaffold facade
 
-- `lead_authority_check(PROFILE, RESULT, CITATIONS)`
-- `case_handling_check(PROFILE, RESULT, CITATIONS)`
-- `interlocutor_check(PROFILE, RESULT, CITATIONS)`
-- `gdpr_competence_and_lead_authority_input_problems(PROFILE, PROBLEMS)`
+The scaffold names are kept. They wrap `lead_authority_check/3`.
 
-RESULT takes one of these forms:
-
-- `competence_result(OUTCOME, AUTHORITY)`, with AUTHORITY either `no_authority_named` or `supervisory_authority_of(MEMBER_STATE)`;
-- `indeterminate([KEY])`;
-- `needs_legal_review(open_textured(KEY, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(PAIRS)])`;
-- `input_problems(PROBLEMS)`.
-
-CITATIONS is a list of `cite(KEY)`. It is `[]` for every status answer and for `gdpr_does_not_apply`.
-
-The scaffold facade is kept:
-
-- `decide_gdpr_competence_and_lead_authority(PROFILE, gdpr_competence_and_lead_authority_verdict(STATUS, CITATIONS))`
-- `gdpr_competence_and_lead_authority_status(PROFILE, STATUS)`
-- `gdpr_competence_and_lead_authority_checklist(PROFILE, CHECKLIST)`
-- `gdpr_competence_and_lead_authority_what_if(PROFILE, KEY, VALUE, RESULT)`
+- `decide_gdpr_competence_and_lead_authority(Profile, gdpr_competence_and_lead_authority_verdict(Status, Citations))`
+- `gdpr_competence_and_lead_authority_status(Profile, Status)`
+- `gdpr_competence_and_lead_authority_checklist(Profile, Checklist)`
+- `gdpr_competence_and_lead_authority_what_if(Profile, Key, Value, Verdict)`
 - the fixtures
 
-The facade is built on `lead_authority_check/3`, which is the status determination.
+### Totality and determinism
 
-Totality and determinism: every query has one clause route per disjoint ladder state. There is no cut, no `->` and no `*->`. Ground outcomes are folded into clause heads (C17). There are no imported figures and no `constant_value` declarations, because the order counts no period (Q10).
+Every public predicate yields EXACTLY ONE solution for every ground or non-ground term it is given. It never fails and never raises; a solution yielded twice is a refutation.
 
-## 2. Verdict STATUS atoms (replacing `required / permitted / not_applicable`)
+### Imported figures
 
-STATUS of the facade is the OUTCOME atom of `lead_authority_check`, or the status compound passed through unchanged.
+The order has no numeric statutory figure. The three-week period of Art 56(3) is deliberately not declared, because it is never counted (Q10). Values from other orders arrive as stated keys and are never recomputed:
 
-OUTCOME atoms (bare), per query:
+- `gdpr_applies` comes from `gdpr-territorial-material-scope`.
+- `cross_border_processing` and the main-establishment Member State come from `gdpr-common-definitions-roles-and-establishments`.
 
-- **`lead_authority_check`**:
-  - `gdpr_does_not_apply`
-  - `article_55_2_applies`
-  - `no_lead_processing_not_cross_border`
-  - `no_lead_main_or_single_establishment_not_identified`
-  - `lead_authority_of_the_main_or_single_establishment`
-- **`case_handling_check`**:
-  - `gdpr_does_not_apply`
-  - `article_55_2_applies`
-  - `no_lead_processing_not_cross_border`
-  - `no_lead_main_or_single_establishment_not_identified`
-  - `seized_authority_is_the_lead`
-  - `not_a_local_case_lead_authority_handles`
-  - `local_case_handled_by_the_lead_under_article_60`
-  - `local_case_handled_by_the_informing_authority`
-  - `local_case_awaiting_the_lead_decision`
-- **`interlocutor_check`**:
-  - `gdpr_does_not_apply`
-  - `article_55_2_applies`
-  - `no_lead_processing_not_cross_border`
-  - `no_lead_main_or_single_establishment_not_identified`
-  - `is_the_sole_interlocutor`
-  - `is_not_the_sole_interlocutor`
+## 1. Verdict STATUS atoms (replacing `required / permitted / not_applicable`)
 
-AUTHORITY: `no_authority_named` | `supervisory_authority_of(M)`.
+### OUTCOME atoms (first argument of `competence_result/2`)
 
-Status compounds (never the bare atom `indeterminate`):
+**`lead_authority_check`:**
 
-- `indeterminate([KEY])`
-- `needs_legal_review(open_textured(KEY, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(PAIRS)])`
-- `input_problems(PROBLEMS)`
+- `gdpr_does_not_apply`
+- `article_55_2_applies`
+- `no_lead_processing_not_cross_border`
+- `no_lead_main_or_single_establishment_not_identified`
+- `lead_authority_of_the_main_or_single_establishment`
 
-PROBLEMS items: `duplicate_key(KEY)`, `wrong_type(KEY)`, `unknown_key(KEY)`, `wrong_type(profile)`.
+**`case_handling_check`:**
 
-Result constructors (exported, never called as queries): `competence_result/2`, `supervisory_authority_of/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
+- `gdpr_does_not_apply`
+- `article_55_2_applies`
+- `no_lead_processing_not_cross_border`
+- `no_lead_main_or_single_establishment_not_identified`
+- `seized_authority_is_the_lead`
+- `not_a_local_case_lead_authority_handles`
+- `local_case_handled_by_the_lead_under_article_60`
+- `local_case_handled_by_the_informing_authority`
+- `local_case_awaiting_the_lead_decision`
 
-Checklist decision labels for `assess/6`: `labels(lead_authority_named, lead_authority_open, no_lead_authority_named)`.
+**`interlocutor_check`:**
 
-## 3. Profile keys (root_exports and input_contract order)
+- `gdpr_does_not_apply`
+- `article_55_2_applies`
+- `no_lead_processing_not_cross_border`
+- `no_lead_main_or_single_establishment_not_identified`
+- `is_the_sole_interlocutor`
+- `is_not_the_sole_interlocutor`
 
-PROFILE is `[attribute(KEY, VALUE), ...]`. Every key is optional. An absent key is never a problem and never defaults.
+### AUTHORITY
+
+- `no_authority_named`, or
+- `supervisory_authority_of(MemberState)`.
+
+### Status compounds
+
+These are the RESULT when the answer is not final. CITATIONS are always `[]` with a status compound. The bare atom `indeterminate` is NEVER written.
+
+- `indeterminate([Key])` names exactly one key.
+- `needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(Pairs)])`. Only `case_handling_check` produces it.
+- `input_problems(Problems)`, where Problems is non-empty and drawn from `duplicate_key/1`, `wrong_type/1` and `unknown_key/1`.
+
+### Facade STATUS
+
+The facade STATUS is one of:
+
+- the lead OUTCOME atom, when the lead answer is final;
+- otherwise the status compound itself (`indeterminate([Key])` or `input_problems(Problems)`).
+
+The facade verdict carries the same CITATIONS as `lead_authority_check/3`.
+
+### Result constructors
+
+These are exported and never called as queries:
+
+`competence_result/2`, `supervisory_authority_of/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
+
+## 2. Profile keys (root_exports / input_contract order)
+
+PROFILE is `[attribute(Key, Value), ...]`, read with `profile_get/3`. Every key is optional, and absent is never read as false. There are no numeric keys and no date keys.
 
 | # | Key | Type | Values |
 |---|---|---|---|
-| 1 | `gdpr_applies` | enumeration `scope_answer` | `applies`, `does_not_apply` |
-| 2 | `processing_by_body_acting_on_article_6_1_c_or_e` | crisp `boolean` | `true`, `false` |
-| 3 | `member_state_concerned` | enumeration `member_state` | 27 Member State atoms |
-| 4 | `cross_border_processing` | enumeration `cross_border_answer` | `met`, `not_met` |
-| 5 | `main_or_single_establishment_member_state` | enumeration `establishment_state` | 27 atoms + `no_main_or_single_establishment_identified` |
-| 6 | `seized_authority_member_state` | enumeration `member_state` | 27 atoms |
+| 1 | `gdpr_applies` | `scope_answer` (enumeration) | `applies`, `does_not_apply` |
+| 2 | `processing_by_body_acting_on_article_6_1_c_or_e` | `boolean` (crisp) | `true`, `false` |
+| 3 | `member_state_concerned` | `member_state` (enumeration) | the 27 Member State atoms |
+| 4 | `cross_border_processing` | `cross_border_answer` (enumeration) | `met`, `not_met` |
+| 5 | `main_or_single_establishment_member_state` | `establishment_state` (enumeration) | the 27 Member State atoms + `no_main_or_single_establishment_identified` |
+| 6 | `seized_authority_member_state` | `member_state` | the 27 Member State atoms |
 | 7 | `subject_matter_relates_only_to_establishment_in_seized_member_state` | `judgement` | `true`, `false`, `unsure` |
 | 8 | `substantially_affects_data_subjects_only_in_seized_member_state` | `judgement` | `true`, `false`, `unsure` |
-| 9 | `lead_authority_decision` | enumeration `lead_decision` | `decided_to_handle`, `decided_not_to_handle`, `not_yet_decided` |
-| 10 | `interlocutor_member_state` | enumeration `member_state` | 27 atoms |
+| 9 | `lead_authority_decision` | `lead_decision` (enumeration) | `decided_to_handle`, `decided_not_to_handle`, `not_yet_decided` |
+| 10 | `interlocutor_member_state` | `member_state` | the 27 Member State atoms |
 
-No key is numeric and no key is a date, so there are no unit suffixes or `date(...)` terms.
+The 27 Member State atoms are: austria, belgium, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, ireland, italy, latvia, lithuania, luxembourg, malta, netherlands, poland, portugal, romania, slovakia, slovenia, spain, sweden.
 
-Member State atoms: austria, belgium, bulgaria, croatia, cyprus, czechia, denmark, estonia, finland, france, germany, greece, hungary, ireland, italy, latvia, lithuania, luxembourg, malta, netherlands, poland, portugal, romania, slovakia, slovenia, spain, sweden.
+### Fixed read lists (THE PAIRS RULE)
 
-Keys each query reads:
+| Query | Keys read |
+|---|---|
+| `lead_authority_check` | 1, 2, 4, 5 |
+| `case_handling_check` | 1 to 9 |
+| `interlocutor_check` | 1, 2, 4, 5, 10 |
 
-- lead: 1, 2, 4, 5
-- case: 1 to 9
-- interlocutor: 1, 2, 4, 5, 10
+## 3. Citation-key atoms (`citations.clausal`, canonical lexicon scheme)
 
-## 4. Citation-key atoms (canonical lexicon scheme; never shortened)
+| Citation atom | Provision |
+|---|---|
+| `eu_reg_2016_679_art_55_1` | Art 55(1) |
+| `eu_reg_2016_679_art_55_2` | Art 55(2) |
+| `eu_reg_2016_679_art_56_1` | Art 56(1) |
+| `eu_reg_2016_679_art_56_2` | Art 56(2); also the referral citation of both judgement keys |
+| `eu_reg_2016_679_art_56_3` | Art 56(3) |
+| `eu_reg_2016_679_art_56_4` | Art 56(4) |
+| `eu_reg_2016_679_art_56_5` | Art 56(5) |
+| `eu_reg_2016_679_art_56_6` | Art 56(6) |
 
-| Atom | Unit | Load-bearing in |
+Art 55(3) is deferred. It is recorded in `citations.clausal` as a source unit for NOTES only, and is never emitted in any CITATIONS list. No shortened atom is ever invented.
+
+## 4. Public predicates (one line each)
+
+- `lead_authority_check(Profile, Result, Citations)`: names the lead supervisory authority, or why none is named; the lead ladder of §6 — Art 56(1) with Art 55(1), 55(2).
+- `case_handling_check(Profile, Result, Citations)`: names the authority that handles one complaint or possible infringement before the seized authority; it covers the local case and the lead's decision (compliance check #13) — Art 56(2) to (5) with Art 55(2), 56(1).
+- `interlocutor_check(Profile, Result, Citations)`: says whether the authority of `interlocutor_member_state` is the sole interlocutor (compliance check #13) — Art 56(6), with Arts 55(1), 55(2).
+- `gdpr_competence_and_lead_authority_input_problems(Profile, Problems)`: the typed input check; `[]` or the problem list; total and single-solution — no provision (input contract).
+- `decide_gdpr_competence_and_lead_authority(Profile, Verdict)`: `Verdict = gdpr_competence_and_lead_authority_verdict(Status, Citations)` built from `lead_authority_check/3` (status determination #3) — Art 56(1).
+- `gdpr_competence_and_lead_authority_status(Profile, Status)`: the Status of the verdict above; the classification predicate (#3) — Art 56(1).
+- `gdpr_competence_and_lead_authority_checklist(Profile, Checklist)`: justification (#7) for the lead ladder (details below) — Arts 55(1), 55(2), 56(1).
+- `gdpr_competence_and_lead_authority_what_if(Profile, Key, Value, Verdict)`: replaces or adds `attribute(Key, Value)` with `profile_set/3`, then calls `decide_gdpr_competence_and_lead_authority/2` on the new profile; one solution — Art 56(1).
+- `gdpr_competence_and_lead_authority_fixture(Name, Profile)` and `gdpr_competence_and_lead_authority_fixture_expected(Name, Query, Result, Citations)`: the fixtures (§8) — per OUTCOME.
+
+### Checklist details
+
+The checklist is a list of `item(StepId, Status, cite(Key))` rows. Status is `met`, `unmet(Reason)` or `unknown([Key])`. Every row carries `cite(...)`, met rows included. The rows are:
+
+| StepId | Key read | Cite |
 |---|---|---|
-| `eu_reg_2016_679_art_55_1` | 02016R0679-20160504#parag_055.001 | no_lead_processing_not_cross_border (all three queries) |
-| `eu_reg_2016_679_art_55_2` | #parag_055.002 | article_55_2_applies |
-| `eu_reg_2016_679_art_55_3` | #parag_055.003 | quoted only (deferred; never emitted) |
-| `eu_reg_2016_679_art_56_1` | #parag_056.001 | lead outcomes; case no-lead, seized-is-lead and not-local outcomes |
-| `eu_reg_2016_679_art_56_2` | #parag_056.002 | local-case outcomes; the referral citation of both judgement keys |
-| `eu_reg_2016_679_art_56_3` | #parag_056.003 | all three local-case outcomes |
-| `eu_reg_2016_679_art_56_4` | #parag_056.004 | local_case_handled_by_the_lead_under_article_60 |
-| `eu_reg_2016_679_art_56_5` | #parag_056.005 | local_case_handled_by_the_informing_authority |
-| `eu_reg_2016_679_art_56_6` | #parag_056.006 | every interlocutor_check final answer except gdpr_does_not_apply and article_55_2_applies |
+| `regulation_applies` | `gdpr_applies` | `eu_reg_2016_679_art_55_1` (justification only; the query's FINAL CITATIONS for `gdpr_does_not_apply` stay `[]`) |
+| `article_55_2_does_not_apply` | `processing_by_body_acting_on_article_6_1_c_or_e`; `false` is met | `eu_reg_2016_679_art_55_2` |
+| `processing_is_cross_border` | `cross_border_processing` | `eu_reg_2016_679_art_56_1` |
+| `main_or_single_establishment_identified` | `main_or_single_establishment_member_state` | `eu_reg_2016_679_art_56_1` |
 
-`citations.clausal` holds one `citation(Atom, Instrument, Unit, VerbatimText)` fact per atom, with the pinned text verbatim. CITATIONS lists are set-like: each atom is written once.
+Rows are built by `assess/6`, through the injected `gdpr_competence_and_lead_authority_requirement(RequirementId, Profile, Status, Citation)`, with `labels(lead_named, indeterminate, no_lead_named)`. A malformed profile gives the single row `item(input_check, unmet(input_problems(Problems)), cite(eu_reg_2016_679_art_56_1))`.
 
-## 5. Public predicates (one line each)
+## 5. Planned reuse (manifest `uses:`)
 
-- `lead_authority_check(Profile, Result, Citations)`: names the lead supervisory authority, or why none is named. Status determination (#3). Cites Art 56(1), with Art 55(1) and Art 55(2) per OUTCOME.
-- `case_handling_check(Profile, Result, Citations)`: names the authority that handles one complaint or possible infringement before the seized authority. Compliance check (#13): may this authority handle this case. Cites Art 55(2) and Arts 56(1) to 56(5) per OUTCOME.
-- `interlocutor_check(Profile, Result, Citations)`: says whether the authority of `interlocutor_member_state` is the sole interlocutor. Compliance check (#13). Cites Art 56(6), with Art 55(1) and Art 55(2) per OUTCOME.
-- `gdpr_competence_and_lead_authority_input_problems(Profile, Problems)`: the typed input check, total and deterministic. It has no citation (input check).
-- `decide_gdpr_competence_and_lead_authority(Profile, Verdict)`: the facade. It gives `gdpr_competence_and_lead_authority_verdict(Status, Citations)`, where Status is the OUTCOME atom of `lead_authority_check` or its status compound, and Citations are its CITATIONS. Cites Art 56(1).
-- `gdpr_competence_and_lead_authority_status(Profile, Status)`: projects the Status of the facade verdict. Status determination (#3). Cites Art 56(1).
-- `gdpr_competence_and_lead_authority_checklist(Profile, Checklist)`: the justification (#7). It uses `assess/6` over the requirement rows `scope_applies`, `article_55_2_not_engaged`, `processing_is_cross_border` and `main_or_single_establishment_in_member_state`. Each row is `item(Id, Status, cite(...))`, with Status `met`, `unmet(Reason)` or `unknown([Key])`. Met items also carry a cite.
-  - `scope_applies`: cite `eu_reg_2016_679_art_55_1`.
-  - `article_55_2_not_engaged`: cite `eu_reg_2016_679_art_55_2`.
-  - The other two rows: cite `eu_reg_2016_679_art_56_1`.
-  - The checklist returns `assessment(Profile, Decision, Items)`, using the labels in section 2.
-- `gdpr_competence_and_lead_authority_what_if(Profile, Key, Value, Result)`: a counterfactual. It calls `what_if/5` of `kit/query_combinators` with the Decide closure `gdpr_competence_and_lead_authority_lead_result` (arity 2: Profile, Result; a local wrapper over `lead_authority_check/3` that projects RESULT). Cites per `lead_authority_check`.
-- `gdpr_competence_and_lead_authority_fixture(Name, Profile)` and `gdpr_competence_and_lead_authority_fixture_expected(Name, Query, Result, Citations)`: named fixtures, at least one per OUTCOME of each query, plus every status kind. No citation.
+### `formalize_lib`
 
-## 6. Planned reuse (manifest `uses:`)
+- `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`
+- `attribute/2`, `item/3`, `unmet/1`, `unknown/1`, `labels/3`
+- `assess/6` (checklist engine; requirement injected as a closure named `gdpr_competence_and_lead_authority_requirement`, RequirementId first)
+- `check_eq/5` (rows on enumeration keys), `check_false/4` (the Art 55(2) row)
+- `memberd/2` (deterministic membership in the vocabulary lists), `not_member/2`
 
-- **`formalize_lib`**:
-  - `profile_get/3`, `profile_has/2` and `profile_lacks/2` for ladder reads. These are safe only after the input check guarantees a well-formed attribute list with no duplicates.
-  - `assess/6`, `item/3`, `unknown/1`, `unmet/1` and `labels/3` for the checklist. No hand-rolled `eval_requirements` (R1).
-  - `not_member/2` where unification is safe (ground atoms only).
-  - Vocabulary atom `met`.
-- **`kit/query_combinators`**: `what_if/5` (and `override_key/4` through it) for the what_if facade.
-- **`validate_props`** (tests only):
-  - `run_props/1`
-  - `prop_totality/3`
-  - `prop_determinism/3`
-  - `prop_citation_complete/3`
-  - `prop_missing_key_coverage/3`
-  - `bad_citation/1`
-- **Not used, with reasons**:
-  - `check_tri/4`: judgements are read in a fixed disjunctive order with first-absent and first-unsure precedence, and that does not fit Kleene `or`. The ladder classifies each judgement value with its own disjoint clauses; no Kleene clone is written (C15).
-  - `kit/compliance_lib`: the order allocates competence and states no modality lattice.
-  - `kit/deadline_lib` and `library(datetime)`: no period is counted.
-  - `country`: it uses alpha-3 atoms, and the contract fixes full names.
-  - The other kit modules: no money, no planning, no windows.
-- **Identity-based helpers**: `formalize_lib` `memberd/2` unifies, so the input check uses a local helper, `gdpr_competence_and_lead_authority_identical_member(Element, List)`, which compares with `==`. It is needed because keys may be unbound variables. It is noted in NOTES as recurring across orders' input checks.
+No `check_tri` clone is written. The judgement keys are not checklist rows: step 6 of `case_handling_check` classifies their three atoms by head-indexed facts.
 
-## 7. Slice — `gdpr_competence_and_lead_authority.clausal`
+### `validate_props` (tests only)
 
-### 7.1 Value facts owned by this slice
+- `run_props/1`, `prop_totality/3`, `prop_determinism/3`
+- `prop_citation_complete/3`, `prop_missing_key_coverage/3`, `bad_citation/1`
 
-The slice holds no numeric thresholds. The three-week period of Art 56(3) is deliberately not declared, because it is not counted (Q10). Declaring an unread `constant_value` would be dead.
+### Not used, with reason
 
-It holds the following vocabulary tables as facts:
+| Module | Why not |
+|---|---|
+| `country:eu_member_state/1` | ISO alpha-3 atoms, while the contract fixes full-word atoms (reading (15)). |
+| `kit/deadline_lib`, `library(datetime)` | No date is compared and no period is counted (Q7, Q10). |
+| `kit/compliance_lib` | The compliance answer is an allocation, not a modality lattice. |
+| `kit/query_combinators` | `what_if/5` would need a dict; the attribute list is overridden with `profile_set/3` instead. |
 
-- `gdpr_competence_and_lead_authority_member_state(M)`: 27 facts.
-- `gdpr_competence_and_lead_authority_contract_key(Key, Type)`: 10 facts, in key order:
-  - `scope_answer`
-  - `boolean`
-  - `member_state`
-  - `cross_border_answer`
-  - `establishment_state`
-  - `member_state`
-  - `judgement`
-  - `judgement`
-  - `lead_decision`
-  - `member_state`
-- `gdpr_competence_and_lead_authority_type_value(Type, Atom)`, one fact per allowed atom:
-  - `scope_answer`: applies, does_not_apply.
-  - `boolean`: true, false.
-  - `judgement`: true, false, unsure.
-  - `cross_border_answer`: met, not_met.
-  - `lead_decision`: decided_to_handle, decided_not_to_handle, not_yet_decided.
-  - `member_state` and `establishment_state`: derived from the 27 Member State facts; `establishment_state` adds `no_main_or_single_establishment_identified`.
-- Final-citation tables `gdpr_competence_and_lead_authority_final_citations(Query, Outcome, Citations)`, one fact per (query, OUTCOME), exactly as THE LIMBS list them:
-  - **lead_authority_check**:
-    - gdpr_does_not_apply: `[]`
-    - article_55_2_applies: `[cite(eu_reg_2016_679_art_55_2)]`
-    - no_lead_processing_not_cross_border: `[cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_1)]`
-    - no_lead_main_or_single_establishment_not_identified: `[cite(eu_reg_2016_679_art_56_1)]`
-    - lead_authority_of_the_main_or_single_establishment: `[cite(eu_reg_2016_679_art_56_1)]`
-  - **case_handling_check**:
-    - The same first four as lead_authority_check.
-    - seized_authority_is_the_lead: `[cite(eu_reg_2016_679_art_56_1)]`
-    - not_a_local_case_lead_authority_handles: `[56_1, 56_2]`
-    - local_case_handled_by_the_lead_under_article_60: `[56_2, 56_3, 56_4]`
-    - local_case_handled_by_the_informing_authority: `[56_2, 56_3, 56_5]`
-    - local_case_awaiting_the_lead_decision: `[56_2, 56_3]`
-  - **interlocutor_check**:
-    - gdpr_does_not_apply: `[]`
-    - article_55_2_applies: `[55_2]`
-    - no_lead_processing_not_cross_border: `[55_1, 56_6]`
-    - no_lead_main_or_single_establishment_not_identified: `[56_6]`
-    - is_the_sole_interlocutor: `[56_6]`
-    - is_not_the_sole_interlocutor: `[56_6]`
-  - Each number is the full `cite(eu_reg_2016_679_art_NN_P)` atom in code.
-- The referral citation `gdpr_competence_and_lead_authority_referral_citation(Key, cite(eu_reg_2016_679_art_56_2))` for both judgement keys.
+### `_common` family-backbone
 
-### 7.2 Rules / requirements
+None beyond `formalize_lib`.
 
-**R0 Input check** (`gdpr_competence_and_lead_authority_input_problems/2`). It is total, has exactly one solution, and never raises.
+## 6. Determination slice: `gdpr_competence_and_lead_authority.clausal`
 
-- **(a) Shape.** `attribute_list/1` recursion:
-  - Clause `[]`: `nonvar(L), L == []`.
-  - Clause cons: `nonvar(L), L = [E|T], nonvar(E), E = attribute(K, _)`, then the key-shape check, then recursion on T.
-  - The key-shape check accepts a key that is `var(K)`, or atomic, or a `ground(K)` compound. A non-ground compound key fails the shape.
-  - The head of the element is matched only after `nonvar`, so nothing in the input is bound.
-- **(b) Shape failure.** `\+ attribute_list(P)` gives `[wrong_type(profile)]`. This route is disjoint from (c) by the same test.
-- **(c) Contract keys.** For each contract key in key order, count items with key `==` that atom.
-  - Count 0 gives nothing.
-  - Count 2 or more gives `duplicate_key(Key)`; values are never read.
-  - Count 1: `wrong_type(Key)` unless `ground(V), atom(V)` and V is an allowed atom of its type. `ground` is checked before the table lookup, so no binding happens.
-- **(d) Keys outside the contract.** Scan the items in order. A key that is `var`, or not identical to any contract atom, is collected if not already collected (identity by `==`). The result is `unknown_key(K)` with K as given, and its value is never checked.
-- **(e) Result.** PROBLEMS is (c) followed by (d). It is `[]` when both are empty.
+This is the only slice. It is self-contained for the whole order.
 
-**Ladder skeleton (shared by all three queries, local to this slice).**
+### 6.1 Value facts owned here
 
-- Route 0: problems non-empty gives `input_problems(P)` and `[]`. Otherwise (problems `[]`) the ladder runs. The two routes are disjoint on `P == []` versus `P \== []`, decided by two clauses.
-- Each step predicate classifies the profile into exactly one of `passed(Carry)`, `decides(Outcome, Authority)`, `open_absent(Key)` and `open_judgement(Key)`. It does this with disjoint clauses on `profile_lacks/2` and on the value from `profile_get/3`, with outcome constants in the heads.
-- The walk carries `Remembered`: either `none` or `judgement(Key)`.
-  - `decides` with `none` gives the final answer, with citations from the table.
-  - `decides` with `judgement(K)` gives `needs_legal_review(open_textured(K, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(Pairs)])` and `[]`.
-  - `open_absent(K)` gives `indeterminate([K])` and `[]`.
+There are no thresholds, periods or tables of numbers. The slice owns these vocabulary facts:
 
-**R1 Scope step** (all queries; reading (3)): absent opens on `gdpr_applies`; `does_not_apply` decides `gdpr_does_not_apply` with `no_authority_named`; `applies` passes.
+- `gdpr_competence_and_lead_authority_member_state/1`: 27 facts.
+- `gdpr_competence_and_lead_authority_contract_key(Position, Key, Type)`: 10 facts, in the order of §2.
+- `gdpr_competence_and_lead_authority_type_atom(Type, Atom)`. The judgement type holds true, false and unsure. The member_state type is the 27 atoms. The establishment_state type is the 27 atoms plus `no_main_or_single_establishment_identified`.
+- `gdpr_competence_and_lead_authority_reads(Query, Position)`, the fixed read lists:
+  - lead: 1, 2, 4, 5;
+  - case: 1 to 9;
+  - interlocutor: 1, 2, 4, 5, 10.
+- `gdpr_competence_and_lead_authority_final_citations(Query, Outcome, Citations)`: one fact per (query, outcome), exactly the lists below.
+- `gdpr_competence_and_lead_authority_referral_citation(Key, cite(eu_reg_2016_679_art_56_2))`: one fact for each judgement key.
 
-**R2 Art 55(2) step** (reading (4)):
+**FINAL CITATIONS — lead:**
 
-- Absent: open on `processing_by_body_acting_on_article_6_1_c_or_e`.
-- `false`: passed.
-- `true` in lead and interlocutor: decides `article_55_2_applies` with `no_authority_named`.
-- `true` in case: reads `member_state_concerned`. Absent opens on it; M decides `article_55_2_applies` with `supervisory_authority_of(M)`.
+| Outcome | Citations |
+|---|---|
+| `gdpr_does_not_apply` | `[]` |
+| `article_55_2_applies` | `[cite(eu_reg_2016_679_art_55_2)]` |
+| `no_lead_processing_not_cross_border` | `[cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_1)]` |
+| `no_lead_main_or_single_establishment_not_identified` | `[cite(eu_reg_2016_679_art_56_1)]` |
+| `lead_authority_of_the_main_or_single_establishment` | `[cite(eu_reg_2016_679_art_56_1)]` |
 
-**R3 Cross-border step** (reading (5)): absent opens on `cross_border_processing`; `not_met` decides `no_lead_processing_not_cross_border` with `no_authority_named`; `met` passes.
+**FINAL CITATIONS — case.** The first four outcomes are as for lead. Then:
 
-**R4 Establishment step** (reading (6)):
+| Outcome | Citations |
+|---|---|
+| `seized_authority_is_the_lead` | `[cite(eu_reg_2016_679_art_56_1)]` |
+| `not_a_local_case_lead_authority_handles` | `[cite(eu_reg_2016_679_art_56_1), cite(eu_reg_2016_679_art_56_2)]` |
+| `local_case_handled_by_the_lead_under_article_60` | `[cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_4)]` |
+| `local_case_handled_by_the_informing_authority` | `[cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_5)]` |
+| `local_case_awaiting_the_lead_decision` | `[cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3)]` |
 
-- Absent: opens on `main_or_single_establishment_member_state`.
-- `no_main_or_single_establishment_identified`: decides `no_lead_main_or_single_establishment_not_identified` with `no_authority_named`.
-- A Member State atom: passes, carrying LeadMemberState.
+**FINAL CITATIONS — interlocutor:**
 
-**R5 lead**: decides `lead_authority_of_the_main_or_single_establishment` with `supervisory_authority_of(LeadMemberState)`.
+| Outcome | Citations |
+|---|---|
+| `gdpr_does_not_apply` | `[]` |
+| `article_55_2_applies` | `[cite(eu_reg_2016_679_art_55_2)]` |
+| `no_lead_processing_not_cross_border` | `[cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_6)]` |
+| `no_lead_main_or_single_establishment_not_identified` | `[cite(eu_reg_2016_679_art_56_6)]` |
+| `is_the_sole_interlocutor` | `[cite(eu_reg_2016_679_art_56_6)]` |
+| `is_not_the_sole_interlocutor` | `[cite(eu_reg_2016_679_art_56_6)]` |
 
-**R5 case** (reading (8)):
+### 6.2 Rules / requirements
 
-- Absent: opens on `seized_authority_member_state`.
-- Equal to the lead (`==`): decides `seized_authority_is_the_lead` with the lead.
-- Different (`\==`): passes, carrying SeizedMemberState.
+#### (a) Input check: `gdpr_competence_and_lead_authority_input_problems/2`
 
-**R6 case local-case step** (reading (9)). Write S for the first judgement and E for the second. One step predicate has these disjoint clauses:
+The check is total and gives one solution. It uses no cut and no if-then-else; it is built from disjoint clauses with negation-as-failure guards.
 
-1. S true: passed.
-2. S not true, E true: passed.
-3. Neither true, S absent: open_absent(S).
-4. Neither true, S present, E absent: open_absent(E).
-5. Both present, neither true, S unsure: open_judgement(S).
-6. Both present, neither true, S false, E unsure: open_judgement(E).
-7. Both false: decides `not_a_local_case_lead_authority_handles` with the lead.
+1. **Shape.** The profile must be a proper list: not a variable and not a partial list. Every element must be non-variable and of the form `attribute(Key, Value)`. No Key may be a compound holding a variable.
+   - If the shape fails, Problems is `[wrong_type(profile)]` alone.
+   - A Key that is a variable, an atom, a number, a string or a ground compound is well-shaped.
+2. **Contract keys.** For each contract key, in position order:
+   - If the key occurs two or more times, comparing with `==`, the problem is `duplicate_key(Key)` and no value is read.
+   - If it occurs once and its Value is a variable, holds a variable, or is not a type atom, the problem is `wrong_type(Key)`.
+   - The crisp key rejects `unsure`.
+   - `gdpr_applies` and `cross_border_processing` reject `true`, `false` and compounds.
+   - The three plain `member_state` keys reject `no_main_or_single_establishment_identified`.
+   - All four Member State keys reject other countries and `supervisory_authority_of(...)`.
+3. **Unknown keys.** For each Key that is not a contract atom, in first-occurrence order, deduplicated by `==`, the problem is `unknown_key(Key)`, given as is. Two distinct variables are two keys. The value of an unknown key is never checked.
+4. **No cross-key check.** Absence is never a problem.
 
-In these clauses, "not true" means absent, false or unsure.
+#### (b) Ladder reader (HOW A LADDER IS READ)
 
-**R7 case decision step** (reading (10)):
+The walk is `gdpr_competence_and_lead_authority_walk(Query, Profile, Remembered, Result, Citations)` over the step facts of each query. Each step is classified, by mutually exclusive clauses on the value read with `profile_get/3` or found absent with `profile_lacks/2`, as one of:
 
-- Absent: opens on `lead_authority_decision`.
-- `decided_to_handle`: decides `local_case_handled_by_the_lead_under_article_60` with the lead.
-- `decided_not_to_handle`: decides `local_case_handled_by_the_informing_authority` with `supervisory_authority_of(SeizedMemberState)`.
-- `not_yet_decided`: decides `local_case_awaiting_the_lead_decision` with `no_authority_named`.
+- `passed(Bindings)`, which carries THE LEAD'S MEMBER STATE and THE SEIZED MEMBER STATE forward;
+- `decides(Outcome, Authority)`;
+- `open_by_absence(Key)`;
+- `open_by_judgement(Key)`.
 
-**R5 interlocutor** (reading (11)):
+The walk applies these rules:
 
-- Absent: opens on `interlocutor_member_state`.
-- `==` the lead: decides `is_the_sole_interlocutor`.
-- `\==` the lead: decides `is_not_the_sole_interlocutor`.
-- In both decided cases AUTHORITY is `supervisory_authority_of(LeadMemberState)`.
+- A passed step goes on to the next step.
+- A step that decides gives `competence_result(Outcome, Authority)` with the FINAL CITATIONS when Remembered is `none`. When Remembered is `judgement(Key)`, it gives instead `needs_legal_review(open_textured(Key, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(Pairs)])` with CITATIONS `[]`.
+- An open-by-absence step gives `indeterminate([Key])` with `[]`, whatever Remembered is.
+- An open-by-judgement step sets Remembered only if it is still `none`, then continues as passed.
 
-**PAIRS** (THE PAIRS RULE): for the query's read-key list, in root_exports order, give `Key-Value` for each PRESENT key. Absent keys give no pair. Only `case_handling_check` can refer.
+**Pairs.** For each position in the query's fixed read list, in ascending order, one `Key-Value` pair if the key is present.
 
+#### (c) `lead_authority_check` steps
 
-| Row | Fires on | `inputs` (keys present in every profile where the row fires) |
+| Step | Key | absent | values |
+|---|---|---|---|
+| (0) | input check | — | non-empty problems give `input_problems(Problems)`, `[]` |
+| (1) | `gdpr_applies` | open | `does_not_apply` decides `gdpr_does_not_apply` / `no_authority_named`; `applies` passed |
+| (2) | `processing_by_body_acting_on_article_6_1_c_or_e` | open | `true` decides `article_55_2_applies` / `no_authority_named`; `false` passed |
+| (3) | `cross_border_processing` | open | `not_met` decides `no_lead_processing_not_cross_border` / `no_authority_named`; `met` passed |
+| (4) | `main_or_single_establishment_member_state` | open | `no_main_or_single_establishment_identified` decides `no_lead_main_or_single_establishment_not_identified` / `no_authority_named`; a Member State is passed and becomes Lead |
+| (5) | — | — | decides `lead_authority_of_the_main_or_single_establishment` / `supervisory_authority_of(Lead)` |
+
+#### (d) `case_handling_check` steps
+
+**Steps (0) and (1)** are as in the lead query.
+
+**Step (2)** reads the Art 55(2) key:
+
+- absent: open on that key;
+- `false`: passed;
+- `true`: read `member_state_concerned`:
+  - absent: open on `member_state_concerned`;
+  - Member State `Concerned`: decides `article_55_2_applies` / `supervisory_authority_of(Concerned)`.
+
+**Steps (3) and (4)** are as in the lead query; step (4) gives Lead.
+
+**Step (5)** reads `seized_authority_member_state`:
+
+- absent: open;
+- equal to Lead: decides `seized_authority_is_the_lead` / `supervisory_authority_of(Lead)`;
+- other: passed, and becomes Seized.
+
+**Step (6)** reads the two judgement keys, J1 then J2.
+
+- If J1 or J2 is `true`, the step is passed.
+- Otherwise:
+  - the first absent key opens by absence;
+  - failing that, the first `unsure` key opens by judgement;
+  - failing that, with both `false`, it decides `not_a_local_case_lead_authority_handles` / `supervisory_authority_of(Lead)`.
+
+The step is written as disjoint clauses over the 4x4 value grid, with absent as a fourth value.
+
+**Step (7)** reads `lead_authority_decision`:
+
+| Value | Decides | AUTHORITY |
 |---|---|---|
-| open_textured S | `subject_matter_relates_only_to_establishment_in_seized_member_state` | `gdpr_applies`, `processing_by_body_acting_on_article_6_1_c_or_e`, `cross_border_processing`, `main_or_single_establishment_member_state`, `seized_authority_member_state`, both judgement keys, `lead_authority_decision` |
-| open_textured E | `substantially_affects_data_subjects_only_in_seized_member_state` | the same eight keys |
+| absent | open | — |
+| `decided_to_handle` | `local_case_handled_by_the_lead_under_article_60` | `supervisory_authority_of(Lead)` |
+| `decided_not_to_handle` | `local_case_handled_by_the_informing_authority` | `supervisory_authority_of(Seized)` |
+| `not_yet_decided` | `local_case_awaiting_the_lead_decision` | `no_authority_named` |
 
-Both rows cite `eu_reg_2016_679_art_56_2`. `member_state_concerned` is carried in PAIRS when present, but is not a minimum input.
+#### (e) `interlocutor_check` steps
 
-### 7.3 Verdict atoms of this slice
+**Steps (0) to (4)** are as in the lead query.
 
-All OUTCOME atoms, AUTHORITY forms, status compounds and checklist labels of section 2. The slice owns all of them; there is no other slice.
+**Step (5)** reads `interlocutor_member_state`:
 
-### 7.4 Predicates shared with another slice (kernel.clausal)
+- absent: open;
+- equal to Lead: decides `is_the_sole_interlocutor`;
+- otherwise: decides `is_not_the_sole_interlocutor`.
 
-None. This is the only determination slice, so no domain predicate moves into `kernel.clausal`. The kernel keeps its scaffold floor (module header, the shared `attribute/2` profile convention and the formalize_lib re-imports) unchanged.
+In both decisions AUTHORITY is `supervisory_authority_of(Lead)`.
 
-The following files have these roles:
+### 6.3 Verdict atoms of this slice
 
-- `parameters.clausal` declares no figure, because the order has no numeric statutory value.
-- `queries.clausal` holds the facade predicates of section 5.
-- `fixtures.clausal` holds the fixtures.
+All the OUTCOME atoms of §1, and the status compounds of §1.
 
-### 7.5 Tests (per rule, seven modes)
+### 6.4 Shared predicates (kernel.clausal)
 
-Tests use `findall` plus `length(_, 1)` for every query (counting).
+None are owned by this slice for sharing: it is the only slice. `kernel.clausal` stays the shared floor. It re-exports the `formalize_lib` imports and the result constructors only; no domain value lives there. `parameters.clausal` declares no `constant_value` (no numeric figure). It carries a comment that the three-week period is deliberately not declared.
 
-**Positive tests per OUTCOME of each query:**
+### 6.5 Per-rule tests (seven modes)
 
-- Interlocutor no-lead outcomes use the Art 56(6) citations.
-- seized equal to lead.
-- local case through either judgement, with the other absent or unsure.
+**Unit.** One positive test per OUTCOME per query, plus:
 
-**Indeterminate tests, for each key in ladder order:**
+- one `indeterminate` test per absent key per step;
+- the judgement grid of step 6 (all 16 combinations);
+- `needs_legal_review` with the correct Pairs, including a present `member_state_concerned` while the Art 55(2) key is `false`;
 
-- A key behind an absent key is not named; for example, with `processing_by_body_acting_on_article_6_1_c_or_e` absent, `member_state_concerned` is never named.
+**Negative.** Each `test(..., fail)` is paired with a positive test over the same case.
 
-**Referral tests:** S unsure; S false with E unsure; both unsure (refers on S). Each referral test checks the exact PAIRS order.
+**Counting.** `findall` with `length(_, 1)` on every query.
 
-**Input-check tests:**
+**Input-check.** Covers:
 
-- duplicates, equal and unequal, giving no wrong_type for that key.
-- wrong_type for each type, including EEA names, `supervisory_authority_of(...)` and status compounds.
-- an unbound value.
-- unknown keys: number, string, variable, two distinct variables, the same variable twice.
-- a compound key holding a variable, which gives `[wrong_type(profile)]`.
-- non-list, partial list, unbound profile, unbound element.
+- duplicates, with equal and unequal values;
+- unbound value;
+- unbound key, and two distinct unbound keys;
+- compound key holding a variable, which gives `[wrong_type(profile)]`;
+- ground compound key `f(a)` and number key;
+- partial list;
+- EEA names (`norway`, `iceland`, `liechtenstein`);
+- `supervisory_authority_of(france)` as a value.
 
-Every `fail` test is paired with a positive test over the same case.
+**Properties.** Totality and determinism via `validate_props`, and citation completeness against the §3 atoms.
 
-**Property runs:** `validate_props` totality, determinism and citation completeness over a generator of profiles.
+**Fixtures.** Each fixture's expected Result and Citations.
+
+**What-if.** Changing `gdpr_applies` to `does_not_apply` gives `gdpr_does_not_apply` with `[]`.
+
+## 7. Queries module (`queries.clausal`)
+
+It hosts the facade-level queries: status, checklist and what_if. It calls only the slice's exported predicates and declares no domain facts.
+
+## 8. Fixtures (`fixtures.clausal`)
+
+One named profile per OUTCOME and per status form:
+
+- **`lead_in_ireland`:** applies, false, met, ireland. Lead query gives `competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland))`.
+- **`public_task_processing`:** applies, true, `member_state_concerned` france. Case query gives `article_55_2_applies` / `supervisory_authority_of(france)`; lead query gives `no_authority_named`.
+- **`not_cross_border`**
+- **`no_main_establishment`**
+- **`scope_not_met`:** `does_not_apply`, which gives `[]`.
+- **`seized_is_lead`**
+- **`not_local`**
+- **`local_lead_handles`**
+- **`local_informing_handles`**
+- **`local_awaiting`**
+- **`sole_interlocutor_yes`** and **`sole_interlocutor_no`**
+- **`judgement_unsure`:** J1 `unsure`, J2 `false`, decision `decided_to_handle`. Gives `needs_legal_review` on J1.
+- **`missing_scope`:** gives `indeterminate([gdpr_applies])`.
+- **`malformed`:** an unknown key plus a duplicate key.

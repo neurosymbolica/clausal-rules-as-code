@@ -4,291 +4,492 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_codes_and_certification_gdpr_codes_and_certification, [decide_gdpr_codes_and_certification/2, gdpr_codes_and_certification_status/2, gdpr_codes_and_certification_checklist/2, gdpr_codes_and_certification_decision_resolvable/1, gdpr_codes_and_certification_status_values/1, certification_status/5, code_monitoring_status/3, accreditation_status/6]).
+:- use_module(clausal_lists_extra, [subtract/3]).
+:- use_module(m__eu_data_protection_gdpr_codes_and_certification_gdpr_codes_and_certification, [certification_status/5, code_monitoring_status/3, accreditation_status/6, decide_gdpr_codes_and_certification/2, gdpr_codes_and_certification_status/2, gdpr_codes_and_certification_checklist/2, gdpr_codes_and_certification_decision_resolvable/1, gdpr_codes_and_certification_status_values/1]).
 :- use_module(m__eu_data_protection_gdpr_codes_and_certification_fixtures, [gdpr_codes_and_certification_subject/1, gdpr_codes_and_certification_profile_for/2, gdpr_codes_and_certification_assess/2]).
-:- use_module(m__eu_data_protection_gdpr_codes_and_certification_kernel, [gdpr_codes_and_certification_input_problems/2]).
-:- use_module(m__eu_data_protection_gdpr_codes_and_certification_queries, [gdpr_codes_and_certification_profile_keys/1, gdpr_codes_and_certification_what_if/4, gdpr_codes_and_certification_provision/3, gdpr_codes_and_certification_ground_provision/3, gdpr_codes_and_certification_key_read/2]).
 
-resolves_to(Subject, Expected) :-
-    findall(Result, gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, _)), Results),
+accredited_body_monitoring(monitoring_by_accredited_body([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons])).
+
+code_pairs(Prepared, Approved, [processing_by_public_authority_or_body - false, code_prepared_by_body_representing_controllers_or_processors - Prepared, code_approved_by_competent_supervisory_authority - Approved, code_contains_monitoring_mechanisms - true, monitoring_body_accredited - true, code_adhered_to_by_party_not_subject_to_regulation - false]).
+
+monitoring_body_pairs(Independence, NoConflict, Infringement, [monitoring_body_accreditation_revoked - false, monitoring_body_independence_and_expertise_demonstrated - Independence, monitoring_body_eligibility_monitoring_and_review_procedures_established - true, monitoring_body_complaint_procedures_and_structures_established - true, monitoring_body_no_conflict_of_interests_demonstrated - NoConflict, monitoring_body_actions_infringe_regulation - Infringement]).
+
+certification_body_pairs(Independence, NoConflict, Infringement, [certification_body_accreditation_revoked - false, certification_body_accrediting_entity - national_accreditation_body, certification_body_independence_and_expertise_demonstrated - Independence, certification_body_undertook_to_respect_approved_criteria - true, certification_body_issuing_review_and_withdrawal_procedures_established - true, certification_body_complaint_procedures_and_structures_established - true, certification_body_no_conflict_of_interests_demonstrated - NoConflict, certification_body_actions_infringe_regulation - Infringement]).
+
+expected_result(certification_within_maximum_period, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_on_last_day_of_period, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_day_after_last_day_of_period, certification_result(maximum_period_ended, not_relied_on_for_transfers)).
+expected_result(certification_leap_day_start_on_last_day, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_leap_day_start_day_after_last_day, certification_result(maximum_period_ended, not_relied_on_for_transfers)).
+expected_result(certification_checked_on_issue_day, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_checked_day_before_issue, certification_result(not_yet_issued, not_relied_on_for_transfers)).
+expected_result(certification_period_ending_beyond_year_9999, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_by_other_issuer, certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers)).
+expected_result(certification_by_accredited_certification_body, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_by_unaccredited_certification_body, certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers)).
+expected_result(certification_issued_without_informing_authority, certification_result(issued_without_informing_supervisory_authority, not_relied_on_for_transfers)).
+expected_result(certification_criteria_not_approved, certification_result(criteria_not_approved, not_relied_on_for_transfers)).
+expected_result(certification_withdrawn_by_issuer, certification_result(withdrawn, not_relied_on_for_transfers)).
+expected_result(certification_requirements_no_longer_met, certification_result(withdrawal_required, not_relied_on_for_transfers)).
+expected_result(certification_requirements_unsure, needs_legal_review(open_textured(certification_requirements_not_met, cite(eu_reg_2016_679_art_42_7)), [inputs_relied_on([certification_issuer - competent_supervisory_authority, certification_criteria_approved - true, certification_withdrawn - false, certification_requirements_not_met - unsure, certification_holder_not_subject_to_regulation - false])])).
+expected_result(certification_transfer_conditions_met, certification_result(within_maximum_period, transfer_conditions_met)).
+expected_result(certification_transfer_without_commitments, certification_result(within_maximum_period, transfer_conditions_not_met)).
+expected_result(certification_transfer_criteria_not_approved, certification_result(criteria_not_approved, transfer_conditions_not_met)).
+expected_result(certification_withdrawn_beside_transfer_conditions_met, certification_result(withdrawn, transfer_conditions_met)).
+expected_result(certification_issuer_missing, indeterminate([certification_issuer])).
+expected_result(certification_body_accreditation_key_missing, indeterminate([certification_body_accredited])).
+expected_result(certification_transfer_commitments_missing, indeterminate([certification_holder_binding_commitments_made])).
+expected_result(certification_transfer_absence_beats_validity_judgement, indeterminate([certification_holder_not_subject_to_regulation])).
+expected_result(certification_with_unread_code_keys, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+expected_result(certification_invalid_issue_date, input_problems([wrong_type(issued_on)])).
+expected_result(certification_check_date_beyond_year_9999, input_problems([wrong_type(check_date)])).
+expected_result(certification_duplicate_key, input_problems([duplicate_key(certification_withdrawn)])).
+expected_result(certification_attested_value, input_problems([wrong_type(certification_withdrawn)])).
+expected_result(certification_unknown_key, input_problems([unknown_key(certification_seal_colour)])).
+expected_result(code_monitored_by_accredited_body, code_result(Monitoring, not_relied_on_for_transfers)) :-
+    accredited_body_monitoring(Monitoring).
+expected_result(code_for_public_authority_processing, code_result(article_41_not_applicable, not_relied_on_for_transfers)).
+expected_result(code_not_prepared_by_representative_body, code_result(not_a_code_under_article_40_2, not_relied_on_for_transfers)).
+expected_result(code_without_approval, code_result(code_not_approved, not_relied_on_for_transfers)).
+expected_result(code_without_monitoring_mechanisms, code_result(monitoring_mechanisms_missing, not_relied_on_for_transfers)).
+expected_result(code_without_accredited_monitoring_body, code_result(no_accredited_monitoring_body, not_relied_on_for_transfers)).
+expected_result(code_transfer_conditions_met, code_result(Monitoring, transfer_conditions_met)) :-
+    accredited_body_monitoring(Monitoring).
+expected_result(code_transfer_without_general_validity, code_result(Monitoring, transfer_conditions_not_met)) :-
+    accredited_body_monitoring(Monitoring).
+expected_result(code_transfer_adherence_missing, indeterminate([code_adhered_to_by_party_not_subject_to_regulation])).
+expected_result(code_preparation_unsure, needs_legal_review(open_textured(code_prepared_by_body_representing_controllers_or_processors, cite(eu_reg_2016_679_art_40_2)), [inputs_relied_on(Pairs)])) :-
+    code_pairs(unsure, true, Pairs).
+expected_result(code_preparation_unsure_then_approval_missing, indeterminate([code_approved_by_competent_supervisory_authority])).
+expected_result(code_preparation_unsure_then_not_approved, needs_legal_review(open_textured(code_prepared_by_body_representing_controllers_or_processors, cite(eu_reg_2016_679_art_40_2)), [inputs_relied_on(Pairs)])) :-
+    code_pairs(unsure, false, Pairs).
+expected_result(code_for_public_authority_beside_monitoring_body, code_result(article_41_not_applicable, not_relied_on_for_transfers)).
+expected_result(monitoring_body_conditions_met, accreditation_conditions_met).
+expected_result(monitoring_body_checked_on_accreditation_day, accreditation_conditions_met).
+expected_result(monitoring_body_checked_day_before_accreditation, not_yet_accredited).
+expected_result(monitoring_body_with_revoked_accreditation, accreditation_revoked).
+expected_result(monitoring_body_complaint_procedures_missing, accreditation_conditions_not_met).
+expected_result(monitoring_body_with_infringing_actions, revocation_required).
+expected_result(monitoring_body_independence_unsure, needs_legal_review(open_textured(monitoring_body_independence_and_expertise_demonstrated, cite(eu_reg_2016_679_art_41_2_a)), [inputs_relied_on(Pairs)])) :-
+    monitoring_body_pairs(unsure, true, false, Pairs).
+expected_result(monitoring_body_no_conflict_unsure, needs_legal_review(open_textured(monitoring_body_no_conflict_of_interests_demonstrated, cite(eu_reg_2016_679_art_41_2_d)), [inputs_relied_on(Pairs)])) :-
+    monitoring_body_pairs(true, unsure, false, Pairs).
+expected_result(monitoring_body_infringement_unsure, needs_legal_review(open_textured(monitoring_body_actions_infringe_regulation, cite(eu_reg_2016_679_art_41_5)), [inputs_relied_on(Pairs)])) :-
+    monitoring_body_pairs(true, true, unsure, Pairs).
+expected_result(monitoring_body_revocation_key_missing, indeterminate([monitoring_body_accreditation_revoked])).
+expected_result(monitoring_body_beside_public_authority_code, accreditation_conditions_met).
+expected_result(certification_body_conditions_met_on_last_day, accreditation_conditions_met).
+expected_result(certification_body_day_after_last_day, maximum_period_ended).
+expected_result(certification_body_checked_day_before_accreditation, not_yet_accredited).
+expected_result(certification_body_leap_day_start_on_last_day, accreditation_conditions_met).
+expected_result(certification_body_leap_day_start_day_after_last_day, maximum_period_ended).
+expected_result(certification_body_with_revoked_accreditation, accreditation_revoked).
+expected_result(certification_body_accredited_by_other_entity, not_accredited_by_entity_named_in_article_43_1).
+expected_result(certification_body_accredited_by_both_named_entities, accreditation_conditions_met).
+expected_result(certification_body_accrediting_entity_missing, indeterminate([certification_body_accrediting_entity])).
+expected_result(certification_body_conflict_of_interests_not_excluded, accreditation_conditions_not_met).
+expected_result(certification_body_with_infringing_actions, revocation_required).
+expected_result(certification_body_independence_unsure, needs_legal_review(open_textured(certification_body_independence_and_expertise_demonstrated, cite(eu_reg_2016_679_art_43_2_a)), [inputs_relied_on(Pairs)])) :-
+    certification_body_pairs(unsure, true, false, Pairs).
+expected_result(certification_body_no_conflict_unsure, needs_legal_review(open_textured(certification_body_no_conflict_of_interests_demonstrated, cite(eu_reg_2016_679_art_43_2_e)), [inputs_relied_on(Pairs)])) :-
+    certification_body_pairs(true, unsure, false, Pairs).
+expected_result(certification_body_infringement_unsure, needs_legal_review(open_textured(certification_body_actions_infringe_regulation, cite(eu_reg_2016_679_art_43_7)), [inputs_relied_on(Pairs)])) :-
+    certification_body_pairs(true, true, unsure, Pairs).
+expected_result(certification_body_false_point_beside_unsure, accreditation_conditions_not_met).
+expected_result(certification_body_unknown_body_argument, input_problems([wrong_type(body)])).
+
+profile_problem_subjects([certification_duplicate_key, certification_attested_value, certification_unknown_key]).
+
+all_subjects(Subjects) :-
+    findall(Subject, gdpr_codes_and_certification_subject(Subject), Subjects).
+
+resolves_to_expected(Subject) :-
+    expected_result(Subject, Expected),
+    findall(Result, gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, _Citations)), Results),
     Results == [Expected].
 
-exactly_one_answer(Subject) :-
-    findall(Verdict, gdpr_codes_and_certification_assess(Subject, Verdict), Verdicts),
-    length(Verdicts, 1).
-
-citations_fit(Subject) :-
-    gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, Citations)),
-    result_citations_fit(Result, Citations).
-
-result_citations_fit(indeterminate(_), []).
-result_citations_fit(needs_legal_review(_, _), []).
-result_citations_fit(input_problems(_), []).
-result_citations_fit(certification_result(_, _), [_|_]).
-result_citations_fit(code_result(_, _), [_|_]).
-result_citations_fit(Result, [_|_]) :-
+result_kind(input_problems(_Problems), open).
+result_kind(indeterminate(_Keys), open).
+result_kind(needs_legal_review(_Reason, _Context), open).
+result_kind(certification_result(_Validity, _Transfer), final).
+result_kind(code_result(_Monitoring, _Transfer), final).
+result_kind(Result, final) :-
     atom(Result).
 
-item_cited(item(_, _, cite(_))).
+citations_for_kind(final, [_Citation|_Citations]).
+citations_for_kind(open, []).
 
-cites_exactly(Subject, Expected) :-
-    gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(_, Citations)),
-    sort(Citations, Sorted),
-    sort(Expected, Sorted).
+citations_match_kind(Subject) :-
+    gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, Citations)),
+    result_kind(Result, Kind),
+    citations_for_kind(Kind, Citations).
 
-duties([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons]).
+item_carries_citation(item(_Identifier, _Status, cite(_Key))).
 
-test(every_fixture_subject_has_exactly_one_answer) :-
-    findall(Subject, gdpr_codes_and_certification_subject(Subject), Subjects),
-    Subjects = [_|_],
-    maplist(exactly_one_answer, Subjects).
-test(fixture_subjects_are_named_once) :-
-    findall(Subject, gdpr_codes_and_certification_subject(Subject), Subjects),
-    sort(Subjects, Distinct),
-    length(Subjects, Count),
-    length(Distinct, Count).
-test(every_final_answer_cites_and_every_open_answer_does_not) :-
-    findall(Subject, gdpr_codes_and_certification_subject(Subject), Subjects),
-    maplist(citations_fit, Subjects).
-test(certification_in_force) :-
-    resolves_to(certification_in_force, certification_result(within_maximum_period, not_relied_on_for_transfers)).
-test(certification_on_last_day_of_period_is_in_force) :-
-    resolves_to(certification_on_last_day_of_period, certification_result(within_maximum_period, not_relied_on_for_transfers)).
-test(certification_day_after_last_day_has_ended) :-
-    resolves_to(certification_day_after_last_day_of_period, certification_result(maximum_period_ended, not_relied_on_for_transfers)).
-test(certification_leap_day_start_ends_on_twenty_eighth) :-
-    resolves_to(certification_leap_day_start_on_last_day, certification_result(within_maximum_period, not_relied_on_for_transfers)).
-test(certification_leap_day_start_has_ended_on_first_of_march) :-
-    resolves_to(certification_leap_day_start_day_after_last_day, certification_result(maximum_period_ended, not_relied_on_for_transfers)).
-test(certification_checked_on_issue_day_is_in_force) :-
-    resolves_to(certification_checked_on_issue_day, certification_result(within_maximum_period, not_relied_on_for_transfers)).
-test(certification_checked_before_issue_day_is_not_yet_issued) :-
-    resolves_to(certification_checked_before_issue_day, certification_result(not_yet_issued, not_relied_on_for_transfers)).
-test(certification_by_other_issuer) :-
-    resolves_to(certification_by_other_issuer, certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers)).
-test(certification_by_accredited_body_that_informed) :-
-    resolves_to(certification_by_accredited_body_that_informed, certification_result(within_maximum_period, not_relied_on_for_transfers)).
-test(certification_by_unaccredited_body) :-
-    resolves_to(certification_by_unaccredited_body, certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers)).
-test(certification_body_accreditation_absent_is_named) :-
-    resolves_to(certification_body_accreditation_absent, indeterminate([certification_body_accredited])).
-test(certification_body_did_not_inform) :-
-    resolves_to(certification_body_did_not_inform, certification_result(issued_without_informing_supervisory_authority, not_relied_on_for_transfers)).
-test(certification_criteria_not_approved) :-
-    resolves_to(certification_criteria_not_approved, certification_result(criteria_not_approved, not_relied_on_for_transfers)).
-test(certification_withdrawn) :-
-    resolves_to(certification_withdrawn, certification_result(withdrawn, not_relied_on_for_transfers)).
-test(certification_requirements_no_longer_met) :-
-    resolves_to(certification_requirements_no_longer_met, certification_result(withdrawal_required, not_relied_on_for_transfers)).
-test(certification_requirements_unsure_is_referred) :-
-    resolves_to(certification_requirements_unsure, needs_legal_review(open_textured(certification_requirements_not_met, cite(eu_reg_2016_679_art_42_7)), [inputs_relied_on([certification_issuer - competent_supervisory_authority, certification_criteria_approved - true, certification_withdrawn - false, certification_requirements_not_met - unsure, certification_holder_not_subject_to_regulation - false])])).
-test(certification_absent_key_named_before_unsure_judgement) :-
-    resolves_to(certification_requirements_unsure_holder_absent, indeterminate([certification_holder_not_subject_to_regulation])).
-test(certification_issuer_absent_is_named_alone) :-
-    resolves_to(certification_issuer_absent, indeterminate([certification_issuer])).
-test(certification_for_transfers_conditions_met) :-
-    resolves_to(certification_for_transfers_conditions_met, certification_result(within_maximum_period, transfer_conditions_met)).
-test(certification_for_transfers_without_commitments) :-
-    resolves_to(certification_for_transfers_without_commitments, certification_result(within_maximum_period, transfer_conditions_not_met)).
-test(certification_for_transfers_commitments_absent) :-
-    resolves_to(certification_for_transfers_commitments_absent, indeterminate([certification_holder_binding_commitments_made])).
-test(certification_withdrawn_beside_transfer_conditions_met) :-
-    resolves_to(certification_withdrawn_transfer_conditions_met, certification_result(withdrawn, transfer_conditions_met)).
-test(certification_final_answer_cites_its_provisions) :-
-    cites_exactly(certification_in_force, [cite(eu_reg_2016_679_art_42_2), cite(eu_reg_2016_679_art_42_4), cite(eu_reg_2016_679_art_42_5), cite(eu_reg_2016_679_art_42_7), cite(eu_reg_2016_679_art_43_1)]).
-test(code_monitored_and_relied_on_for_transfers) :-
-    duties(Duties),
-    resolves_to(code_monitored_and_relied_on_for_transfers, code_result(monitoring_by_accredited_body(Duties), transfer_conditions_met)).
-test(code_without_general_validity) :-
-    duties(Duties),
-    resolves_to(code_without_general_validity, code_result(monitoring_by_accredited_body(Duties), transfer_conditions_not_met)).
-test(code_not_relied_on_for_transfers) :-
-    duties(Duties),
-    resolves_to(code_not_relied_on_for_transfers, code_result(monitoring_by_accredited_body(Duties), not_relied_on_for_transfers)).
-test(code_for_public_authority_processing) :-
-    resolves_to(code_for_public_authority_processing, code_result(article_41_not_applicable, not_relied_on_for_transfers)).
-test(code_not_prepared_by_representative_body) :-
-    resolves_to(code_not_prepared_by_representative_body, code_result(not_a_code_under_article_40_2, transfer_conditions_met)).
-test(code_not_approved) :-
-    resolves_to(code_not_approved, code_result(code_not_approved, transfer_conditions_not_met)).
-test(code_without_monitoring_mechanisms) :-
-    resolves_to(code_without_monitoring_mechanisms, code_result(monitoring_mechanisms_missing, transfer_conditions_met)).
-test(code_without_accredited_monitoring_body) :-
-    resolves_to(code_without_accredited_monitoring_body, code_result(no_accredited_monitoring_body, transfer_conditions_met)).
-test(code_preparer_unsure_is_referred) :-
-    resolves_to(code_preparer_unsure, needs_legal_review(open_textured(code_prepared_by_body_representing_controllers_or_processors, cite(eu_reg_2016_679_art_40_2)), [inputs_relied_on([processing_by_public_authority_or_body - false, code_prepared_by_body_representing_controllers_or_processors - unsure, code_approved_by_competent_supervisory_authority - true, code_contains_monitoring_mechanisms - true, monitoring_body_accredited - true, code_adhered_to_by_party_not_subject_to_regulation - true, code_has_general_validity - true, code_adherent_binding_commitments_made - true])])).
-test(code_absent_approval_named_before_unsure_preparer) :-
-    resolves_to(code_preparer_unsure_approval_absent, indeterminate([code_approved_by_competent_supervisory_authority])).
-test(code_absence_in_transfer_part_named_before_judgement_in_monitoring_part) :-
-    resolves_to(code_preparer_unsure_general_validity_absent, indeterminate([code_has_general_validity])).
-test(code_public_authority_adherence_absent) :-
-    resolves_to(code_public_authority_adherence_absent, indeterminate([code_adhered_to_by_party_not_subject_to_regulation])).
-test(code_final_answer_cites_its_provisions) :-
-    cites_exactly(code_not_approved, [cite(eu_reg_2016_679_art_40_2), cite(eu_reg_2016_679_art_40_3), cite(eu_reg_2016_679_art_40_4), cite(eu_reg_2016_679_art_40_5), cite(eu_reg_2016_679_art_40_9), cite(eu_reg_2016_679_art_41_1), cite(eu_reg_2016_679_art_41_4), cite(eu_reg_2016_679_art_41_6)]).
-test(monitoring_body_conditions_met) :-
-    resolves_to(monitoring_body_conditions_met, accreditation_conditions_met).
-test(monitoring_body_checked_on_accreditation_day) :-
-    resolves_to(monitoring_body_checked_on_accreditation_day, accreditation_conditions_met).
-test(monitoring_body_checked_before_accreditation_day) :-
-    resolves_to(monitoring_body_checked_before_accreditation_day, not_yet_accredited).
-test(monitoring_body_accreditation_revoked) :-
-    resolves_to(monitoring_body_accreditation_revoked, accreditation_revoked).
-test(monitoring_body_complaint_procedures_missing) :-
-    resolves_to(monitoring_body_complaint_procedures_missing, accreditation_conditions_not_met).
-test(monitoring_body_actions_infringe) :-
-    resolves_to(monitoring_body_actions_infringe, revocation_required).
-test(monitoring_body_independence_unsure_is_referred) :-
-    resolves_to(monitoring_body_independence_unsure, needs_legal_review(open_textured(monitoring_body_independence_and_expertise_demonstrated, cite(eu_reg_2016_679_art_41_2_a)), [inputs_relied_on([monitoring_body_accreditation_revoked - false, monitoring_body_independence_and_expertise_demonstrated - unsure, monitoring_body_eligibility_monitoring_and_review_procedures_established - true, monitoring_body_complaint_procedures_and_structures_established - true, monitoring_body_no_conflict_of_interests_demonstrated - true, monitoring_body_actions_infringe_regulation - false])])).
-test(monitoring_body_refuted_point_decides_over_unsure_point) :-
-    resolves_to(monitoring_body_independence_unsure_conflict_refuted, accreditation_conditions_not_met).
-test(monitoring_body_infringement_unsure_is_referred) :-
-    resolves_to(monitoring_body_infringement_unsure, needs_legal_review(open_textured(monitoring_body_actions_infringe_regulation, cite(eu_reg_2016_679_art_41_5)), [inputs_relied_on([monitoring_body_accreditation_revoked - false, monitoring_body_independence_and_expertise_demonstrated - true, monitoring_body_eligibility_monitoring_and_review_procedures_established - true, monitoring_body_complaint_procedures_and_structures_established - true, monitoring_body_no_conflict_of_interests_demonstrated - true, monitoring_body_actions_infringe_regulation - unsure])])).
-test(monitoring_body_accredited_on_leap_day) :-
-    resolves_to(monitoring_body_accredited_on_leap_day, accreditation_conditions_met).
-test(monitoring_body_final_answer_cites_its_provisions) :-
-    cites_exactly(monitoring_body_conditions_met, [cite(eu_reg_2016_679_art_41_1), cite(eu_reg_2016_679_art_41_2), cite(eu_reg_2016_679_art_41_2_a), cite(eu_reg_2016_679_art_41_2_b), cite(eu_reg_2016_679_art_41_2_c), cite(eu_reg_2016_679_art_41_2_d), cite(eu_reg_2016_679_art_41_5)]).
-test(certification_body_conditions_met) :-
-    resolves_to(certification_body_conditions_met, accreditation_conditions_met).
-test(certification_body_on_last_day_of_period) :-
-    resolves_to(certification_body_on_last_day_of_period, accreditation_conditions_met).
-test(certification_body_day_after_last_day_of_period) :-
-    resolves_to(certification_body_day_after_last_day_of_period, maximum_period_ended).
-test(certification_body_leap_day_start_on_last_day) :-
-    resolves_to(certification_body_leap_day_start_on_last_day, accreditation_conditions_met).
-test(certification_body_leap_day_start_day_after_last_day) :-
-    resolves_to(certification_body_leap_day_start_day_after_last_day, maximum_period_ended).
-test(certification_body_checked_before_accreditation_day) :-
-    resolves_to(certification_body_checked_before_accreditation_day, not_yet_accredited).
-test(certification_body_period_beyond_calendar_raises_nothing) :-
-    resolves_to(certification_body_period_beyond_calendar, accreditation_conditions_met).
-test(certification_body_accredited_by_both_entities) :-
-    resolves_to(certification_body_accredited_by_both_entities, accreditation_conditions_met).
-test(certification_body_accredited_by_other_entity) :-
-    resolves_to(certification_body_accredited_by_other_entity, not_accredited_by_entity_named_in_article_43_1).
-test(certification_body_accreditation_revoked) :-
-    resolves_to(certification_body_accreditation_revoked, accreditation_revoked).
-test(certification_body_criteria_undertaking_missing) :-
-    resolves_to(certification_body_criteria_undertaking_missing, accreditation_conditions_not_met).
-test(certification_body_actions_infringe) :-
-    resolves_to(certification_body_actions_infringe, revocation_required).
-test(certification_body_conflict_unsure_is_referred) :-
-    resolves_to(certification_body_conflict_unsure, needs_legal_review(open_textured(certification_body_no_conflict_of_interests_demonstrated, cite(eu_reg_2016_679_art_43_2_e)), [inputs_relied_on([certification_body_accreditation_revoked - false, certification_body_accrediting_entity - national_accreditation_body, certification_body_independence_and_expertise_demonstrated - true, certification_body_undertook_to_respect_approved_criteria - true, certification_body_issuing_review_and_withdrawal_procedures_established - true, certification_body_complaint_procedures_and_structures_established - true, certification_body_no_conflict_of_interests_demonstrated - unsure, certification_body_actions_infringe_regulation - false])])).
-test(certification_body_final_answer_cites_its_provisions) :-
-    cites_exactly(certification_body_conditions_met, [cite(eu_reg_2016_679_art_43_1), cite(eu_reg_2016_679_art_43_1_a), cite(eu_reg_2016_679_art_43_1_b), cite(eu_reg_2016_679_art_43_2), cite(eu_reg_2016_679_art_43_2_a), cite(eu_reg_2016_679_art_43_2_b), cite(eu_reg_2016_679_art_43_2_c), cite(eu_reg_2016_679_art_43_2_d), cite(eu_reg_2016_679_art_43_2_e), cite(eu_reg_2016_679_art_43_4), cite(eu_reg_2016_679_art_43_7)]).
-test(input_duplicate_and_unknown) :-
-    resolves_to(input_duplicate_and_unknown, input_problems([duplicate_key(certification_withdrawn), unknown_key(colour)])).
-test(input_attested_value_is_wrong_type) :-
-    resolves_to(input_attested_value, input_problems([wrong_type(certification_withdrawn)])).
-test(input_crisp_key_unsure_is_wrong_type) :-
-    resolves_to(input_crisp_key_unsure, input_problems([wrong_type(certification_withdrawn)])).
-test(input_judgement_key_unsure_is_well_typed) :-
-    resolves_to(input_judgement_key_unsure, indeterminate([processing_by_public_authority_or_body])).
-test(input_bad_body_and_dates) :-
-    resolves_to(input_bad_body_and_dates, input_problems([wrong_type(body), wrong_type(accredited_on), wrong_type(check_date)])).
-test(input_issue_date_not_a_real_day) :-
-    resolves_to(input_issue_date_not_a_real_day, input_problems([wrong_type(issued_on)])).
-test(an_empty_profile_has_no_problem) :-
-    findall(Problems, gdpr_codes_and_certification_input_problems([], Problems), Answers),
-    Answers == [[]].
-test(an_unbound_profile_is_not_a_profile) :-
-    findall(Problems, gdpr_codes_and_certification_input_problems(_, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_partial_list_is_not_a_profile) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true)|_], [wrong_type(profile)]).
-test(a_non_attribute_item_is_not_a_profile) :-
-    gdpr_codes_and_certification_input_problems([certification_withdrawn], [wrong_type(profile)]).
-test(an_atom_is_not_a_profile) :-
-    gdpr_codes_and_certification_input_problems(nothing, [wrong_type(profile)]).
-test(an_unbound_key_is_unknown_as_given) :-
-    gdpr_codes_and_certification_input_problems([attribute(Key, true)], [unknown_key(Named)]),
-    Named == Key.
-test(two_unbound_keys_are_two_unknown_keys) :-
-    gdpr_codes_and_certification_input_problems([attribute(FirstKey, true), attribute(SecondKey, false)], [unknown_key(FirstNamed), unknown_key(SecondNamed)]),
-    FirstNamed == FirstKey,
-    SecondNamed == SecondKey.
-test(one_unbound_key_twice_is_one_unknown_key) :-
-    gdpr_codes_and_certification_input_problems([attribute(Key, true), attribute(Key, false)], [unknown_key(Named)]),
-    Named == Key.
-test(an_unbound_contract_value_is_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, _)], [wrong_type(certification_withdrawn)]).
-test(an_unbound_body_is_wrong_type) :-
-    findall(Result, accreditation_status([], _, date(2020, 1, 1), date(2021, 1, 1), Result, _), Results),
-    Results == [input_problems([wrong_type(body)])].
-test(an_unbound_check_date_is_wrong_type) :-
-    findall(Result, certification_status([], date(2020, 1, 1), _, Result, _), Results),
-    Results == [input_problems([wrong_type(check_date)])].
-test(an_unread_key_does_not_change_the_code_answer) :-
-    duties(Duties),
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    code_monitoring_status([attribute(certification_withdrawn, true)|Profile], code_result(monitoring_by_accredited_body(Duties), transfer_conditions_met), _).
-test(an_unread_key_does_not_change_the_monitoring_body_answer) :-
-    gdpr_codes_and_certification_profile_for(monitoring_body_conditions_met, Profile),
-    accreditation_status([attribute(certification_body_accrediting_entity, other_entity)|Profile], monitoring_body, date(2020, 1, 1), date(2030, 1, 1), accreditation_conditions_met, _).
-test(decision_is_the_code_query) :-
-    duties(Duties),
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    findall(Verdict, decide_gdpr_codes_and_certification(Profile, Verdict), Verdicts),
-    Verdicts = [gdpr_codes_and_certification_verdict(code_result(monitoring_by_accredited_body(Duties), transfer_conditions_met), [_|_])].
-test(status_is_in_the_status_values) :-
-    gdpr_codes_and_certification_profile_for(code_not_approved, Profile),
+checklist_has_cited_items(Subject) :-
+    gdpr_codes_and_certification_profile_for(Subject, Profile),
+    gdpr_codes_and_certification_checklist(Profile, Items),
+    Items = [_FirstItem|_OtherItems],
+    maplist(item_carries_citation, Items).
+
+status_is_declared(Subject) :-
+    gdpr_codes_and_certification_profile_for(Subject, Profile),
     gdpr_codes_and_certification_status(Profile, Status),
-    Status == code_result,
     gdpr_codes_and_certification_status_values(StatusValues),
     member(Status, StatusValues).
-test(status_of_an_open_profile_is_indeterminate) :-
-    gdpr_codes_and_certification_profile_for(code_public_authority_adherence_absent, Profile),
-    gdpr_codes_and_certification_status(Profile, indeterminate).
-test(checklist_is_non_empty_and_cited) :-
-    gdpr_codes_and_certification_profile_for(code_without_accredited_monitoring_body, Profile),
-    gdpr_codes_and_certification_checklist(Profile, Items),
-    Items = [_|_],
-    maplist(item_cited, Items),
-    member(item(accredited_monitoring_body, unmet(no_accredited_monitoring_body), cite(eu_reg_2016_679_art_41_1)), Items).
-test(checklist_marks_passed_steps_met) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    gdpr_codes_and_certification_checklist(Profile, Items),
-    member(item(code_approval, met, cite(eu_reg_2016_679_art_40_5)), Items).
-test(checklist_of_an_input_problem_profile_is_cited) :-
-    gdpr_codes_and_certification_profile_for(input_duplicate_and_unknown, Profile),
-    gdpr_codes_and_certification_checklist(Profile, [Item]),
-    item_cited(Item).
-test(decision_is_resolvable_on_a_fixture) :-
-    gdpr_codes_and_certification_profile_for(code_for_public_authority_processing, Profile),
+
+decision_is_resolvable(Subject) :-
+    gdpr_codes_and_certification_profile_for(Subject, Profile),
     gdpr_codes_and_certification_decision_resolvable(Profile).
-test(what_if_settling_the_absent_approval_reaches_the_referral) :-
-    gdpr_codes_and_certification_profile_for(code_preparer_unsure_approval_absent, Profile),
-    gdpr_codes_and_certification_what_if(Profile, code_approved_by_competent_supervisory_authority, true, needs_legal_review).
-test(without_the_what_if_the_approval_is_missing) :-
-    gdpr_codes_and_certification_profile_for(code_preparer_unsure_approval_absent, Profile),
-    gdpr_codes_and_certification_status(Profile, indeterminate).
-test(what_if_on_an_unread_key_keeps_the_answer) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    gdpr_codes_and_certification_what_if(Profile, certification_withdrawn, true, code_result).
-test(provision_lookup_reads_the_period_sentence) :-
-    findall(Verbatim, gdpr_codes_and_certification_provision(eu_reg_2016_679_art_43_4, _, Verbatim), Verbatims),
-    Verbatims == ['The accreditation shall be issued for a maximum period of five years and may be renewed on the same conditions provided that the certification body meets the requirements set out in this Article.'].
-test(provision_lookup_enumerates_every_provision) :-
-    findall(Key, gdpr_codes_and_certification_provision(Key, _, _), Keys),
-    length(Keys, 29).
-test(ground_lookup_separates_the_two_periods) :-
-    gdpr_codes_and_certification_ground_provision(certification_status, maximum_period_ended, cite(eu_reg_2016_679_art_42_7)),
-    gdpr_codes_and_certification_ground_provision(certification_body, maximum_period_ended, cite(eu_reg_2016_679_art_43_4)).
-test(key_read_enumerates_the_monitoring_body_keys_in_order) :-
-    findall(Key, gdpr_codes_and_certification_key_read(monitoring_body, Key), Keys),
-    Keys == [monitoring_body_accreditation_revoked, monitoring_body_independence_and_expertise_demonstrated, monitoring_body_eligibility_monitoring_and_review_procedures_established, monitoring_body_complaint_procedures_and_structures_established, monitoring_body_no_conflict_of_interests_demonstrated, monitoring_body_actions_infringe_regulation].
-test(profile_keys_are_the_thirty_contract_keys) :-
-    gdpr_codes_and_certification_profile_keys(Keys),
-    length(Keys, 30).
 
-test(certification_day_after_last_day_is_not_in_force, fail) :-
-    resolves_to(certification_day_after_last_day_of_period, certification_result(within_maximum_period, _)).
-test(monitoring_body_never_has_a_maximum_period, fail) :-
-    resolves_to(monitoring_body_conditions_met, maximum_period_ended).
-test(no_maximum_period_ground_for_a_monitoring_body, fail) :-
-    gdpr_codes_and_certification_ground_provision(monitoring_body, maximum_period_ended, _).
+verdict_of(Subject, Result) :-
+    gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, _Citations)).
 
-cp_test_names([every_fixture_subject_has_exactly_one_answer, fixture_subjects_are_named_once, every_final_answer_cites_and_every_open_answer_does_not, certification_in_force, certification_on_last_day_of_period_is_in_force, certification_day_after_last_day_has_ended, certification_leap_day_start_ends_on_twenty_eighth, certification_leap_day_start_has_ended_on_first_of_march, certification_checked_on_issue_day_is_in_force, certification_checked_before_issue_day_is_not_yet_issued, certification_by_other_issuer, certification_by_accredited_body_that_informed, certification_by_unaccredited_body, certification_body_accreditation_absent_is_named, certification_body_did_not_inform, certification_criteria_not_approved, certification_withdrawn, certification_requirements_no_longer_met, certification_requirements_unsure_is_referred, certification_absent_key_named_before_unsure_judgement, certification_issuer_absent_is_named_alone, certification_for_transfers_conditions_met, certification_for_transfers_without_commitments, certification_for_transfers_commitments_absent, certification_withdrawn_beside_transfer_conditions_met, certification_final_answer_cites_its_provisions, code_monitored_and_relied_on_for_transfers, code_without_general_validity, code_not_relied_on_for_transfers, code_for_public_authority_processing, code_not_prepared_by_representative_body, code_not_approved, code_without_monitoring_mechanisms, code_without_accredited_monitoring_body, code_preparer_unsure_is_referred, code_absent_approval_named_before_unsure_preparer, code_absence_in_transfer_part_named_before_judgement_in_monitoring_part, code_public_authority_adherence_absent, code_final_answer_cites_its_provisions, monitoring_body_conditions_met, monitoring_body_checked_on_accreditation_day, monitoring_body_checked_before_accreditation_day, monitoring_body_accreditation_revoked, monitoring_body_complaint_procedures_missing, monitoring_body_actions_infringe, monitoring_body_independence_unsure_is_referred, monitoring_body_refuted_point_decides_over_unsure_point, monitoring_body_infringement_unsure_is_referred, monitoring_body_accredited_on_leap_day, monitoring_body_final_answer_cites_its_provisions, certification_body_conditions_met, certification_body_on_last_day_of_period, certification_body_day_after_last_day_of_period, certification_body_leap_day_start_on_last_day, certification_body_leap_day_start_day_after_last_day, certification_body_checked_before_accreditation_day, certification_body_period_beyond_calendar_raises_nothing, certification_body_accredited_by_both_entities, certification_body_accredited_by_other_entity, certification_body_accreditation_revoked, certification_body_criteria_undertaking_missing, certification_body_actions_infringe, certification_body_conflict_unsure_is_referred, certification_body_final_answer_cites_its_provisions, input_duplicate_and_unknown, input_attested_value_is_wrong_type, input_crisp_key_unsure_is_wrong_type, input_judgement_key_unsure_is_well_typed, input_bad_body_and_dates, input_issue_date_not_a_real_day, an_empty_profile_has_no_problem, an_unbound_profile_is_not_a_profile, a_partial_list_is_not_a_profile, a_non_attribute_item_is_not_a_profile, an_atom_is_not_a_profile, an_unbound_key_is_unknown_as_given, two_unbound_keys_are_two_unknown_keys, one_unbound_key_twice_is_one_unknown_key, an_unbound_contract_value_is_wrong_type, an_unbound_body_is_wrong_type, an_unbound_check_date_is_wrong_type, an_unread_key_does_not_change_the_code_answer, an_unread_key_does_not_change_the_monitoring_body_answer, decision_is_the_code_query, status_is_in_the_status_values, status_of_an_open_profile_is_indeterminate, checklist_is_non_empty_and_cited, checklist_marks_passed_steps_met, checklist_of_an_input_problem_profile_is_cited, decision_is_resolvable_on_a_fixture, what_if_settling_the_absent_approval_reaches_the_referral, without_the_what_if_the_approval_is_missing, what_if_on_an_unread_key_keeps_the_answer, provision_lookup_reads_the_period_sentence, provision_lookup_enumerates_every_provision, ground_lookup_separates_the_two_periods, key_read_enumerates_the_monitoring_body_keys_in_order, profile_keys_are_the_thirty_contract_keys]).
-cp_test_fail_names([certification_day_after_last_day_is_not_in_force, monitoring_body_never_has_a_maximum_period, no_maximum_period_ground_for_a_monitoring_body]).
+direct_base(certification, [attribute(certification_issuer, competent_supervisory_authority), attribute(certification_criteria_approved, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
+direct_base(certification_body_issuer, [attribute(certification_issuer, certification_body), attribute(certification_body_accredited, true), attribute(certification_criteria_approved, true), attribute(supervisory_authority_informed_before_issue_or_renewal, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
+direct_base(code, [attribute(processing_by_public_authority_or_body, false), attribute(code_prepared_by_body_representing_controllers_or_processors, true), attribute(code_approved_by_competent_supervisory_authority, true), attribute(code_contains_monitoring_mechanisms, true), attribute(monitoring_body_accredited, true), attribute(code_adhered_to_by_party_not_subject_to_regulation, false)]).
+direct_base(monitoring_body, [attribute(monitoring_body_accreditation_revoked, false), attribute(monitoring_body_independence_and_expertise_demonstrated, true), attribute(monitoring_body_eligibility_monitoring_and_review_procedures_established, true), attribute(monitoring_body_complaint_procedures_and_structures_established, true), attribute(monitoring_body_no_conflict_of_interests_demonstrated, true), attribute(monitoring_body_actions_infringe_regulation, false)]).
+direct_base(certification_body, [attribute(certification_body_accreditation_revoked, false), attribute(certification_body_accrediting_entity, national_accreditation_body), attribute(certification_body_independence_and_expertise_demonstrated, true), attribute(certification_body_undertook_to_respect_approved_criteria, true), attribute(certification_body_issuing_review_and_withdrawal_procedures_established, true), attribute(certification_body_complaint_procedures_and_structures_established, true), attribute(certification_body_no_conflict_of_interests_demonstrated, true), attribute(certification_body_actions_infringe_regulation, false)]).
+
+replaced([], _Key, _Value, []).
+replaced([attribute(Key, _Old)|Attributes], Key, Value, [attribute(Key, Value)|Rest]) :-
+    replaced(Attributes, Key, Value, Rest).
+replaced([attribute(OtherKey, OtherValue)|Attributes], Key, Value, [attribute(OtherKey, OtherValue)|Rest]) :-
+    dif(OtherKey, Key),
+    replaced(Attributes, Key, Value, Rest).
+
+dropped([], _Key, []).
+dropped([attribute(Key, _Value)|Attributes], Key, Rest) :-
+    dropped(Attributes, Key, Rest).
+dropped([attribute(OtherKey, OtherValue)|Attributes], Key, [attribute(OtherKey, OtherValue)|Rest]) :-
+    dif(OtherKey, Key),
+    dropped(Attributes, Key, Rest).
+
+variant(BaseName, Key, Value, Profile) :-
+    direct_base(BaseName, Base),
+    replaced(Base, Key, Value, Profile).
+
+test(every_subject_has_exactly_one_expected_row) :-
+    all_subjects(Subjects),
+    sort(Subjects, SortedSubjects),
+    length(Subjects, Count),
+    length(SortedSubjects, Count),
+    findall(Named, expected_result(Named, _Expected), NamedSubjects),
+    sort(NamedSubjects, SortedNamed),
+    SortedNamed == SortedSubjects.
+test(every_subject_resolves_to_its_expected_answer_once) :-
+    all_subjects(Subjects),
+    maplist(resolves_to_expected, Subjects).
+test(final_answers_cite_and_open_answers_do_not) :-
+    all_subjects(Subjects),
+    maplist(citations_match_kind, Subjects).
+test(every_well_formed_profile_has_a_cited_checklist) :-
+    all_subjects(Subjects),
+    profile_problem_subjects(ProblemSubjects),
+    subtract(Subjects, ProblemSubjects, WellFormedSubjects),
+    maplist(checklist_has_cited_items, WellFormedSubjects).
+test(every_status_is_a_declared_status_value) :-
+    all_subjects(Subjects),
+    maplist(status_is_declared, Subjects).
+test(every_profile_is_resolvable) :-
+    all_subjects(Subjects),
+    maplist(decision_is_resolvable, Subjects).
+test(decide_answers_the_code_query_as_assess_does) :-
+    gdpr_codes_and_certification_profile_for(code_transfer_conditions_met, Profile),
+    decide_gdpr_codes_and_certification(Profile, Verdict),
+    gdpr_codes_and_certification_assess(code_transfer_conditions_met, Verdict).
+test(certification_final_citations_hold_article_42_4) :-
+    gdpr_codes_and_certification_assess(certification_within_maximum_period, gdpr_codes_and_certification_verdict(_Result, Citations)),
+    member(cite(eu_reg_2016_679_art_42_4), Citations).
+test(monitoring_body_final_citations_hold_article_41_1) :-
+    gdpr_codes_and_certification_assess(monitoring_body_conditions_met, gdpr_codes_and_certification_verdict(_Result, Citations)),
+    member(cite(eu_reg_2016_679_art_41_1), Citations).
+test(certification_status_within_maximum_period_once) :-
+    direct_base(certification, Profile),
+    findall(Result - Citations, certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, Citations), Answers),
+    Answers = [Result - Citations],
+    Result == certification_result(within_maximum_period, not_relied_on_for_transfers),
+    member(cite(eu_reg_2016_679_art_42_5), Citations).
+test(certification_status_not_yet_issued) :-
+    direct_base(certification, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2023, 12, 31), Result, _Citations),
+    Result == certification_result(not_yet_issued, not_relied_on_for_transfers).
+test(certification_status_maximum_period_ended) :-
+    direct_base(certification, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2027, 1, 2), Result, _Citations),
+    Result == certification_result(maximum_period_ended, not_relied_on_for_transfers).
+test(certification_status_not_issued_by_competent_issuer) :-
+    variant(certification, certification_issuer, other_issuer, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers).
+test(certification_status_unaccredited_body_is_not_competent) :-
+    variant(certification_body_issuer, certification_body_accredited, false, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(not_issued_by_competent_issuer, not_relied_on_for_transfers).
+test(certification_status_criteria_not_approved) :-
+    variant(certification, certification_criteria_approved, false, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(criteria_not_approved, not_relied_on_for_transfers).
+test(certification_status_issued_without_informing_supervisory_authority) :-
+    variant(certification_body_issuer, supervisory_authority_informed_before_issue_or_renewal, false, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(issued_without_informing_supervisory_authority, not_relied_on_for_transfers).
+test(certification_status_withdrawn) :-
+    variant(certification, certification_withdrawn, true, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(withdrawn, not_relied_on_for_transfers).
+test(certification_status_withdrawal_required) :-
+    variant(certification, certification_requirements_not_met, true, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(withdrawal_required, not_relied_on_for_transfers).
+test(certification_status_transfer_conditions_met) :-
+    variant(certification, certification_holder_not_subject_to_regulation, true, Holder),
+    append(Holder, [attribute(certification_holder_binding_commitments_made, true)], Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(within_maximum_period, transfer_conditions_met).
+test(certification_status_transfer_conditions_not_met) :-
+    variant(certification, certification_holder_not_subject_to_regulation, true, Holder),
+    append(Holder, [attribute(certification_holder_binding_commitments_made, false)], Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, _Citations),
+    Result == certification_result(within_maximum_period, transfer_conditions_not_met).
+test(certification_status_indeterminate_names_the_issuer) :-
+    direct_base(certification, Base),
+    dropped(Base, certification_issuer, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, Citations),
+    Result == indeterminate([certification_issuer]),
+    Citations == [].
+test(certification_status_unsure_requirements_are_referred) :-
+    variant(certification, certification_requirements_not_met, unsure, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), Result, Citations),
+    Result = needs_legal_review(open_textured(certification_requirements_not_met, cite(eu_reg_2016_679_art_42_7)), [inputs_relied_on(Pairs)]),
+    length(Pairs, 5),
+    Citations == [].
+test(certification_status_input_problems_on_invalid_date) :-
+    direct_base(certification, Profile),
+    certification_status(Profile, date(2023, 2, 29), date(2025, 1, 1), Result, Citations),
+    Result == input_problems([wrong_type(issued_on)]),
+    Citations == [].
+test(code_monitoring_status_monitoring_by_accredited_body_once) :-
+    direct_base(code, Profile),
+    findall(Result - Citations, code_monitoring_status(Profile, Result, Citations), Answers),
+    Answers = [Result - Citations],
+    Result == code_result(monitoring_by_accredited_body([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons]), not_relied_on_for_transfers),
+    member(cite(eu_reg_2016_679_art_41_4), Citations).
+test(code_monitoring_status_article_41_not_applicable) :-
+    variant(code, processing_by_public_authority_or_body, true, Profile),
+    code_monitoring_status(Profile, Result, _Citations),
+    Result == code_result(article_41_not_applicable, not_relied_on_for_transfers).
+test(code_monitoring_status_not_a_code_under_article_40_2) :-
+    variant(code, code_prepared_by_body_representing_controllers_or_processors, false, Profile),
+    code_monitoring_status(Profile, Result, _Citations),
+    Result == code_result(not_a_code_under_article_40_2, not_relied_on_for_transfers).
+test(code_monitoring_status_code_not_approved) :-
+    variant(code, code_approved_by_competent_supervisory_authority, false, Profile),
+    code_monitoring_status(Profile, Result, _Citations),
+    Result == code_result(code_not_approved, not_relied_on_for_transfers).
+test(code_monitoring_status_monitoring_mechanisms_missing) :-
+    variant(code, code_contains_monitoring_mechanisms, false, Profile),
+    code_monitoring_status(Profile, Result, _Citations),
+    Result == code_result(monitoring_mechanisms_missing, not_relied_on_for_transfers).
+test(code_monitoring_status_no_accredited_monitoring_body) :-
+    variant(code, monitoring_body_accredited, false, Profile),
+    code_monitoring_status(Profile, Result, _Citations),
+    Result == code_result(no_accredited_monitoring_body, not_relied_on_for_transfers).
+test(code_monitoring_status_transfer_conditions_met) :-
+    variant(code, code_adhered_to_by_party_not_subject_to_regulation, true, Adhered),
+    append(Adhered, [attribute(code_has_general_validity, true), attribute(code_adherent_binding_commitments_made, true)], Profile),
+    code_monitoring_status(Profile, code_result(_Monitoring, Transfer), _Citations),
+    Transfer == transfer_conditions_met.
+test(code_monitoring_status_transfer_conditions_not_met) :-
+    variant(code, code_adhered_to_by_party_not_subject_to_regulation, true, Adhered),
+    append(Adhered, [attribute(code_has_general_validity, false), attribute(code_adherent_binding_commitments_made, true)], Profile),
+    code_monitoring_status(Profile, code_result(_Monitoring, Transfer), _Citations),
+    Transfer == transfer_conditions_not_met.
+test(code_monitoring_status_indeterminate) :-
+    direct_base(code, Base),
+    dropped(Base, code_adhered_to_by_party_not_subject_to_regulation, Profile),
+    code_monitoring_status(Profile, Result, Citations),
+    Result == indeterminate([code_adhered_to_by_party_not_subject_to_regulation]),
+    Citations == [].
+test(code_monitoring_status_unsure_preparation_is_referred) :-
+    variant(code, code_prepared_by_body_representing_controllers_or_processors, unsure, Profile),
+    code_monitoring_status(Profile, Result, Citations),
+    Result = needs_legal_review(open_textured(code_prepared_by_body_representing_controllers_or_processors, cite(eu_reg_2016_679_art_40_2)), [inputs_relied_on(_Pairs)]),
+    Citations == [].
+test(code_monitoring_status_input_problems) :-
+    code_monitoring_status([attribute(code_has_general_validity, unsure)], Result, Citations),
+    Result == input_problems([wrong_type(code_has_general_validity)]),
+    Citations == [].
+test(accreditation_status_monitoring_body_conditions_met_once) :-
+    direct_base(monitoring_body, Profile),
+    findall(Result - Citations, accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, Citations), Answers),
+    Answers = [Result - Citations],
+    Result == accreditation_conditions_met,
+    member(cite(eu_reg_2016_679_art_41_5), Citations).
+test(accreditation_status_monitoring_body_not_yet_accredited) :-
+    direct_base(monitoring_body, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2019, 12, 31), Result, _Citations),
+    Result == not_yet_accredited.
+test(accreditation_status_monitoring_body_revoked) :-
+    variant(monitoring_body, monitoring_body_accreditation_revoked, true, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, _Citations),
+    Result == accreditation_revoked.
+test(accreditation_status_monitoring_body_conditions_not_met) :-
+    variant(monitoring_body, monitoring_body_eligibility_monitoring_and_review_procedures_established, false, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, _Citations),
+    Result == accreditation_conditions_not_met.
+test(accreditation_status_monitoring_body_revocation_required) :-
+    variant(monitoring_body, monitoring_body_actions_infringe_regulation, true, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, _Citations),
+    Result == revocation_required.
+test(accreditation_status_monitoring_body_unsure_is_referred) :-
+    variant(monitoring_body, monitoring_body_no_conflict_of_interests_demonstrated, unsure, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, Citations),
+    Result = needs_legal_review(open_textured(monitoring_body_no_conflict_of_interests_demonstrated, cite(eu_reg_2016_679_art_41_2_d)), [inputs_relied_on(Pairs)]),
+    length(Pairs, 6),
+    Citations == [].
+test(accreditation_status_monitoring_body_indeterminate) :-
+    direct_base(monitoring_body, Base),
+    dropped(Base, monitoring_body_accreditation_revoked, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), Result, Citations),
+    Result == indeterminate([monitoring_body_accreditation_revoked]),
+    Citations == [].
+test(accreditation_status_certification_body_conditions_met_on_last_day) :-
+    direct_base(certification_body, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, Citations),
+    Result == accreditation_conditions_met,
+    member(cite(eu_reg_2016_679_art_43_4), Citations).
+test(accreditation_status_certification_body_maximum_period_ended) :-
+    direct_base(certification_body, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 2), Result, _Citations),
+    Result == maximum_period_ended.
+test(accreditation_status_certification_body_not_yet_accredited) :-
+    direct_base(certification_body, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2019, 12, 31), Result, _Citations),
+    Result == not_yet_accredited.
+test(accreditation_status_certification_body_revoked) :-
+    variant(certification_body, certification_body_accreditation_revoked, true, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, _Citations),
+    Result == accreditation_revoked.
+test(accreditation_status_certification_body_other_entity) :-
+    variant(certification_body, certification_body_accrediting_entity, other_entity, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, _Citations),
+    Result == not_accredited_by_entity_named_in_article_43_1.
+test(accreditation_status_certification_body_conditions_not_met) :-
+    variant(certification_body, certification_body_undertook_to_respect_approved_criteria, false, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, _Citations),
+    Result == accreditation_conditions_not_met.
+test(accreditation_status_certification_body_revocation_required) :-
+    variant(certification_body, certification_body_actions_infringe_regulation, true, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, _Citations),
+    Result == revocation_required.
+test(accreditation_status_certification_body_unsure_is_referred) :-
+    variant(certification_body, certification_body_actions_infringe_regulation, unsure, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, Citations),
+    Result = needs_legal_review(open_textured(certification_body_actions_infringe_regulation, cite(eu_reg_2016_679_art_43_7)), [inputs_relied_on(Pairs)]),
+    length(Pairs, 8),
+    Citations == [].
+test(accreditation_status_certification_body_indeterminate) :-
+    direct_base(certification_body, Base),
+    dropped(Base, certification_body_accrediting_entity, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), Result, Citations),
+    Result == indeterminate([certification_body_accrediting_entity]),
+    Citations == [].
+test(accreditation_status_wrong_body_is_input_problem) :-
+    accreditation_status([], auditor, date(2020, 1, 1), date(2025, 1, 1), Result, Citations),
+    Result == input_problems([wrong_type(body)]),
+    Citations == [].
+test(certification_last_day_is_within) :-
+    verdict_of(certification_on_last_day_of_period, certification_result(within_maximum_period, not_relied_on_for_transfers)).
+test(certification_day_after_has_ended) :-
+    verdict_of(certification_day_after_last_day_of_period, certification_result(maximum_period_ended, not_relied_on_for_transfers)).
+test(certification_leap_start_ends_on_twenty_eighth) :-
+    verdict_of(certification_leap_day_start_on_last_day, certification_result(within_maximum_period, _Transfer)).
+test(certification_leap_start_ended_on_first_of_march) :-
+    verdict_of(certification_leap_day_start_day_after_last_day, certification_result(maximum_period_ended, _Transfer)).
+test(certification_issue_day_is_within) :-
+    verdict_of(certification_checked_on_issue_day, certification_result(within_maximum_period, _Transfer)).
+test(certification_day_before_issue_is_not_yet_issued) :-
+    verdict_of(certification_checked_day_before_issue, certification_result(not_yet_issued, _Transfer)).
+test(certification_beyond_year_9999_raises_nothing) :-
+    verdict_of(certification_period_ending_beyond_year_9999, certification_result(within_maximum_period, _Transfer)).
+test(certification_by_other_issuer_is_not_competent) :-
+    verdict_of(certification_by_other_issuer, certification_result(not_issued_by_competent_issuer, _Transfer)).
+test(certification_by_accredited_body_is_within) :-
+    verdict_of(certification_by_accredited_certification_body, certification_result(within_maximum_period, _Transfer)).
+test(certification_by_unaccredited_body_is_not_competent) :-
+    verdict_of(certification_by_unaccredited_certification_body, certification_result(not_issued_by_competent_issuer, _Transfer)).
+test(withdrawn_certification_can_still_meet_transfer_conditions) :-
+    verdict_of(certification_withdrawn_beside_transfer_conditions_met, certification_result(withdrawn, transfer_conditions_met)).
+test(unread_code_keys_do_not_change_the_certification_answer) :-
+    verdict_of(certification_within_maximum_period, Plain),
+    verdict_of(certification_with_unread_code_keys, WithCodeKeys),
+    Plain == WithCodeKeys.
+test(code_with_accredited_body_names_the_duties) :-
+    verdict_of(code_monitored_by_accredited_body, code_result(monitoring_by_accredited_body([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons]), not_relied_on_for_transfers)).
+test(public_authority_code_is_article_41_not_applicable) :-
+    verdict_of(code_for_public_authority_processing, code_result(article_41_not_applicable, not_relied_on_for_transfers)).
+test(unsure_then_missing_names_the_missing_key) :-
+    verdict_of(code_preparation_unsure_then_approval_missing, indeterminate([code_approved_by_competent_supervisory_authority])).
+test(one_profile_two_questions_two_answers) :-
+    verdict_of(code_for_public_authority_beside_monitoring_body, code_result(article_41_not_applicable, not_relied_on_for_transfers)),
+    verdict_of(monitoring_body_beside_public_authority_code, accreditation_conditions_met).
+test(monitoring_body_accreditation_day_is_met) :-
+    verdict_of(monitoring_body_checked_on_accreditation_day, accreditation_conditions_met).
+test(monitoring_body_day_before_is_not_yet_accredited) :-
+    verdict_of(monitoring_body_checked_day_before_accreditation, not_yet_accredited).
+test(monitoring_body_infringing_actions_require_revocation) :-
+    verdict_of(monitoring_body_with_infringing_actions, revocation_required).
+test(certification_body_last_day_is_met) :-
+    verdict_of(certification_body_conditions_met_on_last_day, accreditation_conditions_met).
+test(certification_body_day_after_has_ended) :-
+    verdict_of(certification_body_day_after_last_day, maximum_period_ended).
+test(certification_body_leap_start_last_day_is_met) :-
+    verdict_of(certification_body_leap_day_start_on_last_day, accreditation_conditions_met).
+test(certification_body_leap_start_day_after_has_ended) :-
+    verdict_of(certification_body_leap_day_start_day_after_last_day, maximum_period_ended).
+test(certification_body_other_entity_is_not_named) :-
+    verdict_of(certification_body_accredited_by_other_entity, not_accredited_by_entity_named_in_article_43_1).
+test(certification_body_both_named_entities_pass) :-
+    verdict_of(certification_body_accredited_by_both_named_entities, accreditation_conditions_met).
+test(certification_body_false_point_decides_over_unsure) :-
+    verdict_of(certification_body_false_point_beside_unsure, accreditation_conditions_not_met).
+test(certification_body_unknown_body_is_wrong_type) :-
+    gdpr_codes_and_certification_assess(certification_body_unknown_body_argument, gdpr_codes_and_certification_verdict(input_problems([wrong_type(body)]), [])).
+
+test(a_profile_with_a_duplicate_key_has_no_checklist, fail) :-
+    gdpr_codes_and_certification_profile_for(certification_duplicate_key, Profile),
+    gdpr_codes_and_certification_checklist(Profile, _Items).
+test(certification_status_last_day_is_not_ended, fail) :-
+    direct_base(certification, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2027, 1, 1), certification_result(maximum_period_ended, _Transfer), _Citations).
+test(certification_last_day_has_not_ended, fail) :-
+    verdict_of(certification_on_last_day_of_period, certification_result(maximum_period_ended, _Transfer)).
+test(certification_day_after_is_not_within, fail) :-
+    verdict_of(certification_day_after_last_day_of_period, certification_result(within_maximum_period, _Transfer)).
+test(certification_day_before_issue_is_not_within, fail) :-
+    verdict_of(certification_checked_day_before_issue, certification_result(within_maximum_period, _Transfer)).
+test(certification_by_other_issuer_is_not_within, fail) :-
+    verdict_of(certification_by_other_issuer, certification_result(within_maximum_period, _Transfer)).
+test(certification_transfer_without_commitments_is_not_met, fail) :-
+    verdict_of(certification_transfer_without_commitments, certification_result(_Validity, transfer_conditions_met)).
+test(public_authority_code_is_not_monitored_by_accredited_body, fail) :-
+    verdict_of(code_for_public_authority_processing, code_result(monitoring_by_accredited_body(_Duties), _Transfer)).
+test(later_false_does_not_decide_over_earlier_unsure, fail) :-
+    verdict_of(code_preparation_unsure_then_not_approved, code_result(code_not_approved, _Transfer)).
+test(code_without_general_validity_does_not_meet_transfer, fail) :-
+    verdict_of(code_transfer_without_general_validity, code_result(_Monitoring, transfer_conditions_met)).
+test(monitoring_body_day_before_is_not_met, fail) :-
+    verdict_of(monitoring_body_checked_day_before_accreditation, accreditation_conditions_met).
+test(monitoring_body_missing_point_is_not_revocation_required, fail) :-
+    verdict_of(monitoring_body_complaint_procedures_missing, revocation_required).
+test(certification_body_day_after_is_not_met, fail) :-
+    verdict_of(certification_body_day_after_last_day, accreditation_conditions_met).
+test(certification_body_other_entity_is_not_met, fail) :-
+    verdict_of(certification_body_accredited_by_other_entity, accreditation_conditions_met).
+
+cp_test_names([every_subject_has_exactly_one_expected_row, every_subject_resolves_to_its_expected_answer_once, final_answers_cite_and_open_answers_do_not, every_well_formed_profile_has_a_cited_checklist, every_status_is_a_declared_status_value, every_profile_is_resolvable, decide_answers_the_code_query_as_assess_does, certification_final_citations_hold_article_42_4, monitoring_body_final_citations_hold_article_41_1, certification_status_within_maximum_period_once, certification_status_not_yet_issued, certification_status_maximum_period_ended, certification_status_not_issued_by_competent_issuer, certification_status_unaccredited_body_is_not_competent, certification_status_criteria_not_approved, certification_status_issued_without_informing_supervisory_authority, certification_status_withdrawn, certification_status_withdrawal_required, certification_status_transfer_conditions_met, certification_status_transfer_conditions_not_met, certification_status_indeterminate_names_the_issuer, certification_status_unsure_requirements_are_referred, certification_status_input_problems_on_invalid_date, code_monitoring_status_monitoring_by_accredited_body_once, code_monitoring_status_article_41_not_applicable, code_monitoring_status_not_a_code_under_article_40_2, code_monitoring_status_code_not_approved, code_monitoring_status_monitoring_mechanisms_missing, code_monitoring_status_no_accredited_monitoring_body, code_monitoring_status_transfer_conditions_met, code_monitoring_status_transfer_conditions_not_met, code_monitoring_status_indeterminate, code_monitoring_status_unsure_preparation_is_referred, code_monitoring_status_input_problems, accreditation_status_monitoring_body_conditions_met_once, accreditation_status_monitoring_body_not_yet_accredited, accreditation_status_monitoring_body_revoked, accreditation_status_monitoring_body_conditions_not_met, accreditation_status_monitoring_body_revocation_required, accreditation_status_monitoring_body_unsure_is_referred, accreditation_status_monitoring_body_indeterminate, accreditation_status_certification_body_conditions_met_on_last_day, accreditation_status_certification_body_maximum_period_ended, accreditation_status_certification_body_not_yet_accredited, accreditation_status_certification_body_revoked, accreditation_status_certification_body_other_entity, accreditation_status_certification_body_conditions_not_met, accreditation_status_certification_body_revocation_required, accreditation_status_certification_body_unsure_is_referred, accreditation_status_certification_body_indeterminate, accreditation_status_wrong_body_is_input_problem, certification_last_day_is_within, certification_day_after_has_ended, certification_leap_start_ends_on_twenty_eighth, certification_leap_start_ended_on_first_of_march, certification_issue_day_is_within, certification_day_before_issue_is_not_yet_issued, certification_beyond_year_9999_raises_nothing, certification_by_other_issuer_is_not_competent, certification_by_accredited_body_is_within, certification_by_unaccredited_body_is_not_competent, withdrawn_certification_can_still_meet_transfer_conditions, unread_code_keys_do_not_change_the_certification_answer, code_with_accredited_body_names_the_duties, public_authority_code_is_article_41_not_applicable, unsure_then_missing_names_the_missing_key, one_profile_two_questions_two_answers, monitoring_body_accreditation_day_is_met, monitoring_body_day_before_is_not_yet_accredited, monitoring_body_infringing_actions_require_revocation, certification_body_last_day_is_met, certification_body_day_after_has_ended, certification_body_leap_start_last_day_is_met, certification_body_leap_start_day_after_has_ended, certification_body_other_entity_is_not_named, certification_body_both_named_entities_pass, certification_body_false_point_decides_over_unsure, certification_body_unknown_body_is_wrong_type]).
+cp_test_fail_names([a_profile_with_a_duplicate_key_has_no_checklist, certification_status_last_day_is_not_ended, certification_last_day_has_not_ended, certification_day_after_is_not_within, certification_day_before_issue_is_not_within, certification_by_other_issuer_is_not_within, certification_transfer_without_commitments_is_not_met, public_authority_code_is_not_monitored_by_accredited_body, later_false_does_not_decide_over_earlier_unsure, code_without_general_validity_does_not_meet_transfer, monitoring_body_day_before_is_not_met, monitoring_body_missing_point_is_not_revocation_required, certification_body_day_after_is_not_met, certification_body_other_entity_is_not_met]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

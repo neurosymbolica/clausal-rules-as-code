@@ -20,10 +20,15 @@ modules:
 # via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
   # -- kernel.clausal --
-  # (its input check is re-exported by queries.clausal, listed there)
+  # (gdpr_competence_and_lead_authority_input_problems/2 is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
   # -- gdpr_competence_and_lead_authority.clausal --
+  - "decide_gdpr_competence_and_lead_authority/2"
+  - "gdpr_competence_and_lead_authority_status/2"
+  - "gdpr_competence_and_lead_authority_checklist/2"
+  - "gdpr_competence_and_lead_authority_decision_resolvable/1"
+  - "gdpr_competence_and_lead_authority_status_values/1"
   - "lead_authority_check/3"
   - "case_handling_check/3"
   - "interlocutor_check/3"
@@ -50,11 +55,6 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  - "decide_gdpr_competence_and_lead_authority/2"
-  - "gdpr_competence_and_lead_authority_status/2"
-  - "gdpr_competence_and_lead_authority_checklist/2"
-  - "gdpr_competence_and_lead_authority_decision_resolvable/1"
-  - "gdpr_competence_and_lead_authority_status_values/1"
   # -- queries.clausal --
   - "gdpr_competence_and_lead_authority_profile_keys/1"
   - "gdpr_competence_and_lead_authority_input_problems/2"
@@ -68,39 +68,36 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: this domain imports no shared backbone package.
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. The order imports no shared backbone package (only
+# library(reif) and its own modules).
 uses: []
 
 scope: >-
-  Which supervisory authority Regulation (EU) 2016/679 (GDPR) Article 55(1),
-  Article 55(2) and Article 56(1) to (6) state to be competent for one processing
-  by one controller or processor, on facts the caller states for one moment.
-  Three questions are answered: the lead supervisory authority for the
-  cross-border processing, or why none is named (lead_authority_check, Art 56(1)
-  with Art 55); the authority that handles one complaint or possible infringement
-  before the authority of a stated Member State, including the local case and the
-  lead's decision (case_handling_check, Art 56(2) to (5) with Art 55); and whether
-  the authority of a stated Member State is the sole interlocutor
-  (interlocutor_check, Art 56(6)). Whether the Regulation applies, whether the
-  processing is cross-border, the Member State of the main or single
-  establishment and the Article 6(1) basis are stated keys answered by sibling
-  orders and never recomputed. The two Article 56(2) judgements are handed to a
-  lawyer (needs_legal_review) when unsure. Article 55(3) is deferred; Articles 57
-  and 58, the procedures of Articles 60 to 66, Article 77 and Regulation (EU)
-  2025/2518 are excluded. Drafter's reading, not lawyer-reviewed, not legal
-  advice.
+  Regulation (EU) 2016/679 (GDPR), consolidated text of 4 May 2016, Article 55(1),
+  Article 55(2) and Article 56(1) to (6): which supervisory authority the text makes
+  competent for one processing by one controller or processor, on facts the caller
+  states for one moment. Three questions are answered. lead_authority_check names the
+  lead supervisory authority for the cross-border processing (Art 56(1) with Art 55),
+  or says why none is named. case_handling_check names the authority that handles one
+  complaint or possible infringement before the authority of a stated Member State,
+  including the local case and the decision of the lead (Art 56(2) to (5) with Art 55).
+  interlocutor_check says whether the authority of a stated Member State is the sole
+  interlocutor (Art 56(6)). The scope answer, the cross-border answer, the Member State
+  of the main or single establishment and the lawful basis are stated keys taken from
+  sibling orders and never recomputed. The two local-case judgements of Art 56(2) are
+  handed to a lawyer when unsure. Art 55(3) (courts acting in their judicial capacity)
+  is deferred; Arts 57 and 58, Arts 60 to 66, Art 77 and Regulation (EU) 2025/2518 are
+  excluded. Drafter's reading, not lawyer-reviewed, not legal advice.
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, consolidated text 02016R0679-20160504, Article 55(1) (parag_055.001)"
-  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 55(2) (parag_055.002)"
-  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 55(3) (parag_055.003), quoted only, deferred"
-  - "Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504, Article 56(1) to (6) (parag_056.001 to parag_056.006)"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504; Article 55(1) [parag_055.001], Article 55(2) [parag_055.002], Article 55(3) [parag_055.003, deferred], Article 56(1) to (6) [parag_056.001 to parag_056.006]"
 
 query_interface:
-  3: "lead_authority_check/3"                                   # status_determination: the lead, or why none
-  13: "case_handling_check/3"                                   # compliance_check: who handles the case
-  7: "gdpr_competence_and_lead_authority_checklist/2"           # justification: per-role items with cite(...)
-  16: "gdpr_competence_and_lead_authority_what_if/4"            # what_if: re-evaluate under an overridden key
+  3: "gdpr_competence_and_lead_authority_status/2"      # status determination: the lead allocation of Art 56(1)
+  7: "gdpr_competence_and_lead_authority_checklist/2"   # justification: one cite(...) per checklist row
+  13: "case_handling_check/3"                           # compliance check: which authority may handle the case
+  16: "gdpr_competence_and_lead_authority_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings

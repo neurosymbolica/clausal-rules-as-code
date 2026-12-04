@@ -1,0 +1,139 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one key or argument changed -> different answer), proving the route is
+% LOAD-BEARING. A negative states "no solution" as
+% `test(Name, fail) :- Goal.`; each is paired with a positive over the same
+% atom so that a misspelt atom shows up as a failing positive test.
+% Run: python -m clausal.testing eu/nis2_incident_report_content/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(eu/nis2_incident_report_content/nis2_incident_report_content, [
+    report_content_requirement/4,
+    report_content_items/3,
+    report_recipient/3,
+    onward_transmission_duties/3,
+    nis2_incident_report_content_status/2,
+    nis2_incident_report_content_status_values/1
+]).
+:- use_module(eu/nis2_incident_report_content/fixtures, [nis2_incident_report_content_profile_for/2]).
+
+subject_status(Subject, Status) :-
+    nis2_incident_report_content_profile_for(Subject, Profile),
+    nis2_incident_report_content_status(Profile, Status).
+
+% ---- the vocabulary the near misses use -------------------------------
+test(the_status_table_holds_the_near_miss_atoms) :-
+    nis2_incident_report_content_status_values(StatusValues),
+    member(duties, StatusValues),
+    member(no_onward_transmission_duty, StatusValues),
+    member(indeterminate, StatusValues),
+    member(needs_legal_review, StatusValues),
+    member(input_problems, StatusValues).
+
+% ---- (D4) both duties ----------------------------------------------------
+test(both_duties_positive) :-
+    subject_status(both_duties, duties([competent_authority_forwards_notification_to_csirt,
+                                        single_point_of_contact_provided_with_relevant_information])).
+test(both_duties_near_miss_domestic, fail) :-
+    subject_status(competent_authority_domestic, duties([competent_authority_forwards_notification_to_csirt,
+                                                         single_point_of_contact_provided_with_relevant_information])).
+
+% ---- (D4) forwarding by the competent authority only ------------------
+test(forwarding_positive) :-
+    subject_status(competent_authority_domestic, duties([competent_authority_forwards_notification_to_csirt])).
+test(forwarding_near_miss_csirt_recipient, fail) :-
+    subject_status(no_duty, duties([competent_authority_forwards_notification_to_csirt])).
+
+% ---- (D4) single point of contact only ----------------------------------
+test(single_point_of_contact_positive) :-
+    subject_status(csirt_cross_border, duties([single_point_of_contact_provided_with_relevant_information])).
+test(single_point_of_contact_near_miss_domestic, fail) :-
+    subject_status(no_duty, duties([single_point_of_contact_provided_with_relevant_information])).
+
+% ---- (D4) no onward duty -------------------------------------------------
+test(no_duty_positive) :-
+    subject_status(no_duty, no_onward_transmission_duty).
+test(no_duty_near_miss_cross_border, fail) :-
+    subject_status(csirt_cross_border, no_onward_transmission_duty).
+
+% ---- (D3) referral ---------------------------------------------------------
+test(referral_positive) :-
+    subject_status(unsure_judgement, needs_legal_review(open_textured(significant_incident_cross_border_or_cross_sectoral, cite(eu_dir_2022_2555_art_23_1)), _)).
+test(referral_near_miss_judgement_given, fail) :-
+    subject_status(both_duties, needs_legal_review(_, _)).
+
+% ---- (D2) missing judgement ----------------------------------------------
+test(missing_judgement_positive) :-
+    subject_status(missing_judgement, indeterminate([significant_incident_cross_border_or_cross_sectoral])).
+test(missing_judgement_near_miss_judgement_given, fail) :-
+    subject_status(competent_authority_domestic, indeterminate(_)).
+
+% ---- (D1) missing Member State choice ------------------------------------
+test(missing_member_state_choice_positive) :-
+    subject_status(missing_member_state_choice, indeterminate([member_state_provides_notification_to_competent_authority])).
+test(missing_member_state_choice_is_named_before_referral, fail) :-
+    subject_status(missing_member_state_choice, needs_legal_review(_, _)).
+test(missing_member_state_choice_near_miss_choice_given, fail) :-
+    subject_status(unsure_judgement, indeterminate(_)).
+
+% ---- (D0) input problems ---------------------------------------------------
+test(input_problems_positive) :-
+    subject_status(fact_key_unsure, input_problems([wrong_type(member_state_provides_notification_to_competent_authority)])).
+test(input_problems_near_miss_well_formed, fail) :-
+    subject_status(both_duties, input_problems(_)).
+test(unknown_key_positive) :-
+    subject_status(unknown_key_present, input_problems([unknown_key(reporting_member_state)])).
+test(unknown_key_near_miss_without_the_key, fail) :-
+    subject_status(no_duty, input_problems(_)).
+
+% ---- report_recipient: (C2), (C3), (C1) -------------------------------
+test(recipient_competent_authority_positive) :-
+    report_recipient([attribute(member_state_provides_notification_to_competent_authority, true)], competent_authority, _).
+test(recipient_competent_authority_near_miss, fail) :-
+    report_recipient([attribute(member_state_provides_notification_to_competent_authority, false)], competent_authority, _).
+test(recipient_csirt_positive) :-
+    report_recipient([attribute(member_state_provides_notification_to_competent_authority, false)], csirt, _).
+test(recipient_csirt_near_miss, fail) :-
+    report_recipient([attribute(member_state_provides_notification_to_competent_authority, true)], csirt, _).
+test(recipient_indeterminate_positive) :-
+    report_recipient([], indeterminate([member_state_provides_notification_to_competent_authority]), []).
+test(recipient_indeterminate_near_miss, fail) :-
+    report_recipient([attribute(member_state_provides_notification_to_competent_authority, false)], indeterminate(_), _).
+
+% ---- report_content_requirement: (A1) cells and (A0) -------------------
+test(initial_assessment_where_applicable_positive) :-
+    report_content_requirement(incident_notification, initial_assessment_including_severity_and_impact, required_where_applicable, _).
+test(initial_assessment_is_not_plainly_required, fail) :-
+    report_content_requirement(incident_notification, initial_assessment_including_severity_and_impact, required, _).
+test(indicators_where_available_positive) :-
+    report_content_requirement(incident_notification, indicators_of_compromise, required_where_available, _).
+test(indicators_near_miss_early_warning, fail) :-
+    report_content_requirement(early_warning, indicators_of_compromise, required_where_available, _).
+test(cross_border_information_required_positive) :-
+    report_content_requirement(intermediate_report, information_enabling_determination_of_cross_border_impact, required, _).
+test(cross_border_information_near_miss_progress_report, fail) :-
+    report_content_requirement(progress_report, information_enabling_determination_of_cross_border_impact, required, _).
+test(contact_person_not_named_positive) :-
+    report_content_requirement(early_warning, contact_person, not_named_for_this_step, _).
+test(contact_person_is_named_for_no_step, fail) :-
+    member(ReportStep, [early_warning, incident_notification, intermediate_report, final_report, progress_report, final_report_after_handling]),
+    report_content_requirement(ReportStep, contact_person, Result, _),
+    dif(Result, not_named_for_this_step).
+test(argument_at_fault_positive) :-
+    report_content_requirement(trust_notification, contact_person, input_problems([wrong_type(step)]), []).
+test(argument_at_fault_near_miss_valid_step, fail) :-
+    report_content_requirement(incident_notification, contact_person, input_problems(_), _).
+
+% ---- report_content_items: (B1) and (B0) ---------------------------------
+test(progress_report_items_empty_positive) :-
+    report_content_items(progress_report, items([]), _).
+test(progress_report_items_near_miss_final_report, fail) :-
+    report_content_items(final_report, items([]), _).
+test(items_step_at_fault_positive) :-
+    report_content_items(trust_notification, input_problems([wrong_type(step)]), []).
+test(items_step_at_fault_near_miss_valid_step, fail) :-
+    report_content_items(early_warning, input_problems(_), _).
+
+:- end_module(test_negative_controls).

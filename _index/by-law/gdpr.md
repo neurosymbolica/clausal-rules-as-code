@@ -2,7 +2,7 @@
 
 General Data Protection Regulation (EU) 2016/679
 
-54 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+55 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -50,9 +50,10 @@ General Data Protection Regulation (EU) 2016/679
 | [`eu/data_protection/gdpr_information_duties_timing`](../../eu/data_protection/gdpr_information_duties_timing/) | 4, 13, 14 |
 | [`eu/data_protection/gdpr_joint_controllers`](../../eu/data_protection/gdpr_joint_controllers/) | 26, 28, 82 |
 | [`eu/data_protection/gdpr_procedural_regulation`](../../eu/data_protection/gdpr_procedural_regulation/) | 80 |
-| [`eu/data_protection/gdpr_processor_contract`](../../eu/data_protection/gdpr_processor_contract/) | 4, 28 |
+| [`eu/data_protection/gdpr_processor_contract`](../../eu/data_protection/gdpr_processor_contract/) | 4, 28, 29 |
 | [`eu/data_protection/gdpr_records_and_officer`](../../eu/data_protection/gdpr_records_and_officer/) | 4, 30, 37, 38, 39 |
 | [`eu/data_protection/gdpr_representation_and_suspension`](../../eu/data_protection/gdpr_representation_and_suspension/) | 80, 81 |
+| [`eu/data_protection/gdpr_representative_in_the_union`](../../eu/data_protection/gdpr_representative_in_the_union/) | 4, 27 |
 | [`eu/data_protection/gdpr_special_categories`](../../eu/data_protection/gdpr_special_categories/) | 4, 9, 10 |
 | [`eu/data_protection/gdpr_territorial_material_scope`](../../eu/data_protection/gdpr_territorial_material_scope/) | 2, 3, 27 |
 | [`eu/data_protection/gdpr_transfer_dpf`](../../eu/data_protection/gdpr_transfer_dpf/) | 45 |

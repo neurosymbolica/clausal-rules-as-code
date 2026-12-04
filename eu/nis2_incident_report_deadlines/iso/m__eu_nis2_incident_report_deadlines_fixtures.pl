@@ -7,55 +7,48 @@
 :- use_module(m__eu_nis2_incident_report_deadlines_nis2_incident_report_deadlines, [decide_nis2_incident_report_deadlines/2]).
 
 nis2_incident_report_deadlines_subject(Subject) :-
-    subject_request(Subject, _).
+    nis2_incident_report_deadlines_profile_for(Subject, _).
 
-nis2_incident_report_deadlines_profile_for(Subject, Profile) :-
-    subject_request(Subject, Request),
-    request_profile(Request, Profile).
-
-request_profile(period_end_case(Profile, _, _, _), Profile).
-request_profile(deadline_case(Profile, _, _, _, _, _), Profile).
+nis2_incident_report_deadlines_profile_for(early_warning_period_ends_one_day_later, period_end_case([], early_warning, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(early_warning_in_the_last_hour_is_met, deadline_met_case([], early_warning, date(2026, 12, 1), 10, date(2026, 12, 2), 9)).
+nis2_incident_report_deadlines_profile_for(early_warning_in_the_hour_of_the_end_is_not_met, deadline_met_case([], early_warning, date(2026, 12, 1), 10, date(2026, 12, 2), 10)).
+nis2_incident_report_deadlines_profile_for(incident_notification_period_ends_after_seventy_two_hours, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(trust_service_notification_period_ends_after_twenty_four_hours, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, true)], incident_notification, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(incident_notification_period_asks_for_the_trust_service_fact, period_end_case([], incident_notification, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(incident_notification_period_for_the_last_hour_of_the_day, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 23)).
+nis2_incident_report_deadlines_profile_for(notification_within_twenty_four_hours_is_met_without_the_trust_service_fact, deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 2), 9)).
+nis2_incident_report_deadlines_profile_for(notification_after_twenty_four_hours_asks_for_the_trust_service_fact, deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 2), 10)).
+nis2_incident_report_deadlines_profile_for(notification_in_the_last_hour_of_seventy_two_is_met, deadline_met_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 4), 9)).
+nis2_incident_report_deadlines_profile_for(notification_in_the_hour_of_the_seventy_two_hour_end_is_not_met, deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 4), 10)).
+nis2_incident_report_deadlines_profile_for(trust_service_notification_between_the_limits_is_not_met, deadline_met_case([attribute(trust_service_provider_incident_affects_trust_services, true)], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 3), 10)).
+nis2_incident_report_deadlines_profile_for(other_entity_notification_between_the_limits_is_met, deadline_met_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 3), 10)).
+nis2_incident_report_deadlines_profile_for(other_reading_ends_one_hour_later, other_reading_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(other_reading_midnight_is_hour_zero_of_the_next_day, other_reading_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2026, 12, 1), 23)).
+nis2_incident_report_deadlines_profile_for(other_reading_of_a_month_step_equals_the_book_end, other_reading_case([attribute(public_holidays, [])], final_report, date(2026, 1, 31), 9)).
+nis2_incident_report_deadlines_profile_for(final_report_ending_on_a_saturday_moves_to_monday, period_end_case([attribute(public_holidays, [])], final_report, date(2026, 1, 31), 9)).
+nis2_incident_report_deadlines_profile_for(progress_report_has_the_final_report_end, period_end_case([attribute(public_holidays, [])], progress_report, date(2026, 1, 31), 9)).
+nis2_incident_report_deadlines_profile_for(final_report_period_asks_for_public_holidays, period_end_case([], final_report, date(2026, 1, 31), 9)).
+nis2_incident_report_deadlines_profile_for(final_report_on_a_holiday_moves_past_the_weekend, period_end_case([attribute(public_holidays, [date(2024, 3, 29), date(2024, 4, 1)])], final_report, date(2024, 2, 29), 0)).
+nis2_incident_report_deadlines_profile_for(final_report_without_holidays_ends_on_the_nominal_day, period_end_case([attribute(public_holidays, [])], final_report, date(2024, 2, 29), 0)).
+nis2_incident_report_deadlines_profile_for(final_report_after_handling_crosses_the_year, period_end_case([attribute(public_holidays, [])], final_report_after_handling, date(2026, 12, 4), 9)).
+nis2_incident_report_deadlines_profile_for(final_report_on_the_earliest_last_day_is_met_without_holidays, deadline_met_case([], final_report, date(2026, 1, 31), 9, date(2026, 3, 2), 23)).
+nis2_incident_report_deadlines_profile_for(final_report_after_the_earliest_last_day_asks_for_holidays, deadline_met_case([], final_report, date(2026, 1, 31), 9, date(2026, 3, 3), 0)).
+nis2_incident_report_deadlines_profile_for(final_report_moved_by_a_holiday_is_met, deadline_met_case([attribute(public_holidays, [date(2026, 3, 2)])], final_report, date(2026, 1, 31), 9, date(2026, 3, 3), 0)).
+nis2_incident_report_deadlines_profile_for(final_report_without_a_holiday_is_not_met, deadline_met_case([attribute(public_holidays, [])], final_report, date(2026, 1, 31), 9, date(2026, 3, 3), 0)).
+nis2_incident_report_deadlines_profile_for(hour_end_after_the_year_9999, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(9999, 12, 31), 23)).
+nis2_incident_report_deadlines_profile_for(month_end_after_december_9999, period_end_case([attribute(public_holidays, [])], final_report, date(9999, 12, 15), 0)).
+nis2_incident_report_deadlines_profile_for(submission_on_an_earlier_day_is_contradictory, deadline_met_case([], early_warning, date(2026, 12, 1), 10, date(2026, 11, 30), 23)).
+nis2_incident_report_deadlines_profile_for(submission_at_an_earlier_hour_is_contradictory, deadline_met_case([], final_report, date(2026, 12, 1), 10, date(2026, 12, 1), 9)).
+nis2_incident_report_deadlines_profile_for(submission_at_its_anchor_is_answered, deadline_met_case([], final_report, date(2026, 12, 1), 10, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(contradiction_follows_the_profile_problems, deadline_met_case([attribute(extra_fact, 1)], early_warning, date(2026, 12, 1), 10, date(2026, 11, 30), 10)).
+nis2_incident_report_deadlines_profile_for(repeated_trust_service_key_is_a_duplicate, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, true), attribute(trust_service_provider_incident_affects_trust_services, false)], early_warning, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(key_outside_the_contract_is_unknown, period_end_case([attribute(extra_fact, 1)], early_warning, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(profile_that_is_not_an_attribute_list, period_end_case(foo, early_warning, date(2026, 12, 1), 10)).
+nis2_incident_report_deadlines_profile_for(twenty_ninth_february_of_a_common_year_is_wrong_type, period_end_case([], early_warning, date(2025, 2, 29), 10)).
+nis2_incident_report_deadlines_profile_for(twenty_ninth_february_of_a_leap_year_is_answered, period_end_case([], early_warning, date(2024, 2, 29), 10)).
+nis2_incident_report_deadlines_profile_for(hour_twenty_four_is_wrong_type, period_end_case([], early_warning, date(2026, 12, 1), 24)).
+nis2_incident_report_deadlines_profile_for(hour_twenty_three_is_answered, period_end_case([], early_warning, date(2026, 12, 1), 23)).
 
 nis2_incident_report_deadlines_assess(Subject, Verdict) :-
-    subject_request(Subject, Request),
-    decide_nis2_incident_report_deadlines(Request, Verdict).
-
-covering_holidays([date(2025, 3, 17)|Rest]) :-
-    covering_holidays_after_first(Rest).
-
-covering_holidays_after_first([date(2025, 3, 18), date(2025, 3, 19), date(2025, 3, 20), date(2025, 3, 21), date(2025, 3, 24), date(2025, 3, 25), date(2025, 3, 26), date(2025, 3, 27), date(2025, 3, 28), date(2025, 3, 31), date(2025, 4, 1), date(2025, 4, 2), date(2025, 4, 3), date(2025, 4, 4), date(2025, 4, 7), date(2025, 4, 8), date(2025, 4, 9), date(2025, 4, 10), date(2025, 4, 11), date(2025, 4, 14)]).
-
-subject_request(early_warning_end, period_end_case([], early_warning, date(2025, 3, 14), 10)).
-subject_request(early_warning_end_from_the_last_hour, period_end_case([], early_warning, date(2025, 3, 14), 23)).
-subject_request(notification_end_ordinary, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2025, 3, 14), 10)).
-subject_request(notification_end_trust_service, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, true)], incident_notification, date(2025, 3, 14), 10)).
-subject_request(notification_end_missing_key, period_end_case([], incident_notification, date(2025, 3, 14), 10)).
-subject_request(notification_end_past_year_9999, period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(9999, 12, 31), 23)).
-subject_request(final_report_end_plain, period_end_case([attribute(public_holidays, [])], final_report, date(2025, 3, 14), 10)).
-subject_request(final_report_end_short_month, period_end_case([attribute(public_holidays, [])], final_report, date(2025, 1, 31), 0)).
-subject_request(final_report_end_leap_month, period_end_case([attribute(public_holidays, [])], final_report, date(2024, 1, 31), 0)).
-subject_request(progress_report_end_saturday_move, period_end_case([attribute(public_holidays, [])], progress_report, date(2025, 3, 12), 0)).
-subject_request(final_report_after_handling_end_holiday_move, period_end_case([attribute(public_holidays, [date(2025, 4, 14)])], final_report_after_handling, date(2025, 3, 12), 0)).
-subject_request(final_report_after_handling_end_other_holiday, period_end_case([attribute(public_holidays, [date(2025, 4, 15)])], final_report_after_handling, date(2025, 3, 12), 0)).
-subject_request(final_report_end_two_working_days, period_end_case([attribute(public_holidays, Holidays)], final_report, date(2025, 3, 14), 0)) :-
-    covering_holidays(Holidays).
-subject_request(final_report_end_two_working_days_control, period_end_case([attribute(public_holidays, Holidays)], final_report, date(2025, 3, 14), 0)) :-
-    covering_holidays_after_first(Holidays).
-subject_request(final_report_end_past_year_9999, period_end_case([attribute(public_holidays, [])], final_report, date(9999, 12, 15), 0)).
-subject_request(final_report_end_missing_holidays, period_end_case([], final_report, date(2025, 3, 14), 10)).
-subject_request(period_end_unknown_step, period_end_case([], annual_report, date(2025, 3, 14), 10)).
-subject_request(early_warning_at_the_last_hour, deadline_case([], early_warning, date(2025, 3, 14), 10, date(2025, 3, 15), 9)).
-subject_request(early_warning_one_hour_late, deadline_case([], early_warning, date(2025, 3, 14), 10, date(2025, 3, 15), 10)).
-subject_request(notification_within_24_hours, deadline_case([], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 15), 9)).
-subject_request(notification_between_limits_missing_key, deadline_case([], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 16), 10)).
-subject_request(notification_between_limits_ordinary, deadline_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 16), 10)).
-subject_request(notification_between_limits_trust_service, deadline_case([attribute(trust_service_provider_incident_affects_trust_services, true)], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 16), 10)).
-subject_request(notification_at_the_72_hour_limit, deadline_case([attribute(trust_service_provider_incident_affects_trust_services, false)], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 17), 9)).
-subject_request(notification_after_72_hours, deadline_case([], incident_notification, date(2025, 3, 14), 10, date(2025, 3, 17), 10)).
-subject_request(final_report_on_the_earliest_last_day, deadline_case([], final_report, date(2025, 3, 12), 0, date(2025, 4, 14), 23)).
-subject_request(final_report_after_the_earliest_missing_holidays, deadline_case([], final_report, date(2025, 3, 12), 0, date(2025, 4, 15), 0)).
-subject_request(final_report_after_the_earliest_no_holidays, deadline_case([attribute(public_holidays, [])], final_report, date(2025, 3, 12), 0, date(2025, 4, 15), 0)).
-subject_request(final_report_on_the_moved_last_day, deadline_case([attribute(public_holidays, [date(2025, 4, 14)])], final_report, date(2025, 3, 12), 0, date(2025, 4, 15), 23)).
-subject_request(final_report_after_the_moved_last_day, deadline_case([attribute(public_holidays, [date(2025, 4, 14)])], final_report, date(2025, 3, 12), 0, date(2025, 4, 16), 0)).
-subject_request(deadline_bad_action_hour, deadline_case([], early_warning, date(2025, 3, 14), 10, date(2025, 3, 15), 24)).
-subject_request(deadline_profile_not_a_list, deadline_case(profile, early_warning, date(2025, 3, 14), 10, date(2025, 3, 15), 9)).
+    nis2_incident_report_deadlines_profile_for(Subject, Case),
+    decide_nis2_incident_report_deadlines(Case, Verdict).

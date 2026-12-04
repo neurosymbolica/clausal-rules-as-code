@@ -1,4 +1,4 @@
-# For ONE major ICT-related incident of ONE financial entity, the END of the time limit of each of the three reports named by Article 19(4) of Regulation (EU) 2022/2554 ...
+# The END of the time limits of the three reports of a major ICT-related incident under Art 19(4) of Regulation (EU) 2022/2554 (DORA) -- the initial notification, the ...
 
 `eu/dora_incident_report_deadlines`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 329/329 | none (no provision-tracking ledger) | pass | pass | pass |
+| 278/278 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-For ONE major ICT-related incident of ONE financial entity, the END of the time limit of each of the three reports named by Article 19(4) of Regulation (EU) 2022/2554 (DORA) -- the initial notification, the intermediate report and the final report -- under Article 5(1), 5(2) and 5(4) to (6) of Commission Delegated Regulation (EU) 2025/301, the one month of the final report counted under Articles 1 and 3 of Regulation (EEC, Euratom) No 1182/71; for each report, the END as period_end(DATE, HOUR, MINUTE) and whether a submission at a given moment met it (met or not_met). The four, 24 and 72 hours are counted by plain addition, a partial hour counted as a whole hour; an END falling on a Saturday, a Sunday or a bank holiday of the caller's list moves to noon of the next working day, unless Art 5(5) or a notified Art 5(6) decision takes the initial notification or intermediate report out of that rule. Out of scope (deferred or excluded): whether the incident is major or when it should have been classified, whether a report is due, who is a financial entity, which authority receives a report, its content, the updated intermediate report, the triggers of Art 19(4)(b) and (c), informing ...
+The END of the time limits of the three reports of a major ICT-related incident under Art 19(4) of Regulation (EU) 2022/2554 (DORA) -- the initial notification, the intermediate report and the final report -- with the limits of Art 5(1) and 5(2) of Commission Delegated Regulation (EU) 2025/301, the weekend and bank holiday rule of Art 5(4) and its exclusions in Art 5(5) and 5(6), and the one month of the final report counted under Art 3(1) and 3(2)(c) of Regulation (EEC, Euratom) No 1182/71. For each report it gives the END as a date, clock hour and minute, and whether a submission at a given moment met it; for the initial notification and the intermediate report it also gives the other reading's END counted from the start of the hour (the drafter's reading, not this book's own END). For the notice of a delay of Art 5(3) it gives the END by which the notice is to be given (the report's own END), whether a notice at a recorded moment met it, and the two parts of the duty. Out of scope (deferred or excluded): whether the incident is major, whether a report is due, whether the entity is unable to report in time, whether a notice came without undue delay, who is a financial entity, ...
 
 ## Pinned sources
 
@@ -47,9 +47,9 @@ For ONE major ICT-related incident of ONE financial entity, the END of the time 
 
 ??? info "informing_the_authority_of_a_delay"
 
-    **Why:** Art 5(3) of Delegated Regulation 2025/301 (an entity unable to meet a limit informs the competent authority without undue delay, but no later than the limit, and explains the reasons) is a separate duty, not formalised.
+    **Why:** Art 5(3) of Delegated Regulation 2025/301 is formalised for the END by which the notice of a delay is to be given, whether a notice given at a recorded moment was given no later than that END, and the two parts of the duty (reading (16)). Not formalised: whether the entity is 'unable to submit' a report within its time limit (presupposed, open question (Q17)); 'without undue delay' (left to the caller, open question (Q18)); whether the reasons were explained and what the notice said; and whether a report submitted after its END can itself serve as the notice (not answered, open question (Q19)). The END for the notice is the report's own END after the relief of Art 5(4) and, for the initial notification, with Art 5(2): the drafter's reading. The alternative, the END BEFORE RELIEF of 'the time limits set out in paragraph 1', is named and not computed; the text does not say which is right (open question (Q16)).
 
-    **Consequence for a user:** A not_met answer says nothing about whether the delay was announced or explained.
+    **Consequence for a user:** A met answer of a delay-notice query says only that the recorded moment of the notice is no later than the report's END; it says nothing about whether the entity was unable to report, whether the notice came without undue delay, or whether the reasons were explained. Under the reading of open question (Q16) that is not chosen, a notice later than the END BEFORE RELIEF and not later than noon of the next working day would not be met.
 
 ??? info "public_holidays_of_regulation_1182_71"
 
@@ -59,9 +59,9 @@ For ONE major ICT-related incident of ONE financial entity, the END of the time 
 
 ??? info "hour_and_day_rules_of_regulation_1182_71"
 
-    **Why:** The first sentence of Art 3(1) and Art 3(2)(a) of Regulation 1182/71 (periods in hours: the hour of the event not counted; the end with the expiry of the last hour) are not applied to the hour limits, which are counted by plain addition (reading (6); open question (Q1)). Art 3(2)(b) (periods in days) and Art 3(2)(d) (parts of months) are not engaged: no limit of this order is in days or in parts of months.
+    **Why:** The first sentence of Art 3(1) and Art 3(2)(a) of Regulation 1182/71 (periods in hours: the hour of the event not counted; the end with the expiry of the last hour) are not applied to the hour limits, which are counted by plain addition (reading (6); open question (Q1)). No query applies them: the second END of notification_period_end_other_reading counts from the start of the hour, not from its end, and the end_of_hour END they would give, later than the own END, is named and not computed (reading (15); open question (Q14)). Art 3(2)(b) (periods in days) and Art 3(2)(d) (parts of months) are not engaged: no limit of this order is in days or in parts of months.
 
-    **Consequence for a user:** Every hour END is the earlier of the two readings of open question (Q1): under the other it would be later, by up to one hour.
+    **Consequence for a user:** Every hour END is the earlier of the two readings of open question (Q1): under the other it would be later, by up to one hour. The second END of notification_period_end_other_reading is earlier still, by up to 59 minutes.
 
 ??? info "shift_of_regulation_1182_71_article_3_4"
 
@@ -75,9 +75,9 @@ For ONE major ICT-related incident of ONE financial entity, the END of the time 
 
     **Consequence for a user:** A one-month period whose days the caller lists almost all as bank holidays is not extended by Art 3(5).
 
-??? info "lead_words_of_delegated_regulation_article_5_1"
+??? info "lead_words_of_article_5_1_of_delegated_regulation_2025_301"
 
-    **Why:** The lead words of Art 5(1) of Delegated Regulation 2025/301 ('Financial entities shall submit the initial notification and the intermediate and final reports as referred to in Article 19(4), points (a), (b) and (c), of Regulation (EU) 2022/2554 within the following time limits') only introduce points (a) to (c), which are formalised under their own keys; the duty to submit itself is presupposed (reading (2)) and no answer key of the order names this paragraph.
+    **Why:** The lead words of Art 5(1) of Delegated Regulation 2025/301 ('Financial entities shall submit the initial notification and the intermediate and final reports ... within the following time limits') carry no limit of their own; the limits are read from its points (a) to (c), each with its own citation key. No citation key of the order names the lead words, so they are read only through the points (readings (6) to (9)).
 
-    **Consequence for a user:** None for a caller; the limits are those of points (a) to (c).
+    **Consequence for a user:** None for a caller; every END and every met or not_met cites the point of Art 5(1) that gives its limit.
 

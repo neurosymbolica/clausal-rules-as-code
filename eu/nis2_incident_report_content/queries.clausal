@@ -1,0 +1,74 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/nis2_incident_report_content.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% The declared query types are served as follows. The contract
+% predicates live in the determination slice and are re-exported by the
+% package facade:
+%   #1  factual_lookup        report_content_requirement/4 (slice)
+%   #14 obligation_surfacing  report_content_items/3 (slice): what the
+%                             entity must put in a step
+%   #3  status_determination  report_recipient/3 (slice)
+%   #7  justification         nis2_incident_report_content_checklist/2 (slice):
+%                             every row carries its cite(...) list
+% This file adds the profile-level combinators:
+%   nis2_incident_report_content_what_if/4      (#16 what-if): override one key -> re-evaluate
+%   nis2_incident_report_content_profile_keys/1: top-level profile key schema
+%   nis2_incident_report_content_input_problems/2: the problems a profile has ([] = none)
+%
+% The profile is an ATTRIBUTE LIST [attribute(Key, Value), ...], not a
+% dict, so query_combinators' override_key/4 (which rewrites a dict) does
+% not apply; the override is written here over that list (term identity,
+% ==): every attribute(Key, _) is replaced by attribute(Key, Value), and
+% an absent Key is added at the end. A profile that is not an attribute
+% list is not rewritten: its answer is input_problems([wrong_type(profile)]).
+% This is list plumbing and decides nothing statutory, so it carries no
+% marker.
+% =====================================================================
+
+:- module(queries, [
+    nis2_incident_report_content_profile_keys/1,
+    nis2_incident_report_content_input_problems/2,
+    nis2_incident_report_content_what_if/4
+]).
+
+:- use_module(eu/nis2_incident_report_content/kernel, [nis2_incident_report_content_input_problems/2]).
+:- use_module(eu/nis2_incident_report_content/nis2_incident_report_content, [nis2_incident_report_content_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+nis2_incident_report_content_profile_keys([member_state_provides_notification_to_competent_authority, significant_incident_cross_border_or_cross_sectoral]).
+
+% #16 what-if: re-evaluate the onward_transmission_duties answer with one
+% key hypothetically set. Exactly one solution for every input.
+nis2_incident_report_content_what_if(Profile, _OverriddenKey, _NewValue, input_problems([wrong_type(profile)])) :-
+    nis2_incident_report_content_input_problems(Profile, [wrong_type(profile)]).
+nis2_incident_report_content_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    nis2_incident_report_content_input_problems(Profile, Problems),
+    dif(Problems, [wrong_type(profile)]),
+    replaced_attributes(Profile, OverriddenKey, NewValue, Found, Replaced),
+    hypothesis_with_key(Found, Replaced, OverriddenKey, NewValue, Hypothesis),
+    nis2_incident_report_content_status(Hypothesis, NewStatus).
+
+% replaced_attributes(Attributes, Key, Value, Found, Replaced): Attributes is a
+% proper attribute list here (the input check said so).
+replaced_attributes([], _, _, false, []).
+replaced_attributes([Element|Elements], Key, Value, Found, [NewElement|NewElements]) :-
+    replaced_element(Element, Key, Value, ElementFound, NewElement),
+    replaced_attributes(Elements, Key, Value, RestFound, NewElements),
+    found_either(ElementFound, RestFound, Found).
+
+replaced_element(attribute(ElementKey, _), Key, Value, true, attribute(Key, Value)) :-
+    ElementKey == Key.
+replaced_element(attribute(ElementKey, ElementValue), Key, _, false, attribute(ElementKey, ElementValue)) :-
+    ElementKey \== Key.
+
+found_either(true, _, true).
+found_either(false, Found, Found).
+
+hypothesis_with_key(true, Replaced, _, _, Replaced).
+hypothesis_with_key(false, Replaced, Key, Value, Hypothesis) :-
+    append(Replaced, [attribute(Key, Value)], Hypothesis).
+
+:- end_module(queries).

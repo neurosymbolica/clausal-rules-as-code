@@ -150,28 +150,3 @@ attestation_t(Value, false) :-
 attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
-
-test(an_empty_profile_has_no_problem) :-
-    gdpr_churches_and_religious_associations_input_problems([], Problems),
-    Problems == [].
-test(a_well_formed_profile_has_no_problem) :-
-    gdpr_churches_and_religious_associations_input_problems([attribute(body_is_church_or_religious_association_or_community, true), attribute(comprehensive_rules_relating_to_protection_with_regard_to_processing, unsure), attribute(rules_applied_at_entry_into_force_of_the_regulation, attested(true, attestation(host, today, reason, none)))], Problems),
-    Problems == [].
-test(a_non_list_is_not_a_profile) :-
-    gdpr_churches_and_religious_associations_input_problems(profile, Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_a_profile) :-
-    gdpr_churches_and_religious_associations_input_problems(_, Problems),
-    Problems == [wrong_type(profile)].
-test(a_repeated_key_is_a_duplicate) :-
-    gdpr_churches_and_religious_associations_input_problems([attribute(supervisory_authority_is_specific, true), attribute(supervisory_authority_is_specific, maybe)], Problems),
-    Problems == [duplicate_key(supervisory_authority_is_specific)].
-test(a_crisp_key_given_unsure_is_wrong_type) :-
-    gdpr_churches_and_religious_associations_input_problems([attribute(rules_applied_in_a_member_state, unsure)], Problems),
-    Problems == [wrong_type(rules_applied_in_a_member_state)].
-test(an_unbound_attestation_argument_is_wrong_type) :-
-    gdpr_churches_and_religious_associations_input_problems([attribute(specific_authority_fulfils_chapter_vi_conditions, attested(true, attestation(host, _, reason, none)))], Problems),
-    Problems == [wrong_type(specific_authority_fulfils_chapter_vi_conditions)].
-test(a_key_outside_the_contract_is_unknown) :-
-    gdpr_churches_and_religious_associations_input_problems([attribute(colour, red), attribute(colour, blue)], Problems),
-    Problems == [unknown_key(colour)].

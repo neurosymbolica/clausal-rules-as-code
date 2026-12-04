@@ -4,263 +4,290 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_processor_contract_processor_contract_status, [decide_processor_contract/2, contract_missing_stipulations/2, contract_checklist/2, processor_contract_outside_facts/2, decide_processor_contract_status/2, processor_contract_status_status/2, processor_contract_status_checklist/2, processor_contract_status_decision_resolvable/1, processor_contract_status_status_values/1]).
+:- use_module(m__eu_data_protection_gdpr_processor_contract_processor_contract_status, [decide_processor_contract/2, processor_contract_status/2, contract_missing_stipulations/2, contract_checklist/2, processor_contract_outside_facts/2, decide_processor_contract_status/2, processor_contract_status_status/2, processor_contract_status_checklist/2, processor_contract_status_decision_resolvable/1, processor_contract_status_status_values/1]).
+:- use_module(m__eu_data_protection_gdpr_processor_contract_kernel, [gdpr_processor_contract_input_problems/2]).
+:- use_module(m__eu_data_protection_gdpr_processor_contract_queries, [gdpr_processor_contract_what_if/4]).
 :- use_module(m__eu_data_protection_gdpr_processor_contract_fixtures, [gdpr_processor_contract_subject/1, gdpr_processor_contract_profile_for/2, gdpr_processor_contract_assess/2]).
 
-citations_without_subprocessor([cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_2)]).
+base_citations([cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_2)]).
 
-citations_specific_written(Citations) :-
-    citations_without_subprocessor(Base),
-    append(Base, [cite(eu_reg_2016_679_art_28_4)], Citations).
+general_written_citations([cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_2), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_4)]).
 
-citations_general_written([cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_2), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_4)]).
+expected_verdict(eligible_no_subprocessor, processor_contract_verdict(eligible, [], Citations)) :-
+    base_citations(Citations).
+expected_verdict(ineligible_missing_audit_rights, processor_contract_verdict(ineligible, [stipulates_information_and_audit_rights], [cite(eu_reg_2016_679_art_28_3_h)])).
+expected_verdict(ineligible_missing_audit_and_writing, processor_contract_verdict(ineligible, [contract_in_writing, stipulates_information_and_audit_rights], [cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_3_h)])).
+expected_verdict(ineligible_governed_by_third_country_law, processor_contract_verdict(ineligible, [contract_governed_by_union_or_member_state_law], [cite(eu_reg_2016_679_art_28_3)])).
+expected_verdict(eligible_specific_written, processor_contract_verdict(eligible, [], Citations)) :-
+    base_citations(BaseCitations),
+    append(BaseCitations, [cite(eu_reg_2016_679_art_28_4)], Citations).
+expected_verdict(ineligible_authorisation_after_engagement, processor_contract_verdict(ineligible, [subprocessor_authorisation_given_before_engagement], [cite(eu_reg_2016_679_art_28_2)])).
+expected_verdict(eligible_general_written, processor_contract_verdict(eligible, [], Citations)) :-
+    general_written_citations(Citations).
+expected_verdict(ineligible_no_opportunity_to_object, processor_contract_verdict(ineligible, [controller_given_opportunity_to_object], [cite(eu_reg_2016_679_art_28_2)])).
+expected_verdict(ineligible_no_authorisation, processor_contract_verdict(ineligible, [subprocessor_authorisation], [cite(eu_reg_2016_679_art_28_2)])).
+expected_verdict(not_applicable_not_on_behalf, processor_contract_verdict(not_applicable, [], [cite(eu_reg_2016_679_art_4_8)])).
+expected_verdict(indeterminate_absent_role_gate, processor_contract_verdict(indeterminate([processing_on_behalf_of_controller]), [], [])).
+expected_verdict(referred_role_unsure, processor_contract_verdict(needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), [inputs_relied_on([processing_on_behalf_of_controller - unsure, standard_clauses_adopted - absent])]), [], [])).
+expected_verdict(referred_processor_became_controller, processor_contract_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - true, standard_clauses_adopted - absent])]), [], [])).
+expected_verdict(indeterminate_missing_duration, processor_contract_verdict(indeterminate([contract_sets_out_duration]), [], [])).
+expected_verdict(referred_unsure_binding, processor_contract_verdict(needs_legal_review(open_textured(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3)), [inputs_relied_on([contract_binding_on_processor - unsure, contract_governed_by_union_or_member_state_law - true, processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - false, processor_provides_sufficient_guarantees - true, standard_clauses_adopted - absent])]), [], [])).
+expected_verdict(eligible_article_29_true, processor_contract_verdict(eligible, [], Citations)) :-
+    base_citations(Citations).
+expected_verdict(eligible_article_29_law_requires, processor_contract_verdict(eligible, [], Citations)) :-
+    base_citations(Citations).
+expected_verdict(ineligible_article_29_law_does_not_require, processor_contract_verdict(ineligible, [processing_only_on_controller_instructions], [cite(eu_reg_2016_679_art_29)])).
+expected_verdict(referred_article_29_law_absent, processor_contract_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_29), cite(eu_reg_2016_679_art_29)), [resolution(cite(eu_reg_2016_679_art_29), not_attempted), inputs_relied_on([contract_binding_on_processor - true, contract_governed_by_union_or_member_state_law - true, processing_on_behalf_of_controller - true, processing_required_by_union_or_member_state_law - absent, processor_determines_purposes_and_means - false, processor_provides_sufficient_guarantees - true, standard_clauses_adopted - absent])]), [], [])).
+expected_verdict(eligible_with_standard_clauses, processor_contract_verdict(eligible, [], Citations)) :-
+    base_citations(Citations).
+expected_verdict(input_problems_duplicate_and_unknown, processor_contract_verdict(input_problems([duplicate_key(contract_in_writing), unknown_key(colour)]), [], [])).
 
-expected_verdict(eligible_without_subprocessor, processor_contract_status_verdict(eligible, Citations)) :-
-    citations_without_subprocessor(Citations).
-expected_verdict(eligible_with_standard_clauses_recorded, processor_contract_status_verdict(eligible, Citations)) :-
-    citations_without_subprocessor(Citations).
-expected_verdict(near_miss_malformed_standard_clauses, processor_contract_status_verdict(input_problems([wrong_type(standard_clauses_adopted)]), [])).
-expected_verdict(near_miss_missing_point_h, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_3_h)])).
-expected_verdict(near_miss_partial_point_a_recorded_false, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_3_a)])).
-expected_verdict(near_miss_third_country_law, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_3)])).
-expected_verdict(near_miss_insufficient_guarantees, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_1)])).
-expected_verdict(eligible_specific_written_authorisation, processor_contract_status_verdict(eligible, Citations)) :-
-    citations_specific_written(Citations).
-expected_verdict(near_miss_authorisation_none, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_2)])).
-expected_verdict(subprocessor_obligations_unsure, processor_contract_status_verdict(needs_legal_review(open_textured(subprocessor_obligations_same, cite(eu_reg_2016_679_art_28_4)), [inputs_relied_on([contract_binding_on_processor - true, contract_governed_by_union_or_member_state_law - true, processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - false, processor_provides_sufficient_guarantees - true, standard_clauses_adopted - absent, subprocessor_contract_governed_by_union_or_member_state_law - true, subprocessor_obligations_same - unsure, subprocessor_provides_sufficient_guarantees - true])]), [])).
-expected_verdict(eligible_general_written_authorisation, processor_contract_status_verdict(eligible, Citations)) :-
-    citations_general_written(Citations).
-expected_verdict(near_miss_general_written_without_objection_opportunity, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_2)])).
-expected_verdict(not_applicable_not_on_behalf, processor_contract_status_verdict(not_applicable, [cite(eu_reg_2016_679_art_4_8)])).
-expected_verdict(role_controller_deferred, processor_contract_status_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - true, standard_clauses_adopted - absent])]), [])).
-expected_verdict(role_processing_unsure, processor_contract_status_verdict(needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), [inputs_relied_on([processing_on_behalf_of_controller - unsure, standard_clauses_adopted - absent])]), [])).
-expected_verdict(role_purposes_and_means_unsure, processor_contract_status_verdict(needs_legal_review(open_textured(processor_determines_purposes_and_means, cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - unsure, standard_clauses_adopted - absent])]), [])).
-expected_verdict(role_processing_absent, processor_contract_status_verdict(indeterminate([processing_on_behalf_of_controller]), [])).
-expected_verdict(role_purposes_and_means_absent, processor_contract_status_verdict(indeterminate([processor_determines_purposes_and_means]), [])).
-expected_verdict(absent_keys_list_all, processor_contract_status_verdict(indeterminate([contract_in_writing, stipulates_security_measures]), [])).
-expected_verdict(near_miss_unmet_dominates_absence, processor_contract_status_verdict(ineligible, [cite(eu_reg_2016_679_art_28_3_c)])).
-expected_verdict(checklist_binding_unsure, processor_contract_status_verdict(needs_legal_review(open_textured(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3)), [inputs_relied_on([contract_binding_on_processor - unsure, contract_governed_by_union_or_member_state_law - true, processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - false, processor_provides_sufficient_guarantees - true, standard_clauses_adopted - absent])]), [])).
-expected_verdict(unread_keys_ignored, processor_contract_status_verdict(eligible, Citations)) :-
-    citations_without_subprocessor(Citations).
-expected_verdict(input_problems_mixed, processor_contract_status_verdict(input_problems([wrong_type(contract_in_writing), duplicate_key(subprocessor_engaged), unknown_key(stray_key)]), [])).
-
-matches_expectation(Subject) :-
-    findall(Expected, expected_verdict(Subject, Expected), [Expected]),
+subject_resolves(Subject) :-
+    expected_verdict(Subject, Expected),
     findall(Verdict, gdpr_processor_contract_assess(Subject, Verdict), Verdicts),
     Verdicts == [Expected].
 
-resolves_as(Subject, Status) :-
+subject_status(Subject, Status) :-
     gdpr_processor_contract_profile_for(Subject, Profile),
-    findall(Found, processor_contract_status_status(Profile, Found), Statuses),
-    Statuses == [Status].
+    processor_contract_status(Profile, Status).
 
-status_of(Subject, Status) :-
+cited_item(checklist_item(_, cite(_), _)).
+
+checklist_is_cited(Subject) :-
     gdpr_processor_contract_profile_for(Subject, Profile),
-    processor_contract_status_status(Profile, Status).
+    contract_checklist(Profile, [Item|Items]),
+    maplist(cited_item, [Item|Items]).
 
-checklist_of(Subject, Items) :-
-    gdpr_processor_contract_profile_for(Subject, Profile),
-    processor_contract_status_checklist(Profile, Items).
+test(every_registered_subject_has_its_expected_verdict) :-
+    findall(Subject, gdpr_processor_contract_subject(Subject), Subjects),
+    length(Subjects, 21),
+    maplist(subject_resolves, Subjects).
+test(eligible_no_subprocessor_resolves) :-
+    subject_resolves(eligible_no_subprocessor).
+test(ineligible_missing_audit_rights_resolves) :-
+    subject_resolves(ineligible_missing_audit_rights).
+test(ineligible_missing_audit_and_writing_resolves) :-
+    subject_resolves(ineligible_missing_audit_and_writing).
+test(ineligible_governed_by_third_country_law_resolves) :-
+    subject_resolves(ineligible_governed_by_third_country_law).
+test(eligible_specific_written_resolves) :-
+    subject_resolves(eligible_specific_written).
+test(ineligible_authorisation_after_engagement_resolves) :-
+    subject_resolves(ineligible_authorisation_after_engagement).
+test(eligible_general_written_resolves) :-
+    subject_resolves(eligible_general_written).
+test(ineligible_no_opportunity_to_object_resolves) :-
+    subject_resolves(ineligible_no_opportunity_to_object).
+test(ineligible_no_authorisation_resolves) :-
+    subject_resolves(ineligible_no_authorisation).
+test(not_applicable_not_on_behalf_resolves) :-
+    subject_resolves(not_applicable_not_on_behalf).
+test(indeterminate_absent_role_gate_resolves) :-
+    subject_resolves(indeterminate_absent_role_gate).
+test(referred_role_unsure_resolves) :-
+    subject_resolves(referred_role_unsure).
+test(referred_processor_became_controller_resolves) :-
+    subject_resolves(referred_processor_became_controller).
+test(indeterminate_missing_duration_resolves) :-
+    subject_resolves(indeterminate_missing_duration).
+test(referred_unsure_binding_resolves) :-
+    subject_resolves(referred_unsure_binding).
+test(eligible_article_29_true_resolves) :-
+    subject_resolves(eligible_article_29_true).
+test(eligible_article_29_law_requires_resolves) :-
+    subject_resolves(eligible_article_29_law_requires).
+test(ineligible_article_29_law_does_not_require_resolves) :-
+    subject_resolves(ineligible_article_29_law_does_not_require).
+test(referred_article_29_law_absent_resolves) :-
+    subject_resolves(referred_article_29_law_absent).
+test(eligible_with_standard_clauses_resolves) :-
+    subject_resolves(eligible_with_standard_clauses).
+test(input_problems_duplicate_and_unknown_resolves) :-
+    subject_resolves(input_problems_duplicate_and_unknown).
+test(complete_contract_status_is_eligible) :-
+    subject_status(eligible_no_subprocessor, eligible).
+test(missing_audit_rights_status_is_ineligible) :-
+    subject_status(ineligible_missing_audit_rights, ineligible).
+test(third_country_law_status_is_ineligible) :-
+    subject_status(ineligible_governed_by_third_country_law, ineligible).
+test(specific_written_status_is_eligible) :-
+    subject_status(eligible_specific_written, eligible).
+test(authorisation_after_engagement_status_is_ineligible) :-
+    subject_status(ineligible_authorisation_after_engagement, ineligible).
+test(general_written_status_is_eligible) :-
+    subject_status(eligible_general_written, eligible).
+test(no_opportunity_to_object_status_is_ineligible) :-
+    subject_status(ineligible_no_opportunity_to_object, ineligible).
+test(no_authorisation_status_is_ineligible) :-
+    subject_status(ineligible_no_authorisation, ineligible).
+test(not_on_behalf_status_is_not_applicable) :-
+    subject_status(not_applicable_not_on_behalf, not_applicable).
+test(article_29_law_requires_status_is_eligible) :-
+    subject_status(eligible_article_29_law_requires, eligible).
+test(article_29_law_does_not_require_status_is_ineligible) :-
+    subject_status(ineligible_article_29_law_does_not_require, ineligible).
+test(status_has_exactly_one_solution) :-
+    gdpr_processor_contract_profile_for(eligible_general_written, Profile),
+    findall(Status, processor_contract_status(Profile, Status), Statuses),
+    Statuses == [eligible].
+test(decide_has_exactly_one_solution) :-
+    gdpr_processor_contract_profile_for(referred_article_29_law_absent, Profile),
+    findall(Verdict, decide_processor_contract(Profile, Verdict), Verdicts),
+    length(Verdicts, 1).
+test(missing_stipulations_list_every_unmet_limb) :-
+    gdpr_processor_contract_profile_for(ineligible_missing_audit_and_writing, Profile),
+    contract_missing_stipulations(Profile, [contract_in_writing, stipulates_information_and_audit_rights]).
+test(complete_contract_misses_nothing) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, Profile),
+    contract_missing_stipulations(Profile, []).
+test(input_problems_miss_nothing) :-
+    gdpr_processor_contract_profile_for(input_problems_duplicate_and_unknown, Profile),
+    contract_missing_stipulations(Profile, []).
+test(checklist_is_non_empty_and_cited_for_every_judged_subject) :-
+    maplist(checklist_is_cited, [eligible_no_subprocessor, ineligible_missing_audit_rights, ineligible_missing_audit_and_writing, ineligible_governed_by_third_country_law, eligible_specific_written, ineligible_authorisation_after_engagement, eligible_general_written, ineligible_no_opportunity_to_object, ineligible_no_authorisation, not_applicable_not_on_behalf, indeterminate_absent_role_gate, referred_role_unsure, referred_processor_became_controller, indeterminate_missing_duration, referred_unsure_binding, eligible_article_29_true, eligible_article_29_law_requires, ineligible_article_29_law_does_not_require, referred_article_29_law_absent, eligible_with_standard_clauses]).
+test(checklist_marks_the_missing_point) :-
+    gdpr_processor_contract_profile_for(ineligible_missing_audit_rights, Profile),
+    contract_checklist(Profile, Items),
+    member(checklist_item(stipulates_information_and_audit_rights, cite(eu_reg_2016_679_art_28_3_h), unmet), Items).
+test(checklist_marks_an_absent_key) :-
+    gdpr_processor_contract_profile_for(indeterminate_missing_duration, Profile),
+    contract_checklist(Profile, Items),
+    member(checklist_item(contract_sets_out_duration, cite(eu_reg_2016_679_art_28_3), open_by_absence), Items).
+test(checklist_marks_an_unsure_judgement) :-
+    gdpr_processor_contract_profile_for(referred_unsure_binding, Profile),
+    contract_checklist(Profile, Items),
+    member(checklist_item(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3), open_by_judgement), Items).
+test(checklist_never_lists_article_29) :-
+    gdpr_processor_contract_profile_for(ineligible_article_29_law_does_not_require, Profile),
+    contract_checklist(Profile, Items),
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, BaseProfile),
+    contract_checklist(BaseProfile, BaseItems),
+    Items == BaseItems.
+test(input_problems_give_an_empty_checklist) :-
+    gdpr_processor_contract_profile_for(input_problems_duplicate_and_unknown, Profile),
+    contract_checklist(Profile, []).
+test(facade_checklist_agrees_with_the_spec_relation) :-
+    gdpr_processor_contract_profile_for(eligible_general_written, Profile),
+    processor_contract_status_checklist(Profile, FacadeItems),
+    contract_checklist(Profile, Items),
+    FacadeItems == Items.
+test(absent_standard_clauses_are_recorded_as_absent) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, Profile),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, absent)]).
+test(attested_standard_clauses_are_recorded_as_given) :-
+    gdpr_processor_contract_profile_for(eligible_with_standard_clauses, Profile),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)))]).
+test(the_article_29_law_fact_is_never_an_outside_fact_item) :-
+    gdpr_processor_contract_profile_for(ineligible_article_29_law_does_not_require, Profile),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, absent)]).
+test(outside_facts_with_input_problems) :-
+    gdpr_processor_contract_profile_for(input_problems_duplicate_and_unknown, Profile),
+    processor_contract_outside_facts(Profile, input_problems([duplicate_key(contract_in_writing), unknown_key(colour)])).
+test(url_term_destructures) :-
+    Evidence = url('https://eur-lex.europa.eu/', retrieved_moment),
+    Evidence = url(Address, RetrievedAt),
+    Address == 'https://eur-lex.europa.eu/',
+    RetrievedAt == retrieved_moment.
+test(url_evidence_is_recorded_as_given_and_keeps_eligible) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, BaseProfile),
+    Attested = attested(true, attestation(host, moment, reason, url('https://eur-lex.europa.eu/', retrieved_moment))),
+    Profile = [attribute(standard_clauses_adopted, Attested)|BaseProfile],
+    gdpr_processor_contract_input_problems(Profile, []),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, Attested)]),
+    processor_contract_status(Profile, eligible).
+test(document_term_destructures) :-
+    Evidence = document(upload_identifier, digest),
+    Evidence = document(UploadIdentifier, Digest),
+    UploadIdentifier == upload_identifier,
+    Digest == digest.
+test(document_evidence_is_recorded_as_given_and_keeps_eligible) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, BaseProfile),
+    Attested = attested(false, attestation(host, moment, reason, document(upload_identifier, digest))),
+    Profile = [attribute(standard_clauses_adopted, Attested)|BaseProfile],
+    gdpr_processor_contract_input_problems(Profile, []),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, Attested)]),
+    processor_contract_status(Profile, eligible).
+test(provenance_term_destructures) :-
+    Item = provenance(checklist_outcome, [cite(eu_reg_2016_679_art_28_3)]),
+    Item = provenance(Clause, Citations),
+    Clause == checklist_outcome,
+    Citations == [cite(eu_reg_2016_679_art_28_3)].
+test(provenance_is_not_in_the_scored_context) :-
+    gdpr_processor_contract_profile_for(referred_processor_became_controller, Profile),
+    processor_contract_status(Profile, needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on(_)])).
+test(a_complete_profile_has_no_input_problem) :-
+    gdpr_processor_contract_profile_for(eligible_general_written, Profile),
+    gdpr_processor_contract_input_problems(Profile, []).
+test(a_non_list_profile_is_wrong_type) :-
+    gdpr_processor_contract_input_problems(not_a_list, [wrong_type(profile)]).
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    gdpr_processor_contract_input_problems([attribute(contract_in_writing, unsure)], [wrong_type(contract_in_writing)]).
+test(what_if_restoring_the_audit_clause_makes_it_eligible) :-
+    gdpr_processor_contract_profile_for(ineligible_missing_audit_rights, Profile),
+    gdpr_processor_contract_what_if(Profile, stipulates_information_and_audit_rights, true, eligible).
+test(what_if_dropping_security_measures_makes_it_ineligible) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, Profile),
+    gdpr_processor_contract_what_if(Profile, stipulates_security_measures, false, ineligible).
+test(facade_verdict_carries_status_and_citations) :-
+    gdpr_processor_contract_profile_for(not_applicable_not_on_behalf, Profile),
+    decide_processor_contract_status(Profile, processor_contract_status_verdict(not_applicable, [cite(eu_reg_2016_679_art_4_8)])).
+test(facade_status_agrees_with_the_spec_relation) :-
+    gdpr_processor_contract_profile_for(ineligible_no_authorisation, Profile),
+    processor_contract_status_status(Profile, ineligible).
+test(every_subject_is_resolvable) :-
+    findall(Subject, gdpr_processor_contract_subject(Subject), Subjects),
+    maplist(subject_is_resolvable, Subjects).
+test(the_bare_status_vocabulary) :-
+    processor_contract_status_status_values([eligible, ineligible, not_applicable]).
 
-checklist_non_empty(Subject) :-
-    checklist_of(Subject, [checklist_item(_, cite(_), _)|_]).
+test(complete_contract_is_not_ineligible, fail) :-
+    subject_status(eligible_no_subprocessor, ineligible).
+test(missing_audit_rights_is_not_eligible, fail) :-
+    subject_status(ineligible_missing_audit_rights, eligible).
+test(third_country_law_is_not_eligible, fail) :-
+    subject_status(ineligible_governed_by_third_country_law, eligible).
+test(authorisation_after_engagement_is_not_eligible, fail) :-
+    subject_status(ineligible_authorisation_after_engagement, eligible).
+test(no_opportunity_to_object_is_not_eligible, fail) :-
+    subject_status(ineligible_no_opportunity_to_object, eligible).
+test(no_authorisation_is_not_eligible, fail) :-
+    subject_status(ineligible_no_authorisation, eligible).
+test(not_on_behalf_is_not_eligible, fail) :-
+    subject_status(not_applicable_not_on_behalf, eligible).
+test(on_behalf_is_not_not_applicable, fail) :-
+    subject_status(eligible_no_subprocessor, not_applicable).
+test(absent_role_gate_is_not_eligible, fail) :-
+    subject_status(indeterminate_absent_role_gate, eligible).
+test(missing_duration_is_not_eligible, fail) :-
+    subject_status(indeterminate_missing_duration, eligible).
+test(unsure_binding_is_not_eligible, fail) :-
+    subject_status(referred_unsure_binding, eligible).
+test(became_controller_is_not_eligible, fail) :-
+    subject_status(referred_processor_became_controller, eligible).
+test(article_29_law_does_not_require_is_not_eligible, fail) :-
+    subject_status(ineligible_article_29_law_does_not_require, eligible).
+test(article_29_law_absent_is_not_eligible, fail) :-
+    subject_status(referred_article_29_law_absent, eligible).
+test(the_bare_atom_indeterminate_is_never_returned, fail) :-
+    subject_status(indeterminate_missing_duration, indeterminate).
+test(checklist_lists_article_29_never, fail) :-
+    gdpr_processor_contract_profile_for(ineligible_article_29_law_does_not_require, Profile),
+    contract_checklist(Profile, Items),
+    member(checklist_item(processing_only_on_controller_instructions, _, _), Items).
+test(document_evidence_does_not_make_it_ineligible, fail) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, BaseProfile),
+    Attested = attested(false, attestation(host, moment, reason, document(upload_identifier, digest))),
+    processor_contract_status([attribute(standard_clauses_adopted, Attested)|BaseProfile], ineligible).
+test(what_if_dropping_security_measures_is_not_eligible, fail) :-
+    gdpr_processor_contract_profile_for(eligible_no_subprocessor, Profile),
+    gdpr_processor_contract_what_if(Profile, stipulates_security_measures, false, eligible).
 
-resolvable(Subject) :-
+subject_is_resolvable(Subject) :-
     gdpr_processor_contract_profile_for(Subject, Profile),
     processor_contract_status_decision_resolvable(Profile).
 
-item_met(checklist_item(_, cite(_), met)).
-
-verdicts_of(Subject, Verdicts) :-
-    gdpr_processor_contract_profile_for(Subject, Profile),
-    findall(Verdict, decide_processor_contract(Profile, Verdict), Verdicts).
-
-missing_of(Subject, MissingLists) :-
-    gdpr_processor_contract_profile_for(Subject, Profile),
-    findall(Missing, contract_missing_stipulations(Profile, Missing), MissingLists).
-
-order_checklists_of(Subject, ItemLists) :-
-    gdpr_processor_contract_profile_for(Subject, Profile),
-    findall(Items, contract_checklist(Profile, Items), ItemLists).
-
-outside_facts_of(Subject, OutsideFactLists) :-
-    gdpr_processor_contract_profile_for(Subject, Profile),
-    findall(OutsideFacts, processor_contract_outside_facts(Profile, OutsideFacts), OutsideFactLists).
-
-well_formed_subjects([eligible_without_subprocessor, eligible_with_standard_clauses_recorded, near_miss_missing_point_h, near_miss_partial_point_a_recorded_false, near_miss_third_country_law, near_miss_insufficient_guarantees, eligible_specific_written_authorisation, near_miss_authorisation_none, subprocessor_obligations_unsure, eligible_general_written_authorisation, near_miss_general_written_without_objection_opportunity, not_applicable_not_on_behalf, role_controller_deferred, role_processing_unsure, role_purposes_and_means_unsure, role_processing_absent, role_purposes_and_means_absent, absent_keys_list_all, near_miss_unmet_dominates_absence, checklist_binding_unsure, unread_keys_ignored]).
-
-test(every_subject_resolves_once_to_its_expected_verdict) :-
-    findall(Subject, gdpr_processor_contract_subject(Subject), Subjects),
-    length(Subjects, 23),
-    maplist(matches_expectation, Subjects).
-test(every_subject_is_resolvable) :-
-    findall(Subject, gdpr_processor_contract_subject(Subject), Subjects),
-    maplist(resolvable, Subjects).
-test(every_well_formed_subject_has_a_non_empty_checklist) :-
-    well_formed_subjects(Subjects),
-    maplist(checklist_non_empty, Subjects).
-test(status_values_are_the_bare_atoms) :-
-    processor_contract_status_status_values([eligible, ineligible, not_applicable]).
-test(eligible_without_subprocessor_is_eligible) :-
-    resolves_as(eligible_without_subprocessor, eligible).
-test(missing_point_h_is_ineligible) :-
-    resolves_as(near_miss_missing_point_h, ineligible).
-test(partial_point_a_is_ineligible) :-
-    resolves_as(near_miss_partial_point_a_recorded_false, ineligible).
-test(third_country_law_is_ineligible) :-
-    resolves_as(near_miss_third_country_law, ineligible).
-test(insufficient_guarantees_is_ineligible) :-
-    resolves_as(near_miss_insufficient_guarantees, ineligible).
-test(not_on_behalf_is_not_applicable) :-
-    resolves_as(not_applicable_not_on_behalf, not_applicable).
-test(controller_by_purposes_and_means_is_deferred) :-
-    resolves_as(role_controller_deferred, needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - true, standard_clauses_adopted - absent])])).
-test(unsure_processing_refers_at_once) :-
-    status_of(role_processing_unsure, needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), _)).
-test(unsure_purposes_and_means_refers) :-
-    status_of(role_purposes_and_means_unsure, needs_legal_review(open_textured(processor_determines_purposes_and_means, cite(eu_reg_2016_679_art_28_10)), _)).
-test(absent_processing_names_only_the_role_key) :-
-    resolves_as(role_processing_absent, indeterminate([processing_on_behalf_of_controller])).
-test(absent_purposes_and_means_is_indeterminate) :-
-    resolves_as(role_purposes_and_means_absent, indeterminate([processor_determines_purposes_and_means])).
-test(absent_keys_are_all_listed) :-
-    resolves_as(absent_keys_list_all, indeterminate([contract_in_writing, stipulates_security_measures])).
-test(an_unmet_limb_dominates_an_absent_key) :-
-    resolves_as(near_miss_unmet_dominates_absence, ineligible).
-test(unsure_binding_refers_with_its_point) :-
-    status_of(checklist_binding_unsure, needs_legal_review(open_textured(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3)), _)).
-test(specific_written_authorisation_is_eligible) :-
-    resolves_as(eligible_specific_written_authorisation, eligible).
-test(no_authorisation_is_ineligible) :-
-    resolves_as(near_miss_authorisation_none, ineligible).
-test(unsure_subprocessor_obligations_refer) :-
-    status_of(subprocessor_obligations_unsure, needs_legal_review(open_textured(subprocessor_obligations_same, cite(eu_reg_2016_679_art_28_4)), _)).
-test(general_written_authorisation_is_eligible) :-
-    resolves_as(eligible_general_written_authorisation, eligible).
-test(general_written_without_objection_is_ineligible) :-
-    resolves_as(near_miss_general_written_without_objection_opportunity, ineligible).
-test(recorded_standard_clauses_do_not_change_the_status) :-
-    resolves_as(eligible_with_standard_clauses_recorded, eligible).
-test(malformed_standard_clauses_are_an_input_problem) :-
-    resolves_as(near_miss_malformed_standard_clauses, input_problems([wrong_type(standard_clauses_adopted)])).
-test(unread_keys_do_not_change_the_answer) :-
-    resolves_as(unread_keys_ignored, eligible).
-test(mixed_input_problems_come_first) :-
-    resolves_as(input_problems_mixed, input_problems([wrong_type(contract_in_writing), duplicate_key(subprocessor_engaged), unknown_key(stray_key)])).
-test(complete_contract_checklist_is_twenty_one_met_items) :-
-    checklist_of(eligible_without_subprocessor, Items),
-    length(Items, 21),
-    maplist(item_met, Items).
-test(general_written_checklist_reads_every_subprocessor_limb) :-
-    checklist_of(eligible_general_written_authorisation, Items),
-    length(Items, 29),
-    maplist(item_met, Items).
-test(missing_point_h_item_is_unmet_with_its_citation) :-
-    checklist_of(near_miss_missing_point_h, Items),
-    member(checklist_item(stipulates_information_and_audit_rights, cite(eu_reg_2016_679_art_28_3_h), unmet), Items).
-test(unsure_binding_item_is_open_by_judgement) :-
-    checklist_of(checklist_binding_unsure, [checklist_item(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3), open_by_judgement)|_]).
-test(checklist_is_independent_of_the_role_gates) :-
-    checklist_of(not_applicable_not_on_behalf, Items),
-    length(Items, 21),
-    maplist(item_met, Items).
-test(input_problems_give_an_empty_checklist) :-
-    checklist_of(input_problems_mixed, []).
-test(decide_processor_contract_eligible_once) :-
-    verdicts_of(eligible_without_subprocessor, Verdicts),
-    citations_without_subprocessor(Citations),
-    Verdicts == [processor_contract_verdict(eligible, [], Citations)].
-test(decide_processor_contract_ineligible_lists_the_missing_limb) :-
-    verdicts_of(near_miss_insufficient_guarantees, Verdicts),
-    Verdicts == [processor_contract_verdict(ineligible, [processor_provides_sufficient_guarantees], [cite(eu_reg_2016_679_art_28_1)])].
-test(decide_processor_contract_not_applicable) :-
-    verdicts_of(not_applicable_not_on_behalf, Verdicts),
-    Verdicts == [processor_contract_verdict(not_applicable, [], [cite(eu_reg_2016_679_art_4_8)])].
-test(decide_processor_contract_indeterminate) :-
-    verdicts_of(absent_keys_list_all, Verdicts),
-    Verdicts == [processor_contract_verdict(indeterminate([contract_in_writing, stipulates_security_measures]), [], [])].
-test(decide_processor_contract_needs_legal_review) :-
-    verdicts_of(role_controller_deferred, Verdicts),
-    Verdicts == [processor_contract_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller - true, processor_determines_purposes_and_means - true, standard_clauses_adopted - absent])]), [], [])].
-test(decide_processor_contract_input_problems) :-
-    verdicts_of(input_problems_mixed, Verdicts),
-    Verdicts == [processor_contract_verdict(input_problems([wrong_type(contract_in_writing), duplicate_key(subprocessor_engaged), unknown_key(stray_key)]), [], [])].
-test(contract_missing_stipulations_names_point_h) :-
-    missing_of(near_miss_missing_point_h, MissingLists),
-    MissingLists == [[stipulates_information_and_audit_rights]].
-test(contract_missing_stipulations_is_empty_when_eligible) :-
-    missing_of(eligible_without_subprocessor, MissingLists),
-    MissingLists == [[]].
-test(contract_missing_stipulations_is_empty_when_indeterminate) :-
-    missing_of(absent_keys_list_all, MissingLists),
-    MissingLists == [[]].
-test(contract_missing_stipulations_is_empty_with_input_problems) :-
-    missing_of(input_problems_mixed, MissingLists),
-    MissingLists == [[]].
-test(contract_checklist_lists_twenty_one_met_items_once) :-
-    order_checklists_of(eligible_without_subprocessor, ItemLists),
-    ItemLists = [Items],
-    length(Items, 21),
-    maplist(item_met, Items).
-test(contract_checklist_marks_the_unmet_point) :-
-    order_checklists_of(near_miss_authorisation_none, [Items]),
-    member(checklist_item(subprocessor_authorisation, cite(eu_reg_2016_679_art_28_2), unmet), Items).
-test(contract_checklist_marks_an_absent_key) :-
-    order_checklists_of(absent_keys_list_all, [Items]),
-    member(checklist_item(contract_in_writing, cite(eu_reg_2016_679_art_28_9), open_by_absence), Items).
-test(contract_checklist_marks_an_unsure_judgement) :-
-    order_checklists_of(subprocessor_obligations_unsure, [Items]),
-    member(checklist_item(subprocessor_obligations_same, cite(eu_reg_2016_679_art_28_4), open_by_judgement), Items).
-test(contract_checklist_is_empty_with_input_problems) :-
-    order_checklists_of(input_problems_mixed, ItemLists),
-    ItemLists == [[]].
-test(processor_contract_outside_facts_records_an_absent_fact) :-
-    outside_facts_of(eligible_without_subprocessor, OutsideFactLists),
-    OutsideFactLists == [[outside_fact(standard_clauses_adopted, absent)]].
-test(processor_contract_outside_facts_copies_the_attested_term) :-
-    outside_facts_of(eligible_with_standard_clauses_recorded, OutsideFactLists),
-    OutsideFactLists == [[outside_fact(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)))]].
-test(processor_contract_outside_facts_copies_whatever_the_status) :-
-    outside_facts_of(unread_keys_ignored, OutsideFactLists),
-    OutsideFactLists == [[outside_fact(standard_clauses_adopted, attested(false, attestation(host, moment, reason, none)))]].
-test(processor_contract_outside_facts_with_input_problems) :-
-    outside_facts_of(near_miss_malformed_standard_clauses, OutsideFactLists),
-    OutsideFactLists == [input_problems([wrong_type(standard_clauses_adopted)])].
-
-test(missing_point_h_is_not_eligible, fail) :-
-    status_of(near_miss_missing_point_h, eligible).
-test(partial_point_a_is_not_eligible, fail) :-
-    status_of(near_miss_partial_point_a_recorded_false, eligible).
-test(third_country_law_is_not_eligible, fail) :-
-    status_of(near_miss_third_country_law, eligible).
-test(insufficient_guarantees_is_not_eligible, fail) :-
-    status_of(near_miss_insufficient_guarantees, eligible).
-test(not_on_behalf_is_not_eligible, fail) :-
-    status_of(not_applicable_not_on_behalf, eligible).
-test(controller_by_purposes_and_means_is_not_eligible, fail) :-
-    status_of(role_controller_deferred, eligible).
-test(unsure_processing_is_not_eligible, fail) :-
-    status_of(role_processing_unsure, eligible).
-test(an_unmet_limb_with_an_absent_key_is_not_indeterminate, fail) :-
-    status_of(near_miss_unmet_dominates_absence, indeterminate(_)).
-test(unsure_binding_is_not_eligible, fail) :-
-    status_of(checklist_binding_unsure, eligible).
-test(no_authorisation_is_not_eligible, fail) :-
-    status_of(near_miss_authorisation_none, eligible).
-test(general_written_without_objection_is_not_eligible, fail) :-
-    status_of(near_miss_general_written_without_objection_opportunity, eligible).
-test(malformed_standard_clauses_are_not_eligible, fail) :-
-    status_of(near_miss_malformed_standard_clauses, eligible).
-test(mixed_input_problems_are_not_eligible, fail) :-
-    status_of(input_problems_mixed, eligible).
-test(input_problems_give_no_checklist_items, fail) :-
-    checklist_of(input_problems_mixed, [_|_]).
-test(decide_processor_contract_ineligible_is_not_eligible, fail) :-
-    gdpr_processor_contract_profile_for(near_miss_insufficient_guarantees, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(eligible, _, _)).
-
-cp_test_names([every_subject_resolves_once_to_its_expected_verdict, every_subject_is_resolvable, every_well_formed_subject_has_a_non_empty_checklist, status_values_are_the_bare_atoms, eligible_without_subprocessor_is_eligible, missing_point_h_is_ineligible, partial_point_a_is_ineligible, third_country_law_is_ineligible, insufficient_guarantees_is_ineligible, not_on_behalf_is_not_applicable, controller_by_purposes_and_means_is_deferred, unsure_processing_refers_at_once, unsure_purposes_and_means_refers, absent_processing_names_only_the_role_key, absent_purposes_and_means_is_indeterminate, absent_keys_are_all_listed, an_unmet_limb_dominates_an_absent_key, unsure_binding_refers_with_its_point, specific_written_authorisation_is_eligible, no_authorisation_is_ineligible, unsure_subprocessor_obligations_refer, general_written_authorisation_is_eligible, general_written_without_objection_is_ineligible, recorded_standard_clauses_do_not_change_the_status, malformed_standard_clauses_are_an_input_problem, unread_keys_do_not_change_the_answer, mixed_input_problems_come_first, complete_contract_checklist_is_twenty_one_met_items, general_written_checklist_reads_every_subprocessor_limb, missing_point_h_item_is_unmet_with_its_citation, unsure_binding_item_is_open_by_judgement, checklist_is_independent_of_the_role_gates, input_problems_give_an_empty_checklist, decide_processor_contract_eligible_once, decide_processor_contract_ineligible_lists_the_missing_limb, decide_processor_contract_not_applicable, decide_processor_contract_indeterminate, decide_processor_contract_needs_legal_review, decide_processor_contract_input_problems, contract_missing_stipulations_names_point_h, contract_missing_stipulations_is_empty_when_eligible, contract_missing_stipulations_is_empty_when_indeterminate, contract_missing_stipulations_is_empty_with_input_problems, contract_checklist_lists_twenty_one_met_items_once, contract_checklist_marks_the_unmet_point, contract_checklist_marks_an_absent_key, contract_checklist_marks_an_unsure_judgement, contract_checklist_is_empty_with_input_problems, processor_contract_outside_facts_records_an_absent_fact, processor_contract_outside_facts_copies_the_attested_term, processor_contract_outside_facts_copies_whatever_the_status, processor_contract_outside_facts_with_input_problems]).
-cp_test_fail_names([missing_point_h_is_not_eligible, partial_point_a_is_not_eligible, third_country_law_is_not_eligible, insufficient_guarantees_is_not_eligible, not_on_behalf_is_not_eligible, controller_by_purposes_and_means_is_not_eligible, unsure_processing_is_not_eligible, an_unmet_limb_with_an_absent_key_is_not_indeterminate, unsure_binding_is_not_eligible, no_authorisation_is_not_eligible, general_written_without_objection_is_not_eligible, malformed_standard_clauses_are_not_eligible, mixed_input_problems_are_not_eligible, input_problems_give_no_checklist_items, decide_processor_contract_ineligible_is_not_eligible]).
+cp_test_names([every_registered_subject_has_its_expected_verdict, eligible_no_subprocessor_resolves, ineligible_missing_audit_rights_resolves, ineligible_missing_audit_and_writing_resolves, ineligible_governed_by_third_country_law_resolves, eligible_specific_written_resolves, ineligible_authorisation_after_engagement_resolves, eligible_general_written_resolves, ineligible_no_opportunity_to_object_resolves, ineligible_no_authorisation_resolves, not_applicable_not_on_behalf_resolves, indeterminate_absent_role_gate_resolves, referred_role_unsure_resolves, referred_processor_became_controller_resolves, indeterminate_missing_duration_resolves, referred_unsure_binding_resolves, eligible_article_29_true_resolves, eligible_article_29_law_requires_resolves, ineligible_article_29_law_does_not_require_resolves, referred_article_29_law_absent_resolves, eligible_with_standard_clauses_resolves, input_problems_duplicate_and_unknown_resolves, complete_contract_status_is_eligible, missing_audit_rights_status_is_ineligible, third_country_law_status_is_ineligible, specific_written_status_is_eligible, authorisation_after_engagement_status_is_ineligible, general_written_status_is_eligible, no_opportunity_to_object_status_is_ineligible, no_authorisation_status_is_ineligible, not_on_behalf_status_is_not_applicable, article_29_law_requires_status_is_eligible, article_29_law_does_not_require_status_is_ineligible, status_has_exactly_one_solution, decide_has_exactly_one_solution, missing_stipulations_list_every_unmet_limb, complete_contract_misses_nothing, input_problems_miss_nothing, checklist_is_non_empty_and_cited_for_every_judged_subject, checklist_marks_the_missing_point, checklist_marks_an_absent_key, checklist_marks_an_unsure_judgement, checklist_never_lists_article_29, input_problems_give_an_empty_checklist, facade_checklist_agrees_with_the_spec_relation, absent_standard_clauses_are_recorded_as_absent, attested_standard_clauses_are_recorded_as_given, the_article_29_law_fact_is_never_an_outside_fact_item, outside_facts_with_input_problems, url_term_destructures, url_evidence_is_recorded_as_given_and_keeps_eligible, document_term_destructures, document_evidence_is_recorded_as_given_and_keeps_eligible, provenance_term_destructures, provenance_is_not_in_the_scored_context, a_complete_profile_has_no_input_problem, a_non_list_profile_is_wrong_type, a_crisp_key_given_unsure_is_wrong_type, what_if_restoring_the_audit_clause_makes_it_eligible, what_if_dropping_security_measures_makes_it_ineligible, facade_verdict_carries_status_and_citations, facade_status_agrees_with_the_spec_relation, every_subject_is_resolvable, the_bare_status_vocabulary]).
+cp_test_fail_names([complete_contract_is_not_ineligible, missing_audit_rights_is_not_eligible, third_country_law_is_not_eligible, authorisation_after_engagement_is_not_eligible, no_opportunity_to_object_is_not_eligible, no_authorisation_is_not_eligible, not_on_behalf_is_not_eligible, on_behalf_is_not_not_applicable, absent_role_gate_is_not_eligible, missing_duration_is_not_eligible, unsure_binding_is_not_eligible, became_controller_is_not_eligible, article_29_law_does_not_require_is_not_eligible, article_29_law_absent_is_not_eligible, the_bare_atom_indeterminate_is_never_returned, checklist_lists_article_29_never, document_evidence_does_not_make_it_ineligible, what_if_dropping_security_measures_is_not_eligible]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

@@ -3,7 +3,11 @@ id: eu/ai_act/conformity_marking_registration
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,10 +15,11 @@ modules:
   - "conformity_marking_registration"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES, grouped per submodule -- kept in
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
 # sync with the :- module(...) export lists re-exported via the package facade.
 public_interface:
   # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
   # -- conformity_marking_registration.clausal --
@@ -118,43 +123,42 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages this domain imports: none (only kit modules
-# formalize_lib and kit/deadline_lib, which are not backbone packages).
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. It imports only the kit (formalize_lib), no backbone package.
 uses: []
 
-scope: >-
-  For ONE AI system and its provider (and, for the registration of Art 49(3),
-  one deployer of it), under Regulation (EU) 2024/1689 (Artificial
-  Intelligence Act) as consolidated on 27 July 2026 (amended by Regulation (EU)
-  2026/1744): which conformity assessment procedure Art 43(1) to (3) gives the
-  system; who acts as notified body for the procedure of Annex VII (Art 43(1),
-  third subparagraph); whether a change asks for a new conformity assessment
-  (Art 43(4), Art 3(23)); which EU declaration of conformity Art 47(1) and (3)
-  asks for and whether it must still be kept ten years on (Art 47(1)); which
-  of five elements of the CE marking Art 48 asks for; which registration Art
-  49 asks of the provider or a deployer; and the item lists of Annexes VI, VII
-  (points 3.1 and 4.2), VIII and IX and of Art 49(4). Each answer is judged at
-  its date (Art 113(c)(i) and (ii)) and through the transitions of Art 111(1)
-  and (2). Out of scope: whether the system is an AI system, whether the
-  Regulation applies (Art 2), who holds which role (order scope-and-roles),
-  whether the system is high-risk (Art 6; the caller gives the classification
-  keys), whether a procedure, declaration, marking or registration was made
-  correctly, the standards themselves (Arts 40 to 42) and penalties (order
-  penalties). Open-textured judgements (significant changes, intended use,
-  substantial modification, affixing possible and warranted) are the caller's;
-  an unsure one that matters goes to a lawyer as needs_legal_review.
-  Drafter's readings, not a lawyer's.
+scope: "Regulation (EU) 2024/1689 (Artificial Intelligence Act), consolidated text
+  02024R1689-20260727 (as amended by Regulation (EU) 2026/1744, valid from 27 July
+  2026). For ONE AI system and its provider (or one deployer for registration):
+  which conformity assessment procedure Art 43(1) to (3) gives it; who acts as
+  notified body for the procedure of Annex VII (Art 43(1), third subparagraph);
+  whether a change asks for a new conformity assessment (Art 43(4), Art 3(23));
+  which EU declaration of conformity Art 47(1) and (3) asks for and whether it
+  must still be kept ten years on (Art 47(1)); which of five CE-marking elements
+  Art 48 asks for; which registration Art 49 asks of the provider or a deployer;
+  each judged at the dates of Art 113(c)(i) and (ii) and through the transitions
+  of Art 111(1) and (2); and the item lists of Annexes VI, VII (points 3.1 and
+  4.2), VIII (Sections A, B, C) and IX and of Art 49(4). Open-textured judgements
+  (significant changes, intended use, substantial modification, affixing possible
+  and warranted, putting into service by law-enforcement or Union bodies) are
+  handed to the user. Out of scope: whether the Regulation applies (Art 2), the
+  classification as high-risk (Art 6; given as keys), the roles (sibling order
+  scope-and-roles), harmonised standards and common specifications (Arts 40 to
+  42), notified-body side articles (Arts 44 to 46), Annexes IV, V and X, and the
+  penalties (sibling order penalties)."
 
 sources:
-  - "Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act), OJ L, 2024/1689, 12.7.2024; consolidated text 02024R1689-20260727 (as amended by Regulation (EU) 2026/1744): Art 3, points (9), (11), (20), (22), (23), (24), (26), (27), (28); Art 43(1) to (4); Art 47(1) and (3); Art 48(1) to (5); Art 49(1) to (5); Art 111(1) and (2); Art 113, second paragraph and third paragraph, point (c)(i) and (ii); Annex VI points 1 to 4; Annex VII point 1, points 3.1 and 4.2; Annex VIII Sections A, B and C; Annex IX points 1 to 5"
+  - "Regulation (EU) 2024/1689 of the European Parliament and of the Council of 13 June 2024 laying down harmonised rules on artificial intelligence (Artificial Intelligence Act), OJ L, 2024/1689, 12.7.2024; consolidated text 02024R1689-20260727: Art 3, points (9), (11), (20), (22), (23), (24), (26), (27), (28); Art 43(1) to (4); Art 47(1) and (3); Art 48(1) to (5); Art 49(1) to (5); Art 111(1) and (2); Art 113, second paragraph and third paragraph point (c)(i) and (ii); Annex VI; Annex VII (title, point 1, points 3.1 and 4.2); Annex VIII (Sections A, B, C); Annex IX"
+  - "Regulation (EU) 2026/1744, Art 1, point (42) (not pinned; read only through the consolidated text's deletion of points 7 and 9 of Annex VIII, Section B)"
 
 query_interface:
-  3: "conformity_assessment_procedure/4"               # status_determination: the procedure the system follows
-  14: "registration_status/5"                          # obligation_surfacing: which registration is owed
-  15: "declaration_keeping_status/4"                   # deadline: the ten-year keeping period of Art 47(1)
-  1: "listed_items/3"                                  # factual_lookup: the item lists of Annexes VI to IX and Art 49(4)
-  7: "conformity_marking_registration_checklist/2"     # justification: every query answer with its cite(...) list
-  16: "conformity_marking_registration_what_if/4"      # what_if: re-evaluate under an overridden key
+  1: "listed_items/3"                                   # factual_lookup: the item lists of Annexes VI to IX and Art 49(4)
+  2: "conformity_marking_registration_status/2"         # status of any request
+  3: "conformity_assessment_procedure/4"                # status_determination: the procedure of Art 43(1) to (3)
+  7: "conformity_marking_registration_checklist/2"      # justification: checklist item with cite(...) provenance
+  14: "registration_status/5"                           # obligation_surfacing: the registration Art 49 asks for
+  15: "declaration_keeping_status/4"                    # deadline: THE END DAY of the ten years of Art 47(1)
+  16: "conformity_marking_registration_what_if/4"       # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings_and_lead_words
@@ -310,7 +314,7 @@ deferred_set:
     legislation, gives notified bodies notified under that legislation the power to
     assess conformity on conditions, sets the designation deadline of 28 January 2028,
     and says that the classification does not affect the manufacturer's choice of
-    procedure; the order formalises only the route and the option of the fifth sentence
+    procedure; the order formalises only the route and the option of the sixth sentence
     (reading (5)).
   consequence: An answer naming the procedure of the harmonisation legislation does
     not say which points of Annex VII apply or which notified body may act.

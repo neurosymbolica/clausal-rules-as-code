@@ -2,56 +2,60 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_accountability_security (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. There is ONE determination slice
-% (gdpr_accountability_security.clausal), so nothing domain-specific is shared.
-% The one exception is the order's input check
-% gdpr_accountability_security_input_problems/2, written here by the scaffold from the
-% order's typed input contract and exported for the slice and the queries to import:
-%   :- use_module(eu/data_protection/gdpr_accountability_security/kernel, [gdpr_accountability_security_input_problems/2]).
+% PREDICATES that two or more files CALL. This package has one
+% determination slice (gdpr_accountability_security.clausal), so the only
+% shared predicate is the order's input check, which the slice, the
+% queries file and the facade all call.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504
-% (pinned 2026-11-11): Art 5(1) and (2), Art 24(1) and (2), Art 25(1) and (2),
-% Art 26(1) and (2), Art 32(1), (2) and (4). The input check itself decides no
-% statutory condition (it is the order's INTERFACE - THE INPUT CHECK) and so carries
-% no implements/1 marker.
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text
+% 02016R0679-20160504: Art 5(1) and 5(2), Art 24(1) and 24(2),
+% Art 25(1) and 25(2), Art 26(1) and 26(2), Art 32(1), 32(2) and 32(4).
+% The input check below decides no statutory condition: it checks the
+% PROFILE against the order's typed input contract (INTERFACE - THE INPUT
+% CHECK), so it carries no implements/1 marker.
 %
-% Atoms and data terms need NO declaration and NO import. This block only RECORDS
-% the result terms so every file spells them alike.
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms, so every file spells them alike.
 %
-% RESULT TERMS (called contract; each query yields exactly one solution):
+% Result terms of the CALLED CONTRACT (built in the slice
+% gdpr_accountability_security.clausal):
 %   duty_status(Profile, Duty, Result, Basis, Citations)
-%     Duty      host-supplied: accountability | controller_measures |
-%               data_protection_policies | data_protection_by_design |
-%               data_protection_by_default | security_of_processing |
-%               processing_on_instructions
-%     Result    met | not_met | a status compound (below)
-%     Basis     [] or [outside_fact(Key, Attested)], Attested exactly as supplied
-%     Citations set-like list of cite(Key)
+%     Duty      one of accountability, controller_measures,
+%               data_protection_policies, data_protection_by_design,
+%               data_protection_by_default, security_of_processing,
+%               processing_on_instructions (host-supplied, never checked);
+%     Result    met | not_met | needs_legal_review(Reason, Context) |
+%               input_problems(Problems);
+%     Basis     [] or [outside_fact(Key, Attested)], Attested the profile
+%               value exactly as supplied;
+%     Citations set-like list of cite(Key) terms.
 %   non_binding_items(Profile, Topic, Items)
-%     Topic     accountability_principles | security_measures
-%     Items     one list of non_binding_item(Name, cite(Key)), or input_problems(Problems)
+%     Topic     accountability_principles | security_measures;
+%     Items     a list of non_binding_item(Name, cite(Key)) terms, or
+%               input_problems(Problems) alone.
 %   joint_controller_arrangement(Profile, Result, Citations)
 %     Result    not_joint_controllers | arrangement_not_required |
-%               arrangement_in_place | arrangement_missing | a status compound
+%               arrangement_in_place | arrangement_missing |
+%               indeterminate([Key]) | needs_legal_review(Reason, Context) |
+%               input_problems(Problems).
 %   joint_controller_arrangement_content(Profile, Result, Basis, Citations)
-%     Result    content_requirements_met | content_requirements_not_met | a status compound
-%
-% STATUS COMPOUNDS (never wrapped; the bare atom indeterminate is NEVER written):
-%   indeterminate([Key])                     exactly one bare key atom, the first missing
-%   needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)])
-%   needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
-%                      [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)])
-%   input_problems(Problems)                 Problems of duplicate_key/1, wrong_type/1,
-%                                            unknown_key/1 terms
-%
-% OUTSIDE FACT VALUE: attested(true | false, attestation(By, At, Reason, Evidence)),
-%   Evidence url(Url, RetrievedAt) | document(UploadId, Sha256) | none; the four
-%   attestation arguments are copied, never read.
-%
-% FACADE RESULT TERM (one per determination slice):
+%     Result    content_requirements_met | content_requirements_not_met |
+%               indeterminate([Key]) | needs_legal_review(Reason, Context) |
+%               input_problems(Problems).
+% Status compounds (never written bare):
+%   indeterminate(MissingKeys)      MissingKeys a list of exactly one key;
+%   needs_legal_review(Reason, Context)
+%     Reason  open_textured(Input, cite(Key)) |
+%             cross_reference_unresolved(cite(Citation), cite(Target));
+%     Context [inputs_relied_on(Pairs)] or, for cross_reference_unresolved,
+%             [resolution(cite(Target), not_attempted), inputs_relied_on(Pairs)];
+%   input_problems(Problems)        Problems a list of duplicate_key(Key),
+%                                   wrong_type(Key), unknown_key(Key).
+% Facade result term (one per determination slice):
 %   gdpr_accountability_security_verdict(Status, Citations)
-%     Status    compliant | review_required | not_compliant | input_problems(Problems)
-%     Citations set-like list of cite(Key)
+%     Status    all_duties_met | duties_unresolved | a_duty_not_met |
+%               input_problems(Problems);
+%     Citations a list of cite(Key) terms.
 % =====================================================================
 
 :- module(kernel, [gdpr_accountability_security_input_problems/2]).
@@ -242,7 +246,8 @@ truth_or(false, T, T).
 
 % attested_t(Value, Type, T): T is true when Value is
 % attested(AttestedValue, attestation(By, At, Reason, Evidence)) with AttestedValue in Type.
-% By, At, Reason and Evidence come from the host and are not checked.
+% By, At, Reason and Evidence come from the host and are not checked beyond being
+% four ground arguments (groundness is checked above).
 attested_t(attested(AttestedValue, Attestation), Type, T) :-
     attestation_t(Attestation, IsAttestation),
     attested_value_t(IsAttestation, Type, AttestedValue, T).

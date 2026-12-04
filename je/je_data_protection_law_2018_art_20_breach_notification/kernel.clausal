@@ -1,120 +1,121 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% kernel.clausal -- the SHARED FLOOR for je/je_data_protection_law_2018_art_20_breach_notification (deontic family).
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL (breach_notification_verdict.clausal
-% and queries.clausal), plus the order's input check, which the scaffold
-% writes here for every slice to import.
+% kernel.clausal -- the SHARED FLOOR for
+% je/je_data_protection_law_2018_art_20_breach_notification (deontic family).
 %
-% Source: Data Protection (Jersey) Law 2018 Art 20(1) to (8) and Art 22(1)(g)
-% (official consolidated version 'Showing the law from 2 October 2026 to
-% Current', jerseylaw.je, fetched 2026-11-27), with the Art 1(1) definitions
-% of 'Authority' and 'Authority Law'. The contradictory pairs of the input
-% check are reading (8) of the order (Art 20(1) with Art 20(6), and Art 20(2)).
+% Source: Data Protection (Jersey) Law 2018 Art 20(1) to (8) and
+% Art 22(1)(g), official consolidated version 'Showing the law from
+% 2 October 2026 to Current' (jerseylaw.je, fetched 2026-11-27), and the
+% order's INTERFACE - THE INPUT CHECK and readings (8) and (18).
+% Citation keys: citations.clausal.
 %
-% Atoms and data terms need NO declaration and NO import. The comment block
-% below RECORDS the result terms so every file spells them alike.
+% This is the DAG root of the determination-slices layout. It holds ONLY:
+%   - the order's input check,
+%     je_data_protection_law_2018_art_20_breach_notification_input_problems/2,
+%     which the scaffold writes here and every query imports;
+%   - the contradictory pairs of reading (8), added inside that check.
 %
-% Result terms:
-%   breach_notification_verdict_verdict(status, citations)
-%     status    -- eligible | ineligible | notification_requirement_not_met(R)
-%                  (R one of in_writing, without_undue_delay, reasons_for_delay)
-%                  | indeterminate([Key]) | needs_legal_review(Reason, Context)
-%                  | input_problems(Problems)
-%     citations -- a list of cite(Key) terms: [cite(je_dp_law_2018_art_20_p_1)]
-%                  for the final verdicts of V2 to V4,
-%                  [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]
-%                  for the final verdicts of V5, [] for every status.
-%   OBLIGATION of notification_obligation/2 -- a list of duty terms, each
-%     DUTY(cite(Key)), DUTY one of no_notification_required,
+% The input check decides nothing statutory. It is the typed input
+% contract, so it carries no implements/1 marker.
+%
+% Every other helper is called by ONE file only: the single determination
+% slice, breach_notification_verdict.clausal. That slice defines it. This
+% covers the K gate, PAIRS, CONTEXT, the hours and date argument checks
+% and the period ends.
+%
+% Atoms and data terms need NO declaration and NO import. The block below
+% only RECORDS the result terms, so every file spells them alike.
+%
+% Result terms of the slice breach_notification_verdict.clausal
+% ----------------------------------------------------------------
+% breach_notification_verdict_verdict(Status, Citations)
+%   Status    -- VERDICT of breach_notification_verdict/4. It is one of:
+%                  - eligible
+%                  - ineligible
+%                  - not_a_personal_data_breach
+%                  - notification_requirement_not_met(Requirement), where
+%                    Requirement is in_writing, without_undue_delay or
+%                    reasons_for_delay
+%                  - indeterminate([Key])
+%                  - needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                    Context)
+%                  - input_problems(Problems)
+%   Citations -- CITES: a list of cite(Key) terms. It is [] for every
+%                status that is not final.
+%
+% OBLIGATION of notification_obligation/2 is one of:
+%   - a list of duty terms, each a constructor of arity 1 with a
+%     cite(Key) argument: no_notification_required,
 %     notify_supervisory_authority, notify_controller, document_breach,
 %     communicate_to_data_subject, no_communication_required,
-%     public_communication_or_similar_measure; or a status alone.
-%   RESULT of the content checks -- all_requirements_met |
-%     requirements_not_met(Items) | information_to_follow_in_phases(Items)
-%     (notification only) | a status.
-%   needs_legal_review(open_textured(Key, cite(CitationKey)), Context):
-%     Context is [inputs_relied_on(Pairs)] (referral_context/2), optionally
-%     followed by one unscored provenance(Clause, Citations); the TIMING
-%     CONTEXT is [inputs_relied_on([hours_elapsed-HoursElapsed | Pairs])]
-%     (timing_context/3), never with provenance.
-%   Pairs: Key-Value pairs of the JUDGEMENT keys read, in contract order
-%     (judgement_pairs/3); crisp and enumeration keys never enter them.
+%     public_communication_or_similar_measure;
+%   - the bare atom not_a_personal_data_breach;
+%   - indeterminate/1, needs_legal_review/2 or input_problems/1.
 %
-% Shared predicates:
-%   key_state(Profile, Key, State)        -- State is absent or value(Value).
-%   judgement_pairs(Profile, ReadKeys, Pairs)
-%   referral_context(Pairs, Context)
-%   timing_context(HoursElapsed, Pairs, Context)
+% RESULT of the two content checks is one of:
+%   - all_requirements_met
+%   - not_a_personal_data_breach
+%   - requirements_not_met(Items)
+%   - information_to_follow_in_phases(Items) (the notification check only)
+%   - indeterminate/1, needs_legal_review/2 or input_problems/1
+%
+% PERIOD_END of the two period queries is period_end(date(Y, M, D),
+% EndHour) or input_problems(Problems). READING is always
+% drafters_reading(start_of_hour).
+%
+% CONTEXT is one of:
+%   - [inputs_relied_on(Pairs)], with an optional provenance(Clause,
+%     Citations) as the last item;
+%   - the TIMING CONTEXT [inputs_relied_on([hours_elapsed-Hours | Pairs])],
+%     which never carries provenance.
+%
+% PROBLEMS items are duplicate_key(Key), wrong_type(Key), unknown_key(Key)
+% and contradictory_inputs([KeyOne, KeyTwo]).
 % =====================================================================
 
-:- module(kernel, [
-    je_data_protection_law_2018_art_20_breach_notification_input_problems/2,
-    key_state/3,
-    judgement_pairs/3,
-    referral_context/2,
-    timing_context/3
-]).
+:- module(kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2]).
 
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
 
 % ---- input checks: the problems a profile has, if any -----------
-% je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems):
-% Problems = [] means the profile can be judged. Exactly one answer for every Profile:
-% - a Profile that is not an attribute list gives [wrong_type(profile)]: an unbound
-%   or partial list, an element that is not attribute(Key, Value) (an unbound element
-%   included), or a Key that is a compound holding an unbound variable;
-% - otherwise, for each contract key in contract order, duplicate_key(Key) when it
-%   occurs more than once (no value read), else wrong_type(Key) when its one value is
-%   outside its type (a value holding an unbound variable included); then
-%   unknown_key(Key) for each key outside the contract, as given (an unbound variable
-%   included), in order of first occurrence, keys compared by identity; then
-%   contradictory_inputs(Keys) for each contradictory pair of reading (8) whose two
-%   keys each occur once with the contradictory values. An absent key is no problem.
+% je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems)
+%
+% Problems = [] means the profile can be judged. The check is written from
+% the order's typed input contract (input_contract.types.profile:
+% attribute_list) and its INTERFACE - THE INPUT CHECK.
+%
+% It gives exactly one ground answer for every Profile.
+%
+% A Profile that is not an attribute list gives [wrong_type(profile)]. An
+% attribute list is a proper list of attribute(Key, Value) items in which
+% no Key is a compound holding an unbound variable. A Key that is itself an
+% unbound variable is allowed: it is an unknown key.
+%
+% Otherwise the problems come in this order:
+%   1. for each contract key, in key order: duplicate_key(Key) when it
+%      occurs more than once (no value is read), else wrong_type(Key) when
+%      its one value is outside its type;
+%   2. unknown_key(Key) for each key outside the contract, as given, once,
+%      in order of first occurrence. Keys are compared by identity, and the
+%      value of such a key is never checked;
+%   3. contradictory_inputs(Keys) for each contradictory pair of reading
+%      (8) whose two keys each occur once with the contradictory values.
+%
+% An absent key is not a problem.
 je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
     profile_problems(IsAttributeList, Profile, Problems).
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    contract_keys(Keys),
+    Keys = [personal_data_breach_occurred, breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, delay_justified_by_reasons, party_role, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, notification_made_in_writing, supervisory_authority_decision_on_communication, proportionate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort, notification_describes_nature_of_breach, notification_gives_categories_and_approximate_numbers, categories_and_approximate_numbers_possible, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_describes_mitigation_measures, mitigation_measures_appropriate, information_not_possible_to_provide_at_the_same_time, communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language, communication_gives_contact_point, communication_describes_likely_consequences, communication_describes_measures_taken_or_proposed, communication_describes_mitigation_measures],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     contradiction_problems(Profile, ContradictionProblems),
     append(UnknownKeyProblems, ContradictionProblems, LaterProblems),
     key_problems(Keys, Profile, LaterProblems, Problems).
 
-% The twenty-six contract keys, in the order of root_exports and input_contract.
-contract_keys([
-    breach_unlikely_to_result_in_risk,
-    breach_likely_to_result_in_high_risk,
-    delay_justified_by_reasons,
-    party_role,
-    notification_made_without_undue_delay,
-    notification_accompanied_by_reasons_for_delay,
-    notification_made_in_writing,
-    supervisory_authority_decision_on_communication,
-    proportionate_protection_measures_applied_to_affected_data,
-    subsequent_measures_ensure_high_risk_no_longer_likely,
-    communication_would_involve_disproportionate_effort,
-    notification_describes_nature_of_breach,
-    notification_gives_categories_and_approximate_numbers,
-    categories_and_approximate_numbers_possible,
-    notification_gives_contact_point,
-    notification_describes_likely_consequences,
-    notification_describes_measures_taken_or_proposed,
-    notification_describes_mitigation_measures,
-    mitigation_measures_appropriate,
-    information_not_possible_to_provide_at_the_same_time,
-    communication_made_without_undue_delay,
-    communication_describes_nature_in_clear_and_plain_language,
-    communication_gives_contact_point,
-    communication_describes_likely_consequences,
-    communication_describes_measures_taken_or_proposed,
-    communication_describes_mitigation_measures
-]).
-
 % The contract: each key and the type of its value.
+key_type(personal_data_breach_occurred, judgement).
 key_type(breach_unlikely_to_result_in_risk, judgement).
 key_type(breach_likely_to_result_in_high_risk, judgement).
 key_type(delay_justified_by_reasons, judgement).
@@ -142,18 +143,19 @@ key_type(communication_describes_likely_consequences, boolean).
 key_type(communication_describes_measures_taken_or_proposed, boolean).
 key_type(communication_describes_mitigation_measures, boolean).
 
-% attribute_list_t(Term, Truth): Truth is true when Term is a proper list of
-% attribute(Key, Value) items, each Key an unbound variable or a ground term.
+% attribute_list_t(Term, T): T is true when Term is a proper list of
+% attribute(Key, Value) items. It is false for anything else, including an
+% unbound Term, a partial list or an unbound element.
 attribute_list_t(Term, false) :-
     var(Term).
 attribute_list_t(Term, true) :-
     Term == [].
-attribute_list_t(Term, Truth) :-
+attribute_list_t(Term, T) :-
     nonvar(Term),
     Term = [Element|Elements],
     attribute_t(Element, ElementIsAttribute),
     attribute_list_t(Elements, ElementsAreAttributes),
-    truth_and(ElementIsAttribute, ElementsAreAttributes, Truth).
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
 attribute_list_t(Term, false) :-
     nonvar(Term),
     Term \== [],
@@ -161,39 +163,38 @@ attribute_list_t(Term, false) :-
 
 attribute_t(Element, false) :-
     var(Element).
-attribute_t(Element, true) :-
+attribute_t(Element, T) :-
     nonvar(Element),
     Element = attribute(Key, _),
-    var(Key).
-attribute_t(Element, Truth) :-
-    nonvar(Element),
-    Element = attribute(Key, _),
-    nonvar(Key),
-    term_variables(Key, Variables),
-    no_variables_t(Variables, Truth).
+    key_shape_t(Key, T).
 attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
+% key_shape_t(Key, T): an unbound Key is allowed (it is an unknown key, named
+% as given). A bound Key that holds an unbound variable is not allowed: the
+% PROFILE is then not an attribute list.
+key_shape_t(Key, true) :-
+    var(Key).
+key_shape_t(Key, T) :-
+    nonvar(Key),
+    term_variables(Key, Variables),
+    no_variables_t(Variables, T).
+
 no_variables_t([], true).
 no_variables_t([_|_], false).
 
-% identical_t(Left, Right, Truth): Truth is true when Left and Right are identical terms.
-identical_t(Left, Right, true) :-
-    Left == Right.
-identical_t(Left, Right, false) :-
-    Left \== Right.
-
-% identical_member_t(Term, List, Truth): Truth is true when Term is identical to an
-% element of List (no unification: an unbound key matches only itself).
+% identical_member_t(Term, List, T): T is true when Term is identical (==) to
+% an item of List. Two different unbound variables are different keys; the
+% same variable is one key.
 identical_member_t(_, [], false).
-identical_member_t(Term, [Element|_], true) :-
-    Term == Element.
-identical_member_t(Term, [Element|Elements], Truth) :-
-    Term \== Element,
-    identical_member_t(Term, Elements, Truth).
+identical_member_t(Term, [Item|_], true) :-
+    Term == Item.
+identical_member_t(Term, [Item|Items], T) :-
+    Term \== Item,
+    identical_member_t(Term, Items, T).
 
-% Unknown keys, in profile order, each once: Known grows by each key named.
+% Unknown keys, in profile order, each once. Known grows by each key named.
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
     identical_member_t(Key, Known, IsKnown),
@@ -204,9 +205,10 @@ name_unknown_key(true, _, Known, Elements, Problems) :-
 name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
     unknown_keys(Elements, [Key|Known], Problems).
 
-% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
-% (none of its values is read), else wrong_type(Key) when its one value is outside the
-% key's type. An absent key has no value to check.
+% Contract keys, in contract order. A key that occurs more than once gives
+% duplicate_key(Key), and none of its values is read. Otherwise a key whose
+% one value is outside its type gives wrong_type(Key). An absent key has no
+% value to check.
 key_problems([], _, Problems, Problems).
 key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
     key_type(Key, Type),
@@ -231,163 +233,107 @@ one_more_occurrence(many, many).
 name_key_problem(none, _, _, _, Problems, Problems).
 name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
 name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
-    single_value(Profile, Key, Value),
-    value_in_type_t(Type, Value, InType),
+    values_in_type_t(Profile, Key, Type, InType),
     name_wrong_type(InType, Key, KeyProblems, Problems).
 
 name_wrong_type(true, _, Problems, Problems).
 name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
 
-% single_value(Elements, Key, Value): the value of the one item that gives Key.
-single_value([attribute(ElementKey, Value)|_], Key, Value) :-
-    ElementKey == Key.
-single_value([attribute(ElementKey, _)|Elements], Key, Value) :-
+% values_in_type_t(Elements, Key, Type, T): T is true when every value that
+% Elements gives Key is in Type. It is true when Elements gives Key none.
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     ElementKey \== Key,
-    single_value(Elements, Key, Value).
+    values_in_type_t(Elements, Key, Type, T).
 
 % A value with an unbound part is outside every type; a ground one is checked.
-value_in_type_t(Type, Value, Truth) :-
+value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
-    ground_value_in_type_t(Variables, Type, Value, Truth).
+    ground_value_in_type_t(Variables, Type, Value, T).
 
 ground_value_in_type_t([_|_], _, _, false).
-ground_value_in_type_t([], Type, Value, Truth) :-
-    in_type_t(Type, Value, Truth).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
 
-% in_type_t(Type, Value, Truth): one clause per type, for a ground Value.
-in_type_t(judgement, Value, Truth) :-
-    memberd_t(Value, [true, false, unsure], Truth).
-in_type_t(boolean, Value, Truth) :-
-    memberd_t(Value, [true, false], Truth).
-in_type_t(enum(Values), Value, Truth) :-
-    memberd_t(Value, Values, Truth).
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
 
-truth_and(true, Truth, Truth).
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
 truth_and(false, _, false).
 
-% ---- contradictory inputs (reading (8), an ADDED check) ----------
-% Each row: the two keys in their stated order, the two values that contradict, and
-% the provision the contradiction rests on (data: cite(Key)). A high risk under
-% Art 20(6) is a degree of the risk Art 20(1) speaks of; reasons not given under
-% Art 20(2) cannot justify a delay.
-contradictory_combinations([
-    combination(
-        [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk],
-        [true, true],
-        cite(je_dp_law_2018_art_20_p_6)
-    ),
-    combination(
-        [delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay],
-        [true, false],
-        cite(je_dp_law_2018_art_20_p_2)
-    )
-]).
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
 
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% ---- contradictory pairs (reading (8); contradictory_combinations) ----
+% These come after the unknown keys, in this order:
+%   1. breach_unlikely_to_result_in_risk true with
+%      breach_likely_to_result_in_high_risk true;
+%   2. delay_justified_by_reasons true with
+%      notification_accompanied_by_reasons_for_delay false.
+%
+% A pair is listed only when both keys occur exactly once and each value is
+% identical to the contradictory atom. A duplicate or ill-typed key never
+% gives a contradiction.
 contradiction_problems(Profile, Problems) :-
-    contradictory_combinations(Rows),
-    combination_problems(Rows, Profile, Problems).
+    contradiction_t(Profile, breach_unlikely_to_result_in_risk, true, breach_likely_to_result_in_high_risk, true, RiskContradiction),
+    contradiction_t(Profile, delay_justified_by_reasons, true, notification_accompanied_by_reasons_for_delay, false, ReasonsContradiction),
+    add_contradiction(ReasonsContradiction, [delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay], [], LaterProblems),
+    add_contradiction(RiskContradiction, [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk], LaterProblems, Problems).
 
-combination_problems([], _, []).
-combination_problems([combination(Keys, Values, _Citation)|Rows], Profile, Problems) :-
-    keys_hold_values_t(Keys, Values, Profile, Holds),
-    combination_problems(Rows, Profile, LaterProblems),
-    add_contradiction(Holds, Keys, LaterProblems, Problems).
-
-% keys_hold_values_t(Keys, Values, Profile, Truth): every key occurs once with its value.
-keys_hold_values_t([], [], _, true).
-keys_hold_values_t([Key|Keys], [Wanted|Values], Profile, Truth) :-
-    key_occurrences(Profile, Key, Occurrences),
-    occurrence_holds_t(Occurrences, Profile, Key, Wanted, KeyHolds),
-    keys_hold_values_t(Keys, Values, Profile, RestHold),
-    truth_and(KeyHolds, RestHold, Truth).
-
-occurrence_holds_t(none, _, _, _, false).
-occurrence_holds_t(many, _, _, _, false).
-occurrence_holds_t(one, Profile, Key, Wanted, Truth) :-
-    single_value(Profile, Key, Value),
-    identical_t(Value, Wanted, Truth).
-
-add_contradiction(true, Keys, Problems, [contradictory_inputs(Keys)|Problems]).
 add_contradiction(false, _, Problems, Problems).
+add_contradiction(true, Keys, Problems, [contradictory_inputs(Keys)|Problems]).
 
-% ---- shared readers (called by breach_notification_verdict and queries) ----
-% key_state(Profile, Key, State): State is absent, or value(Value) for the key's value.
-% Called only on a profile with no input problems (each key at most once).
-key_state(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
-key_state(Profile, Key, value(Value)) :-
-    profile_has(Profile, Key),
-    profile_get(Profile, Key, Value).
+contradiction_t(Profile, FirstKey, FirstValue, SecondKey, SecondValue, T) :-
+    single_value_is_t(Profile, FirstKey, FirstValue, FirstHolds),
+    single_value_is_t(Profile, SecondKey, SecondValue, SecondHolds),
+    truth_and(FirstHolds, SecondHolds, T).
 
-% judgement_pairs(Profile, ReadKeys, Pairs): the Key-Value pairs of the judgement keys
-% in ReadKeys that are present, in contract (root_exports) order. Crisp and
-% enumeration keys in ReadKeys are dropped.
-judgement_pairs(Profile, ReadKeys, Pairs) :-
-    contract_keys(Keys),
-    pairs_in_order(Keys, Profile, ReadKeys, Pairs).
+% single_value_is_t(Profile, Key, Wanted, T): T is true when Key occurs once
+% and its value is identical to Wanted.
+single_value_is_t(Profile, Key, Wanted, T) :-
+    key_occurrences(Profile, Key, Occurrences),
+    occurrence_value_is_t(Occurrences, Profile, Key, Wanted, T).
 
-pairs_in_order([], _, _, []).
-pairs_in_order([Key|Keys], Profile, ReadKeys, Pairs) :-
-    key_type(Key, Type),
-    identical_member_t(Key, ReadKeys, IsRead),
-    judgement_type_t(Type, IsJudgement),
-    truth_and(IsRead, IsJudgement, Wanted),
-    key_state(Profile, Key, State),
-    pairs_in_order(Keys, Profile, ReadKeys, LaterPairs),
-    add_pair(Wanted, State, Key, LaterPairs, Pairs).
+occurrence_value_is_t(none, _, _, _, false).
+occurrence_value_is_t(many, _, _, _, false).
+occurrence_value_is_t(one, Profile, Key, Wanted, T) :-
+    values_identical_t(Profile, Key, Wanted, T).
 
-judgement_type_t(judgement, true).
-judgement_type_t(boolean, false).
-judgement_type_t(enum(_), false).
+values_identical_t([], _, _, true).
+values_identical_t([attribute(ElementKey, Value)|Elements], Key, Wanted, T) :-
+    ElementKey == Key,
+    identical_t(Value, Wanted, ValueIdentical),
+    values_identical_t(Elements, Key, Wanted, RestIdentical),
+    truth_and(ValueIdentical, RestIdentical, T).
+values_identical_t([attribute(ElementKey, _)|Elements], Key, Wanted, T) :-
+    ElementKey \== Key,
+    values_identical_t(Elements, Key, Wanted, T).
 
-add_pair(false, _, _, Pairs, Pairs).
-add_pair(true, absent, _, Pairs, Pairs).
-add_pair(true, value(Value), Key, Pairs, [Key-Value|Pairs]).
-
-% referral_context(Pairs, Context): the CONTEXT of every referral but the timing ones.
-referral_context(Pairs, [inputs_relied_on(Pairs)]).
-
-% timing_context(HoursElapsed, Pairs, Context): the TIMING CONTEXT, hours_elapsed first,
-% never with provenance.
-timing_context(HoursElapsed, Pairs, [inputs_relied_on([hours_elapsed-HoursElapsed|Pairs])]).
-
-% ---- tests -------------------------------------------------------
-test(an_empty_profile_has_no_problem) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([], Problems),
-    Problems == [].
-test(a_non_list_is_not_a_profile) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems(profile, Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_a_profile) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems(_, Problems),
-    Problems == [wrong_type(profile)].
-test(a_wrong_value_is_wrong_type) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, unsure)], Problems),
-    Problems == [wrong_type(party_role)].
-test(a_repeated_key_is_duplicate_only) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, controller), attribute(party_role, wrong)], Problems),
-    Problems == [duplicate_key(party_role)].
-test(an_unbound_key_is_unknown_as_given) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(Key, anything)], Problems),
-    Problems = [unknown_key(Named)],
-    Named == Key.
-test(a_compound_key_with_a_variable_is_not_a_profile) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(key(_), anything)], Problems),
-    Problems == [wrong_type(profile)].
-test(the_risk_pair_is_contradictory) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)], Problems),
-    Problems == [contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])].
-test(the_risk_pair_with_false_is_not_contradictory) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, false)], Problems),
-    Problems == [].
-test(the_reasons_pair_is_contradictory) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(notification_accompanied_by_reasons_for_delay, false), attribute(delay_justified_by_reasons, true)], Problems),
-    Problems == [contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])].
-test(referral_context_wraps_pairs) :-
-    referral_context([breach_unlikely_to_result_in_risk-unsure], Context),
-    Context == [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])].
-test(timing_context_puts_hours_first) :-
-    timing_context(80, [delay_justified_by_reasons-false], Context),
-    Context == [inputs_relied_on([hours_elapsed-80, delay_justified_by_reasons-false])].
+identical_t(Value, Wanted, true) :-
+    Value == Wanted.
+identical_t(Value, Wanted, false) :-
+    Value \== Wanted.
 
 :- end_module(kernel).

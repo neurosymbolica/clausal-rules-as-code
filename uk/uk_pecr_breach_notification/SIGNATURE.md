@@ -1,77 +1,75 @@
 # SIGNATURE — uk/uk_pecr_breach_notification
 
-Shape family: deontic.
+## 1 Public query surface
 
-Layout:
+The contract fixes six query predicates and the input check. Their names carry no prefix.
 
-`kernel -> citations -> parameters -> uk_pecr_breach_notification -> queries -> fixtures -> package facade`
+- `personal_data_breach_notification_status/3` — which notifications are due (obligation surfacing).
+- `breach_notification_verdict/4` — whether the notification to the Commission was in time and in order (eligibility).
+- `authority_notification_content_check/3` — whether the notification to the Commission holds what reg 5A(4) asks (obligation surfacing).
+- `subscriber_or_user_notification_check/3` — whether the notification to the subscriber or user meets reg 5A(3) and (5) (obligation surfacing).
+- `authority_notification_period_end/3` — when the 72 hours end, own legal end (deadline).
+- `notification_period_end_other_reading/4` — when the 72 hours end, drafter's reading (deadline).
+- `uk_pecr_breach_notification_input_problems/2` — the input check.
 
-- File names, module names and the package layout are unchanged.
-- There is one determination slice: `uk_pecr_breach_notification.clausal`.
-- There are seven test modes and a v2 manifest.
+The scaffold facade is kept:
 
-## 1. Status / result atoms (replacing the scaffold `required, permitted, not_applicable`)
+- `decide_uk_pecr_breach_notification(PROFILE, uk_pecr_breach_notification_verdict(STATUS, CITATIONS))`
+- `uk_pecr_breach_notification_status(PROFILE, STATUS)`
+- `uk_pecr_breach_notification_checklist(PROFILE, CHECKLIST)`
+- `uk_pecr_breach_notification_what_if(PROFILE, KEY, VALUE, RESULT)`
 
-**Status query RESULT** (`personal_data_breach_notification_status/3`):
+The facade delegates to the status query and adds no rule.
+
+**Totality.** Every query yields EXACTLY ONE solution for every input, ground or not. It never fails and never raises.
+
+**Order of steps.** Every query that takes a PROFILE runs the input check first. It then runs SETTLED, then THE FIRST MISSING KEY, then THE REFERRAL (THE LIMBS steps (0) to (3)).
+
+**Imported and local figures.** Imported figures are none. The only statutory figure, 72 hours, is declared in the slice.
+
+## 2 Status atoms (replacing `required / permitted / not_applicable`)
+
+**Status query RESULT:**
 - `authority_and_individual_notification_due`
 - `authority_notification_due`
 - `not_applicable`
 
-**Verdict VERDICT** (`breach_notification_verdict/4`):
+**Verdict VERDICT:**
 - `eligible`
 - `ineligible`
-- `notification_requirement_not_met(REQUIREMENT)`, where REQUIREMENT is one of:
-  - `without_undue_delay`
-  - `reasons_for_delay`
-  - `within_72_hours_where_feasible`
+- `notification_requirement_not_met(REQUIREMENT)`, with REQUIREMENT in { `without_undue_delay`, `reasons_for_delay`, `within_72_hours_where_feasible` }
 
-**Content check RESULT** (both content queries):
+**Content checks RESULT:**
 - `all_requirements_met`
-- `requirements_not_met(ITEMS)`, where:
-  - Commission items: `nature_of_breach`, `consequences_of_breach`, `measures_taken_or_proposed`
-  - Subscriber/user items: `without_undue_delay`, `nature_of_breach`, `contact_point`, `mitigation_measures_recommendations`
+- `requirements_not_met(ITEMS)`, ITEMS a non-empty ordered list.
+  - Authority items: `nature_of_breach`, `consequences_of_breach`, `measures_taken_or_proposed`.
+  - Subscriber or user items: `without_undue_delay`, `nature_of_breach`, `contact_point`, `mitigation_measures_recommendations`.
 
-**Statuses that are not final** (every query; CITATIONS are always `[]` with these):
-- `indeterminate([KEY])` — a one-key list. The bare atom is never written.
-- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), [inputs_relied_on(PAIRS) | OptionalProvenance])`, where OptionalProvenance is `[]` or `[provenance(CLAUSE, CITATIONS)]`.
-- `input_problems(PROBLEMS)`, where each item is one of:
-  - `duplicate_key(KEY)`
-  - `wrong_type(KEY)`
-  - `unknown_key(KEY)`
-  - `contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])`
+**Non-final statuses (the four PROFILE queries):**
+- `indeterminate([KEY])`
+- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), [inputs_relied_on(PAIRS)])`
+- `input_problems(PROBLEMS)`, whose items are `duplicate_key/1`, `wrong_type/1`, `unknown_key/1` and `contradictory_inputs/1`
 
-**Result constructors** (exported, never queries):
-- `notification_requirement_not_met/1`
-- `requirements_not_met/1`
-- `indeterminate/1`
-- `needs_legal_review/2`
-- `open_textured/2`
-- `inputs_relied_on/1`
-- `provenance/2`
-- `input_problems/1`
-- `unknown_key/1`
-- `wrong_type/1`
-- `duplicate_key/1`
-- `contradictory_inputs/1`
+**Period queries:**
+- PERIOD_END is `period_end(date(Y, M, D), END_HOUR)` (END_HOUR 1 to 24) or `input_problems(PROBLEMS)`.
+- READING is always `drafters_reading(start_of_hour)`.
 
-The atoms `true` and `false` are never listed in `verdict_vocabulary` or `root_exports`.
+**Result constructors.** These are exported and never called as queries: `notification_requirement_not_met/1`, `requirements_not_met/1`, `period_end/2`, `drafters_reading/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `contradictory_inputs/1`.
 
-## 2. Profile keys
+## 3 Profile keys (input_contract order = root_exports order)
 
-PROFILE is `[attribute(KEY, VALUE), ...]`. It is read only with `profile_get/3`, by presence first and then by value. Every key is optional.
-
-The fifteen keys are listed below in the order of `root_exports`, of `input_contract`, and of every query's decision order. Judgement keys take `true | false | unsure`; boolean keys take `true | false`.
+Every key is optional. Judgement keys take `true | false | unsure`; boolean keys take `true | false`.
 
 | # | Key | Type | Source |
 |---|---|---|---|
-| 1 | `breach_provider_of_public_electronic_communications_service` | judgement | reg 5A(1) + reg 5(1) |
-| 2 | `personal_data_breach_occurred` | judgement | reg 5A(2) + reg 2(1) |
+| 1 | `breach_provider_of_public_electronic_communications_service` | judgement | reg 5A(1) with reg 5(1) |
+| 2 | `personal_data_breach_occurred` | judgement | reg 5A(2) with reg 2(1) |
 | 3 | `authority_required_individual_notification` | boolean | reg 5A(7) |
 | 4 | `breach_likely_to_adversely_affect_subscriber_or_user` | judgement | reg 5A(3) |
 | 5 | `protection_measures_demonstrated_to_authority` | boolean | reg 5A(6)(a)+(b) |
 | 6 | `notification_made_without_undue_delay` | judgement | reg 5A(2) |
 | 7 | `notification_accompanied_by_reasons_for_delay` | boolean | reg 5A(3A) |
-| 8 | `delay_justified_by_reasons` | judgement | reg 5A(2) 'where feasible' + 5A(3A) |
+| 8 | `delay_justified_by_reasons` | judgement | reg 5A(2) 'where feasible' with reg 5A(3A) |
 | 9 | `notification_describes_nature_of_breach` | boolean | reg 5A(4)(a) |
 | 10 | `notification_describes_consequences_of_breach` | boolean | reg 5A(4)(b) |
 | 11 | `notification_describes_measures_taken_or_proposed` | boolean | reg 5A(4)(c) |
@@ -80,197 +78,183 @@ The fifteen keys are listed below in the order of `root_exports`, of `input_cont
 | 14 | `communication_gives_contact_point` | boolean | reg 5A(5)(b) |
 | 15 | `communication_recommends_mitigation_measures` | boolean | reg 5A(5)(c) |
 
-**Numeric argument (not a profile key).**
-- HOURS_ELAPSED is a non-negative integer, unit-suffixed in code as `HoursElapsed`. It counts whole hours with a partial hour rounded UP.
-- Its argument name is `hours_elapsed`. That name is used in `wrong_type(hours_elapsed)` and as the first PAIR, `hours_elapsed-HoursElapsed`.
-- There are no date keys and no money keys, and no attested outside facts.
+**Arguments (not profile keys):**
+- `hours_elapsed`: a non-negative integer of whole hours, a partial hour rounded UP.
+- `awareness_date`: a ground `date(Year, Month, Day)` of a real Gregorian day in the years 1 to 9999, and not 29 to 31 December 9999.
+- `awareness_hour`: an integer from 0 to 23, the UTC clock hour.
 
-## 3. Citation keys
+**Typing.** In the input_contract, `awareness_date` is typed `date` and `awareness_hour` is typed `non_negative_integer`. Two added checks govern: the hour must be 23 or less, and the December 9999 days are refused.
 
-These are canonical lexicon atoms in `citation_vocabulary`. No shortened atom is ever invented.
+**Contradictory combination** (listed in `contradictory_combinations`): `delay_justified_by_reasons = true` with `notification_accompanied_by_reasons_for_delay = false`.
 
-**Scored in CITATIONS / CITES:**
-- `uk_si_2003_2426_reg_5a_2` — notify the Commission; 72 hours where feasible.
-- `uk_si_2003_2426_reg_5a_3` — notify the subscriber or user.
-- `uk_si_2003_2426_reg_5a_3a` — reasons for delay.
-- `uk_si_2003_2426_reg_5a_4` — content of the notification to the Commission.
-- `uk_si_2003_2426_reg_5a_5` — content of the notification to the subscriber or user.
+## 4 Citation keys (citation_vocabulary; `cite(KEY)` only, never shortened)
 
-**Used in referral REASONs:**
-- `uk_si_2003_2426_reg_5a_1` — meaning of service provider.
-- `uk_si_2003_2426_reg_2_1` — definition of personal data breach.
-- `uk_si_2003_2426_reg_5a_2`
-- `uk_si_2003_2426_reg_5a_3`
+**Keys that appear in scored answers:**
+- `uk_si_2003_2426_reg_5a_1` — referral for the service-provider judgement.
+- `uk_si_2003_2426_reg_2_1` — referral for the personal-data-breach judgement.
+- `uk_si_2003_2426_reg_5a_2` — limbs A.1 to A.3, V.1 to V.3; referrals for undue delay and justification.
+- `uk_si_2003_2426_reg_5a_3` — limbs A.2 and S.1; referrals for likely adverse effect and communication timing.
+- `uk_si_2003_2426_reg_5a_3a` — limb V.3 (reasons absent).
+- `uk_si_2003_2426_reg_5a_4` — limb N.1.
+- `uk_si_2003_2426_reg_5a_5` — limb S.1.
 
-**Provenance only (unscored `provenance/2`, `citations.clausal` documentation):**
+**Lexicon entries kept for provenance and documentation only.** These never appear in a scored answer; they are used in the optional, unscored `provenance/2` and in the facade checklist rows:
 - `uk_si_2003_2426_reg_5_1`
 - `uk_si_2003_2426_reg_5a_6`
 - `uk_si_2003_2426_reg_5a_7`
 - `uk_eur_2013_611_article_2`
+- `eu_regulation_1971_1182_article_3`
 
-Each key carries its pinned unit id in `citations.clausal`, for example `uksi-2003-2426-revised-2026-09-30#regulation-5A-2`.
+## 5 Public predicates
 
-## 4. Public predicates
+- `personal_data_breach_notification_status(Profile, Result, Citations)`: Says which notifications are due, per limbs A.1 to A.3, or a non-final status. Cites `uk_si_2003_2426_reg_5a_2` (+ `uk_si_2003_2426_reg_5a_3`).
+- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites)`: Says whether the notification to the Commission was in time and in order, per limbs V.1 to V.3. HoursElapsed is compared with `#authority_notification_period_hours` (72). Cites `uk_si_2003_2426_reg_5a_2` / `uk_si_2003_2426_reg_5a_3a`.
+- `authority_notification_content_check(Profile, Result, Citations)`: Checks the reg 5A(4)(a) to (c) items, per limb N.1. Cites `uk_si_2003_2426_reg_5a_4`.
+- `subscriber_or_user_notification_check(Profile, Result, Citations)`: Checks reg 5A(3) timing and the reg 5A(5)(a) to (c) items, per limb S.1. Cites `uk_si_2003_2426_reg_5a_3` and `uk_si_2003_2426_reg_5a_5`.
+- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`: Gives the own legal end, `period_end(AwarenessDate + 3 days, AwarenessHour + 1)`, or `input_problems/1`. Rests on reg 5A(2), Art 2(2) of Reg 611/2013 and Reg 1182/71 Art 3(1)/(2)(a)/(3)/(4). Has no citations output.
+- `notification_period_end_other_reading(AwarenessDate, AwarenessHour, Reading, PeriodEnd)`: Reading is `drafters_reading(start_of_hour)`. For hours 1 to 23, PeriodEnd is `period_end(+3 days, AwarenessHour)`; for hour 0 it is `period_end(+2 days, 24)`; at fault it is `input_problems/1`. Has no citations output.
+- `uk_pecr_breach_notification_input_problems(Profile, Problems)`: THE INPUT CHECK. Never fails; gives `[]` when the profile is well-formed.
+- `decide_uk_pecr_breach_notification(Profile, uk_pecr_breach_notification_verdict(Status, Citations))`: The facade. Status and Citations are exactly those of `personal_data_breach_notification_status/3`. Cites reg 5A(2) and (3).
+- `uk_pecr_breach_notification_status(Profile, Status)`: The facade. Gives the status RESULT only.
+- `uk_pecr_breach_notification_checklist(Profile, Checklist)`: The facade display aid. Checklist is a list of `item(RequirementId, Status, cite(Key))` rows built with formalize_lib `eval_requirements/4` over `uk_pecr_breach_notification_requirement/4`. It adds no rule; the six queries govern. Requirement ids and sources:
+  - `service_provider`: `check_tri`, `uk_si_2003_2426_reg_5a_1`
+  - `personal_data_breach`: `uk_si_2003_2426_reg_2_1`
+  - `authority_notification_nature_of_breach`, `authority_notification_consequences_of_breach`, `authority_notification_measures_taken_or_proposed`: `uk_si_2003_2426_reg_5a_4`
+  - `individual_notification_without_undue_delay`: `uk_si_2003_2426_reg_5a_3`
+  - `individual_notification_nature_of_breach`, `individual_notification_contact_point`, `individual_notification_mitigation_measures_recommendations`: `uk_si_2003_2426_reg_5a_5`
+  - An `unsure` or absent key gives `unknown([Key])`.
+- `uk_pecr_breach_notification_what_if(Profile, Key, Value, Result)`: The facade. Gives the status RESULT after overriding Key with Value, via kit `what_if/5` with the closure `uk_pecr_breach_notification_status`. Fallback: formalize_lib `profile_set/3`, then a direct call.
+- `uk_pecr_breach_notification_fixture(Name, Profile)` and `uk_pecr_breach_notification_fixture_expected(Name, Query, Answer)`: Named fixtures with golden answers.
 
-**Domain queries (the called contract):**
-- `personal_data_breach_notification_status(Profile, Result, Citations)`: which notifications are due (obligation surfacing, query type #14). Limbs A.1–A.3. Cites `uk_si_2003_2426_reg_5a_2` and `uk_si_2003_2426_reg_5a_3`.
-- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites)`: eligibility and deadline verdict for the notification to the Commission (query types #2 and #15). Limbs V.1–V.3. Cites `uk_si_2003_2426_reg_5a_2` and `uk_si_2003_2426_reg_5a_3a`.
-- `authority_notification_content_check(Profile, Result, Citations)`: reg 5A(4)(a)–(c) content of the notification to the Commission. Limb N.1. Cites `uk_si_2003_2426_reg_5a_4`.
-- `subscriber_or_user_notification_check(Profile, Result, Citations)`: reg 5A(3) timing and reg 5A(5)(a)–(c) content. Limb S.1. Cites `uk_si_2003_2426_reg_5a_3` and `uk_si_2003_2426_reg_5a_5`.
-- `uk_pecr_breach_notification_input_problems(Profile, Problems)`: THE INPUT CHECK against the typed `input_contract`. It never fails and yields one solution. It covers every rule.
+## 6 Planned reuse (manifest `uses:`)
 
-**Scaffold facade (names kept):**
-- `decide_uk_pecr_breach_notification(case(Profile, HoursElapsed), uk_pecr_breach_notification_verdict(Verdict, Cites))`: facade over `breach_notification_verdict/4` (query type #2). Cites `uk_si_2003_2426_reg_5a_2` and `uk_si_2003_2426_reg_5a_3a`.
-- `uk_pecr_breach_notification_status(Profile, Status)`: facade over `personal_data_breach_notification_status/3` (Status is its Result). Cites `uk_si_2003_2426_reg_5a_2` and `uk_si_2003_2426_reg_5a_3`.
-- `uk_pecr_breach_notification_checklist(Profile, Checklist)`: cited checklist built with `eval_requirements/4`. Each item is `item(RequirementId, Status, cite(Key))`, met items included. The requirements are:
-  - `service_provider`
-  - `personal_data_breach`
-  - `authority_notification_content`
-  - `individual_notification_content`
+- **`formalize_lib`:**
+  - `profile_get/3`, `profile_has/2`, `profile_lacks/2` for all key reads (presence first, then value).
+  - `check_tri/4`, `check_true/4` and `eval_requirements/4` for the facade checklist.
+  - `memberd/2` and `not_member/2` for the input check.
+  - `attribute/2` and `item/3` as constructors.
+- **`kit/deadline_lib`:** `month_last_day/3`, the Gregorian last day used for the real-calendar-day check.
+- **`date_time` (`library(datetime)`):**
+  - `timedelta/3` and `date_add/3` for adding two or three calendar days.
+  - Native construction via `date/4`; `date_string_iso/2` only if a field read-back is needed.
+  - The native datetime idiom is required by this domain's axes.
+- **`kit/query_combinators`:** `what_if/5` for the facade what-if.
+- **`validate_props`:** tests only.
+  - `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_boundary_coverage/2` (72/73 and the hour/day edges), `prop_missing_key_coverage/3`.
+- **Not used:** `compliance_lib` (a deny-overrides lattice is the wrong shape for the LIMBS), `rolling_window`, `currency_vocab`, `vat_category`, `country`.
+- **Local and noted as a kit candidate:** the completion engine (NOTES E5).
 
-  Cites:
-  - `uk_si_2003_2426_reg_5a_1`
-  - `uk_si_2003_2426_reg_2_1`
-  - `uk_si_2003_2426_reg_5a_4`
-  - `uk_si_2003_2426_reg_5a_3` and `uk_si_2003_2426_reg_5a_5`
-- `uk_pecr_breach_notification_what_if(Profile, Key, Value, Result)`: re-runs the status query with Key set to Value. It uses `what_if/5` from `kit/query_combinators` with the closure `uk_pecr_breach_notification_status`. Cites as the status query.
-- `uk_pecr_breach_notification_fixture(Name, Profile, HoursElapsed)`: named test cases (fixtures module, section 6).
+## 7 Package files (layout unchanged)
 
-**Determinism.**
-- Each query yields exactly ONE solution: no cut, no `->`.
-- Each limb has a ground result folded into a clause head, and the limbs are disjoint.
-- Completion answer sets are gathered with `findall` and then `sort`.
-- The status chosen depends on whether the sorted answer list has one element or more, through disjoint clauses.
-- The first key that matters is found by a recursion over the decision order. Its clauses for `matters` and `does_not_matter` are disjoint and computed from findall results.
-- Totality: every PROFILE term, bound or not, gives exactly one RESULT.
+- **`kernel.clausal`** — the small shared floor. It holds the type facts and the generic completion engine (§9) and contains NO legal rule:
+  - `uk_pecr_breach_notification_judgement_value/1` (`true`, `false`, `unsure`) and `uk_pecr_breach_notification_boolean_value/1` (`true`, `false`).
+  - The completion engine, parameterised by an outcome closure.
+- **`citations.clausal`** — the citation lexicon of §4: one `citation(Key, Instrument, Unit, PinnedUnitId)` fact per key.
+- **`parameters.clausal`** — no statutory figures; they live in the slice. Holds only `uk_pecr_breach_notification_contract_key(Position, Key, Type)` for the fifteen keys and `uk_pecr_breach_notification_contradictory_combination/1`.
+- **`uk_pecr_breach_notification.clausal`** — the one determination slice (§8).
+- **`queries.clausal`** — the six contract queries plus the input check. Each is a thin, single-solution routing of the input check, then the slice outcome, then the kernel engine.
+- **`fixtures.clausal`** — named profiles and golden answers (§10).
+- **Package facade** — re-exports the queries, the result constructors and the four facade predicates of §5.
 
-## 5. Determination slice — `uk_pecr_breach_notification.clausal`
+## 8 Slice — uk_pecr_breach_notification.clausal
 
-### 5.1 Value facts owned by this slice
+### Value facts (owned here; not in a shared constants file)
 
-`:- constant_value(notification_period_hours, 72).`
+- `:- constant_value(authority_notification_period_hours, 72).` — reg 5A(2), reg 5A(3A), Art 2(2) of Reg 611/2013.
+- `:- constant_value(hours_per_day, 24).`
+- Derived: `#authority_notification_period_hours // #hours_per_day` gives 3, the calendar days added for the own end. The other reading adds 3 days for hours 1 to 23, and 2 days with END_HOUR 24 for hour 0.
+- `:- constant_value(own_end_hour_increment, 1).` — Reg 1182/71 Art 3(1), first subparagraph: the hour of awareness is not counted.
+- `:- constant_value(latest_awareness_hour, 23).` and `:- constant_value(end_of_day_hour, 24).`
+- `:- constant_value(earliest_calendar_year, 1).` and `:- constant_value(latest_calendar_year, 9999).`
+- Derived refusal: AWARE in `#latest_calendar_year`, month 12, day greater than `31 - 3` is refused. These are the days whose third following day exceeds 31 December 9999.
 
-- The figure comes from reg 5A(2) and reg 5A(3A) (inserted by DUAA 2025 s.111(1)).
-- It is read as `#notification_period_hours`.
-- Boundary: `HoursElapsed =< #notification_period_hours` is in time; 73 is the first late value.
+### Rules and requirements (outcome limbs on COMPLETE profiles; each a disjoint clause, ground answer in the head)
 
-The key tables (facts) are also owned here:
-- `contract_key(Key, Type)` for the 15 keys, in order, with Type `judgement` or `boolean`.
-- `query_keys(Query, Keys)` for the four decision orders.
-- `referral_citation(Key, cite(CitationKey))` for the six judgements.
-- `contradictory_pair(delay_justified_by_reasons, true, notification_accompanied_by_reasons_for_delay, false)`, also listed in `contradictory_combinations`.
-- `type_value(judgement, V)` for `true`, `false` and `unsure`.
-- `type_value(boolean, V)` for `true` and `false`.
+**Status outcome — `uk_pecr_breach_notification_status_outcome(Completion, answer(Result, Citations))`:**
+- A.1a: provider false gives `not_applicable` `[cite(uk_si_2003_2426_reg_5a_2)]`.
+- A.1b: provider true, breach false gives `not_applicable`.
+- A.2a: both true, Commission requirement true gives `authority_and_individual_notification_due` `[cite(..._reg_5a_2), cite(..._reg_5a_3)]`.
+- A.2b: requirement false, likely true, protection false gives `authority_and_individual_notification_due`.
+- A.3a: requirement false, likely false gives `authority_notification_due` `[cite(..._reg_5a_2)]`.
+- A.3b: requirement false, likely true, protection true gives `authority_notification_due`.
 
-### 5.2 Rules / requirements (outcome on a COMPLETE assignment; ground results in heads)
+**Verdict outcome — `uk_pecr_breach_notification_verdict_outcome(HoursElapsed, Completion, answer(Verdict, Cites))`:**
+- V.1a and V.1b give `ineligible` (split as A.1).
+- V.2 (Hours =< 72): undue-delay true gives `eligible`; false gives `notification_requirement_not_met(without_undue_delay)`. Both cite reg 5A(2).
+- V.3 (Hours > 72):
+  - Reasons false gives `notification_requirement_not_met(reasons_for_delay)` `[cite(..._reg_5a_3a)]`.
+  - Reasons true and justified true gives `eligible`.
+  - Reasons true and justified false gives `notification_requirement_not_met(within_72_hours_where_feasible)`.
+  - Both of the last two cite reg 5A(2).
+  - Undue delay is not read here.
 
-**Status (A)**
-- A.1 — provider false, or breach false: `not_applicable`, cited `[cite(uk_si_2003_2426_reg_5a_2)]`.
-- A.2 — otherwise, required true, or (likely true and protection false): `authority_and_individual_notification_due`, cited `[cite(uk_si_2003_2426_reg_5a_2), cite(uk_si_2003_2426_reg_5a_3)]`.
-- A.3 — otherwise: `authority_notification_due`, cited `[cite(uk_si_2003_2426_reg_5a_2)]`.
+**Authority content outcome (N.1):** The missing items, in order, come from the three reg 5A(4) booleans. An empty list gives `all_requirements_met`; otherwise `requirements_not_met(Items)`. Cites `[cite(..._reg_5a_4)]`.
 
-**Verdict (V)**
-- V.1 — provider false, or breach false: `ineligible`, cited `[5a_2]`.
-- V.2 — HoursElapsed =< 72:
-  - undue-delay judgement true: `eligible`, cited `[5a_2]`.
-  - undue-delay judgement false: `notification_requirement_not_met(without_undue_delay)`, cited `[5a_2]`.
-- V.3 — HoursElapsed > 72:
-  - reasons false: `notification_requirement_not_met(reasons_for_delay)`, cited `[5a_3a]`.
-  - reasons true and justified true: `eligible`, cited `[5a_2]`.
-  - reasons true and justified false: `notification_requirement_not_met(within_72_hours_where_feasible)`, cited `[5a_2]`.
+**Subscriber or user outcome (S.1):** The missing items, in order, come from the communication timing judgement and the three reg 5A(5) booleans. Cites `[cite(..._reg_5a_3), cite(..._reg_5a_5)]`.
 
-**Content (N.1 and S.1)**
-- Unmet items are gathered in the fixed order with `eval_requirements/4`.
-- An empty list gives `all_requirements_met`; otherwise `requirements_not_met(Items)`.
-- N.1 is cited `[5a_4]`; S.1 is cited `[5a_3, 5a_5]`.
+**Decision orders (the query's own keys):**
+- Status: keys 1, 2, 3, 4, 5.
+- Verdict: keys 1, 2, 6, 7, 8.
+- Authority content: keys 9, 10, 11.
+- Subscriber or user: keys 12, 13, 14, 15.
 
-**Steps for any profile**, implemented once and parameterised by the query's keys and its outcome closure:
-0. Input check.
-1. SETTLED: all non-excluded completions give one answer.
-2. The first absent key in decision order that MATTERS, i.e. two completions differing only in it give different answers: `indeterminate([Key])`.
-3. Otherwise the first unsure judgement that matters: `needs_legal_review(open_textured(Key, Cite), [inputs_relied_on(Pairs)])`.
+**Referral citations:** given by `uk_pecr_breach_notification_referral_citation(Key, cite(CitationKey))` for the six judgement keys, as in THE LIMBS.
 
-PAIRS are the present keys of the query, in decision order. For the verdict they are prefixed by `hours_elapsed-HoursElapsed`.
+**Period ends.** Each guard runs first: integers in range, real day, and not the December 9999 days.
+- `uk_pecr_breach_notification_own_period_end(date(Y, M, D), Hour, period_end(EndDay, EndHour))` adds `#authority_notification_period_hours // #hours_per_day` days natively, with EndHour = Hour + `#own_end_hour_increment`.
+- `uk_pecr_breach_notification_other_period_end/3` has two disjoint clauses: Hour 0, and Hour from 1 to 23.
 
-**Input check**
-- A profile that is not an attribute list gives `[wrong_type(profile)]`. This covers:
-  - a variable or a partial list;
-  - an element that is not `attribute/2`;
-  - an unbound element;
-  - a compound key holding a variable.
-- Otherwise PROBLEMS are listed in this order:
-  1. Per contract key in order: `duplicate_key(K)`, or else `wrong_type(K)`. A value that is or holds a variable is out of type.
-  2. `unknown_key(K)` per distinct key outside the contract, by identity (`==`), in order of first occurrence, with its value never checked.
-  3. The contradictory pair, when each of its keys occurs once with `true` and `false` respectively.
-- The verdict appends `wrong_type(hours_elapsed)` unless HoursElapsed is an integer >= 0.
+**Date validity:** `uk_pecr_breach_notification_real_calendar_day/1` checks, in this order:
+1. `integer/1` on each field.
+2. The range of each field.
+3. `month_last_day/3` for the day of the month.
+4. That the date is not one of the refused December 9999 days.
 
-### 5.3 Verdict atoms of this slice
+The failure route is a separate clause (negation as failure), giving `wrong_type(awareness_date)`.
 
-All atoms and constructors of section 1.
+### Verdict atoms owned
 
-### 5.4 Predicates shared with another slice (-> kernel.clausal)
+All the atoms of §2.
 
-None are domain-specific. There is one slice, so no predicate is shared.
+### Predicates shared with another slice
 
-`kernel.clausal` keeps only the shared floor:
-- the re-export of the `formalize_lib` profile access used by the facade, `queries` and `fixtures`;
-- the `cite/1` term shape.
+None; there is only one slice. The kernel holds only the generic, law-free engine and the type facts.
 
-`parameters.clausal` holds no statutory figure. The 72-hour figure lives in the slice.
+## 9 Input check and engine (algorithm the later phases execute)
 
-## 6. Fixtures and tests (seven modes)
+### Input check
 
-Fixtures:
-- `not_a_provider`
-- `no_breach`
-- `commission_only` (likely false)
-- `encrypted_exception` (likely true, protection true)
-- `commission_required`
-- `in_time_72_hours` (HoursElapsed 72)
-- `late_73_hours_no_reasons`
-- `late_justified`
-- `late_unjustified`
-- `in_time_undue_delay`
-- `contradictory_pair`
-- `duplicate_key`
-- `unknown_variable_key`
-- `missing_provider`
-- `unsure_breach`
-- `complete_authority_content`
-- `subscriber_missing_contact_point`
+1. **Attribute-list test.** The profile must be a proper list (not partial, no unbound element). Every element must be `attribute(Key, Value)`, where Key is unbound, atomic or a GROUND compound. If not, the answer is `[wrong_type(profile)]` alone.
+2. **Contract keys.** For each contract key in contract order:
+   - If the key occurs more than once (`==`), give `duplicate_key(Key)`. Its values are not read.
+   - Otherwise, if the key occurs once with a value that is not ground or not of its type, give `wrong_type(Key)`.
+3. **Unknown keys.** Give `unknown_key(Key)` for each distinct non-contract key, identity-compared with `==`, in first-occurrence order. Its value is never checked.
+4. **Contradictory pair.** Give `contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])` when each key occurs once with the values `true` and `false` respectively.
+5. **Verdict argument.** The verdict appends `wrong_type(hours_elapsed)` unless the argument satisfies `integer/1` and is `>= 0`.
+6. **Period arguments.** The period queries give `[wrong_type(awareness_date)]`, then `[wrong_type(awareness_hour)]`, each only when its argument is at fault.
 
-The seven test modes:
-1. Per-limb unit tests.
-2. The 72/73 boundary.
-3. Missing-key coverage.
-4. Referral context (PAIRS order).
-5. Input-check ordering.
-6. Determinism: `findall` gives a length of 1 for each query.
-7. Citation completeness.
+### Engine (kernel; one solution each)
 
-Each `fail` test is paired with a positive test over the same case.
+- **`uk_pecr_breach_notification_completions(Profile, Keys, Completions)`** — Builds every assignment of `true`/`false` to the absent and `unsure` keys of Keys, keeps the given values, and drops completions that form the contradictory pair.
+- **Settled** — `findall` the answers, then `sort`. If the sorted list is `[Answer]`, that is the answer.
+- **Matters** — A key matters iff two valid completions, identical except at that key, give different answers.
+- **Step 2** — Take the first ABSENT key in decision order that matters, and answer `indeterminate([Key])` with `[]`.
+- **Step 3** — Take the first UNSURE key that matters, and answer `needs_legal_review(open_textured(Key, Citation), [inputs_relied_on(Pairs)])` with `[]`.
 
-## 7. Planned reuse (manifest `uses:`)
+The three routes are disjoint clauses selected by list shape: a singleton sorted answer list, a non-empty absent-matters list, or a non-empty unsure-matters list. There is no cut and no if-then-else.
 
-**`formalize_lib`:**
-- `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_keys/2`
-- `memberd/2`, `not_member/2`
-- `eval_requirements/4` and `item/3` for the content ITEMS and the checklist
-- `attribute/2`
+## 10 Tests (seven modes)
 
-**`kit/query_combinators`:**
-- `what_if/5` for `uk_pecr_breach_notification_what_if/4`
-
-**`validate_props`:**
-- `run_props/1`, `prop_totality/3`, `prop_determinism/3`
-- `prop_citation_complete/3`, `prop_boundary_coverage/2`, `prop_missing_key_coverage/3`
-- These are used in the tests.
-
-**Built-in `list_item/3`:**
-- Positional reads where needed.
-
-**Not used, and why:**
-- `kit/deadline_lib` and `library(datetime)`: no dates are computed; the caller gives hours.
-- `kit/compliance_lib`: its outcome rule is fixed by THE LIMBS, not by a modality lattice.
-- `check_tri/4` and `check_tri_neg/4`: their semantics are not the completion semantics.
-- No clone of these is written. The completion engine is local and noted in NOTES as a candidate for promotion to the kit.
+1. **Load.** Every file loads and the exports resolve.
+2. **Per-limb unit tests.** At least one test for each of A.1a to A.3b, V.1a to V.3, N.1 and S.1. Each negative test is paired with a positive test on the same case.
+3. **Statuses.** Settled with absent keys (for example, provider false makes everything else irrelevant). The first missing key, and the behind rule (requirement absent with likely and protection absent names `authority_required_individual_notification`). Referral context PAIRS (the verdict starts with `hours_elapsed-H`). A true justification settles absent reasons.
+4. **Input check.** Duplicates, wrong types, and an unsure boolean. Unknown keys: atom, number, string, compound, unbound variable, the same variable twice, and two distinct variables. A non-list, a partial list, an unbound element, and a non-ground compound key. The contradictory pair. Bad `hours_elapsed`.
+5. **Period vectors.**
+   - 2026-12-01 hour 10 gives own `period_end(date(2026, 12, 4), 11)` and other `period_end(date(2026, 12, 4), 10)`.
+   - Hour 23 gives own END_HOUR 24.
+   - Hour 0 other reading gives AWARE + 2 days, 24.
+   - Month, year and 29 February crossings in 2028 and 2100, and 2000 as a leap year.
+   - 9999-12-28 is accepted; 9999-12-29, -30 and -31 are refused for every hour.
+   - Year 0 and year 10000 are refused; 2026-02-29 is refused; hour 24 and hour -1 are refused; unbound arguments are refused.
+6. **Properties** (validate_props). Totality and determinism: exactly one solution, by `findall` and `length` 1, across the generated profiles. Citation completeness. Boundary coverage at 72/73. Missing-key coverage.
+7. **Fixtures / golden.** Every named fixture is checked against its expected answer for every query.

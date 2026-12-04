@@ -4,9 +4,10 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__ae_uae_pdpl_breach_notification_uae_pdpl_breach_notification, [pdpl_breach_notifications_due/3, pdpl_breach_notice_content/3, decide_uae_pdpl_breach_notification/2, uae_pdpl_breach_notification_status/2, uae_pdpl_breach_notification_checklist/2, uae_pdpl_breach_notification_decision_resolvable/1, uae_pdpl_breach_notification_status_values/1]).
+:- use_module(m__ae_uae_pdpl_breach_notification_answer_shape, [pdpl_breach_notifications_due/3, pdpl_breach_notice_content/3]).
 :- use_module(m__ae_uae_pdpl_breach_notification_kernel, [uae_pdpl_breach_notification_input_problems/2]).
 :- use_module(m__ae_uae_pdpl_breach_notification_queries, [uae_pdpl_breach_notification_what_if/4]).
+:- use_module(m__ae_uae_pdpl_breach_notification_uae_pdpl_breach_notification, [decide_uae_pdpl_breach_notification/2, uae_pdpl_breach_notification_status/2, uae_pdpl_breach_notification_checklist/2, uae_pdpl_breach_notification_decision_resolvable/1, uae_pdpl_breach_notification_status_values/1]).
 :- use_module(m__ae_uae_pdpl_breach_notification_fixtures, [uae_pdpl_breach_notification_subject/1, uae_pdpl_breach_notification_profile_for/2, uae_pdpl_breach_notification_assess/2]).
 
 expected_status(controller_both_notices, notification_required).
@@ -58,31 +59,31 @@ test(every_subject_has_a_non_empty_cited_checklist) :-
     Checked == Subjects.
 test(controller_both_notices_owes_both) :-
     notifications_of(controller_both_notices, Answers),
-    Answers == [notices_due([controller_notifies_bureau, controller_notifies_data_subject]) - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2)]].
+    Answers == [duty(notices_due([controller_notifies_bureau, controller_notifies_data_subject])) - because(duty(notices_due([controller_notifies_bureau, controller_notifies_data_subject])), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2)], [])].
 test(controller_bureau_only_owes_the_bureau) :-
     notifications_of(controller_bureau_only, Answers),
-    Answers == [notices_due([controller_notifies_bureau]) - [cite(uae_pdpl_art_9_1)]].
+    Answers == [duty(notices_due([controller_notifies_bureau])) - because(duty(notices_due([controller_notifies_bureau])), [cite(uae_pdpl_art_9_1)], [])].
 test(controller_data_subject_only_owes_the_data_subject) :-
     notifications_of(controller_data_subject_only, Answers),
-    Answers == [notices_due([controller_notifies_data_subject]) - [cite(uae_pdpl_art_9_2)]].
+    Answers == [duty(notices_due([controller_notifies_data_subject])) - because(duty(notices_due([controller_notifies_data_subject])), [cite(uae_pdpl_art_9_2)], [])].
 test(controller_no_prejudice_owes_none) :-
     notifications_of(controller_no_prejudice, Answers),
-    Answers == [none_required - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)]].
+    Answers == [no_duty(none_required) - because(no_duty(none_required), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)], [])].
 test(processor_breach_notifies_the_controller) :-
     notifications_of(processor_breach, Answers),
-    Answers == [notices_due([processor_notifies_controller]) - [cite(uae_pdpl_art_9_3)]].
+    Answers == [duty(notices_due([processor_notifies_controller])) - because(duty(notices_due([processor_notifies_controller])), [cite(uae_pdpl_art_9_3)], [])].
 test(processor_not_aware_owes_none) :-
     notifications_of(processor_not_aware, Answers),
-    Answers == [none_required - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)]].
+    Answers == [no_duty(none_required) - because(no_duty(none_required), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)], [])].
 test(processor_unsure_breach_lists_every_given_key) :-
     notifications_of(processor_unsure_breach_with_prejudice_keys, Answers),
     Answers == [needs_legal_review(open_textured(breach_or_violation_of_personal_data, cite(uae_pdpl_art_1_data_breach)), [inputs_relied_on([actor_aware_of_breach - true, breach_or_violation_of_personal_data - unsure, actor_role - processor, breach_would_prejudice_privacy_confidentiality_and_security_of_data - true, breach_would_prejudice_privacy_and_confidentiality_of_security_of_personal_data - false])]) - []].
 test(actor_not_aware_owes_none) :-
     notifications_of(actor_not_aware, Answers),
-    Answers == [none_required - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)]].
+    Answers == [no_duty(none_required) - because(no_duty(none_required), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)], [])].
 test(no_breach_owes_none) :-
     notifications_of(no_breach, Answers),
-    Answers == [none_required - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)]].
+    Answers == [no_duty(none_required) - because(no_duty(none_required), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_2), cite(uae_pdpl_art_9_3)], [])].
 test(missing_awareness_names_awareness) :-
     notifications_of(missing_awareness, Answers),
     Answers == [indeterminate([actor_aware_of_breach]) - []].
@@ -112,18 +113,18 @@ test(a_referral_context_is_inputs_relied_on_alone) :-
     Context = [inputs_relied_on(_)].
 test(notice_complete_is_complete) :-
     content_of(notice_complete, Answers),
-    Answers == [complete - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_a), cite(uae_pdpl_art_9_1_b), cite(uae_pdpl_art_9_1_c), cite(uae_pdpl_art_9_1_d), cite(uae_pdpl_art_9_1_e), cite(uae_pdpl_art_9_1_f)]].
+    Answers == [met(complete) - because(met(complete), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_a), cite(uae_pdpl_art_9_1_b), cite(uae_pdpl_art_9_1_c), cite(uae_pdpl_art_9_1_d), cite(uae_pdpl_art_9_1_e), cite(uae_pdpl_art_9_1_f)], [])].
 test(notice_complete_without_officer_is_complete) :-
-    content_of(notice_complete_without_officer, [complete - _]).
+    content_of(notice_complete_without_officer, [met(complete) - _]).
 test(notice_missing_officer_details_names_item_b) :-
     content_of(notice_missing_officer_details, Answers),
-    Answers == [missing_item(item_b_data_protection_officer_details) - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_b)]].
+    Answers == [not_met(missing_item(item_b_data_protection_officer_details)) - because(not_met(missing_item(item_b_data_protection_officer_details)), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_b)], [])].
 test(notice_missing_item_a_names_item_a) :-
     content_of(notice_missing_item_a, Answers),
-    Answers == [missing_item(item_a_nature_of_breach) - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_a)]].
+    Answers == [not_met(missing_item(item_a_nature_of_breach)) - because(not_met(missing_item(item_a_nature_of_breach)), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_a)], [])].
 test(notice_missing_item_f_names_item_f) :-
     content_of(notice_missing_item_f, Answers),
-    Answers == [missing_item(item_f_other_bureau_requirements) - [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_f)]].
+    Answers == [not_met(missing_item(item_f_other_bureau_requirements)) - because(not_met(missing_item(item_f_other_bureau_requirements)), [cite(uae_pdpl_art_9_1), cite(uae_pdpl_art_9_1_f)], [])].
 test(an_earlier_open_item_is_named_before_a_later_failing_item) :-
     content_of(notice_item_c_open_item_e_failing, Answers),
     Answers == [indeterminate([notice_gives_potential_and_expected_effects]) - []].
@@ -210,9 +211,9 @@ test(a_processor_referral_context_never_carries_provenance, fail) :-
     notifications_of(processor_unsure_breach_with_prejudice_keys, [needs_legal_review(_, Context) - []]),
     member(provenance(_, _), Context).
 test(notice_missing_officer_details_is_not_complete, fail) :-
-    content_of(notice_missing_officer_details, [complete - _]).
+    content_of(notice_missing_officer_details, [met(complete) - _]).
 test(notice_missing_item_f_is_not_complete, fail) :-
-    content_of(notice_missing_item_f, [complete - _]).
+    content_of(notice_missing_item_f, [met(complete) - _]).
 test(what_if_the_breach_is_not_a_breach, fail) :-
     uae_pdpl_breach_notification_profile_for(controller_both_notices, Profile),
     uae_pdpl_breach_notification_what_if(Profile, breach_or_violation_of_personal_data, false, notification_required).

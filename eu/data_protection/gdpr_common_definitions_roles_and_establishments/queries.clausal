@@ -1,30 +1,33 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% queries.clausal -- QUERY-COMBINATOR layer for eu/data_protection/gdpr_common_definitions_roles_and_establishments.
+% queries.clausal -- QUERY-COMBINATOR layer for
+% eu/data_protection/gdpr_common_definitions_roles_and_establishments.
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, and nothing else.
+% predicates it calls, and the kernel's input check it re-exports.
 %
-% Query types served (the order's declared list):
-%   #3 status_determination: the eleven definition relations and
-%      gdpr_common_definitions_roles_and_establishments_status/2 (slice);
-%   #7 justification: gdpr_common_definitions_roles_and_establishments_checklist/2
-%      (slice), one item(Name, Status, Citations) per definition with its
-%      cite(...) provenance.
-% This layer adds:
-% gdpr_common_definitions_roles_and_establishments_what_if/4 (#16 what-if): override one key -> re-evaluate
-% gdpr_common_definitions_roles_and_establishments_profile_keys/1: top-level profile key schema
-% gdpr_common_definitions_roles_and_establishments_input_problems/2: the problems a profile has ([] = none)
-% and the RESULT CONSTRUCTORS of INTERFACE - THE ANSWERS (definition_answer/3,
-% input_problems/1, ...): exported so the answer vocabulary is part of the
-% public contract, never called as queries. A constructor is data and has
-% no clauses; its fields are named by the constructors/1 declaration.
+% Query types served by the package (manifest query_interface):
+%   #3 status_determination: the eleven definition relations of the slice
+%      (party_is_controller/2 ... relevant_and_reasoned_objection/2), each
+%      giving exactly one definition_answer(Status, Ground, Citations); the
+%      facade status gdpr_common_definitions_roles_and_establishments_status/2
+%      classifies or rejects the whole profile.
+%   #7 justification: the slice's checklist
+%      gdpr_common_definitions_roles_and_establishments_checklist/2, one
+%      item(Relation, Status, Citations) per definition, each item carrying
+%      its cite(...) terms.
+%   #16 what-if: gdpr_common_definitions_roles_and_establishments_what_if/4
+%      sets one key of the profile of definition(Relation, Profile) and
+%      answers that relation again (the input check runs again first).
 %
-% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
-% written here over attribute(Key, Value) items (kit override_key/4 takes a
-% dict). Every item giving the overridden key is dropped and one
-% attribute(Key, Value) is appended; a profile that is not a list is passed
-% through unchanged, so the slice answers it with input_problems. This is
-% plumbing: it decides nothing statutory and carries no marker.
+% kit/query_combinators is deliberately NOT imported: it exports not_met/1,
+% which would sit beside the bare STATUS atom not_met (the atom-shadowing
+% trap), and its override_key/4 works on dicts, not attribute lists. The
+% attribute-list override below is plain list plumbing.
+%
+% The RESULT CONSTRUCTORS of the order's input contract (definition_answer/3,
+% input_problems/1, ... document/2) are data terms: they are exported so the
+% public contract names them, declared below with their field names, and
+% have no clauses.
 % =====================================================================
 
 :- module(queries, [
@@ -51,9 +54,22 @@
 ]).
 
 :- use_module(eu/data_protection/gdpr_common_definitions_roles_and_establishments/kernel, [gdpr_common_definitions_roles_and_establishments_input_problems/2]).
-:- use_module(eu/data_protection/gdpr_common_definitions_roles_and_establishments/gdpr_common_definitions_roles_and_establishments, [gdpr_common_definitions_roles_and_establishments_status/2]).
+:- use_module(eu/data_protection/gdpr_common_definitions_roles_and_establishments/gdpr_common_definitions_roles_and_establishments, [
+    party_is_controller/2,
+    party_is_processor/2,
+    genetic_data/2,
+    biometric_data/2,
+    data_concerning_health/2,
+    main_establishment/2,
+    enterprise/2,
+    group_of_undertakings/2,
+    supervisory_authority_concerned/2,
+    cross_border_processing/2,
+    relevant_and_reasoned_objection/2
+]).
 
-% ---- result constructors (data terms of the answer; never queries) ----
+% ---- RESULT CONSTRUCTORS (exported, never called as queries) ------------
+% Each names the fields of one data term of INTERFACE - THE ANSWERS.
 :- constructors([
     definition_answer(status, ground, citations),
     input_problems(problems),
@@ -64,68 +80,113 @@
     needs_legal_review(reason, context),
     open_textured(input, citation),
     cross_reference_unresolved(citation, target),
-    resolution(target, resolution),
+    resolution(target, resolution_status),
     inputs_relied_on(pairs),
     provenance(clause, citations),
     outside_fact(key, attested),
     attested(value, attestation),
-    attestation(author, moment, reason, evidence),
-    url(address, retrieved),
-    document(upload, digest)
+    attestation(by, at, reason, evidence),
+    url(address, retrieved_at),
+    document(upload_identifier, sha256)
 ]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 gdpr_common_definitions_roles_and_establishments_profile_keys([data_are_personal_data, party_determines_purposes_and_means, purposes_and_means_determined_by_law, party_provided_for_as_controller_by_law, party_processes_on_behalf_of_controller, data_relate_to_genetic_characteristics_giving_unique_information, data_result_from_technical_processing_allowing_unique_identification, data_relate_to_health_and_reveal_health_status, party_role, established_in_more_than_one_member_state, central_administration_in_union, decisions_taken_in_other_union_establishment, other_establishment_can_have_decisions_implemented, processor_subject_to_specific_obligations, entity_is_person_partnership_or_association, entity_engaged_in_economic_activity, controlling_undertaking_and_controlled_undertakings, party_established_in_authority_member_state, data_subjects_in_authority_member_state_substantially_affected, complaint_lodged_with_authority, processing_in_context_of_establishments_in_more_than_one_member_state, processing_in_context_of_single_union_establishment, substantially_affects_data_subjects_in_more_than_one_member_state, objection_to_draft_decision, objection_concerns_infringement_or_envisaged_action, objection_demonstrates_significance_of_risks]).
 
-% #16 what-if: re-evaluate the eleven definitions with one key
-% hypothetically overridden. Exactly one solution for every profile.
-gdpr_common_definitions_roles_and_establishments_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    override_items(Profile, OverriddenKey, NewValue, Hypothesis),
-    gdpr_common_definitions_roles_and_establishments_status(Hypothesis, NewStatus).
+% #16 what-if: Query is definition(Relation, Profile). A proper list profile
+% gets attribute(OverriddenKey, NewValue) in place of every item with that key;
+% anything else is answered as given, so the input check reports it.
+gdpr_common_definitions_roles_and_establishments_what_if(definition(Relation, Profile), OverriddenKey, NewValue, Answer) :-
+    proper_list_t(Profile, IsList),
+    hypothesis_profile(IsList, Profile, OverriddenKey, NewValue, Hypothesis),
+    definition_relation_answer(Relation, Hypothesis, Answer).
 
-% override_items(Items, Key, Value, Hypothesis): complementary clauses on the
-% shape of Items; nothing is unified into an unbound part of the profile.
-override_items(Items, _, _, Items) :-
-    var(Items).
-override_items(Items, Key, Value, [attribute(Key, Value)]) :-
-    Items == [].
-override_items(Items, Key, Value, Hypothesis) :-
-    nonvar(Items),
-    Items = [Item|Rest],
-    override_items(Rest, Key, Value, Later),
-    keep_item(Item, Key, Later, Hypothesis).
-override_items(Items, _, _, Items) :-
-    nonvar(Items),
-    Items \== [],
-    Items \= [_|_].
+hypothesis_profile(true, Profile, OverriddenKey, NewValue, Hypothesis) :-
+    set_attribute(Profile, OverriddenKey, NewValue, Hypothesis).
+hypothesis_profile(false, Profile, _, _, Profile).
 
-% keep_item(Item, Key, Later, Kept): an item giving Key (by identity) is
-% dropped; every other item is kept in place.
-keep_item(Item, _, Later, [Item|Later]) :-
-    var(Item).
-keep_item(Item, Key, Later, Later) :-
-    nonvar(Item),
-    Item = attribute(ItemKey, _),
-    ItemKey == Key.
-keep_item(Item, Key, Later, [Item|Later]) :-
-    nonvar(Item),
-    Item = attribute(ItemKey, _),
-    ItemKey \== Key.
-keep_item(Item, _, Later, [Item|Later]) :-
-    nonvar(Item),
-    Item \= attribute(_, _).
+% proper_list_t(Candidate, Truth): Truth is true for a proper list, false otherwise.
+proper_list_t(Candidate, false) :-
+    var(Candidate).
+proper_list_t(Candidate, true) :-
+    Candidate == [].
+proper_list_t(Candidate, Truth) :-
+    nonvar(Candidate),
+    Candidate = [_|Remainder],
+    proper_list_t(Remainder, Truth).
+proper_list_t(Candidate, false) :-
+    nonvar(Candidate),
+    Candidate \== [],
+    Candidate \= [_|_].
 
-test(what_if_replaces_the_overridden_key) :-
-    override_items([attribute(party_role, controller), attribute(complaint_lodged_with_authority, false)], party_role, processor, Hypothesis),
-    Hypothesis == [attribute(complaint_lodged_with_authority, false), attribute(party_role, processor)].
-test(what_if_adds_an_absent_key) :-
-    override_items([], party_role, processor, Hypothesis),
-    Hypothesis == [attribute(party_role, processor)].
-test(what_if_flips_the_processor) :-
-    gdpr_common_definitions_roles_and_establishments_what_if([attribute(party_processes_on_behalf_of_controller, false)], party_processes_on_behalf_of_controller, true, Statuses),
-    member(defined_term(party_is_processor, definition_answer(met, none, [cite(eu_reg_2016_679_art_4_8)])), Statuses).
-test(what_if_answers_once) :-
-    findall(Statuses, gdpr_common_definitions_roles_and_establishments_what_if([attribute(party_role, controller)], party_role, processor, Statuses), Answers),
-    length(Answers, 1).
+% set_attribute(Elements, OverriddenKey, NewValue, NewElements): drop every
+% attribute item whose key is identical to OverriddenKey, keep every other
+% item, add attribute(OverriddenKey, NewValue) last.
+set_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+set_attribute([Element|Elements], OverriddenKey, NewValue, [Element|NewElements]) :-
+    var(Element),
+    set_attribute(Elements, OverriddenKey, NewValue, NewElements).
+set_attribute([Element|Elements], OverriddenKey, NewValue, NewElements) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == OverriddenKey,
+    set_attribute(Elements, OverriddenKey, NewValue, NewElements).
+set_attribute([Element|Elements], OverriddenKey, NewValue, [Element|NewElements]) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== OverriddenKey,
+    set_attribute(Elements, OverriddenKey, NewValue, NewElements).
+set_attribute([Element|Elements], OverriddenKey, NewValue, [Element|NewElements]) :-
+    nonvar(Element),
+    Element \= attribute(_, _),
+    set_attribute(Elements, OverriddenKey, NewValue, NewElements).
+
+% One clause per definition relation: the relation answers by name.
+definition_relation_answer(party_is_controller, Profile, Answer) :-
+    party_is_controller(Profile, Answer).
+definition_relation_answer(party_is_processor, Profile, Answer) :-
+    party_is_processor(Profile, Answer).
+definition_relation_answer(genetic_data, Profile, Answer) :-
+    genetic_data(Profile, Answer).
+definition_relation_answer(biometric_data, Profile, Answer) :-
+    biometric_data(Profile, Answer).
+definition_relation_answer(data_concerning_health, Profile, Answer) :-
+    data_concerning_health(Profile, Answer).
+definition_relation_answer(main_establishment, Profile, Answer) :-
+    main_establishment(Profile, Answer).
+definition_relation_answer(enterprise, Profile, Answer) :-
+    enterprise(Profile, Answer).
+definition_relation_answer(group_of_undertakings, Profile, Answer) :-
+    group_of_undertakings(Profile, Answer).
+definition_relation_answer(supervisory_authority_concerned, Profile, Answer) :-
+    supervisory_authority_concerned(Profile, Answer).
+definition_relation_answer(cross_border_processing, Profile, Answer) :-
+    cross_border_processing(Profile, Answer).
+definition_relation_answer(relevant_and_reasoned_objection, Profile, Answer) :-
+    relevant_and_reasoned_objection(Profile, Answer).
+
+test(what_if_turns_a_processor_judgement_to_met) :-
+    gdpr_common_definitions_roles_and_establishments_what_if(
+        definition(party_is_processor, [attribute(party_processes_on_behalf_of_controller, false)]),
+        party_processes_on_behalf_of_controller,
+        true,
+        definition_answer(met, none, [cite(eu_reg_2016_679_art_4_8)])).
+
+test(what_if_on_an_unbound_profile_reports_the_problem) :-
+    gdpr_common_definitions_roles_and_establishments_what_if(
+        definition(enterprise, _),
+        entity_engaged_in_economic_activity,
+        true,
+        definition_answer(input_problems([wrong_type(profile)]), none, [])).
+
+test(what_if_gives_exactly_one_answer) :-
+    findall(Answer,
+            gdpr_common_definitions_roles_and_establishments_what_if(
+                definition(group_of_undertakings, []),
+                controlling_undertaking_and_controlled_undertakings,
+                true,
+                Answer),
+            Answers),
+    Answers == [definition_answer(met, none, [cite(eu_reg_2016_679_art_4_19)])].
 
 :- end_module(queries).

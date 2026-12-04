@@ -1,272 +1,267 @@
 # SIGNATURE — eu/nis2_incident_report_deadlines
 
-## Public query surface (summary)
+## Public query surface
 
-The contract predicates are:
+The domain answers the deadline query type #15.
 
-- `report_period_end/6` (query type #15, deadline);
-- `report_deadline_met/8`;
-- `nis2_incident_report_deadlines_input_problems/2`.
+### The called contract
 
-These two contract names are fixed by THE CALLED CONTRACT, so they carry no domain prefix:
+Every query yields exactly ONE solution. Rules are written without cut and without if-then-else: one clause per disjoint route, with the ground verdict folded into the head.
 
-- `report_period_end`
-- `report_deadline_met`
+- `report_period_end(Profile, Step, AnchorDate, AnchorHour, Result, Citations)`
+- `report_deadline_met(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour, Result, Citations)`
+- `notification_period_end_other_reading(Profile, Step, AnchorDate, AnchorHour, Reading, Result, Citations)`
+- `nis2_incident_report_deadlines_input_problems(Profile, Problems)`
 
-All internal predicates carry the prefix `nis2_incident_report_deadlines_`.
+### The scaffold facade
 
-The scaffold facade names are kept and delegate to the contract predicates over a request term. The facade adds no rule.
+The facade keeps the scaffold names and wraps the called contract over one case term.
 
-**Totality:** every query yields exactly ONE solution for every input, unbound inputs included. Disjoint clause guards give this; there is no `!`, `->`, `*->` or `once/1`.
+**The case term:**
 
-**Determinism:** clauses are mutually exclusive by guards on the step, the presence or value of the key, and integer comparisons.
+- `deadline_case(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)` for a timeliness question;
+- `period_case(Profile, Step, AnchorDate, AnchorHour)` for an END question.
 
-## Verdict STATUS atoms (replacing `satisfied` / `not_satisfied`)
+**The facade predicates:**
 
-| Status | Used by | Meaning |
-|---|---|---|
-| `met` | `report_deadline_met/8` | Final. The submission is within the END. |
-| `not_met` | `report_deadline_met/8` | Final. The submission is after the END. |
-| `ends(period_end(date(Year, Month, Day), Hour))` | `report_period_end/6` | Final. `Hour` is 0 to 23 for an hour limit and 24 for a month limit. |
-| `indeterminate([Key])` | both | Exactly one missing key. The bare atom `indeterminate` is never written. |
-| `input_problems(Problems)` | both | Comes first, ahead of every other answer. |
+- `decide_nis2_incident_report_deadlines(Case, nis2_incident_report_deadlines_verdict(Status, Citations))`
+- `nis2_incident_report_deadlines_status(Case, Status)`
 
-- Problem terms: `wrong_type/1`, `unknown_key/1`, `duplicate_key/1`.
-- Result constructors exported (never called as queries): `ends/1`, `period_end/2`, `indeterminate/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
-- `needs_legal_review` is never produced.
-- STEP atoms: `early_warning`, `incident_notification`, `final_report`, `progress_report`, `final_report_after_handling`.
+### Totality and determinism
 
-## Profile keys
+- **Totality:** every query has one solution for every term, ill-formed input included. Ill-formed input gives `input_problems(...)`.
+- **Determinism:** the rule routes are mutually exclusive. Tests count solutions with `findall` and `length/2`. A duplicate is a refutation.
 
-The profile is `[attribute(Key, Value), ...]`, read only with `formalize_lib:profile_get/3`. Keys in order:
+### Imported figures
 
-1. `trust_service_provider_incident_affects_trust_services`: crisp, `true` or `false` (Art 23(4), last sentence).
-2. `public_holidays`: a proper list of `date(Year, Month, Day)` terms, each a real calendar day with Year from 1 to 9999. The list may be empty. Its order and any repeats are not read (Reg 1182/71 Art 2(1)).
+No figure is imported from another domain. Every statutory figure is declared in the slice.
 
-Both keys are optional. An absent key is never an input problem.
+## Verdict STATUS atoms (replacing satisfied / not_satisfied)
 
-Arguments, which are not profile keys:
-
-- `Step`;
-- `AnchorDate` and `ActionDate`, each `date(Year, Month, Day)`;
-- `AnchorHour` and `ActionHour`, each an integer from 0 to 23. The contract types them `non_negative_integer`; the bound of 23 is an ADDED check.
-
-## Citation-key atoms (canonical lexicon; never shortened)
-
-- `eu_dir_2022_2555_art_23_4`
-- `eu_dir_2022_2555_art_23_4_a`
-- `eu_dir_2022_2555_art_23_4_b`
-- `eu_dir_2022_2555_art_23_4_d`
-- `eu_dir_2022_2555_art_23_4_e`
-- `eu_reg_1971_1182_art_2_1`
-- `eu_reg_1971_1182_art_2_2`
-- `eu_reg_1971_1182_art_3_1`
-- `eu_reg_1971_1182_art_3_2`
-- `eu_reg_1971_1182_art_3_2_c`
-- `eu_reg_1971_1182_art_3_3`
-- `eu_reg_1971_1182_art_3_4`
-- `eu_reg_1971_1182_art_3_5`
-
-Each is emitted as `cite(Key)`. `citations.clausal` holds them as `citation_vocabulary` facts with their unit ids.
-
-### The month citations
-
-These are the citation sets for the three one-month steps.
-
-| Step | Citations |
-|---|---|
-| `final_report` | `art_23_4_d`, plus the eight Reg 1182/71 atoms (2_1, 2_2, 3_1, 3_2, 3_2_c, 3_3, 3_4, 3_5) |
-| `progress_report` | `art_23_4_d`, `art_23_4_e`, plus the same eight |
-| `final_report_after_handling` | `art_23_4_e`, plus the same eight |
-
-Each step-to-citation mapping is held as a fact.
-
-## Public predicates (one line each)
-
-- `report_period_end(Profile, Step, AnchorDate, AnchorHour, Result, Citations)`: the END of the step's period, under limbs E0 to E3. Cites Art 23(4)(a), (b), the last sentence, (d) and (e), and Reg 1182/71 Arts 2 and 3.
-- `report_deadline_met(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour, Result, Citations)`: met or not_met, under limbs D0 to D3, with the same citations.
-- `nis2_incident_report_deadlines_input_problems(Profile, Problems)`: THE INPUT CHECK. It returns a bare ordered list and never fails or raises. No citation.
-- `decide_nis2_incident_report_deadlines(Request, Verdict)`: the facade. It takes one of two request forms:
-  - `deadline_end_request(Profile, Step, AnchorDate, AnchorHour)`, giving `nis2_incident_report_deadlines_verdict(Result, Citations)` from `report_period_end/6`;
-  - `deadline_met_request(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)`, giving the verdict from `report_deadline_met/8`.
-- `nis2_incident_report_deadlines_status(Request, Status)`: the `Result` component of the facade verdict only.
-- `nis2_incident_report_deadlines_checklist(Request, Checklist)`: the facade checklist.
-  - It returns a one-item list `[item(Step, Status, cite(PrimaryKey))]`.
-  - `PrimaryKey` is the step's first citation.
-  - `Status` is `met`, `unmet(not_met)`, `unknown([Key])` or `unmet(input_problems(Problems))`.
-  - It is built with formalize_lib `item/3`, `unmet/1` and `unknown/1`.
-- `nis2_incident_report_deadlines_what_if(Request, Key, Value, Verdict)`: re-decides the request with the profile entry `Key` replaced by `Value`, using `formalize_lib:profile_set/3`.
-- Fixtures (`fixtures.clausal`): `nis2_incident_report_deadlines_fixture(Name, Request, ExpectedVerdict)`, with the named cases listed below.
-
-## Planned reuse (manifest `uses:`)
-
-- `formalize_lib`:
-  - `profile_get/3`, the only profile reader;
-  - `profile_set/3`, for what_if;
-  - `item/3`, `unmet/1`, `unknown/1` and `attribute/2`, for the checklist and profile shapes;
-  - `memberd/2`, for holiday membership.
-- `validate_props`: `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_boundary_coverage/2` and `prop_missing_key_coverage/3`. Used in the tests (seven modes).
-- Considered and NOT used:
-  - `kit/deadline_lib`: its month semantics are the opposite of reading (8), and it carries a year risk.
-  - `library(datetime)` and `date_time`: they stop at year 9999, which reading (17) forbids, and `date/3` is not registered (NOTES S4.9).
-  - `kit/compliance_lib`, the planner, optimisation and rolling-window libraries: not this query shape.
-- No hand-rolled clones of `check_tri`, `ratio_bps` or `eval_requirements`.
-
-## File layout (unchanged)
-
-| File | Contents |
-|---|---|
-| `kernel.clausal` | The shared floor: the Gregorian integer calendar and THE INPUT CHECK. |
-| `citations.clausal` | Citation vocabulary. |
-| `parameters.clausal` | Non-statutory calendar constants only: `reference_monday_day_number` (date(2001, 1, 1)), `maximum_input_year` 9999 and `end_of_day_hour` 24. Statutory figures live in the slice. |
-| `nis2_incident_report_deadlines.clausal` | The determination slice. |
-| `queries.clausal` | The facade. |
-| `fixtures.clausal` | Named cases. |
-| Package facade | Re-exports. |
-
-### kernel.clausal: shared predicates (only these)
-
-- `nis2_incident_report_deadlines_valid_date(Date)`: a ground `date(Y, M, D)` with integer arguments, Y from 1 to 9999, M from 1 to 12, and D from 1 to the month length. It fails safely on unbound input or non-integers, guarded by `ground/1` and `integer/1`.
-- `nis2_incident_report_deadlines_valid_hour(Hour)`: an integer from 0 to 23.
-- `nis2_incident_report_deadlines_month_length(Year, Month, Days)`: Gregorian, leap per reading (16). It has no year limit.
-- `nis2_incident_report_deadlines_day_number(date(Y, M, D), DayNumber)` and `nis2_incident_report_deadlines_date_of_day_number(DayNumber, Date)`: the integer days-from-civil conversion and its inverse. They have no upper year limit.
-- `nis2_incident_report_deadlines_weekday(Date, Weekday)`: the result is an integer from 0 (Monday) to 6 (Sunday), computed as `(DayNumber - ReferenceMondayDayNumber) mod 7`.
-- `nis2_incident_report_deadlines_input_problems(Profile, Problems)`: THE INPUT CHECK, as the contract states:
-  - a non-list, partial list, unbound value or non-`attribute/2` element gives `[wrong_type(profile)]`;
-  - then, per contract key in order: `duplicate_key(Key)`, else `wrong_type(Key)`;
-  - then `unknown_key(Key)`, once per distinct key in order of first occurrence. Distinctness uses `==`, so two distinct variables give two terms and one variable twice gives one term.
-  - A non-atom key is unknown and its value is never read.
-- `nis2_incident_report_deadlines_argument_problems(Step, AnchorDate, AnchorHour, Problems)` and its `/6` form with the action arguments: the E0 and D0 argument checks, appended after the profile problems in the order step, anchor_date, anchor_hour, action_date, action_hour.
-
-The kernel uses accumulator-style disjoint clauses with no cut. Type tests are guarded with `var/1` and `nonvar/1` first, so the check never raises.
-
-## SLICE — nis2_incident_report_deadlines.clausal
-
-### Statutory VALUE facts owned here
-
-- `:- constant_value(early_warning_limit_hours, 24).` (Art 23(4)(a))
-- `:- constant_value(incident_notification_limit_hours, 72).` (Art 23(4)(b))
-- `:- constant_value(trust_service_notification_limit_hours, 24).` (Art 23(4), last sentence)
-- `:- constant_value(report_period_months, 1).` (Art 23(4)(d) and (e))
-- `:- constant_value(minimum_working_days_in_period, 2).` (Reg 1182/71 Art 3(5))
-- `nis2_incident_report_deadlines_step(Step)`: the five step facts.
-- `nis2_incident_report_deadlines_month_step(Step)`: final_report, progress_report and final_report_after_handling.
-- `nis2_incident_report_deadlines_step_citations(Step, Citations)`: the fixed citation lists from THE LIMBS, including the incident_notification lists for the `true`, `false` and met cases.
-
-### Derived arithmetic (local to the slice)
-
-- `hour_end(AnchorDate, AnchorHour, LimitHours, period_end(Date, Hour))`:
-  - `T is AnchorHour + LimitHours`;
-  - the date is the anchor day number plus `T // 24`, converted back;
-  - `Hour is T mod 24`.
-- `nominal_last_day(date(Y, M, D), Date)`: next month (Dec rolls to Jan of Y+1), with the day `min(D, month_length)`.
-- `earliest_last_day(Nominal, Date)`: the first day at or after `Nominal` whose weekday is not 5 or 6.
-- `moved_last_day(Day, Holidays, Date)`: steps forward while the day is a Saturday, a Sunday or `memberd` of `Holidays`. It terminates because the list is finite.
-- `stretched_last_day(AnchorDate, Moved, Holidays, LastDay)`: counts working days in the span from FIRST to `Moved`. If there are fewer than 2, the LAST DAY is the second working day from FIRST.
-- `month_end(AnchorDate, Holidays, period_end(LastDay, 24))`.
-- `instant(period_end(Date, Hour), Instant)`, where `Instant is DayNumber * 24 + Hour`. With it, `within(ActionDate, ActionHour, End)` holds iff `instant(ActionDate, ActionHour + 1) =< instant(End)`.
-- For month steps, use day-number comparison (`ActionDayNumber =< LastDayNumber`).
-
-### Rules (clauses, one per disjoint route, verdict folded into the head)
-
-**report_period_end:**
-
-- **E0:** problems not `[]`, giving `input_problems(Problems)`, `[]`.
-- **E1:** early_warning, giving `ends(HourEnd24)` with `[cite(eu_dir_2022_2555_art_23_4_a)]`.
-- **E2:** incident_notification.
-  - Key absent: `indeterminate([trust_service_provider_incident_affects_trust_services])`, `[]`.
-  - `true`: `ends(HourEnd24)` with `[cite(eu_dir_2022_2555_art_23_4)]`.
-  - `false`: `ends(HourEnd72)` with `[cite(eu_dir_2022_2555_art_23_4_b)]`.
-- **E3:** a month step.
-  - Key absent: `indeterminate([public_holidays])`, `[]`.
-  - Otherwise: `ends(MonthEnd)` with the step's month citations.
-
-**report_deadline_met:**
-
-- **D0:** problems, including the action arguments.
-- **D1:** early_warning. Within HourEnd24 gives `met`, otherwise `not_met`. Cites `[art_23_4_a]`.
-- **D2:** incident_notification. Every final result cites `[art_23_4, art_23_4_b]`.
-  - **D2a:** within the 24-hour END gives `met`.
-  - **D2b:** not within the 72-hour END gives `not_met`.
-  - **D2c:** between the two, the key decides: absent gives `indeterminate`, `true` gives `not_met`, `false` gives `met`.
-- **D3:** a month step, with the month citations.
-  - **D3a:** action day at or before the EARLIEST LAST DAY gives `met`.
-  - **D3b:** otherwise, holidays absent gives `indeterminate([public_holidays])`.
-  - **D3c:** otherwise, action day at or before the LAST DAY gives `met`, else `not_met`.
-
-Routes are made disjoint by guards on the key-presence predicates and the integer comparisons. Every non-final result has `[]` citations.
-
-### Verdict atoms of the slice
+**Final results:**
 
 - `met`
 - `not_met`
-- `ends/1`
-- `indeterminate/1`
-- `input_problems/1`
+- `ends(period_end(date(Y, M, D), Hour))`
+  - Hour is 0 to 23 for an hour limit.
+  - Hour is 24 for a one-month limit.
 
-### Shared with another slice
+**Results that are not final (their Citations are `[]`):**
 
-None. The slice imports only kernel predicates (calendar, input check) and the citation vocabulary.
+- `indeterminate([Key])`, a list of exactly one bare key atom. The bare atom `indeterminate` is never written.
+- `input_problems(Problems)`, ordered as follows:
+  1. the profile problems;
+  2. then `wrong_type(step)`, `wrong_type(anchor_date)`, `wrong_type(anchor_hour)`, `wrong_type(action_date)`, `wrong_type(action_hour)`;
+  3. then, for `report_deadline_met` only, at most one item: `contradictory_inputs([anchor_date, action_date])` or `contradictory_inputs([anchor_hour, action_hour])`.
 
-### Per-rule tests (fixtures with expected results)
+**Other result terms:**
 
-**report_period_end:**
+- The profile problem terms are `duplicate_key(Key)`, `wrong_type(Key)`, `unknown_key(Key)` and `wrong_type(profile)`.
+- The reading atom is `end_of_hour`. It is the Reading output on every call of the other-reading query.
+- `needs_legal_review` is never produced.
+- The result constructors are exported and never called as queries: `ends/1`, `period_end/2`, `indeterminate/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `contradictory_inputs/1`.
 
-| Fixture | Step | Anchor | Profile | Expected |
-|---|---|---|---|---|
-| `early_warning_end` | early_warning | 2025-03-14, hour 10 (Friday) | — | `ends(period_end(date(2025,3,15),10))` |
-| `notification_end_standard` | incident_notification | 2025-03-14, hour 10 | trust service key `false` | `ends(period_end(date(2025,3,17),10))` |
-| `notification_end_trust_service` | incident_notification | 2025-03-14, hour 10 | trust service key `true` | `ends(period_end(date(2025,3,15),10))` |
-| `notification_end_missing_key` | incident_notification | 2025-03-14, hour 10 | trust service key absent | `indeterminate([trust_service_provider_incident_affects_trust_services])` |
-| `final_report_plain` | final_report | 2025-03-15 | holidays `[]` | `ends(period_end(date(2025,4,15),24))` (Tuesday) |
-| `final_report_short_month` | final_report | 2025-01-31 | holidays `[]` | `ends(period_end(date(2025,2,28),24))` |
-| `final_report_leap_month` | final_report | 2024-01-31 | holidays `[]` | `date(2024,2,29)` |
-| `final_report_saturday_move` | final_report | 2025-04-10 | holidays `[]` | nominal 2025-05-10 (Saturday), END `date(2025,5,12),24` |
-| `final_report_holiday_move` | final_report | 2025-04-10 | holidays `[date(2025,5,12)]` | `date(2025,5,13),24` |
-| `progress_report_same_end` | progress_report | 2025-04-10 | holidays `[]` | same END as final_report; citations add `art_23_4_e` |
-| `final_report_missing_holidays` | final_report | — | holidays absent | `indeterminate([public_holidays])` |
+## Profile keys (input_contract order = root_exports order)
 
-**report_deadline_met:**
+1. `trust_service_provider_incident_affects_trust_services` is crisp: the atom `true` or the atom `false`. Source: Art 23(4) last sentence.
+2. `public_holidays` is a proper list, possibly empty, of `date(Year, Month, Day)` terms of real calendar days, with Year from 1 to 9999. Source: Regulation 1182/71 Art 2(1). Its order and repeats are not read.
 
-| Fixture | Step | Action and profile | Expected |
-|---|---|---|---|
-| `early_warning_boundary_met` | early_warning (anchor as above) | action 2025-03-15, hour 9 | `met` |
-| `early_warning_boundary_late` | early_warning (anchor as above) | action 2025-03-15, hour 10 | `not_met` |
-| `notification_early` | incident_notification (anchor as above) | action 2025-03-15, hour 9, trust service key absent | `met` |
-| `notification_late` | incident_notification (anchor as above) | action 2025-03-17, hour 10, trust service key absent | `not_met` |
-| `notification_between` | incident_notification (anchor as above) | action 2025-03-16, hour 10, trust service key absent | `indeterminate([trust_service_provider_incident_affects_trust_services])` |
-| `notification_between` | incident_notification (anchor as above) | same action, trust service key `false` | `met` |
-| `notification_between` | incident_notification (anchor as above) | same action, trust service key `true` | `not_met` |
-| `final_report_earliest` | final_report, anchor 2025-04-10 | action 2025-05-12, holidays absent | `met` |
-| `final_report_after_earliest` | final_report, anchor 2025-04-10 | action 2025-05-13, holidays absent | `indeterminate([public_holidays])` |
-| `final_report_after_earliest` | final_report, anchor 2025-04-10 | same action, holidays `[]` | `not_met` |
-| `final_report_after_earliest` | final_report, anchor 2025-04-10 | same action, holidays `[date(2025,5,12)]` | `met` |
+**Arguments (not profile keys):**
 
-**Calendar edge (year 10000):**
+- `Step` is one of `early_warning`, `incident_notification`, `final_report`, `progress_report`, `final_report_after_handling`.
+- `AnchorDate` and `ActionDate` are `date(Year, Month, Day)` terms.
+  - The type word is date.
+  - Added check: a real calendar day, Year from 1 to 9999.
+- `AnchorHour` and `ActionHour` are integers.
+  - The type word is `non_negative_integer`.
+  - Added check: at most 23.
 
-| Fixture | Step | Anchor | Profile | Expected |
-|---|---|---|---|---|
-| `year_ten_thousand_hours` | incident_notification | 9999-12-31, hour 23 | trust service key `false` | `ends(period_end(date(10000,1,3),23))` |
-| `year_ten_thousand_month` | final_report | 9999-12-15 | holidays `[]` | nominal `date(10000,1,15)` (Saturday, the same weekday as 2000-01-15), END `ends(period_end(date(10000,1,17),24))` |
 
-**Input check:**
+## Citation-key atoms (canonical lexicon; never shortened)
 
-| Profile or argument | Expected problems |
-|---|---|
-| `[attribute(public_holidays, [date(2025,2,30)])]` | `[wrong_type(public_holidays)]` |
-| trust service key given twice | `[duplicate_key(trust_service_provider_incident_affects_trust_services)]` |
-| `[attribute(colour, _)]` | `[unknown_key(colour)]` |
-| profile not a list | `[wrong_type(profile)]` |
-| Step `annual_report` and AnchorHour 24 | appended `wrong_type(step)` and `wrong_type(anchor_hour)` |
+**Directive (EU) 2022/2555:**
 
-### Seven test modes
+- `eu_dir_2022_2555_art_23_4`: Art 23(4) last sentence, trust service providers.
+- `eu_dir_2022_2555_art_23_4_a`: early warning, 24 hours.
+- `eu_dir_2022_2555_art_23_4_b`: incident notification, 72 hours.
+- `eu_dir_2022_2555_art_23_4_d`: final report, one month.
+- `eu_dir_2022_2555_art_23_4_e`: progress report and final report after handling.
 
-1. Per-rule unit tests.
-2. Fixtures round-trip.
-3. Totality: every generated input gives exactly one solution, counted with `findall` and `length` = 1.
-4. Determinism.
-5. Citation completeness: final results are cited, non-final results are `[]`.
-6. Boundary coverage at each END: equal is met, one hour more is not met.
-7. Missing-key coverage: each key is named only where it changes the answer.
+**Regulation (EEC, Euratom) No 1182/71:**
 
-Every `fail` test is paired with a positive test over the same case.
+- `eu_reg_1971_1182_art_2_1`: public holidays.
+- `eu_reg_1971_1182_art_2_2`: working days.
+- `eu_reg_1971_1182_art_3_1`: the anchor hour or day is not counted.
+- `eu_reg_1971_1182_art_3_2`: lead-in to the start and end rules.
+- `eu_reg_1971_1182_art_3_2_a`: an hour period ends with the expiry of its last hour. Used by the other reading only.
+- `eu_reg_1971_1182_art_3_2_c`: month periods.
+- `eu_reg_1971_1182_art_3_3`: periods include weekends and holidays.
+- `eu_reg_1971_1182_art_3_4`: move off a weekend or holiday.
+- `eu_reg_1971_1182_art_3_5`: at least two working days.
+
+### MONTH CITATIONS (as sets)
+
+- **`final_report`:**
+  - `art_23_4_d`;
+  - the Regulation 1182/71 provisions Art 2(1), 2(2), 3(1), 3(2), 3(2)(c), 3(3), 3(4), 3(5).
+- **`progress_report`:**
+  - `art_23_4_d` and `art_23_4_e`;
+  - the same Regulation 1182/71 provisions.
+- **`final_report_after_handling`:**
+  - `art_23_4_e`;
+  - the same Regulation 1182/71 provisions.
+
+## Public predicates
+
+- `report_period_end(Profile, Step, AnchorDate, AnchorHour, Result, Citations)`: the book's own legal END of Step (E0 to E3). Citations: E1 `art_23_4_a`; E2 `art_23_4` (TSP true) or `art_23_4_b` (TSP false); E3 the MONTH CITATIONS.
+- `report_deadline_met(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour, Result, Citations)`: `met` or `not_met` for a submission (D0 to D3). Citations: D1 `art_23_4_a`; D2 [`art_23_4`, `art_23_4_b`] for every final result; D3 the MONTH CITATIONS.
+- `notification_period_end_other_reading(Profile, Step, AnchorDate, AnchorHour, Reading, Result, Citations)`: Reading is always `end_of_hour`; the END is counted from the end of the anchor hour (O0 to O3). Citations: O1 and O2 the E-citation plus `eu_reg_1971_1182_art_3_1`, `_art_3_2`, `_art_3_2_a`; O3 as E3.
+- `nis2_incident_report_deadlines_input_problems(Profile, Problems)`: the bare problem list, `[]` when the profile is well-formed. It never fails and never raises. Citation: none (a structural check).
+- `decide_nis2_incident_report_deadlines(Case, nis2_incident_report_deadlines_verdict(Status, Citations))`: dispatches a `deadline_case/6` to `report_deadline_met/8` and a `period_case/4` to `report_period_end/6`. Citations as for the query it dispatches to.
+- `nis2_incident_report_deadlines_status(Case, Status)`: the Status of `decide_nis2_incident_report_deadlines/2`. Citations as for decide.
+- `nis2_incident_report_deadlines_checklist(Case, Checklist)`: one `item(Step, Status, Citations)` row per STEP, in STEP order.
+  - For a `deadline_case`, each row is `report_deadline_met` for that STEP with the case's anchor and action.
+  - For a `period_case`, each row is `report_period_end`.
+  - The caller reads the row of the step that is due (reading 14).
+  - Citations as for each row's query.
+- `nis2_incident_report_deadlines_what_if(Case, Key, Value, Status)`: re-decides with the profile key Key set to Value, using `formalize_lib:profile_set/3`. For example, it shows how `trust_service_provider_incident_affects_trust_services` or `public_holidays` changes the answer. Citations as for decide.
+- `nis2_incident_report_deadlines_fixture(Name, Case, ExpectedStatus)`: the worked checks of NOTES S4, plus boundary and status cases.
+  - Hour boundaries: the action in the last hour before the END, and in the hour at the END.
+  - Incident notification: TSP absent with the action inside 24 hours; TSP absent between 24 and 72 hours.
+  - One-month steps: PH absent on or before the EARLIEST LAST DAY; PH absent after it.
+  - Before the anchor: an earlier date; the same date at an earlier hour.
+  - At the anchor: the same date and hour.
+  - Problems: a duplicate key; an unknown key; an invalid date `date(2025, 2, 29)`; hour 24.
+  - Ends after the year 9999: hour 23 of 31 Dec 9999 plus 72 hours.
+
+## Planned reuse (manifest `uses:`)
+
+### Used
+
+- **`formalize_lib`:**
+  - `profile_get/3`: every profile read, presence then value.
+  - `profile_has/2` and `profile_lacks/2`: absent-key routes.
+  - `profile_set/3`: what_if.
+  - `memberd/2`: holiday membership and the STEP atom set.
+  - `not_member/2`: the not-a-holiday test.
+  - `int_min/3` and `int_max/3`, if needed.
+- **`validate_props` (tests):**
+  - `run_props/1`;
+  - `prop_totality/3` and `prop_determinism/3`: one solution per query;
+  - `prop_citation_complete/3`;
+  - `prop_boundary_coverage/2`: the END hour and the EARLIEST LAST DAY;
+  - `prop_missing_key_coverage/3`: TSP and PH.
+- **`list_item/3` (built in):** used only if positional access is needed.
+
+### Deliberately NOT used (see NOTES S3)
+
+- **`library(datetime)`:**
+  - Native `datetime.date` caps at year 9999, and reading 17 forbids it for the END.
+  - All calendar work is integer arithmetic over a proleptic Gregorian day number.
+  - Day numbers also order dates; never `@<` on the `date/3` compound.
+- **`kit/deadline_lib`:**
+  - `deadline_months_after/3` counts from the day after the anchor, to the last day, under the AU rule. It is the wrong rule.
+  - `month_last_day/3`: its year bound is not advertised, so a local, unbounded month length is used.
+- **The `assess/6` checklist engine:** the verdicts are computed values (ENDs), not met or unmet requirement lists. The checklist is the per-STEP row list above.
+
+A year-unbounded calendar helper is flagged in NOTES as a candidate kit module.
+
+## Determination slice: nis2_incident_report_deadlines.clausal
+
+This one file owns the whole legal concept. kernel.clausal receives NOTHING new: there is only one slice, so no predicate is shared across slices. The layers of the package are:
+
+- `citations.clausal` holds the citation vocabulary.
+- `parameters.clausal` re-exports the slice's constants for tests only. It declares none of its own.
+- `queries.clausal` and the package facade re-export the four public queries and the facade predicates.
+- `fixtures.clausal` holds the fixture rows.
+
+### Value facts owned (declared once with `:- constant_value(...)`, read with `#Name`)
+
+- `early_warning_limit_hours`: 24. Source: Art 23(4)(a).
+- `incident_notification_limit_hours`: 72. Source: Art 23(4)(b).
+- `trust_service_provider_notification_limit_hours`: 24. Source: Art 23(4) last sentence.
+- `report_period_months`: 1. Source: Art 23(4)(d) and (e).
+- `minimum_working_days_in_period`: 2. Source: Regulation 1182/71 Art 3(5).
+- `end_of_day_hour`: 24. This is the form of a one-month END.
+- `hours_per_day`: 24.
+- `maximum_input_hour`: 23.
+- `minimum_input_year`: 1, and `maximum_input_year`: 9999.
+- `reference_monday_date`: `date(2001, 1, 1)`. Source: reading 16.
+- `days_per_week`: 7.
+- STEP table facts:
+  - `step_atom/1`: the five atoms, in order.
+  - `step_unit/2`: `hours` or `month`.
+  - `month_step_citations/2`: the three MONTH CITATIONS lists.
+
+### Local calendar arithmetic (year-unbounded integers, never a date library)
+
+- `leap_year(Year)`: divisible by 4 and not by 100, or by 400.
+- `month_length(Year, Month, Days)`: the number of days in the month.
+- `valid_input_date(Term)`: ground `date(Y, M, D)` with integer arguments, Y from 1 to 9999, M from 1 to 12, D from 1 to the month length.
+- `valid_input_hour(Term)`: an integer from 0 to 23.
+- `day_number(Date, Number)` and `date_from_day_number(Number, Date)`: civil-from-days and days-from-civil integer algorithms with no upper year limit.
+- `date_plus_days(Date, Days, Later)`.
+- `weekday_index(Date, Index)`: 0 is Monday. Computed as the difference from `reference_monday_date`, modulo 7.
+- `date_not_later(Earlier, Later)`: compared by day number.
+- `instant_not_later(period_end(DateA, HourA), period_end(DateB, HourB))`: on the absolute hour `day_number * 24 + Hour`, which makes hour 24 equal to the next day's hour 0.
+
+### Rules and requirements (THE LIMBS, verbatim order)
+
+**Problem lists:**
+
+- `profile_problems/2` implements THE INPUT CHECK.
+  - Not an attribute list (unbound, partial, an unbound element, or a non-attribute element) gives `[wrong_type(profile)]`.
+  - Otherwise, per contract key in order: `duplicate_key` (no value read) or `wrong_type`.
+  - Then `unknown_key` for each non-contract key, in order of first occurrence. A key's identity is tested with `==`, so one unbound variable counts once and two distinct variables count twice.
+  - It never fails and never raises: type tests are guarded with `var` and `nonvar`.
+- `argument_problems/5` gives the E0 and O0 items.
+- `action_problems/3` gives the extra D0 items.
+
+**Hour ENDs:**
+
+- `hour_end(AnchorDate, AnchorHour, Hours, End)`: T = AnchorHour + Hours; the END is `period_end(AnchorDate + T // 24, T mod 24)`.
+- `other_hour_end(AnchorDate, AnchorHour, Hours, End)`: T2 = AnchorHour + 1 + Hours.
+
+**Month ENDs:**
+
+- `nominal_last_day(AnchorDate, Day)`: the same day number next month, clamped to the month length; December rolls into January of Year + 1.
+- `earliest_last_day(Nominal, Day)`: skip Saturday and Sunday only.
+- `moved_last_day(Nominal, Holidays, Day)`: Art 3(4) loop.
+- `last_day(AnchorDate, Holidays, Day)`: Art 3(4), then the Art 3(5) two-working-days stretch counted from the day after the anchor.
+- `month_end(AnchorDate, Holidays, period_end(LastDay, 24))`.
+
+**The action test:**
+
+- `within(ActionDate, ActionHour, End)`: `instant_not_later(period_end(ActionDate, ActionHour + 1), End)`.
+
+**Query routes (one clause per disjoint route, verdicts in the head):**
+
+- E0 to E3, D0 and D1, D2a/b/c, D3a/b/c, and O0 to O3, as in THE LIMBS.
+- Missing keys: TSP is read only in E2, O2 and D2c. PH is read only in E3, O3, D3b and D3c.
+
+### Verdict atoms of this slice
+
+- `met`, `not_met`, `ends(period_end(Date, Hour))`.
+- `indeterminate([trust_service_provider_incident_affects_trust_services])`.
+- `indeterminate([public_holidays])`.
+- `input_problems(Problems)`.
+- Reading atom: `end_of_hour`.
+
+### Per-rule tests (seven test modes)
+
+1. **Load.**
+2. **Per-limb unit tests.** Cover E1 to E3, D1 to D3c and O1 to O3, each with a positive and a paired negative over the same case.
+3. **Boundaries.**
+   - Hour limits: the action in hour END-1 gives `met`; the action in the END hour gives `not_met`.
+   - The nominal, earliest and moved last day.
+   - December to January.
+   - 31 January and 29 February.
+   - Year 10000.
+4. **Statuses and missing keys.** Including D2a and D2b not reading TSP, and D3a not reading PH.
+5. **The input check.** Ordering, duplicates, unbound keys and values, and `wrong_type(profile)`.
+6. **The pair rule.** Report_period_end against the other reading over the five steps and all hours 0 to 23.
+7. **Properties.** Via `validate_props`: totality, determinism (exactly one solution, counted with findall and `length/2`), and citation completeness.
+
+### Predicates shared with another slice (kernel.clausal)
+
+None. This is the only determination slice. The calendar helpers are local to this slice. They are flagged in NOTES as a candidate kit module, not as kernel content.

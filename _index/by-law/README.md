@@ -4,10 +4,10 @@ One page per act, generated from `catalog.json`; do not edit by hand.
 
 | Act | Rule sets |
 |---|---|
-| [GDPR](gdpr.md) | 54 |
+| [GDPR](gdpr.md) | 55 |
 | [AI Act](ai-act.md) | 14 |
-| [DORA](dora.md) | 38 |
-| [NIS2](nis2.md) | 10 |
+| [DORA](dora.md) | 39 |
+| [NIS2](nis2.md) | 11 |
 | [Cyber Resilience Act](cra.md) | 3 |
 | [ePrivacy Directive](eprivacy.md) | 5 |
 | [Digital Markets Act](dma.md) | 3 |

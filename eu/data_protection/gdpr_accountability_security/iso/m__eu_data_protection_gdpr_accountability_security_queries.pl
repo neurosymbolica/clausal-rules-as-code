@@ -10,31 +10,48 @@
 gdpr_accountability_security_profile_keys([accountability_demonstrated, controller_measures_implemented_and_reviewed, data_protection_policies_implemented, by_design_measures_implemented, by_default_only_necessary_data_processed, security_level_appropriate_to_risk, authorised_persons_process_only_on_instructions, controllers_jointly_determine_purposes_and_means, responsibilities_set_by_union_or_member_state_law, arrangement_between_controllers_exists, arrangement_reflects_roles_and_relationships, essence_of_arrangement_made_available, by_default_amount_collected_limited_to_necessary, by_default_extent_of_processing_limited_to_necessary, by_default_storage_period_limited_to_necessary, by_default_accessibility_limited_to_necessary, by_default_not_accessible_to_indefinite_number_without_intervention]).
 
 gdpr_accountability_security_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    attribute_list_shape_t(Profile, IsAttributeList),
+    override_profile(IsAttributeList, Profile, OverriddenKey, NewValue, Hypothesis),
     gdpr_accountability_security_status(Hypothesis, NewStatus).
 
-override_attribute(Profile, Key, Value, Hypothesis) :-
-    remove_key(Profile, Key, Kept),
-    append(Kept, [attribute(Key, Value)], Hypothesis).
+override_profile(false, Profile, _, _, Profile).
+override_profile(true, Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|KeptAttributes]) :-
+    drop_attribute(Profile, OverriddenKey, KeptAttributes).
 
-remove_key([], _, []).
-remove_key([Element|Elements], Key, Kept) :-
+attribute_list_shape_t(Term, false) :-
+    var(Term).
+attribute_list_shape_t(Term, true) :-
+    Term == [].
+attribute_list_shape_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_item_t(Element, ElementIsAttribute),
+    attribute_list_shape_t(Elements, ElementsAreAttributes),
+    shape_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_shape_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_item_t(Element, false) :-
+    var(Element).
+attribute_item_t(Element, true) :-
     nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey == Key,
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
+    Element = attribute(_, _).
+attribute_item_t(Element, false) :-
     nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey \== Key,
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
-    nonvar(Element),
-    Element \= attribute(_, _),
-    remove_key(Elements, Key, Kept).
-remove_key([Element|Elements], Key, [Element|Kept]) :-
-    var(Element),
-    remove_key(Elements, Key, Kept).
+    Element \= attribute(_, _).
+
+shape_and(true, T, T).
+shape_and(false, _, false).
+
+drop_attribute([], _, []).
+drop_attribute([attribute(ElementKey, _)|Attributes], OverriddenKey, KeptAttributes) :-
+    ElementKey == OverriddenKey,
+    drop_attribute(Attributes, OverriddenKey, KeptAttributes).
+drop_attribute([attribute(ElementKey, ElementValue)|Attributes], OverriddenKey, [attribute(ElementKey, ElementValue)|KeptAttributes]) :-
+    ElementKey \== OverriddenKey,
+    drop_attribute(Attributes, OverriddenKey, KeptAttributes).
 
 met.
 

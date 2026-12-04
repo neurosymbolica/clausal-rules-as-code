@@ -1,120 +1,61 @@
 # SIGNATURE — eu/data_protection/gdpr_corrective_powers_named
 
-## Public query surface
+Public query surface. The CALLED CONTRACT is three queries, each yielding EXACTLY ONE solution for every input (the scorer collects every solution; a duplicate is a refutation):
 
-The contract queries are the following:
+- `corrective_powers_named(Profile, Result, Citations)`
+- `corrective_power_named(Profile, Measure, Result, Citations)`
+- `gdpr_corrective_powers_named_input_problems(Profile, Problems)`
 
-- `corrective_powers_named(PROFILE, RESULT, CITATIONS)` (A)
-- `corrective_power_named(PROFILE, MEASURE, RESULT, CITATIONS)` (B)
-- `gdpr_corrective_powers_named_input_problems(PROFILE, PROBLEMS)` (C)
+The scaffold facade wraps the first: `decide_gdpr_corrective_powers_named(Profile, gdpr_corrective_powers_named_verdict(Status, Citations))` and `gdpr_corrective_powers_named_status(Profile, Status)`, with `Status` = the `Result` of `corrective_powers_named/3`. PROFILE is an attribute list `[attribute(Key, Value), ...]` over nine keys, read with `profile_get/3`. Totality and determinism: every query has one clause per disjoint route; no `!`, `->`, `*->`; ground outputs folded into clause heads (C17). No figure is imported or declared: the order has no number, date or threshold.
 
-The scaffold facade wraps (A):
+## 1. Verdict STATUS atoms (replacing `required / permitted / not_applicable`)
 
-- `decide_gdpr_corrective_powers_named(PROFILE, gdpr_corrective_powers_named_verdict(RESULT, CITATIONS))`
-- `gdpr_corrective_powers_named_status(PROFILE, STATUS)`
+Final results:
 
-PROFILE is an attribute list `[attribute(KEY, VALUE), ...]` over the nine keys below. It is read only with `profile_get/3`.
+- `powers_named(Powers, authority_discretion)` — `corrective_powers_named/3`; `Powers` a list of `power(Measure, Addressees)` in point order (a) to (j), possibly `[]`.
+- `named(Addressees, authority_discretion)` — `corrective_power_named/4`.
+- `not_named` — bare atom, `corrective_power_named/4`.
 
-**Totality.** Every query, facade predicate and the input check yields exactly ONE solution for every term it is given. It never fails and never raises. This covers an unbound or partial PROFILE and an unbound MEASURE. The only exceptions are the enumeration predicates marked as such below.
+Status results (not final, `Citations` always `[]`):
 
-**Determinism.** Determinism comes from disjoint clause routes (C17: ground outputs in heads). There is no `!`, no `->` and no `*->`.
+- `indeterminate([Key])` — exactly one missing key. The bare atom `indeterminate` is NEVER written.
+- `needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])`.
+- `input_problems(Problems)` — non-empty list of `duplicate_key/1`, `wrong_type/1`, `unknown_key/1`.
 
-**Imported figures.** No figure is imported, and there is no number, date or amount anywhere. The statutory value facts (measure table, addressee table, point keys, citations) live in the slice file.
+Marker atom: `authority_discretion` (second argument of every final naming answer, `[]` lists included). Never used: the reserved atom `unknown`; `true` / `false` are never pinned in `verdict_vocabulary` or `root_exports`.
 
-## Verdict STATUS atoms (replace the scaffold placeholders)
+Result constructors (exported, never called as queries): `powers_named/2`, `power/2`, `named/2`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
 
-`required` / `permitted` / `not_applicable` are REMOVED.
+## 2. Profile keys (nine, in root_exports / input_contract order)
 
-**Result terms**, the RESULT of (A) and (B):
-
-- `powers_named(POWERS, authority_discretion)`, with each element of POWERS being `power(MEASURE, ADDRESSEES)`.
-- `named(ADDRESSEES, authority_discretion)`.
-- `not_named` (a bare atom).
-- `indeterminate([KEY])`. The bare atom `indeterminate` is never written.
-- `needs_legal_review(open_textured(KEY, cite(CITATION_KEY)), [inputs_relied_on(PAIRS)])`, with each element of PAIRS being `KEY-VALUE`.
-- `input_problems(PROBLEMS)`, with PROBLEMS made of `duplicate_key(KEY)`, `wrong_type(KEY)` and `unknown_key(KEY)`.
-
-**Facade STATUS atoms** of `gdpr_corrective_powers_named_status/2`. These are distinct names, so no bare atom shadows an arity-1 result functor:
-
-| STATUS | RESULT |
-|---|---|
-| `powers_listed` | `powers_named/2` |
-| `awaiting_input` | `indeterminate/1` |
-| `referred_to_lawyer` | `needs_legal_review/2` |
-| `input_rejected` | `input_problems/1` |
-
-**verdict_vocabulary:**
-
-- the result functors and constants above: `powers_named`, `power`, `named`, `not_named`, `authority_discretion`, `indeterminate`, `needs_legal_review`, `open_textured`, `inputs_relied_on`, `input_problems`, `duplicate_key`, `wrong_type`, `unknown_key`;
-- the four facade status atoms.
-
-`true` and `false` are NEVER pinned. `unknown` is never used.
-
-## Profile keys
-
-There is no numeric key, date or list. The order below is the order of `root_exports` and `input_contract`.
-
-| # | Key | Type | Values | Read by point |
-|---|---|---|---|---|
-| 1 | `intended_processing_likely_to_infringe` | judgement | `true` / `false` / `unsure` | (a), (f) |
-| 2 | `processing_has_infringed` | judgement | `true` / `false` / `unsure` | (b), (f), (i) |
-| 3 | `data_subject_request_to_exercise_rights_made` | crisp (boolean) | `true` / `false` | (c) |
-| 4 | `processing_not_in_compliance` | judgement | `true` / `false` / `unsure` | (d), (f) |
-| 5 | `personal_data_breach_occurred` | crisp (boolean) | `true` / `false` | (e) |
-| 6 | `rectification_erasure_or_restriction_ground_met` | judgement | `true` / `false` / `unsure` | (g) |
-| 7 | `certification_issued_or_applied_for` | crisp (boolean) | `true` / `false` | (h) |
-| 8 | `certification_requirements_not_met` | judgement | `true` / `false` / `unsure` | (h) |
-| 9 | `data_flows_to_third_country_or_international_organisation` | crisp (boolean) | `true` / `false` | (j) |
-
-Input contract types:
-
-- `boolean` = the atoms `true` and `false`.
-- `judgement` = `boolean` plus `unsure`.
-- `measure` = the ten measure atoms.
-- `attested(...)` is `wrong_type(KEY)` for every key.
-- `measure` and `profile` are argument names used only inside `wrong_type(...)`. They are not profile keys and are not exported.
-
-**root_exports:**
-
-- the nine keys;
-- `not_named` and `authority_discretion`;
-- the ten measure atoms;
-- `controller`, `processor` and `certification_body`;
-- `unsure`.
-
-## Measure atoms (one per point, fixed addressees)
-
-| Point | Measure atom | ADDRESSEES | Point citation |
+| # | Key | Type | Read by point(s) |
 |---|---|---|---|
-| (a) | `warning` | `[controller, processor]` | `eu_reg_2016_679_art_58_2_a` |
-| (b) | `reprimand` | `[controller, processor]` | `eu_reg_2016_679_art_58_2_b` |
-| (c) | `order_to_comply_with_data_subject_requests` | `[controller, processor]` | `eu_reg_2016_679_art_58_2_c` |
-| (d) | `order_to_bring_processing_into_compliance` | `[controller, processor]` | `eu_reg_2016_679_art_58_2_d` |
-| (e) | `order_to_communicate_personal_data_breach` | `[controller]` | `eu_reg_2016_679_art_58_2_e` |
-| (f) | `limitation_or_ban_on_processing` | `[]` | `eu_reg_2016_679_art_58_2_f` |
-| (g) | `order_of_rectification_erasure_or_restriction` | `[]` | `eu_reg_2016_679_art_58_2_g` |
-| (h) | `withdrawal_or_refusal_of_certification` | `[certification_body]` | `eu_reg_2016_679_art_58_2_h` |
-| (i) | `administrative_fine` | `[]` | `eu_reg_2016_679_art_58_2_i` |
-| (j) | `suspension_of_data_flows` | `[]` | `eu_reg_2016_679_art_58_2_j` |
+| 1 | `intended_processing_likely_to_infringe` | judgement (`true`/`false`/`unsure`) | (a), (f) |
+| 2 | `processing_has_infringed` | judgement | (b), (f), (i) |
+| 3 | `data_subject_request_to_exercise_rights_made` | boolean (`true`/`false`) | (c) |
+| 4 | `processing_not_in_compliance` | judgement | (d), (f) |
+| 5 | `personal_data_breach_occurred` | boolean | (e) |
+| 6 | `rectification_erasure_or_restriction_ground_met` | judgement | (g) |
+| 7 | `certification_issued_or_applied_for` | boolean | (h) |
+| 8 | `certification_requirements_not_met` | judgement | (h) |
+| 9 | `data_flows_to_third_country_or_international_organisation` | boolean | (j) |
 
-## Citation-key atoms (canonical lexicon scheme, `_lexicon/citations.yaml`)
+No numeric key, no date key, no list key, no outside-fact key; `attested(...)` for any key is `wrong_type(Key)`. Typed input_contract types: `boolean` = the atoms `true`, `false`; `judgement` = `true`, `false`, `unsure`; `measure` = the ten measure atoms. The argument name `measure` (in `wrong_type(measure)`) and `profile` (in `wrong_type(profile)`) are NOT keys and NOT exported.
 
-**Emitted:**
+root_exports: the nine keys; `not_named`, `authority_discretion`; the ten measure atoms; `controller`, `processor`, `certification_body`; `unsure`.
 
-- `eu_reg_2016_679_art_58_2` (chapeau);
-- `eu_reg_2016_679_art_58_2_a`, `_b`, `_c`, `_d`, `_e`, `_f`, `_g`, `_h`, `_i` and `_j`, as `eu_reg_2016_679_art_58_2_a` through `eu_reg_2016_679_art_58_2_j`.
+Measure atoms (point order): `warning`, `reprimand`, `order_to_comply_with_data_subject_requests`, `order_to_bring_processing_into_compliance`, `order_to_communicate_personal_data_breach`, `limitation_or_ban_on_processing`, `order_of_rectification_erasure_or_restriction`, `withdrawal_or_refusal_of_certification`, `administrative_fine`, `suspension_of_data_flows`.
 
-**Registered, never emitted** (deferred provenance for readings (1) and (15)):
+## 3. Citation-key atoms (canonical lexicon scheme; never shortened)
 
-- `eu_reg_2016_679_art_58_4`
-- `eu_reg_2016_679_art_58_5`
-- `eu_reg_2016_679_art_58_6`
+- `eu_reg_2016_679_art_58_2` — GDPR Art 58(2) chapeau
+- `eu_reg_2016_679_art_58_2_a` … `eu_reg_2016_679_art_58_2_j` — GDPR Art 58(2) points (a) to (j), one each (ten atoms)
 
-No shortened citation atom is ever invented.
+Eleven atoms in `citation_vocabulary`. Art 58(4) to (6) are deferred and get no citation atom (NOTES S2).
 
-**Referral citations**, one per judgement key, in `open_textured(KEY, cite(K))`:
+Referral citations (fixed per judgement key, whichever point refers):
 
-| Judgement key | K |
+| Judgement key | `cite(...)` in `open_textured/2` |
 |---|---|
 | `intended_processing_likely_to_infringe` | `eu_reg_2016_679_art_58_2_a` |
 | `processing_has_infringed` | `eu_reg_2016_679_art_58_2_b` |
@@ -122,229 +63,120 @@ No shortened citation atom is ever invented.
 | `rectification_erasure_or_restriction_ground_met` | `eu_reg_2016_679_art_58_2_g` |
 | `certification_requirements_not_met` | `eu_reg_2016_679_art_58_2_h` |
 
-These hold whichever point refers on the key.
+Citations of final answers: `corrective_power_named/4` gives `[cite(eu_reg_2016_679_art_58_2), cite(PointCitation)]` for NAMED and NOT NAMED alike; `corrective_powers_named/3` gives all eleven, whichever points are named. Every status result gives `[]`.
 
-## Public predicates (one line each)
+## 4. Public predicates
 
-- `corrective_powers_named(Profile, Result, Citations)`: query type #4 enumeration (the full ordered list). Steps:
-  - (0) `input_problems(Problems)` with `[]` citations;
-  - (1) the first point (a) to (j) that is open by absence gives `indeterminate([Key])` with `[]`;
-  - (2) else the first point (a) to (j) that is open by judgement gives `needs_legal_review(open_textured(Key, cite(K)), [inputs_relied_on(Pairs)])`, Pairs over all nine keys, with `[]`;
-  - (3) else `powers_named(Powers, authority_discretion)` with the eleven citations `eu_reg_2016_679_art_58_2` plus `_a` to `_j`.
-  Citation: Art 58(2) and (a) to (j).
-- `corrective_power_named(Profile, Measure, Result, Citations)`: query type #1 factual lookup. Steps:
-  - (0) `input_problems(ProfileProblems ++ [wrong_type(measure)] if Measure is not a measure atom)` with `[]`;
-  - then the point of Measure gives `named(Addressees, authority_discretion)` or `not_named`, each with `[cite(eu_reg_2016_679_art_58_2), cite(PointCitation)]`;
-  - or `indeterminate([Key])` with `[]`;
-  - or `needs_legal_review(...)`, Pairs over the point's keys, with `[]`.
-  Citation: Art 58(2) and the point.
-- `gdpr_corrective_powers_named_input_problems(Profile, Problems)`: the input check, one solution, never fails or raises. It returns `[]` or the ordered problem list. Citation: none (input check).
-- `decide_gdpr_corrective_powers_named(Profile, Verdict)`: the facade. Verdict is `gdpr_corrective_powers_named_verdict(Result, Citations)`, with Result and Citations exactly those of `corrective_powers_named/3`. Citation: Art 58(2) and (a) to (j).
-- `gdpr_corrective_powers_named_status(Profile, Status)`: maps the Result functor of `corrective_powers_named/3` to `powers_listed` / `awaiting_input` / `referred_to_lawyer` / `input_rejected`. Citation: Art 58(2).
-- `gdpr_corrective_powers_named_checklist(Profile, Checklist)`: query type #7 justification. Checklist is ten `item(Measure, PointResult, cite(PointCitation))` terms (`formalize_lib` `item/3`) in point order. PointResult is exactly the Result of `corrective_power_named(Profile, Measure, PointResult, _)`. Every item carries its point's `cite(...)`, open items included. A malformed profile gives `[]`. Citation: Art 58(2)(a) to (j) per item.
-- `gdpr_corrective_powers_named_what_if(Profile, Key, Value, Result)`: runs the input check on the original Profile first. If that gives problems, Result is `input_problems(Problems)`. Otherwise it sets `attribute(Key, Value)` with `profile_set/3` and returns the Result of `corrective_powers_named/3` on the new profile (whose input check then catches a bad Key or Value). One solution. Citation: Art 58(2).
-- `gdpr_corrective_powers_named_measure(Measure)`: query type #4 output-mode enumeration. Yields each of the ten measure atoms once, in point order. Citation: Art 58(2)(a) to (j).
-- `gdpr_corrective_powers_named_named_measure(Profile, Measure)`: query type #4 output-mode enumeration. Yields each Measure of Powers once, in point order, when the Result is final. Gives no solution when the Result is not final or Powers is `[]`. Citation: Art 58(2).
-- `gdpr_corrective_powers_named_measure_addressees(Measure, Addressees)`: query type #1 lookup. Gives the fixed addressee list of a point (reading (2)). Citation: the point.
-- `gdpr_corrective_powers_named_measure_citation(Measure, CitationKey)`: query type #1 lookup. Gives the point's citation atom. Citation: the point.
-- `gdpr_corrective_powers_named_measure_keys(Measure, Keys)`: query type #1 lookup. Gives the keys the point reads, in root_exports order (reading (4)). Citation: the point.
-- `gdpr_corrective_powers_named_fixture(Name, Profile)`: fixtures (see below).
-- `gdpr_corrective_powers_named_fixture_expected(Name, Result, Citations)`: the expected answer of `corrective_powers_named/3` for each fixture.
+Query-type coverage: #1 factual lookup = `corrective_power_named/4` and the point table `gdpr_corrective_powers_named_point/4`; #4 enumeration = `corrective_powers_named/3` (every qualifying power, in point order) and `gdpr_corrective_powers_named_measure/1` (output mode, the ten measures); #7 justification = `gdpr_corrective_powers_named_checklist/2` (one `item/3` per point, each with `cite(...)`). Open-textured judgements are handed to the user (`needs_legal_review`), never replaced by a crisp test.
 
-The result constructors are exported and never called as queries: `powers_named/2`, `power/2`, `named/2`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1` and `duplicate_key/1`.
+- `corrective_powers_named(Profile, Result, Citations)`: the powers Art 58(2) names for the situation, or the first missing key / first unsure judgement / input problems — GDPR Art 58(2)(a)-(j).
+- `corrective_power_named(Profile, Measure, Result, Citations)`: whether Art 58(2) names one given power and against whom; reads only that point's keys — GDPR Art 58(2) + the point of Measure.
+- `gdpr_corrective_powers_named_input_problems(Profile, Problems)`: the input check; `[]` or the ordered problem list; never fails, never raises — input contract (no provision).
+- `decide_gdpr_corrective_powers_named(Profile, Verdict)`: `Verdict = gdpr_corrective_powers_named_verdict(Result, Citations)` from `corrective_powers_named/3` — GDPR Art 58(2).
+- `gdpr_corrective_powers_named_status(Profile, Status)`: `Status` = the `Result` of `corrective_powers_named/3` — GDPR Art 58(2).
+- `gdpr_corrective_powers_named_checklist(Profile, Checklist)`: ten `item(Measure, PointStatus, cite(PointCitation))` in point order; `PointStatus` is `met` (named), `unmet(situation_not_described)` (not named), `unknown([Key])` (open by absence), `referred(open_textured(Key, cite(K)))` (open by judgement). With input problems: `[]`. — GDPR Art 58(2)(a)-(j).
+- `gdpr_corrective_powers_named_what_if(Profile, Key, Value, Status)`: `profile_set(Profile, attribute(Key, Value), Updated)` then `gdpr_corrective_powers_named_status(Updated, Status)` — GDPR Art 58(2).
+- `gdpr_corrective_powers_named_point(Measure, Point, Addressees, PointCitation)`: lookup fact table, ten rows, point order — GDPR Art 58(2)(a)-(j).
+- `gdpr_corrective_powers_named_measure(Measure)`: enumerates the ten measure atoms in point order — GDPR Art 58(2).
+- `gdpr_corrective_powers_named_fixture(Name, Profile)`: named test profiles (section 8).
 
-## Planned reuse (manifest `uses:`)
+## 5. Planned reuse (manifest `uses:`)
 
-- `formalize_lib`:
-  - `profile_get/3`, the only profile reader, used after the input check passes;
-  - `profile_set/3`, for what_if;
-  - `item/3`, the checklist item constructor.
-- `validate_props` (tests): `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3` and `bad_citation/1`.
-- Considered and NOT used, with reasons:
-  - `check_tri/4` and `check_tri_neg/4`: three-valued, with no `unsure` leg. The local four-way point table carries a `% lint:` pragma.
-  - `assess/6`, `eval_requirements/4` and `decide_labeled/3`: the contract answer is not a positive / indeterminate / negative label but a list of named powers with first-missing precedence across points.
-  - `kit/compliance_lib`: it would assert a modality the text does not state (reading (1)).
-  - The deadline, date and rolling-window kits: there is no date, period or amount.
-  - `kit/query_combinators` `what_if/5`: its `override_key/4` works on dicts, not attribute lists. `profile_set/3` is used instead.
-  - No `_common` family-backbone predicate fits.
-- Local candidate for a kit module: the typed attribute-list input check (see NOTES).
+- `formalize_lib`: `profile_get/3` (sole value reader of the decision layer), `profile_set/3` (what-if), `item/3`, `attribute/2`; vocabulary `met`. Not used: `check_tri/4` (its unknown/unmet statuses do not carry the open_textured referral and point order this contract fixes; the point tables are domain-specific) and `assess/6` (the checklist is not a met/unmet conjunction).
+- `validate_props` (tests only): `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3`, `bad_citation/1`.
+- No `_common` deontic backbone predicate is needed: the order names powers and imposes no duty, so `kit/compliance_lib` modality resolution does not apply. No date, currency, country or deadline module is used.
+- Local, likely to recur (noted in NOTES S5): the typed input checker and the PAIRS builder.
 
-## Package layout (unchanged file and module names)
+## 6. Kernel (kernel.clausal) — the shared floor
 
-The build order is: kernel → citations → parameters → `gdpr_corrective_powers_named` → queries → fixtures → package facade.
+Only what the slice AND the queries/facade layer both call:
 
-- **kernel.clausal.** The shared floor:
-  - the contract key order `contract_key(Position, Key, Type)` for the nine keys;
-  - the type tests `value_has_type(Type, Value)` for judgement and boolean, which are ground-safe and fail on a variable;
-  - the input check `gdpr_corrective_powers_named_input_problems/2`;
-  - `present_pairs(Profile, Keys, Pairs)` (THE PAIRS RULE).
-  These are shared because the slice (step 0 and referrals), queries, facade and what_if all use them.
-- **citations.clausal.** The fourteen citation atoms with their unit identifiers `02016R0679-20160504#...` and verbatim pinned text. Only eleven are emitted.
-- **parameters.clausal.** Holds no statutory figure. The order has no threshold, period or amount, and a comment says so. There is no `constant_value`.
-- **gdpr_corrective_powers_named.clausal.** The one determination slice (below).
-- **queries.clausal.** The public lookup and enumeration predicates, the checklist and what_if.
-- **fixtures.clausal.** Named profiles with their expected answers.
-- **Package facade.** `decide_gdpr_corrective_powers_named/2`, `gdpr_corrective_powers_named_status/2` and the re-exports.
+- `gdpr_corrective_powers_named_contract_key(Key, Type)` — nine facts in contract order (`judgement` / `boolean`).
+- `gdpr_corrective_powers_named_input_problems(Profile, Problems)` — the input check:
+  - shape first: `[wrong_type(profile)]` for an unbound profile, a partial list, a list with an unbound element or any element not `attribute(_, _)`; walks with `var/1` / `nonvar/1` guards, never binds the input;
+  - then for each contract key in contract order: `duplicate_key(Key)` if it occurs more than once (values not read), else `wrong_type(Key)` if its present value is unbound or outside its type;
+  - then `unknown_key(Key)` for each key outside the nine (non-atoms and unbound variables included), first-occurrence order, compared with `==` via a local `strict_member/2` (never unify, never `findall`, which would copy variables);
+  - each helper has mutually exclusive clauses (guarded by `var/1`, `nonvar/1`, `==`, `\==`, `\+`) so exactly one solution.
+- `gdpr_corrective_powers_named_measure_problems(Measure, Problems)` — `[]` for a measure atom; `[wrong_type(measure)]` for anything else (unbound never enumerated: `var/1` guard first).
+- `gdpr_corrective_powers_named_key_reading(Profile, Key, Reading)` — `Reading` = the value via `profile_get/3`, or `absent` when `\+ profile_get(Profile, Key, _)`. Called only after a clean input check (no duplicates), so exactly one solution.
+- `gdpr_corrective_powers_named_pairs(Profile, Keys, Pairs)` — THE PAIRS RULE: `Key-Value` for each key of `Keys` present, in the given (root_exports) order; absent keys give no pair.
+- `gdpr_corrective_powers_named_all_keys(Keys)` — the nine keys in order.
 
-## Slice: gdpr_corrective_powers_named.clausal
+The kernel holds no legal content.
 
-### Statutory VALUE facts owned by this slice
+## 7. Determination slice — gdpr_corrective_powers_named.clausal
 
-The slice owns these tables:
+Self-contained for Art 58(2). Owns every legal value fact, every point rule, both verdict queries, the checklist and its per-rule tests.
 
-- `measure_point(Position, Measure, PointCitation)`: ten rows, Position 1 to 10, in the order (a) to (j). This fixes the measure order and the point citations.
-- `measure_addressees(Measure, Addressees)`: ten rows, as in the measure table above (reading (2)).
-- `measure_keys(Measure, Keys)`, giving the keys each point reads, in root_exports order (reading (4)):
-  - (f): `[intended_processing_likely_to_infringe, processing_has_infringed, processing_not_in_compliance]`;
-  - (h): `[certification_issued_or_applied_for, certification_requirements_not_met]`;
-  - each other point: its single key.
-- `one_key_point(Measure, Key)`: eight rows, for (a), (b), (c), (d), (e), (g), (i) and (j).
-- `referral_citation(JudgementKey, CitationKey)`: five rows (the referral citations above).
-- `chapeau_citation(eu_reg_2016_679_art_58_2)`.
+### 7.1 Value facts it owns (no shared constants file)
 
-There are no numeric facts.
+No numeric figure, period or date: no `constant_value`. Fact tables:
 
-### Point outcomes (internal verdict atoms of the slice)
+- `gdpr_corrective_powers_named_point(Measure, Point, Addressees, PointCitation)`, ten rows, point order: `warning, point_a, [controller, processor], eu_reg_2016_679_art_58_2_a`; `reprimand, point_b, [controller, processor], ..._b`; `order_to_comply_with_data_subject_requests, point_c, [controller, processor], ..._c`; `order_to_bring_processing_into_compliance, point_d, [controller, processor], ..._d`; `order_to_communicate_personal_data_breach, point_e, [controller], ..._e`; `limitation_or_ban_on_processing, point_f, [], ..._f`; `order_of_rectification_erasure_or_restriction, point_g, [], ..._g`; `withdrawal_or_refusal_of_certification, point_h, [certification_body], ..._h`; `administrative_fine, point_i, [], ..._i`; `suspension_of_data_flows, point_j, [], ..._j`.
+- `gdpr_corrective_powers_named_point_keys(Point, Keys)`: the keys each point reads (NOTES S1), for the PAIRS of `corrective_power_named/4`.
+- `gdpr_corrective_powers_named_one_key_point(Point, Key)`: (a), (b), (c), (d), (e), (g), (i), (j) with their key.
+- `gdpr_corrective_powers_named_referral_citation(Key, CitationKey)`: five rows (section 3).
+- helper facts `reading_not_true(false)`, `reading_not_true(unsure)`, `reading_not_true(absent)`; `reading_not_false(true)`, `reading_not_false(absent)`, `reading_not_false(unsure)`; `reading_settled_false(false)`; etc. (facts, never negation over unbound terms).
 
-`point_outcome(Profile, Measure, Outcome)` gives exactly one of:
+### 7.2 Rules (point outcomes)
 
-- `named`
-- `not_named`
-- `open_by_absence(Key)`
-- `open_by_judgement(Key)`
+`gdpr_corrective_powers_named_point_outcome(Profile, Point, Outcome)`, `Outcome` in `named`, `not_named`, `open_by_absence(Key)`, `open_by_judgement(Key)`; exactly one solution per point. Readings come from `gdpr_corrective_powers_named_key_reading/3`; outcomes are folded into heads of table predicates over readings:
 
-It has disjoint routes, and its output is folded into the clause heads. It is called only on a profile with no input problems.
+- R1 one-key points (a, b, c, d, e, g, i, j): `true` -> `named`; `false` -> `not_named`; `absent` -> `open_by_absence(Key)`; `unsure` -> `open_by_judgement(Key)` (crisp keys never reach `unsure`: input check).
+- R2 point (f), `point_f_outcome(IntendedReading, InfringedReading, ComplianceReading, Outcome)` (64 combinations, disjoint clauses):
+  - `true,_,_` -> named; `NotTrue,true,_` -> named; `NotTrue,NotTrue,true` -> named (first true settles; one witness only);
+  - `false,false,false` -> not_named;
+  - none true, some absent: first absent in order (intended, infringed, compliance) -> `open_by_absence(Key)`;
+  - none true, none absent, some unsure: first unsure -> `open_by_judgement(Key)`.
+- R3 point (h), `point_h_outcome(IssuedReading, RequirementsReading, Outcome)` (12 combinations): `false,_` -> not_named; `true|absent, false` -> not_named; `true,true` -> named; `absent, true|absent|unsure` -> `open_by_absence(certification_issued_or_applied_for)`; `true,absent` -> `open_by_absence(certification_requirements_not_met)`; `true,unsure` -> `open_by_judgement(certification_requirements_not_met)`.
 
-### Rules / requirements
+### 7.3 Verdicts
 
-**R-one-key**, for points (a), (b), (c), (d), (e), (g), (i) and (j) with their Key:
+`corrective_power_named(Profile, Measure, Result, Citations)`:
+0. kernel input check ++ measure check non-empty -> `input_problems(ProblemsB)`, `[]` (measure problem last).
+1. clean, outcome `named` -> `named(Addressees, authority_discretion)`, `[cite(eu_reg_2016_679_art_58_2), cite(PointCitation)]`.
+2. `not_named` -> `not_named`, same two citations.
+3. `open_by_absence(Key)` -> `indeterminate([Key])`, `[]`.
+4. `open_by_judgement(Key)` -> `needs_legal_review(open_textured(Key, cite(K)), [inputs_relied_on(Pairs)])`, Pairs over the point's keys, `[]`.
+Only the point's keys are read; other keys never change the answer.
 
-| Key | Outcome |
-|---|---|
-| `true` | `named` |
-| `false` | `not_named` |
-| absent (no `profile_get/3` solution) | `open_by_absence(Key)` |
-| `unsure` | `open_by_judgement(Key)` (reachable only for judgement keys; for crisp keys it was already caught by step 0) |
+`corrective_powers_named(Profile, Result, Citations)`:
+0. input problems -> `input_problems(Problems)`, `[]`.
+1. outcomes of points a..j built as an explicit ordered list; first `open_by_absence(Key)` (scan with disjoint clauses) -> `indeterminate([Key])`, `[]`.
+2. no absence; first `open_by_judgement(Key)` -> `needs_legal_review(...)`, Pairs over all nine keys, `[]`.
+3. all settled -> `powers_named(Powers, authority_discretion)`, `power(Measure, Addressees)` for each `named` point in order; the eleven citations.
 
-Each row is a separate clause.
+`gdpr_corrective_powers_named_checklist/2` per section 4 (each item carries its point `cite`).
 
-**R-point-f**, over I = `intended_processing_likely_to_infringe`, H = `processing_has_infringed` and N = `processing_not_in_compliance`. These are eight disjoint routes. 'Not true' means absent, `false` or `unsure`.
+### 7.4 Shared predicates
 
-1. I `true` → `named`
-2. I not true and H `true` → `named`
-3. I not true, H not true and N `true` → `named`
-4. I, H and N all `false` → `not_named`
-5. None true and I absent → `open_by_absence(I)`
-6. None true, I present and H absent → `open_by_absence(H)`
-7. None true, I and H present and N absent → `open_by_absence(N)`
-8. None true and none absent, with at least one unsure → `open_by_judgement` on the first unsure in I, H, N order:
-   - I `unsure` → I;
-   - I `false` and H `unsure` → H;
-   - I `false`, H `false` and N `unsure` → N.
+The slice shares NOTHING legal; it calls only the kernel predicates of section 6.
 
-So NAMED is proven exactly once however many keys are true.
+### 7.5 Per-rule tests (in the slice's test file)
 
-**R-point-h**, over C = `certification_issued_or_applied_for` (crisp) and R = `certification_requirements_not_met` (judgement). These are six disjoint routes.
+One positive + one negative per route of R1 to R3 (every one of the 12 point (h) and the boundary combinations of the 64 point (f) cases), single-solution counts (`findall` + `length(_, 1)`) for all three queries, citation-set checks, PAIRS order and presence, input-check edge cases (section 8). Properties via `validate_props`: totality and determinism over all 4^5 x 3^4 readings for both verdicts (with absence), citation completeness, missing-key coverage.
 
-1. C `false` → `not_named`
-2. C `true` or absent, and R `false` → `not_named`
-3. C `true` and R `true` → `named`
-4. C absent and R `true`, absent or `unsure` → `open_by_absence(C)` (R waits behind C: <<DNUM>> with <<DNUM>>)
-5. C `true` and R absent → `open_by_absence(R)`
-6. C `true` and R `unsure` → `open_by_judgement(R)`
+## 8. Fixtures (`gdpr_corrective_powers_named_fixture/2`) and expected results
 
-**R-power-named** (`corrective_power_named/4`). This is step 0 and then the point. Each route below is disjoint:
+'Rest false' means every other key present with value `false`.
 
-| Condition | RESULT | CITATIONS |
-|---|---|---|
-| Problems non-empty, where Problems is ProfileProblems plus `wrong_type(measure)` when Measure is a variable, a non-atom, or an atom outside the ten (tested with `nonvar/1`, `atom/1` and a fact lookup on a bound atom; an unbound Measure is never enumerated) | `input_problems(Problems)` | `[]` |
-| outcome `named` | `named(Addressees, authority_discretion)` | `[cite(eu_reg_2016_679_art_58_2), cite(PointCitation)]` |
-| outcome `not_named` | `not_named` | the same two |
-| outcome `open_by_absence(Key)` | `indeterminate([Key])` | `[]` |
-| outcome `open_by_judgement(Key)` | `needs_legal_review(open_textured(Key, cite(K)), [inputs_relied_on(Pairs)])`, with Pairs from `present_pairs` over the point's keys | `[]` |
+1. `all_false` -> `powers_named([], authority_discretion)`, eleven citations.
+2. `infringement_found` (`processing_has_infringed true`, `processing_not_in_compliance true`, rest false) -> `powers_named([power(reprimand, [controller, processor]), power(order_to_bring_processing_into_compliance, [controller, processor]), power(limitation_or_ban_on_processing, []), power(administrative_fine, [])], authority_discretion)`.
+3. `all_true` -> all ten powers in point order.
+4. `intended_missing` (only `intended_processing_likely_to_infringe` absent, rest false) -> `indeterminate([intended_processing_likely_to_infringe])`.
+5. `intended_unsure` (that key `unsure`, rest false) -> `needs_legal_review(open_textured(intended_processing_likely_to_infringe, cite(eu_reg_2016_679_art_58_2_a)), [inputs_relied_on(<nine pairs>)])`.
+6. `unsure_but_request_missing` (intended `unsure`, request key absent, rest false) -> `indeterminate([data_subject_request_to_exercise_rights_made])` (absence before referral).
+7. `certification_both_absent` (rest false) -> `indeterminate([certification_issued_or_applied_for])`.
+8. `certification_requirements_unsure` (issued `true`, requirements `unsure`, rest false) -> referral on `certification_requirements_not_met`, `cite(eu_reg_2016_679_art_58_2_h)`, nine pairs.
+9. `limitation_single_witness` (`processing_has_infringed true` only), `corrective_power_named(_, limitation_or_ban_on_processing, ...)` -> `named([], authority_discretion)`, `[cite(eu_reg_2016_679_art_58_2), cite(eu_reg_2016_679_art_58_2_f)]`, exactly one solution.
+10. `warning_only` (`intended_processing_likely_to_infringe true` only), measure `warning` -> `named([controller, processor], authority_discretion)`.
+11. `certification_issued_absent_requirements_false`, measure `withdrawal_or_refusal_of_certification` -> `not_named`.
+12. `unknown_key_bad_measure` (`[attribute(foo, true)]`, measure `bogus`) -> `input_problems([unknown_key(foo), wrong_type(measure)])`.
+13. `duplicate_key` (`processing_has_infringed` twice, `true` and `false`) -> `[duplicate_key(processing_has_infringed)]`.
+14. `breach_unsure` -> `[wrong_type(personal_data_breach_occurred)]`; `attested_value` (`processing_has_infringed attested(x)`) -> `[wrong_type(processing_has_infringed)]`.
+15. `not_a_list` (`foo`, an unbound variable, `[a|_]`, `[attribute(k, v), x]`) -> `[wrong_type(profile)]`.
+16. `variable_keys` (`[attribute(K, true), attribute(L, true), attribute(K, false)]`) -> `[unknown_key(K), unknown_key(L)]` with the same variables.
 
-**R-powers-named** (`corrective_powers_named/3`):
+## 9. Test modes and manifest
 
-- Step 0: input problems.
-- Then compute the ten outcomes in point order as a list.
-- A deterministic scan with disjoint clauses applies:
-  - if any element is `open_by_absence`, the FIRST such element gives `indeterminate([Key])` with `[]`;
-  - else if any is `open_by_judgement`, the FIRST gives a needs_legal_review with Pairs over all nine keys, with `[]`;
-  - else the Result is `powers_named(Powers, authority_discretion)`, where Powers is a `power(Measure, Addressees)` term for each `named` outcome in point order, and the eleven citations are attached.
-- The scan predicates use head patterns `[open_by_absence(Key) | _]` and `[Outcome | Rest]`, the latter guarded by a ground test that Outcome is not of that form. There is no cut.
-
-### Verdict atoms of this slice
-
-The slice uses the result terms listed under Verdict STATUS atoms. The checklist items reuse the `corrective_power_named` Result per measure.
-
-### Predicates this slice must SHARE (and therefore are in kernel.clausal)
-
-- `contract_key/3`
-- `value_has_type/2`
-- `gdpr_corrective_powers_named_input_problems/2`
-- `present_pairs/3`
-
-Nothing else is shared. The measure, addressee, point-key and referral tables stay in the slice.
-
-### Input check (kernel) — exact algorithm
-
-1. PROFILE is a variable, a partial list, a non-list, or a list with an element that is a variable or not `attribute/2` → `[wrong_type(profile)]`. This is a structural walk with `var/1` tested before any unification.
-2. Otherwise, for each contract key in `contract_key` order:
-   - count the elements whose KEY is `==` that atom;
-   - a count of 2 or more → `duplicate_key(Key)`, with values not read;
-   - a count of 1 and a VALUE that is a variable or fails `value_has_type` → `wrong_type(Key)`;
-   - a count of 0 → nothing (absence is not a problem).
-3. Then add `unknown_key(Key)` for each element KEY that is not an atom `==` some contract key. This covers numbers, strings, compounds and unbound variables, each reported as given. The order is first occurrence, and duplicates by `==` are dropped, so one variable repeated is reported once.
-
-There is no cross-key check.
-
-### Per-rule tests (the seven test modes)
-
-1. **Load.** Every module loads and every export resolves.
-2. **Unit, per point.** Cover each row of R-one-key for all eight points, all eight routes of R-point-f and all six routes of R-point-h, with addressees and both citations.
-3. **Precedence.** Check:
-   - a true I settles (f) with H and N absent;
-   - a false C settles (h) with R unsure;
-   - absence beats unsure across points: (a) unsure and (j) absent gives `indeterminate([data_flows_to_third_country_or_international_organisation])`;
-   - R is not named while C is absent.
-4. **Determinism and counting.** `findall` with `length(_, 1)` for every query on every fixture, for all ten measures, and for the multi-true cases of (f).
-5. **Totality and robustness.** The input check and every query on an unbound profile, a partial list, `[foo]`, an unbound element, an unbound key, a string key, a compound key, an unbound value, `attested(true)`, crisp `unsure`, duplicates with equal and unequal values, an unbound or unknown Measure (`wrong_type(measure)` last), and a non-read key that is malformed.
-6. **Citation completeness.** Every final answer carries exactly its stated set. Every open answer has `[]`. There is no `bad_citation/1` atom, and the art_58_4 to 58_6 atoms are never emitted.
-7. **Irrelevance and fixtures.** A key a query does not read, present or absent, never changes the `corrective_power_named` answer. `prop_missing_key_coverage` holds. Every fixture equals its expected answer.
-
-Positive and negative tests are paired over the same case.
-
-### Fixtures (`gdpr_corrective_powers_named_fixture/2` and `_expected/3`)
-
-| Fixture | Profile | Expected RESULT |
-|---|---|---|
-| `all_false` | all nine keys `false` | `powers_named([], authority_discretion)` |
-| `past_infringement` | `processing_has_infringed` true, the rest false | powers b, f, i |
-| `intended_and_past` | I and H true | powers a, b, f, i |
-| `non_compliance_only` | N true | powers d, f |
-| `breach_and_request` | breach and request true | powers c, e |
-| `certification_failing` | C and R true | `power(withdrawal_or_refusal_of_certification, [certification_body])` |
-| `certification_not_held` | C false and R unsure, the rest false | `[]` |
-| `third_country_flows` | flows true | `power(suspension_of_data_flows, [])` |
-| `everything_true` | all nine true | all ten powers in order |
-| `missing_flows` | eight keys present, flows absent | `indeterminate([data_flows_to_third_country_or_international_organisation])` |
-| `missing_certification_key` | C absent and R unsure | `indeterminate([certification_issued_or_applied_for])` |
-| `unsure_infringement` | H unsure, the rest false | `needs_legal_review(open_textured(processing_has_infringed, cite(eu_reg_2016_679_art_58_2_b)), [inputs_relied_on(NinePairs)])` |
-| `unsure_requirements` | C true, R unsure, the rest false | referral on `certification_requirements_not_met`, `cite(eu_reg_2016_679_art_58_2_h)` |
-| `attested_value` | `attribute(personal_data_breach_occurred, attested(true))` | `input_problems([wrong_type(personal_data_breach_occurred)])` |
-| `duplicate_and_unknown` | the `processing_has_infringed` key twice, plus `attribute(fine_amount, true)` | `input_problems([duplicate_key(processing_has_infringed), unknown_key(fine_amount)])` |
-
-In `everything_true`, Powers is all ten in point order:
-
-- `power(warning, [controller, processor])`
-- `power(reprimand, [controller, processor])`
-- `power(order_to_comply_with_data_subject_requests, [controller, processor])`
-- `power(order_to_bring_processing_into_compliance, [controller, processor])`
-- `power(order_to_communicate_personal_data_breach, [controller])`
-- `power(limitation_or_ban_on_processing, [])`
-- `power(order_of_rectification_erasure_or_restriction, [])`
-- `power(withdrawal_or_refusal_of_certification, [certification_body])`
-- `power(administrative_fine, [])`
-- `power(suspension_of_data_flows, [])`
-
-Every final answer carries the eleven citations. Every open answer carries `[]`.
+v2 manifest, seven test modes as scaffolded (load, per-rule, fixtures, properties, citations, input check, facade). Layout unchanged: kernel -> citations -> parameters (no figures; states that the order has none) -> gdpr_corrective_powers_named -> queries -> fixtures -> package facade. `referrals:` rows: for `corrective_powers_named`, the rows of the four keys `intended_processing_likely_to_infringe`, `processing_has_infringed`, `processing_not_in_compliance`, `rectification_erasure_or_restriction_ground_met` list the seven keys other than the two certification keys as `inputs`; the row of `certification_requirements_not_met` lists all nine; for `corrective_power_named`, each row lists the keys of its point. All point to THE PAIRS RULE.

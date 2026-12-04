@@ -4,102 +4,116 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__uk_uk_pecr_breach_notification_uk_pecr_breach_notification, [decide_uk_pecr_breach_notification/2, personal_data_breach_notification_status/3, breach_notification_verdict/4, authority_notification_content_check/3, subscriber_or_user_notification_check/3]).
+:- use_module(library(clpz)).
+:- use_module(m__uk_uk_pecr_breach_notification_uk_pecr_breach_notification, [decide_uk_pecr_breach_notification/2, uk_pecr_breach_notification_status_values/1, personal_data_breach_notification_status/3, breach_notification_verdict/4, authority_notification_content_check/3, subscriber_or_user_notification_check/3, authority_notification_period_end/3, notification_period_end_other_reading/4]).
 :- use_module(m__uk_uk_pecr_breach_notification_fixtures, [uk_pecr_breach_notification_subject/1, uk_pecr_breach_notification_profile_for/2]).
 
 subject_classifies(Subject) :-
     uk_pecr_breach_notification_subject(Subject),
-    uk_pecr_breach_notification_profile_for(Subject, CaseTerm),
-    decide_uk_pecr_breach_notification(CaseTerm, _Verdict).
-
-subject_answers(Subject, answers(DueResult - DueCitations, Verdict - Cites, AuthorityResult - AuthorityCitations, SubscriberResult - SubscriberCitations)) :-
-    uk_pecr_breach_notification_profile_for(Subject, case(Profile, HoursElapsed)),
-    personal_data_breach_notification_status(Profile, DueResult, DueCitations),
-    breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites),
-    authority_notification_content_check(Profile, AuthorityResult, AuthorityCitations),
-    subscriber_or_user_notification_check(Profile, SubscriberResult, SubscriberCitations).
-
-single_answer_subject(Subject) :-
-    uk_pecr_breach_notification_subject(Subject),
-    findall(Answers, subject_answers(Subject, Answers), [_]).
-
-answer_kind(eligible, final).
-answer_kind(ineligible, final).
-answer_kind(notification_requirement_not_met(_), final).
-answer_kind(authority_and_individual_notification_due, final).
-answer_kind(authority_notification_due, final).
-answer_kind(not_applicable, final).
-answer_kind(all_requirements_met, final).
-answer_kind(requirements_not_met([_|_]), final).
-answer_kind(indeterminate([_]), pending).
-answer_kind(needs_legal_review(open_textured(_, cite(_)), [inputs_relied_on(_)|_]), pending).
-answer_kind(input_problems([_|_]), pending).
-
-citations_shape(final, [_|_]).
-citations_shape(pending, []).
-
-consistent_answer(Result - Citations) :-
-    answer_kind(Result, AnswerKind),
-    citations_shape(AnswerKind, Citations).
-
-consistent_subject(Subject) :-
-    uk_pecr_breach_notification_subject(Subject),
-    subject_answers(Subject, answers(Due, Verdict, Authority, Subscriber)),
-    consistent_answer(Due),
-    consistent_answer(Verdict),
-    consistent_answer(Authority),
-    consistent_answer(Subscriber).
-
-facade_agrees(Subject) :-
-    uk_pecr_breach_notification_subject(Subject),
-    uk_pecr_breach_notification_profile_for(Subject, case(Profile, HoursElapsed)),
-    decide_uk_pecr_breach_notification(case(Profile, HoursElapsed), uk_pecr_breach_notification_verdict(FacadeVerdict, FacadeCites)),
-    breach_notification_verdict(Profile, HoursElapsed, QueryVerdict, QueryCites),
-    FacadeVerdict == QueryVerdict,
-    FacadeCites == QueryCites.
-
-all_subjects(SubjectSet) :-
-    findall(Subject, uk_pecr_breach_notification_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet).
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    decide_uk_pecr_breach_notification(Profile, _Verdict).
 
 test(totality_every_subject_classifies) :-
-    all_subjects(SubjectSet),
+    findall(Subject, uk_pecr_breach_notification_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_subject_answers_once) :-
-    all_subjects(SubjectSet),
-    findall(Subject, single_answer_subject(Subject), SingleSubjects),
-    sort(SingleSubjects, SubjectSet).
-test(citation_shape_holds_for_every_subject) :-
-    all_subjects(SubjectSet),
-    findall(Subject, consistent_subject(Subject), ConsistentSubjects),
-    sort(ConsistentSubjects, SubjectSet).
-test(the_facade_agrees_with_the_verdict_query) :-
-    all_subjects(SubjectSet),
-    findall(Subject, facade_agrees(Subject), AgreeingSubjects),
-    sort(AgreeingSubjects, SubjectSet).
-test(every_hour_up_to_72_is_in_time) :-
-    findall(Verdict, verdict_in_hours(0, 72, Verdict), Verdicts),
-    length(Verdicts, 73),
-    sort(Verdicts, DistinctVerdicts),
-    DistinctVerdicts == [eligible].
-test(every_hour_from_73_needs_reasons) :-
-    findall(Verdict, verdict_in_hours(73, 150, Verdict), Verdicts),
-    length(Verdicts, 78),
-    sort(Verdicts, DistinctVerdicts),
-    DistinctVerdicts == [notification_requirement_not_met(reasons_for_delay)].
-test(the_content_check_ignores_the_hours) :-
-    findall(Result, (uk_pecr_breach_notification_profile_for(Subject, case(Profile, _)), member(Subject, [in_time_at_72_hours, late_at_73_hours_without_reasons]), authority_notification_content_check(Profile, Result, _)), Results),
-    Results == [all_requirements_met, all_requirements_met].
+test(determinism_every_query_answers_once_per_subject) :-
+    findall(Query - Subject - Count, (profile_query(Query), uk_pecr_breach_notification_subject(Subject), answer_count(Query, Subject, Count)), CountRows),
+    findall(Query - Subject - 1, (profile_query(Query), uk_pecr_breach_notification_subject(Subject)), ExpectedRows),
+    CountRows == ExpectedRows.
+test(citation_completeness_of_final_statuses) :-
+    findall(Subject, final_subject(Subject), FinalSubjects),
+    findall(Subject, cited_final_subject(Subject), CitedSubjects),
+    FinalSubjects == CitedSubjects,
+    FinalSubjects = [_|_].
+test(determinism_of_the_period_queries) :-
+    findall(Aware - AwarenessHour - Count, (awareness_day(Aware), between(0, 23, AwarenessHour), period_answer_count(Aware, AwarenessHour, Count)), CountRows),
+    findall(Aware - AwarenessHour - 11, (awareness_day(Aware), between(0, 23, AwarenessHour)), ExpectedRows),
+    CountRows == ExpectedRows.
+test(other_reading_is_one_hour_before_the_own_end) :-
+    findall(Aware - AwarenessHour, (awareness_day(Aware), between(1, 23, AwarenessHour), same_day_one_hour_apart(Aware, AwarenessHour)), HeldRows),
+    findall(Aware - AwarenessHour, (awareness_day(Aware), between(1, 23, AwarenessHour)), ExpectedRows),
+    HeldRows == ExpectedRows.
+test(hour_zero_other_end_is_written_as_24) :-
+    findall(Aware, (awareness_day(Aware), hour_zero_ends_at_24(Aware)), HeldDays),
+    findall(Aware, awareness_day(Aware), ExpectedDays),
+    HeldDays == ExpectedDays.
 
-in_time_profile([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)]).
+answer_count(status, Subject, Count) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result, personal_data_breach_notification_status(Profile, Result, _), Results),
+    length(Results, Count).
+answer_count(verdict(HoursElapsed), Subject, Count) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Verdict, breach_notification_verdict(Profile, HoursElapsed, Verdict, _), Verdicts),
+    length(Verdicts, Count).
+answer_count(content, Subject, Count) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result, authority_notification_content_check(Profile, Result, _), Results),
+    length(Results, Count).
+answer_count(subscriber, Subject, Count) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result, subscriber_or_user_notification_check(Profile, Result, _), Results),
+    length(Results, Count).
+answer_count(facade, Subject, Count) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Verdict, decide_uk_pecr_breach_notification(Profile, Verdict), Verdicts),
+    length(Verdicts, Count).
 
-verdict_in_hours(Lowest, Highest, Verdict) :-
-    in_time_profile(Profile),
-    between(Lowest, Highest, HoursElapsed),
-    breach_notification_verdict(Profile, HoursElapsed, Verdict, _).
+profile_query(status).
+profile_query(verdict(0)).
+profile_query(verdict(72)).
+profile_query(verdict(73)).
+profile_query(verdict(200)).
+profile_query(content).
+profile_query(subscriber).
+profile_query(facade).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_answers_once, citation_shape_holds_for_every_subject, the_facade_agrees_with_the_verdict_query, every_hour_up_to_72_is_in_time, every_hour_from_73_needs_reasons, the_content_check_ignores_the_hours]).
+status_citation(cite(uk_si_2003_2426_reg_5a_2)).
+status_citation(cite(uk_si_2003_2426_reg_5a_3)).
+
+final_subject(Subject) :-
+    uk_pecr_breach_notification_subject(Subject),
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    decide_uk_pecr_breach_notification(Profile, uk_pecr_breach_notification_verdict(Status, _)),
+    uk_pecr_breach_notification_status_values(StatusValues),
+    member(Status, StatusValues).
+
+cited_final_subject(Subject) :-
+    final_subject(Subject),
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    decide_uk_pecr_breach_notification(Profile, uk_pecr_breach_notification_verdict(_, [FirstCitation|OtherCitations])),
+    maplist(status_citation, [FirstCitation|OtherCitations]).
+
+awareness_day(date(2026, 12, 1)).
+awareness_day(date(2026, 12, 30)).
+awareness_day(date(2027, 2, 28)).
+awareness_day(date(2028, 2, 27)).
+awareness_day(date(2000, 2, 28)).
+awareness_day(date(1900, 2, 28)).
+awareness_day(date(1, 1, 1)).
+awareness_day(date(9999, 12, 28)).
+
+period_answer_count(Aware, AwarenessHour, Count) :-
+    findall(PeriodEnd, authority_notification_period_end(Aware, AwarenessHour, PeriodEnd), OwnEnds),
+    findall(Reading - PeriodEnd, notification_period_end_other_reading(Aware, AwarenessHour, Reading, PeriodEnd), OtherEnds),
+    length(OwnEnds, OwnCount),
+    length(OtherEnds, OtherCount),
+    Count #= OwnCount * 10 + OtherCount.
+
+same_day_one_hour_apart(Aware, AwarenessHour) :-
+    authority_notification_period_end(Aware, AwarenessHour, period_end(OwnDay, OwnHour)),
+    notification_period_end_other_reading(Aware, AwarenessHour, drafters_reading(start_of_hour), period_end(OtherDay, OtherHour)),
+    OwnDay == OtherDay,
+    OwnHour #= OtherHour + 1,
+    OwnHour #= AwarenessHour + 1.
+
+hour_zero_ends_at_24(Aware) :-
+    notification_period_end_other_reading(Aware, 0, drafters_reading(start_of_hour), period_end(_, 24)),
+    authority_notification_period_end(Aware, 0, period_end(_, 1)).
+
+cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_once_per_subject, citation_completeness_of_final_statuses, determinism_of_the_period_queries, other_reading_is_one_hour_before_the_own_end, hour_zero_other_end_is_written_as_24]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

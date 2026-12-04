@@ -4,7 +4,7 @@
 
 ## Scope
 
-The duty to notify incidents under The Network and Information Systems Regulations 2018 (S.I. 2018/506), as revised and valid from 30 September 2026: for an operator of essential services, reg 11(1), (2), (3) lead-in and (3)(b)(i); for a relevant digital service provider, reg 12(3), (4), (6)(a) and (7), read with the definitions in reg 1(2) and reg 1(3)(d) and (e). Decided here: whether an incident meets the class's impact test (incident_significance/3), which notification is due, to whom and within what limit (incident_reporting_steps/2), and whether a notification made a given whole number of hours after awareness (a part of an hour rounded up) was on time (reporting_step_timeliness/4). Not decided: the entity class, the impact judgements, the reg 12(4) information condition and undue delay are the caller's facts and judgements; the content and form of a notification, reg 12(9), the RDSP security duties and the authority-side paragraphs are deferred; designation under reg 8, the competent authority under reg 3(1) and Article 3 of Regulation (EU) 2018/151 are excluded. An unsure judgement that decides goes to a lawyer as needs_legal_review. Not lawyer-reviewed. Not legal advice.
+The duty to notify incidents under The Network and Information Systems Regulations 2018 (S.I. 2018/506), as revised and valid from 30 September 2026: for an operator of essential services, reg 11(1), (2), (3) lead-in, (3)(a), (3)(b)(i) and (ii) and (4); for a relevant digital service provider, reg 12(3), (4), (5), (6) lead-in, (6)(a) and (b) and (7). Decided here: whether an incident meets the class's impact test on the caller's judgement (incident_significance/3); which notification is due, to whom and within what limit (incident_reporting_steps/2, also the eligibility facade); whether a notification made a given number of whole hours after awareness was on time (reporting_step_timeliness/4); whether a notification holds the items of its class's list (incident_notification_content_check/3); and the day and hour at which the 72 hours end, by this order's own reading (incident_notification_period_end/3, with Regulation (EEC, Euratom) No 1182/71 Art 3 read by analogy only) and by the drafter's start-of-hour reading (notification_period_end_other_reading/4). Out of scope and left to the caller or a lawyer: the class itself (reg 8, reg 1(3)(e)), which competent authority is designated ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The duty to notify incidents under The Network and Information Systems Regulatio
 
 ## What was checked
 
-- 180 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 190 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

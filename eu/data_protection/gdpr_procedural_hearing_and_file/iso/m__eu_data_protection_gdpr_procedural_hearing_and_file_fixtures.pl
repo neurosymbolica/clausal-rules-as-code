@@ -1,0 +1,105 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_data_protection_gdpr_procedural_hearing_and_file_fixtures, [gdpr_procedural_hearing_and_file_subject/1, gdpr_procedural_hearing_and_file_profile_for/2, gdpr_procedural_hearing_and_file_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_gdpr_procedural_hearing_and_file, [decide_gdpr_procedural_hearing_and_file/2]).
+
+subject_query(findings_complete, preliminary_findings).
+subject_query(findings_missing_fine_elements, preliminary_findings).
+subject_query(findings_unsure_allegations, preliminary_findings).
+subject_query(findings_fine_gate_absent, preliminary_findings).
+subject_query(reply_window_20_days, time_limit(preliminary_findings_reply)).
+subject_query(reply_window_21_days, time_limit(preliminary_findings_reply)).
+subject_query(reply_window_42_days, time_limit(preliminary_findings_reply)).
+subject_query(reply_window_43_days, time_limit(preliminary_findings_reply)).
+subject_query(complainant_window_20_days, time_limit(complainant_views)).
+subject_query(complainant_window_21_days, time_limit(complainant_views)).
+subject_query(new_elements_window_42_days, time_limit(new_elements_views)).
+subject_query(new_elements_window_43_days, time_limit(new_elements_views)).
+subject_query(substantiation_window_0_days, time_limit(confidentiality_substantiation)).
+subject_query(substantiation_window_42_days, time_limit(confidentiality_substantiation)).
+subject_query(substantiation_window_43_days, time_limit(confidentiality_substantiation)).
+subject_query(window_absent, time_limit(complainant_views)).
+subject_query(complaint_handled_jointly, complainant_findings).
+subject_query(complainant_all_false, complainant_findings).
+subject_query(complainant_last_trigger_absent, complainant_findings).
+subject_query(revised_draft_with_new_elements, new_elements_hearing).
+subject_query(revised_draft_no_infringement, new_elements_hearing).
+subject_query(revised_draft_determination_absent, new_elements_hearing).
+subject_query(internal_note, file_access).
+subject_query(correspondence_between_authorities, file_access).
+subject_query(confidential_file_document, file_access).
+subject_query(party_other_document, file_access).
+subject_query(objection_not_necessary, file_access).
+subject_query(objection_necessary_for_party, file_access).
+subject_query(objection_unsure_necessity, file_access).
+subject_query(complainant_adverse_true, file_access).
+subject_query(complainant_national_law_attested_true, file_access).
+subject_query(complainant_national_law_attested_false, file_access).
+subject_query(complainant_national_law_absent, file_access).
+subject_query(complainant_adverse_effect_absent, file_access).
+subject_query(claim_complete, confidentiality_claim).
+subject_query(claim_late_substantiation, confidentiality_claim).
+subject_query(claim_only_reasons_missing, confidentiality_claim).
+subject_query(claim_unsure_proposed_version, confidentiality_claim).
+subject_query(bad_profile_not_a_list, preliminary_findings).
+subject_query(profile_with_unknown_key, file_access).
+
+gdpr_procedural_hearing_and_file_subject(Subject) :-
+    subject_query(Subject, _).
+
+gdpr_procedural_hearing_and_file_profile_for(findings_complete, [attribute(preliminary_findings_include_findings_of_the_investigation, true), attribute(preliminary_findings_set_out_all_the_facts, true), attribute(preliminary_findings_include_list_of_evidence_relied_upon, true), attribute(preliminary_findings_set_out_entire_legal_assessment, true), attribute(preliminary_findings_indicate_corrective_measures_considered, true), attribute(administrative_fine_considered, true), attribute(preliminary_findings_list_main_elements_for_the_fine, true), attribute(reply_time_limit_set_on_notification, true), attribute(file_access_provided_on_notification, true), attribute(allegations_presented_exhaustively_and_sufficiently_clearly, true)]).
+gdpr_procedural_hearing_and_file_profile_for(findings_missing_fine_elements, [attribute(preliminary_findings_include_findings_of_the_investigation, true), attribute(preliminary_findings_set_out_all_the_facts, true), attribute(preliminary_findings_include_list_of_evidence_relied_upon, true), attribute(preliminary_findings_set_out_entire_legal_assessment, true), attribute(preliminary_findings_indicate_corrective_measures_considered, true), attribute(administrative_fine_considered, true), attribute(preliminary_findings_list_main_elements_for_the_fine, false), attribute(reply_time_limit_set_on_notification, true), attribute(file_access_provided_on_notification, true), attribute(allegations_presented_exhaustively_and_sufficiently_clearly, true)]).
+gdpr_procedural_hearing_and_file_profile_for(findings_unsure_allegations, [attribute(preliminary_findings_include_findings_of_the_investigation, true), attribute(preliminary_findings_set_out_all_the_facts, true), attribute(preliminary_findings_include_list_of_evidence_relied_upon, true), attribute(preliminary_findings_set_out_entire_legal_assessment, true), attribute(preliminary_findings_indicate_corrective_measures_considered, true), attribute(administrative_fine_considered, true), attribute(preliminary_findings_list_main_elements_for_the_fine, true), attribute(reply_time_limit_set_on_notification, true), attribute(file_access_provided_on_notification, true), attribute(allegations_presented_exhaustively_and_sufficiently_clearly, unsure)]).
+gdpr_procedural_hearing_and_file_profile_for(findings_fine_gate_absent, [attribute(preliminary_findings_include_findings_of_the_investigation, true), attribute(preliminary_findings_set_out_all_the_facts, true), attribute(preliminary_findings_include_list_of_evidence_relied_upon, true), attribute(preliminary_findings_set_out_entire_legal_assessment, true), attribute(preliminary_findings_indicate_corrective_measures_considered, true), attribute(preliminary_findings_list_main_elements_for_the_fine, false), attribute(reply_time_limit_set_on_notification, true), attribute(file_access_provided_on_notification, true), attribute(allegations_presented_exhaustively_and_sufficiently_clearly, true)]).
+gdpr_procedural_hearing_and_file_profile_for(reply_window_20_days, [attribute(preliminary_findings_reply_time_limit_days, 20)]).
+gdpr_procedural_hearing_and_file_profile_for(reply_window_21_days, [attribute(preliminary_findings_reply_time_limit_days, 21)]).
+gdpr_procedural_hearing_and_file_profile_for(reply_window_42_days, [attribute(preliminary_findings_reply_time_limit_days, 42)]).
+gdpr_procedural_hearing_and_file_profile_for(reply_window_43_days, [attribute(preliminary_findings_reply_time_limit_days, 43)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_window_20_days, [attribute(complainant_views_time_limit_days, 20)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_window_21_days, [attribute(complainant_views_time_limit_days, 21)]).
+gdpr_procedural_hearing_and_file_profile_for(new_elements_window_42_days, [attribute(new_elements_views_time_limit_days, 42)]).
+gdpr_procedural_hearing_and_file_profile_for(new_elements_window_43_days, [attribute(new_elements_views_time_limit_days, 43)]).
+gdpr_procedural_hearing_and_file_profile_for(substantiation_window_0_days, [attribute(confidentiality_substantiation_time_limit_days, 0)]).
+gdpr_procedural_hearing_and_file_profile_for(substantiation_window_42_days, [attribute(confidentiality_substantiation_time_limit_days, 42)]).
+gdpr_procedural_hearing_and_file_profile_for(substantiation_window_43_days, [attribute(confidentiality_substantiation_time_limit_days, 43)]).
+gdpr_procedural_hearing_and_file_profile_for(window_absent, [attribute(preliminary_findings_reply_time_limit_days, 30)]).
+gdpr_procedural_hearing_and_file_profile_for(complaint_handled_jointly, [attribute(complaint_received_on_matter_of_preliminary_findings, false), attribute(complaint_handled_jointly_with_other_complaints, true)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_all_false, [attribute(complaint_received_on_matter_of_preliminary_findings, false), attribute(complaint_handled_jointly_with_other_complaints, false), attribute(part_of_complaint_handled_separately, false), attribute(investigation_scope_modified_in_preliminary_findings, false)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_last_trigger_absent, [attribute(complaint_received_on_matter_of_preliminary_findings, false), attribute(complaint_handled_jointly_with_other_complaints, false), attribute(part_of_complaint_handled_separately, false)]).
+gdpr_procedural_hearing_and_file_profile_for(revised_draft_with_new_elements, [attribute(revised_draft_decision_finds_infringement, true), attribute(lead_authority_determined_new_elements_in_revised_draft, true)]).
+gdpr_procedural_hearing_and_file_profile_for(revised_draft_no_infringement, [attribute(revised_draft_decision_finds_infringement, false), attribute(lead_authority_determined_new_elements_in_revised_draft, true)]).
+gdpr_procedural_hearing_and_file_profile_for(revised_draft_determination_absent, [attribute(revised_draft_decision_finds_infringement, true)]).
+gdpr_procedural_hearing_and_file_profile_for(internal_note, [attribute(document_kind, internal_communication_within_a_supervisory_authority)]).
+gdpr_procedural_hearing_and_file_profile_for(correspondence_between_authorities, [attribute(document_kind, correspondence_or_deliberations_between_supervisory_authorities)]).
+gdpr_procedural_hearing_and_file_profile_for(confidential_file_document, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, true), attribute(access_requester, party_under_investigation)]).
+gdpr_procedural_hearing_and_file_profile_for(party_other_document, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, party_under_investigation)]).
+gdpr_procedural_hearing_and_file_profile_for(objection_not_necessary, [attribute(document_kind, relevant_and_reasoned_objection_relied_on_for_revised_draft), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_to_objection_necessary_to_make_views_known, false), attribute(access_requester, party_under_investigation)]).
+gdpr_procedural_hearing_and_file_profile_for(objection_necessary_for_party, [attribute(document_kind, relevant_and_reasoned_objection_relied_on_for_revised_draft), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_to_objection_necessary_to_make_views_known, true), attribute(access_requester, party_under_investigation)]).
+gdpr_procedural_hearing_and_file_profile_for(objection_unsure_necessity, [attribute(document_kind, relevant_and_reasoned_objection_relied_on_for_revised_draft), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_to_objection_necessary_to_make_views_known, unsure), attribute(access_requester, party_under_investigation)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_adverse_true, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, complainant), attribute(decision_liable_to_affect_complainant_adversely, true)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_national_law_attested_true, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, complainant), attribute(decision_liable_to_affect_complainant_adversely, false), attribute(national_law_grants_more_favourable_access_to_the_file, attested(true, attestation(host_user, host_time, stated_reason, none)))]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_national_law_attested_false, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, complainant), attribute(decision_liable_to_affect_complainant_adversely, false), attribute(national_law_grants_more_favourable_access_to_the_file, attested(false, attestation(host_user, host_time, stated_reason, none)))]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_national_law_absent, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, complainant), attribute(decision_liable_to_affect_complainant_adversely, false)]).
+gdpr_procedural_hearing_and_file_profile_for(complainant_adverse_effect_absent, [attribute(document_kind, other_document_in_the_administrative_file), attribute(document_contains_confidential_information_under_article_25_1, false), attribute(access_requester, complainant)]).
+gdpr_procedural_hearing_and_file_profile_for(claim_complete, [attribute(confidential_information_clearly_identified, true), attribute(reasons_for_confidentiality_given, true), attribute(full_version_provided, true), attribute(proposed_non_confidential_version_provided_where_possible, true), attribute(identification_required_by_the_authority, true), attribute(required_identification_provided, true), attribute(substantiation_time_limit_set, true), attribute(claims_substantiated_for_each_document_or_part_within_the_time_limit, true), attribute(redacted_non_confidential_version_proposed_where_possible_within_the_time_limit, true), attribute(concise_description_of_each_redaction_provided_within_the_time_limit, true)]).
+gdpr_procedural_hearing_and_file_profile_for(claim_late_substantiation, [attribute(confidential_information_clearly_identified, true), attribute(reasons_for_confidentiality_given, true), attribute(full_version_provided, true), attribute(proposed_non_confidential_version_provided_where_possible, true), attribute(identification_required_by_the_authority, true), attribute(required_identification_provided, true), attribute(substantiation_time_limit_set, true), attribute(claims_substantiated_for_each_document_or_part_within_the_time_limit, false), attribute(redacted_non_confidential_version_proposed_where_possible_within_the_time_limit, true), attribute(concise_description_of_each_redaction_provided_within_the_time_limit, true)]).
+gdpr_procedural_hearing_and_file_profile_for(claim_only_reasons_missing, [attribute(confidential_information_clearly_identified, true), attribute(reasons_for_confidentiality_given, false), attribute(full_version_provided, true), attribute(proposed_non_confidential_version_provided_where_possible, true), attribute(identification_required_by_the_authority, true), attribute(required_identification_provided, true), attribute(substantiation_time_limit_set, true), attribute(claims_substantiated_for_each_document_or_part_within_the_time_limit, true), attribute(redacted_non_confidential_version_proposed_where_possible_within_the_time_limit, true), attribute(concise_description_of_each_redaction_provided_within_the_time_limit, true)]).
+gdpr_procedural_hearing_and_file_profile_for(claim_unsure_proposed_version, [attribute(confidential_information_clearly_identified, true), attribute(reasons_for_confidentiality_given, true), attribute(full_version_provided, true), attribute(proposed_non_confidential_version_provided_where_possible, unsure), attribute(identification_required_by_the_authority, true), attribute(required_identification_provided, true), attribute(substantiation_time_limit_set, true), attribute(claims_substantiated_for_each_document_or_part_within_the_time_limit, true), attribute(redacted_non_confidential_version_proposed_where_possible_within_the_time_limit, true), attribute(concise_description_of_each_redaction_provided_within_the_time_limit, true)]).
+gdpr_procedural_hearing_and_file_profile_for(bad_profile_not_a_list, not_a_list).
+gdpr_procedural_hearing_and_file_profile_for(profile_with_unknown_key, [attribute(unexpected_key, true)]).
+
+gdpr_procedural_hearing_and_file_assess(Subject, Verdict) :-
+    gdpr_procedural_hearing_and_file_profile_for(Subject, Profile),
+    subject_query(Subject, QueryForm),
+    query_request(QueryForm, Profile, Request),
+    decide_gdpr_procedural_hearing_and_file(Request, Verdict).
+
+query_request(preliminary_findings, Profile, preliminary_findings(Profile)).
+query_request(time_limit(Window), Profile, time_limit(Profile, Window)).
+query_request(complainant_findings, Profile, complainant_findings(Profile)).
+query_request(new_elements_hearing, Profile, new_elements_hearing(Profile)).
+query_request(file_access, Profile, file_access(Profile)).
+query_request(confidentiality_claim, Profile, confidentiality_claim(Profile)).

@@ -1,37 +1,43 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/nis2_incident_report_deadlines.
-% A TOP-LAYER consumer: it imports only the PUBLIC predicates of the slice that it
-% calls.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
 %
-% The deadline query type (#15) is served by the called contract of the slice.
-% - report_period_end/6 says when the period of a STEP ends.
-% - report_deadline_met/8 says whether a submission was within that END.
-% The facade re-exports both from the slice.
+% Query type #15 (deadline) is served by the determination slice itself,
+% whose public queries the package facade exports:
+%   report_period_end/6                      when the period of a STEP ends
+%                                            (the book's own legal END);
+%   report_deadline_met/8                    whether a submission was within
+%                                            that END (met / not_met);
+%   notification_period_end_other_reading/7  the labelled second reading
+%                                            (end_of_hour) of the END.
+% The consequence of missing the outer limit is not_met; the order reads no
+% further consequence (without undue delay is not judged: reading (11)).
 %
 % This layer adds:
-% - nis2_incident_report_deadlines_what_if/4 (#16 what-if). It decides a request
-%   again with one profile key replaced.
-% - nis2_incident_report_deadlines_profile_keys/1, the profile key schema.
-% - nis2_incident_report_deadlines_input_problems/2, THE INPUT CHECK. It is
-%   re-exported as the kernel wrote it, not redefined.
-% - The RESULT CONSTRUCTORS of the interface: met/0, not_met/0, ends/1,
-%   period_end/2, indeterminate/1, input_problems/1, unknown_key/1, wrong_type/1
-%   and duplicate_key/1. They are never called as queries. unknown_key/1,
-%   wrong_type/1 and duplicate_key/1 are data only: they have no clauses, and
-%   their fields are named by the constructors declaration below.
-% - The ROOT ATOMS (the five STEP atoms and the two profile key atoms) are not
-%   exported here: an export list holds name/arity entries only. They are listed
-%   under root_atoms in manifest.yaml, and the package facade carries them.
+%   nis2_incident_report_deadlines_what_if/4       (#16 what-if): override one
+%       profile key of a CASE and re-decide the case;
+%   nis2_incident_report_deadlines_profile_keys/1: the profile key schema;
+%   nis2_incident_report_deadlines_input_problems/2: the order's input check,
+%       re-exported from the kernel as the scaffold wrote it;
+%   the ROOT EXPORTS: the three result atoms (met, not_met, end_of_hour), the
+%       two profile key atoms and the five STEP atoms, each a 0-arity fact
+%       so the package root carries it as a module attribute;
+%   the RESULT CONSTRUCTORS ends/1, period_end/2, indeterminate/1,
+%       input_problems/1, unknown_key/1, wrong_type/1, duplicate_key/1 and
+%       contradictory_inputs/1: exported as data, with no clauses, never
+%       called as queries.
 %
-% A REQUEST is one of the case terms of the slice:
+% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
+% written here over attribute(Key, Value) items (plumbing, no rule): the
+% override replaces every occurrence of the key by one new item, so the
+% hypothesis never carries a duplicate key.
+%
+% A CASE is one of the facade case terms of the slice:
 %   period_end_case(Profile, Step, AnchorDate, AnchorHour)
-%   deadline_case(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)
-%
-% The profile is an ATTRIBUTE LIST, not a dict, so kit override_key/4 (a dict
-% override) does not apply. The override below drops every entry of the key and
-% appends attribute(Key, Value). That is list plumbing and decides nothing
-% statutory, so it carries no implements/1 marker.
+%   deadline_met_case(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)
+%   other_reading_case(Profile, Step, AnchorDate, AnchorHour)
 % =====================================================================
 
 :- module(queries, [
@@ -40,119 +46,88 @@
     nis2_incident_report_deadlines_what_if/4,
     met/0,
     not_met/0,
+    end_of_hour/0,
+    trust_service_provider_incident_affects_trust_services/0,
+    public_holidays/0,
+    early_warning/0,
+    incident_notification/0,
+    final_report/0,
+    progress_report/0,
+    final_report_after_handling/0,
     ends/1,
     period_end/2,
     indeterminate/1,
     input_problems/1,
     unknown_key/1,
     wrong_type/1,
-    duplicate_key/1
+    duplicate_key/1,
+    contradictory_inputs/1
 ]).
 
-:- constructors([unknown_key(key), wrong_type(key), duplicate_key(key)]).
-
+:- use_module(library(reif), [if_/3]).
 :- use_module(eu/nis2_incident_report_deadlines/kernel, [nis2_incident_report_deadlines_input_problems/2]).
 :- use_module(eu/nis2_incident_report_deadlines/nis2_incident_report_deadlines, [nis2_incident_report_deadlines_status/2]).
 
-% The keys of the typed input contract of the order, in its order.
+% Schema of top-level profile keys: the keys of the order's typed input
+% contract, in its order (root_exports order).
 nis2_incident_report_deadlines_profile_keys([trust_service_provider_incident_affects_trust_services, public_holidays]).
 
-% ---- result constructors (INTERFACE - THE RESULT FORM) -------------------
-% Each clause recognises the form of one result term. They decide nothing.
+% ---- root exports: result atoms ------------------------------------------
 met.
 not_met.
-ends(period_end(_Date, _Hour)).
-period_end(date(_Year, _Month, _Day), _Hour).
-indeterminate([_Key]).
-input_problems([_Problem|_Problems]).
+end_of_hour.
 
-% #16 what-if: decide Request again, with the profile entry Key set to Value.
-% It gives exactly one Status: the status the request would then get.
-nis2_incident_report_deadlines_what_if(Request, OverriddenKey, NewValue, NewStatus) :-
-    request_profile(Request, Profile, HypothesisProfile, Hypothesis),
-    overridden_profile(Profile, OverriddenKey, NewValue, HypothesisProfile),
-    nis2_incident_report_deadlines_status(Hypothesis, NewStatus).
+% ---- root exports: profile key atoms ---------------------------------------
+trust_service_provider_incident_affects_trust_services.
+public_holidays.
 
-% request_profile(Request, Profile, NewProfile, NewRequest)
-% NewRequest is Request with its Profile replaced by NewProfile.
-request_profile(period_end_case(Profile, Step, AnchorDate, AnchorHour),
-                Profile,
-                NewProfile,
-                period_end_case(NewProfile, Step, AnchorDate, AnchorHour)).
-request_profile(deadline_case(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour),
-                Profile,
-                NewProfile,
-                deadline_case(NewProfile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)).
+% ---- root exports: STEP atoms (reading (3)) --------------------------------
+early_warning.
+incident_notification.
+final_report.
+progress_report.
+final_report_after_handling.
 
-% A profile that is not an attribute list is left as it is. The input check then
-% answers for the hypothesis as it answers for the request.
-overridden_profile(Profile, Key, Value, NewProfile) :-
-    nis2_incident_report_deadlines_input_problems(Profile, Problems),
-    profile_override(Problems, Profile, Key, Value, NewProfile).
+% ---- result constructors ----------------------------------------------------
+% ends/1, period_end/2, indeterminate/1, input_problems/1, unknown_key/1,
+% wrong_type/1, duplicate_key/1 and contradictory_inputs/1 are data terms:
+% exported, with no clauses.
 
-profile_override([wrong_type(profile)], Profile, _, _, Profile).
-profile_override(Problems, Profile, Key, Value, NewProfile) :-
-    Problems \= [wrong_type(profile)],
-    profile_without_key(Profile, Key, KeptEntries),
-    append(KeptEntries, [attribute(Key, Value)], NewProfile).
+% #16 what-if: re-decide a CASE with one profile key hypothetically set,
+% for example trust_service_provider_incident_affects_trust_services between
+% the 24-hour and the 72-hour END, or public_holidays after the EARLIEST
+% LAST DAY of a one-month step.
+nis2_incident_report_deadlines_what_if(Case, OverriddenKey, NewValue, NewStatus) :-
+    case_with_profile(Case, Profile, Hypothesis, HypotheticalCase),
+    attribute_list_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    nis2_incident_report_deadlines_status(HypotheticalCase, NewStatus).
 
-profile_without_key([], _, []).
-profile_without_key([attribute(EntryKey, _)|Entries], Key, KeptEntries) :-
-    EntryKey == Key,
-    profile_without_key(Entries, Key, KeptEntries).
-profile_without_key([attribute(EntryKey, EntryValue)|Entries], Key, [attribute(EntryKey, EntryValue)|KeptEntries]) :-
-    EntryKey \== Key,
-    profile_without_key(Entries, Key, KeptEntries).
+% attribute_list_override(Profile, Key, Value, NewProfile): NewProfile is
+% Profile with every attribute(Key, _) dropped and attribute(Key, Value) put
+% first (plumbing, no rule).
+attribute_list_override(Profile, Key, Value, [attribute(Key, Value)|KeptAttributes]) :-
+    attributes_without_key(Profile, Key, KeptAttributes).
 
-% ---- tests ----------------------------------------------------------------
-test(the_profile_keys_are_in_contract_order) :-
-    nis2_incident_report_deadlines_profile_keys([trust_service_provider_incident_affects_trust_services, public_holidays]).
-test(the_result_constructors_have_their_forms) :-
-    met,
-    not_met,
-    ends(period_end(date(2025, 3, 15), 10)),
-    period_end(date(2025, 4, 14), 24),
-    indeterminate([public_holidays]),
-    input_problems([wrong_type(step)]).
-test(an_empty_list_is_not_an_input_problems_form, fail) :-
-    input_problems([]).
-test(what_if_the_provider_is_a_trust_service_provider) :-
-    findall(Status,
-            nis2_incident_report_deadlines_what_if(
-                period_end_case([attribute(trust_service_provider_incident_affects_trust_services, false)],
-                                incident_notification,
-                                date(2025, 3, 14),
-                                10),
-                trust_service_provider_incident_affects_trust_services,
-                true,
-                Status),
-            Statuses),
-    Statuses == [ends(period_end(date(2025, 3, 15), 10))].
-test(what_if_the_provider_is_not_a_trust_service_provider) :-
-    nis2_incident_report_deadlines_what_if(
-        period_end_case([],
-                        incident_notification,
-                        date(2025, 3, 14),
-                        10),
-        trust_service_provider_incident_affects_trust_services,
-        false,
-        ends(period_end(date(2025, 3, 17), 10))).
-test(what_if_a_holiday_is_listed) :-
-    nis2_incident_report_deadlines_what_if(
-        deadline_case([attribute(public_holidays, [])],
-                      final_report,
-                      date(2025, 3, 12),
-                      0,
-                      date(2025, 4, 15),
-                      0),
-        public_holidays,
-        [date(2025, 4, 14)],
-        met).
-test(what_if_keeps_a_malformed_profile_malformed) :-
-    nis2_incident_report_deadlines_what_if(
-        period_end_case(profile, early_warning, date(2025, 3, 14), 10),
-        public_holidays,
-        [],
-        input_problems([wrong_type(profile)])).
+attributes_without_key([], _, []).
+attributes_without_key([attribute(ElementKey, ElementValue)|Attributes], Key, KeptAttributes) :-
+    if_(ElementKey = Key,
+        KeptAttributes = RestKeptAttributes,
+        KeptAttributes = [attribute(ElementKey, ElementValue)|RestKeptAttributes]),
+    attributes_without_key(Attributes, Key, RestKeptAttributes).
+
+% case_with_profile(Case, Profile, NewProfile, NewCase): NewCase is Case
+% with its profile Profile replaced by NewProfile (plumbing, no rule).
+case_with_profile(period_end_case(Profile, Step, AnchorDate, AnchorHour),
+                  Profile,
+                  NewProfile,
+                  period_end_case(NewProfile, Step, AnchorDate, AnchorHour)).
+case_with_profile(deadline_met_case(Profile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour),
+                  Profile,
+                  NewProfile,
+                  deadline_met_case(NewProfile, Step, AnchorDate, AnchorHour, ActionDate, ActionHour)).
+case_with_profile(other_reading_case(Profile, Step, AnchorDate, AnchorHour),
+                  Profile,
+                  NewProfile,
+                  other_reading_case(NewProfile, Step, AnchorDate, AnchorHour)).
 
 :- end_module(queries).

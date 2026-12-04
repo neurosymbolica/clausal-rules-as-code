@@ -2,224 +2,334 @@
 
 ## Public query surface
 
-- Main answer: `decide_gdpr_compensation_and_liability(Profile, gdpr_compensation_and_liability_verdict(Status, Citations))`.
-- Status only: `gdpr_compensation_and_liability_status(Profile, Status)`.
-- Full answer with basis: `gdpr_compensation_and_liability_compensation_liability(Profile, Result, Basis, Citations)`.
-- PROFILE is an attribute list `[attribute(Key, Value), ...]`, read only with `profile_get/3` and its siblings.
+The core query is `compensation_liability(PROFILE, RESULT, BASIS, CITATIONS)`. It is spelled exactly as the interface's ANSWER FORM spells it and yields exactly one solution per call. It is exported by the slice `gdpr_compensation_and_liability.clausal` and re-exported by `queries.clausal` and the package facade.
 
-### Claims
+The scaffold facade wraps it:
 
-- **Totality.** Every term given to the input check yields exactly one PROBLEMS list. Every combination of the eight keys (each absent or with any typed value) is decided by exactly one step of the ladder.
-- **Determinism.** Exactly one RESULT per profile. Guards are disjoint, with no cut and no if-then-else.
-- **No imported figures.** There are no statutory numbers, so parameters.clausal holds no `constant_value` and nothing is re-declared.
+- `decide_gdpr_compensation_and_liability(PROFILE, gdpr_compensation_and_liability_verdict(STATUS, CITATIONS))`
+- `gdpr_compensation_and_liability_status(PROFILE, STATUS)`
 
-## Verdict STATUS atoms (replace the placeholders `required`, `permitted` and `not_applicable`)
+In both, STATUS is the RESULT of `compensation_liability/4`.
 
-### Final results (bare atoms)
+PROFILE is an attribute list `[attribute(KEY, VALUE), ...]`. It is read only with `profile_get/3`, by presence first and then by value. Its eight keys are listed below.
 
-| Status | Meaning | Eligibility mapping (#2) |
+Claims:
+
+- **Totality.** Every term given as PROFILE gives exactly one answer. A malformed term gives `input_problems/1`. A well-formed profile is decided by exactly one of steps 1 to 11. Step 8 decides none.
+- **Determinism.** The step clauses are pairwise disjoint on the profile; no cut and no if-then-else are used.
+- **No figures.** No statutory figure exists in Art 82(1) to (3). So nothing is imported or declared with `constant_value/2`.
+
+## Verdict STATUS atoms (replace the placeholder `{ required, permitted, not_applicable }`)
+
+FINAL answers (bare atoms):
+
+| Atom | Meaning | CITATIONS (set) |
 |---|---|---|
-| `liable_for_damage` | Article 82(1) to (3): the caller must compensate. | eligible (the right to compensation from the caller holds) |
-| `exempt_from_liability` | Article 82(3), attested true. | ineligible |
-| `not_liable_for_damage` | Article 82(2) leaves the caller out. | ineligible |
-| `right_not_established` | A condition of Article 82(1) is false. | ineligible |
+| `liable_for_damage` | INSIDE Art 82(2), three conditions true, exemption attested false | `[cite(eu_reg_2016_679_art_82_1), cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]` |
+| `exempt_from_liability` | INSIDE Art 82(2), three conditions true, exemption attested true | `[cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]` |
+| `not_liable_for_damage` | OUTSIDE Art 82(2), three conditions true | `[cite(eu_reg_2016_679_art_82_2)]` |
+| `right_not_established` | A condition of Art 82(1) is false | `[cite(eu_reg_2016_679_art_82_1)]` |
 
-### Non-final results (compounds; never the bare atom `indeterminate`)
+NON-FINAL answers (compounds only; the bare atom `indeterminate` is NEVER written, because of the atom-shadowing trap):
 
-All three map to indeterminate for eligibility (#2).
+- `indeterminate([KEY])` names ONE key, the first missing.
+- `needs_legal_review(open_textured(KEY, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on(PAIRS)])` refers on an unsure judgement (steps 7 and 9).
+- `needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), [resolution(cite(non_responsibility_statement), not_attempted), inputs_relied_on(PAIRS)])` refers on the absent exemption statement (step 3a).
+- `input_problems(PROBLEMS)` reports a malformed profile (step 0). Its problem terms are `duplicate_key/1`, `wrong_type/1` and `unknown_key/1`.
 
-- `input_problems(Problems)`. Problems is a list of `duplicate_key(Key)`, `wrong_type(Key)` and `unknown_key(Key)`, or `[wrong_type(profile)]`.
-- `indeterminate([Key])`. One key only, per the ruling.
-- `needs_legal_review(Reason, Context)`. Reason is one of:
-  - `open_textured(Key, cite(eu_reg_2016_679_art_82_1))`, with Context `[inputs_relied_on(Pairs)]`;
-  - `cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement))`, with Context `[resolution(cite(non_responsibility_statement), not_attempted), inputs_relied_on(Pairs)]`.
+Mapping to query type #2 (eligibility). The positive outcome is `liable_for_damage`, which means the claimant is eligible for compensation from the caller. The negative outcomes are `exempt_from_liability`, `not_liable_for_damage` and `right_not_established`. The indeterminate outcomes are `indeterminate/1` and `needs_legal_review/2`. The domain atoms are used as they are; no eligible/ineligible alias atom is introduced.
 
-### Result constructors
+BASIS is `[]`, except at steps 10 and 11, where it is `[outside_fact(not_in_any_way_responsible_for_the_event, ATTESTED)]` with ATTESTED copied exactly as supplied.
 
-These are exported and never called as queries: `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `cross_reference_unresolved/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `resolution/2`, `inputs_relied_on/1`, `provenance/2`, `outside_fact/2`, `attested/2`, `attestation/4`, `url/2`, `document/2`, and the verdict wrapper `gdpr_compensation_and_liability_verdict/2`.
+## Profile keys (in root_exports / input_contract order)
 
-## Profile keys (exactly eight, in root_exports / input_contract order)
-
-| # | Key | Class | Values |
+| # | Key | Kind | Values |
 |---|---|---|---|
-| 1 | `party_role` | enumerated | `controller` \| `processor` |
-| 2 | `involved_in_the_processing` | crisp | `true` \| `false` |
-| 3 | `processor_breached_obligations_directed_to_processors` | crisp | `true` \| `false` |
-| 4 | `processor_acted_outside_or_contrary_to_lawful_instructions` | crisp | `true` \| `false` |
-| 5 | `damage_suffered` | judgement (tri-state) | `true` \| `false` \| `unsure` |
-| 6 | `infringement_of_the_regulation_occurred` | judgement (tri-state) | `true` \| `false` \| `unsure` |
-| 7 | `damage_resulted_from_the_infringement` | judgement (tri-state) | `true` \| `false` \| `unsure` |
-| 8 | `not_in_any_way_responsible_for_the_event` | outside fact | `attested(true\|false, attestation(By, At, Reason, Evidence))` |
+| 1 | `party_role` | enumerated | `controller`, `processor` |
+| 2 | `involved_in_the_processing` | crisp | `true`, `false` |
+| 3 | `processor_breached_obligations_directed_to_processors` | crisp | `true`, `false` |
+| 4 | `processor_acted_outside_or_contrary_to_lawful_instructions` | crisp | `true`, `false` |
+| 5 | `damage_suffered` | judgement (tri-state) | `true`, `false`, `unsure` |
+| 6 | `infringement_of_the_regulation_occurred` | judgement (tri-state) | `true`, `false`, `unsure` |
+| 7 | `damage_resulted_from_the_infringement` | judgement (tri-state) | `true`, `false`, `unsure` |
+| 8 | `not_in_any_way_responsible_for_the_event` | outside fact | `attested(true or false, attestation(BY, AT, REASON, EVIDENCE))` |
 
-- There are no numeric keys and no date keys.
-- Evidence is `url(Url, RetrievedAt)`, `document(UploadId, Sha256)` or `none`, and is not inspected.
-- Booleans are atoms, never strings.
+For the outside fact, EVIDENCE is `url(URL, RETRIEVED_AT)`, `document(UPLOAD_ID, SHA256)` or `none`, and it is never inspected.
 
-### outside_facts: entry
-
-- key: `not_in_any_way_responsible_for_the_event`
-- citation: `eu_reg_2016_679_art_82_3`
-- target: `non_responsibility_statement`
-- kinds: `[attested, fetched]`
-- fetcher: `none`
+No numeric keys and no date keys exist. An absent key is never a problem. The outside fact is never named in MISSING_KEYS.
 
 ## Citation-key atoms (canonical lexicon scheme, `_lexicon/citations.yaml`)
 
-### Load-bearing (may appear in CITATIONS)
+- `eu_reg_2016_679_art_82_1`: Art 82(1), the right to compensation (unit parag_082.001).
+- `eu_reg_2016_679_art_82_2`: Art 82(2), the controller and processor limbs (unit parag_082.002).
+- `eu_reg_2016_679_art_82_3`: Art 82(3), the exemption (unit parag_082.003).
+- `non_responsibility_statement`: the declared TARGET of the outside fact in `outside_facts:`. It appears only inside `cross_reference_unresolved/2` and `resolution/2`.
+- Deferred and quoted only, never in an answer:
+  - `eu_reg_2016_679_art_82_4`
+  - `eu_reg_2016_679_art_82_5`
+  - `eu_reg_2016_679_art_82_6`
 
-- `eu_reg_2016_679_art_82_1`: Article 82(1), the right to compensation and its three conditions.
-- `eu_reg_2016_679_art_82_2`: Article 82(2), the controller and processor liability limbs.
-- `eu_reg_2016_679_art_82_3`: Article 82(3), the exemption.
-- `non_responsibility_statement`: the target of the outside fact. It appears only inside `cross_reference_unresolved` and `resolution`.
+These are declared in `citations.clausal` with their pinned units and the deferral flag.
 
-### Deferred (citations.clausal only; never emitted)
+`citation_vocabulary` is `[eu_reg_2016_679_art_82_1, eu_reg_2016_679_art_82_2, eu_reg_2016_679_art_82_3, non_responsibility_statement]`. No shortened citation atom is ever invented.
 
-These carry the verbatim text for the deferral record:
+## Public predicates (one line each)
 
-- `eu_reg_2016_679_art_82_4`
-- `eu_reg_2016_679_art_82_5`
-- `eu_reg_2016_679_art_82_6`
+- `compensation_liability(Profile, Result, Basis, Citations)`: the full answer under THE LIMBS steps 0 to 11. Exactly one solution. Cites Art 82(1) to (3).
+- `gdpr_compensation_and_liability_input_problems(Profile, Problems)`: the typed input check of INTERFACE - THE INPUT CHECK. Exactly one solution for every term; never fails, never raises. It is the precondition of all of Art 82; no citation.
+- `decide_gdpr_compensation_and_liability(Profile, Verdict)`: `Verdict = gdpr_compensation_and_liability_verdict(Status, Citations)` from `compensation_liability/4`. Cites as the RESULT does.
+- `gdpr_compensation_and_liability_status(Profile, Status)`: the RESULT of `compensation_liability/4` alone (query type #2). Art 82(1) to (3).
+- `gdpr_compensation_and_liability_checklist(Profile, Checklist)` (query types #2 and #7): a list of `item(RequirementId, Status, cite(CitationKey))`, one per requirement. It is built with `eval_requirements/4` over `gdpr_compensation_and_liability_requirement/4`. Every item carries its `cite(...)`, met items included.
+- `gdpr_compensation_and_liability_what_if(Profile, Key, Value, Status)`: the status after overriding one key. It uses `what_if/5` with the closure `gdpr_compensation_and_liability_status`. Art 82(1) to (3).
+- `gdpr_compensation_and_liability_requirement(RequirementId, Profile, Status, Citation)`: the requirement goal injected into the kit, with RequirementId FIRST. Exported for the checklist and tests.
+- `gdpr_compensation_and_liability_fixture(FixtureName, Profile)` (fixtures, test mode): the named fixture profiles.
+- `gdpr_compensation_and_liability_fixture_expected(FixtureName, Result, Basis, Citations)`: the expected answer of each fixture (fixtures).
 
-No shortened atom is ever invented. CITATIONS is a set-like list: each atom appears once, and the order is not scored.
+RESULT CONSTRUCTORS are exported and never called as queries:
 
-## Public predicates
-
-- `decide_gdpr_compensation_and_liability(Profile, Verdict)`: Verdict is `gdpr_compensation_and_liability_verdict(Result, Citations)`, from the step ladder. Citations: Article 82(1) to (3).
-- `gdpr_compensation_and_liability_status(Profile, Status)`: Status is the RESULT term of the ladder (final atom or non-final compound). Citations: Article 82(1) to (3).
-- `gdpr_compensation_and_liability_checklist(Profile, Checklist)`: the justification checklist (#7).
-  - Checklist is `[item(RequirementId, Status, cite(Key)), ...]` over the requirements of the slice, built with `eval_requirements/4`.
-  - Every item carries `cite(...)`, met items included.
-  - Citations: Article 82(1), Article 82(2) and Article 82(3).
-- `gdpr_compensation_and_liability_what_if(Profile, Key, Value, Result)`: the RESULT after overriding Key with Value, using `profile_set/3` and then the ladder. Citations: as for the ladder.
-- `gdpr_compensation_and_liability_compensation_liability(Profile, Result, Basis, Citations)`: the full step ladder 0 to 11. Citations: Article 82(1), (2) and (3).
-- `gdpr_compensation_and_liability_input_problems(Profile, Problems)`: the input check. It gives exactly one solution, never fails and never raises (INTERFACE - THE INPUT CHECK).
-- `gdpr_compensation_and_liability_fixture(Name, Profile, ExpectedResult)`: fixtures, at least one per step 0 to 11, plus the Q8 and Q9 edge cases and the input-check edge cases.
-- `gdpr_compensation_and_liability_requirement(RequirementId, Profile, Status, Citation)`: the requirement closure for `eval_requirements/4`, with RequirementId FIRST.
+- `indeterminate/1`
+- `needs_legal_review/2`
+- `open_textured/2`
+- `cross_reference_unresolved/2`
+- `input_problems/1`
+- `unknown_key/1`
+- `wrong_type/1`
+- `duplicate_key/1`
+- `resolution/2`
+- `inputs_relied_on/1`
+- `provenance/2`
+- `outside_fact/2`
+- `attested/2`
+- `attestation/4`
+- `url/2`
+- `document/2`
 
 ## Planned reuse (manifest `uses:`)
 
-### formalize_lib
+- `formalize_lib`:
+  - `profile_get/3` (the ONLY profile reader)
+  - `profile_has/2`
+  - `profile_lacks/2`
+  - `check_tri/4` (the three judgement checklist items)
+  - `check_true/4` (the controller limb item)
+  - `or_status/2` (the processor limb item: either key)
+  - `eval_requirements/4` (the checklist, so that R1 is not reinvented)
+  - `item/3`, `unmet/1`, `unknown/1`
+  - `memberd/2`
+  - `not_member/2` (deduplicating unknown keys in order)
+- `kit/query_combinators`: `what_if/5`.
+- `validate_props`:
+  - `run_props/1`
+  - `prop_totality/3`
+  - `prop_determinism/3`
+  - `prop_citation_complete/3`
+  - `prop_missing_key_coverage/3`
+  - `bad_citation/1`
+- Deliberately NOT used:
+  - `assess/6`, `decide_labeled/3` and `classify_labeled/4`. The verdict follows THE LIMBS precedence (refer-first at step 3a, false-decides-first, OUTSIDE/INSIDE/UNDECIDED). A label-neutral met/unmet/unknown classifier cannot express it, so the verdict is derived by the ordered step clauses and the checklist only explains it.
+  - `currency_vocab`, `vat_category`, `date_time`, `kit/deadline_lib`, `country`, `kit/compliance_lib` and `kit/rolling_window`: no figures, dates, territories, modalities or plans in Art 82(1) to (3).
 
-Import by name and arity: `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`, `check_tri/4`, `eval_requirements/4`, `item/3`, `unmet/1`, `unknown/1`, `attribute/2`.
+## Slice: `gdpr_compensation_and_liability.clausal` (the single determination slice)
 
-- `check_tri/4` is used for the judgement checklist items. If its vocabulary does not cover the atom `unsure`, write a local three-clause mapping with `% lint: C15 tri-state includes unsure atom`.
+The slice is self-contained. It holds its value facts, the input check, the position reading, the step clauses, the PAIRS builder, the checklist requirements and the per-rule tests. Its header comment carries the PLAIN-ENGLISH RENDERING verbatim.
 
-### kit/query_combinators
+### Statutory VALUE facts owned here (no numeric figures; no `constant_value/2`)
 
-`what_if/5`, with the closure `gdpr_compensation_and_liability_status`, so the kit supplies `(Profile, Result)`.
+- `gdpr_compensation_and_liability_contract_key(Position, Key, Type)`: eight facts in the key order above. Type is one of:
+  - `enumerated([controller, processor])`
+  - `crisp`
+  - `judgement`
+  - `outside_fact`
+- `gdpr_compensation_and_liability_judgement_key(Position, Key)`, in this order:
+  1. `damage_suffered`
+  2. `infringement_of_the_regulation_occurred`
+  3. `damage_resulted_from_the_infringement`
+- `gdpr_compensation_and_liability_outside_fact_entry(not_in_any_way_responsible_for_the_event, cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement), [attested, fetched], none)`: the key, the CITATION, the TARGET, the kinds in precedence order and the fetcher. Only `attested` is read today.
+- `gdpr_compensation_and_liability_limb_key(controller, involved_in_the_processing)`.
+- `gdpr_compensation_and_liability_limb_key(processor, processor_breached_obligations_directed_to_processors)`.
+- `gdpr_compensation_and_liability_limb_key(processor, processor_acted_outside_or_contrary_to_lawful_instructions)`.
+- `referrals:` rows (manifest):
+  - `non_responsibility_statement_not_shown`
+    - Step: 3a.
+    - Inputs: the union of the three judgement keys plus `not_in_any_way_responsible_for_the_event`. There is no always-present minimum.
+  - `judgement_unsure_outside`
+    - Step: 7.
+    - Inputs: the three judgement keys.
+  - `judgement_unsure_inside`
+    - Step: 9.
+    - Inputs: the three judgement keys.
 
-### validate_props (tests)
+### Rules / requirements (clause plan; one clause per disjoint route, ground outputs in the head, no `!`, `->`, `*->`)
 
-`run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_missing_key_coverage/3`, `declare_vacuous/1`.
+**0. The input check: `gdpr_compensation_and_liability_input_problems/2`**
 
-- `prop_boundary_coverage` and `prop_monotone` are declared vacuous, because there is no numeric axis.
+- PROFILE gives `[wrong_type(profile)]` when it is any of the following:
+  - an unbound variable;
+  - a partial list;
+  - a non-list;
+  - a list with an unbound element;
+  - a list with an element that is not `attribute(_, _)`.
+- The list walk tests `var/1` before every unification, so it never raises.
+- Otherwise PROBLEMS lists the following, in this order:
+  1. For each contract key in contract order: `duplicate_key(KEY)` if it occurs more than once (counted by `==`; values are not read). Else `wrong_type(KEY)` if its single value is out of type. A value is out of type when it is any of the following:
+     - unbound;
+     - `party_role` not `controller` or `processor`;
+     - a crisp key not `true` or `false`;
+     - a judgement not `true`, `false` or `unsure`;
+     - an outside fact not `attested(V, attestation(A, B, C, D))`, with V `true` or `false` and each of A to D ground.
+  2. `unknown_key(KEY)` for each non-contract key, KEY as given (atoms, numbers, strings, compounds and variables alike), once, in the order of first occurrence, deduplicated by `==`.
+- PROBLEMS is `[]` when the profile is well-formed.
+- The check comes first. A variable key is therefore reported before `profile_get/3` could unify it with a contract key.
 
-### Not used
+**Position: `gdpr_compensation_and_liability_caller_position(Profile, Position)`**
 
-deadline_lib, rolling_window, date_time, currency_vocab, vat_category and compliance_lib. There are no dates, money or plans.
+Position is `inside`, `outside` or `undecided`. Exactly one clause applies per profile. It is read from PRESENT keys only.
 
-## kernel.clausal — the shared floor
+- Per role, through `gdpr_compensation_and_liability_role_position(Role, Profile, Position)`:
+  - Controller:
+    - `involved_in_the_processing` `true` gives `inside`;
+    - `false` gives `outside`;
+    - absent gives `undecided`.
+  - Processor:
+    - either processor key `true` gives `inside`;
+    - both present and `false` gives `outside`;
+    - otherwise `undecided`.
+- With `party_role` present: the position under that role.
+- With `party_role` absent:
+  - both roles `outside` gives `outside`;
+  - both roles `inside` gives `inside`;
+  - otherwise `undecided`.
+- The clauses for absent `party_role` are disjoint via the explicit pairs of role positions, not via negation over a clause set.
 
-Only predicates shared between the slice, queries and facade go here:
+**Helpers (each disjoint and single-solution)**
 
-- `gdpr_compensation_and_liability_contract_key(Key)`: the eight keys in order.
-- `gdpr_compensation_and_liability_judgement_key(Key)`: the three judgement keys in order.
-- The value-type facts.
-- `gdpr_compensation_and_liability_input_problems/2`, because the queries and the facade call it first.
+- `judgement_not_false(Profile, Key)`: the key is absent, or `true`, or `unsure`. One clause each; absence is tested with `profile_lacks/2`.
+- `first_absent_judgement(Profile, Key)`: three disjoint clauses in judgement order.
+- `first_unsure_judgement(Profile, Key)`: three disjoint clauses in judgement order, over keys that are all present.
+- `first_absent_limb_key(Profile, Key)`: one clause per case.
+  - `party_role` absent gives `party_role`.
+  - Controller with `involved_in_the_processing` absent gives `involved_in_the_processing`.
+  - Processor with neither processor key `true`:
+    - breach key absent gives `processor_breached_obligations_directed_to_processors`;
+    - breach key `false` and the other absent gives `processor_acted_outside_or_contrary_to_lawful_instructions`.
+- `judgement_pairs(Profile, Pairs)`: the present judgement keys as `Key-Value`, in judgement order. Absent keys are skipped. There are no limb keys and no outside-fact pair.
+- `statement_pairs(Profile, Pairs)`: `judgement_pairs` followed by `not_in_any_way_responsible_for_the_event-absent`.
 
-### Input check rules
+**Steps of `compensation_liability/4`** (each clause carries the guard of every earlier step, so the clauses are disjoint)
 
-- An unbound or partial list, or a non-`attribute/2` element, gives `[wrong_type(profile)]` alone.
-- Problems are listed in this order:
-  - for each contract key in contract order, `duplicate_key(Key)` (values not read), else `wrong_type(Key)`;
-  - then `unknown_key(Key)`, in order of first occurrence. A non-atom key is unknown, kept as given.
-- An unbound value, or an attestation argument that is or holds a variable, gives `wrong_type(Key)`.
-- Implementation: guarded with `var/1` and `nonvar/1` tests in disjoint clauses, with no cut.
+- **0.** PROBLEMS non-empty gives `input_problems(PROBLEMS)`, `[]`, `[]`. Every other clause requires PROBLEMS `[]`.
+- **1.** `damage_suffered` `false` gives `right_not_established`, `[]`, `[cite(eu_reg_2016_679_art_82_1)]`.
+- **2.** `damage_suffered` not false and `infringement_of_the_regulation_occurred` `false` give the same answer as step 1.
+- **3.** The first two not false and `damage_resulted_from_the_infringement` `false` give the same answer as step 1.
+- **3a.** All three not false, the position `inside` or `undecided` (two clauses) and the statement absent give `needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), [resolution(cite(non_responsibility_statement), not_attempted), inputs_relied_on(StatementPairs)])`, `[]`, `[]`.
+- **4.** All three not false and a judgement absent give `indeterminate([FirstAbsentJudgement])`, `[]`, `[]`. Two clauses:
+  - (4a) position `outside`;
+  - (4b) position `inside` or `undecided` with the statement present.
+- **5.** All three present and not false, the statement present and the position `undecided` give `indeterminate([FirstAbsentLimbKey])`, `[]`, `[]`.
+- **6.** All three `true` and position `outside` give `not_liable_for_damage`, `[]`, `[cite(eu_reg_2016_679_art_82_2)]`.
+- **7.** All three present, none false, at least one `unsure` and position `outside` give `needs_legal_review(open_textured(FirstUnsure, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on(JudgementPairs)])`, `[]`, `[]`. The statement is never read.
+- **8.** No clause. The number is kept.
+- **9.** As step 7, with position `inside` and the statement present.
+- **10.** All three `true`, position `inside` and the statement `attested(true, Attestation)` give `exempt_from_liability`, `[outside_fact(not_in_any_way_responsible_for_the_event, attested(true, Attestation))]`, `[cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]`.
+- **11.** As step 10 with `attested(false, Attestation)` gives `liable_for_damage`, the same BASIS form, `[cite(eu_reg_2016_679_art_82_1), cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]`.
 
-## parameters.clausal
+**Checklist requirements: `gdpr_compensation_and_liability_requirement/4`, RequirementId first**
 
-No statutory figures (Q1: no seriousness threshold). The file is kept, holding only a comment stating this.
+Each requirement has three mutually exclusive clauses (met / unmet / unknown):
 
-## Slice: gdpr_compensation_and_liability.clausal
-
-### VALUE facts it owns
-
-- Role vocabulary: `party_role_value(controller)` and `party_role_value(processor)`.
-- Judgement order for 'first absent' and 'first unsure': `damage_suffered`, `infringement_of_the_regulation_occurred`, `damage_resulted_from_the_infringement`.
-- There are no thresholds, periods or tables.
-
-### Requirements (checklist rows; `RequirementId -> cite`)
-
-- `damage_suffered -> eu_reg_2016_679_art_82_1`. `true` is met, `false` is `unmet(judgement_false)`, `unsure` or absent is `unknown([damage_suffered])`.
-- `infringement_of_the_regulation_occurred -> eu_reg_2016_679_art_82_1`. Same mapping.
-- `damage_resulted_from_the_infringement -> eu_reg_2016_679_art_82_1`. Same mapping.
-- `liability_limb_met -> eu_reg_2016_679_art_82_2`.
-  - met when the caller is INSIDE Article 82(2);
-  - `unmet(outside_article_82_2)` when the caller is OUTSIDE;
-  - `unknown([FirstMissingLimbKey])` when the position is UNDECIDED.
-- `not_exempt -> eu_reg_2016_679_art_82_3`.
-  - met when attested `false`;
-  - `unmet(attested_not_responsible)` when attested `true`;
+- `damage_condition`: `check_tri/4` on `damage_suffered`; cites `eu_reg_2016_679_art_82_1`.
+- `infringement_condition`: `check_tri/4` on `infringement_of_the_regulation_occurred`; cites `eu_reg_2016_679_art_82_1`.
+- `causal_link_condition`: `check_tri/4` on `damage_resulted_from_the_infringement`; cites `eu_reg_2016_679_art_82_1`.
+- `liability_limb`: cites `eu_reg_2016_679_art_82_2`.
+  - `met` when the position is `inside`.
+  - `unmet(outside_article_82_2)` when the position is `outside`.
+  - `unknown([FirstAbsentLimbKey])` when the position is `undecided`.
+- `exemption_not_established`: cites `eu_reg_2016_679_art_82_3`.
+  - `met` when attested `false`.
+  - `unmet(exempt_under_article_82_3)` when attested `true`.
   - `unknown([not_in_any_way_responsible_for_the_event])` when absent.
 
-The checklist explains the answer. The verdict comes from the ladder, never from aggregating the checklist.
+The checklist on a profile with input problems is `[]`. The checklist explains the verdict; it never decides it.
 
-### Caller position: `caller_position(Profile, Position)`
+The open-textured judgements are HANDED TO THE USER. The order invents no crisp test for damage, infringement, causation, involvement, 'specifically directed' or 'lawful', nor for the sufficiency of the proof of non-responsibility.
 
-One clause per route. Position is one of three values:
+### Verdict atoms of this slice
 
-- **`outside`:** controller and `involved_in_the_processing` is `false`; or processor and both processor keys are present and `false`.
-- **`inside`:** controller and `involved_in_the_processing` is `true`; or processor and at least one processor key is `true` (one clause per key; a duplicate witness is allowed).
-- **`undecided`:** `party_role` is absent; or controller and `involved_in_the_processing` is absent; or processor with no processor key `true` and one of the two absent.
+- Final:
+  - `liable_for_damage`
+  - `exempt_from_liability`
+  - `not_liable_for_damage`
+  - `right_not_established`
+- Non-final:
+  - `indeterminate/1`
+  - `needs_legal_review/2`, with `open_textured/2` and `cross_reference_unresolved/2`
+  - `input_problems/1`
 
-### Step ladder: `compensation_liability/4`
+### Predicates SHARED with another slice
 
-Each step has a disjoint guard. The constant result is folded into the head (C17).
+NONE. This is the only determination slice, so `kernel.clausal` gains no domain predicate. Everything above stays in the slice.
 
-| Step | Guard | Result | Basis | Citations |
-|---|---|---|---|---|
-| 0 | Problems non-empty | `input_problems(Problems)` | `[]` | `[]` |
-| 1 | `damage_suffered` is `false` | `right_not_established` | `[]` | `[cite(eu_reg_2016_679_art_82_1)]` |
-| 2 | `damage_suffered` is not `false`; `infringement_of_the_regulation_occurred` is `false` | `right_not_established` | `[]` | `[cite(eu_reg_2016_679_art_82_1)]` |
-| 3 | No earlier judgement is `false`; `damage_resulted_from_the_infringement` is `false` | `right_not_established` | `[]` | `[cite(eu_reg_2016_679_art_82_1)]` |
-| 4 | No judgement is `false`; one is absent | `indeterminate([FirstAbsentJudgement])` | `[]` | `[]` |
-| 5 | All judgements are `true` or `unsure`; position `undecided` | `indeterminate([FirstMissingLimbKey])` | `[]` | `[]` |
-| 6 | Position `outside`; all three judgements `true` | `not_liable_for_damage` | `[]` | `[cite(eu_reg_2016_679_art_82_2)]` |
-| 7 | Position `outside`; a judgement `unsure` | `needs_legal_review(open_textured(FirstUnsure, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on(Pairs3)])` | `[]` | `[]` |
-| 8 | Position `inside`; outside fact absent | `needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), [resolution(cite(non_responsibility_statement), not_attempted), inputs_relied_on(Pairs4)])` | `[]` | `[]` |
-| 9 | Position `inside`; outside fact present; a judgement `unsure` | `needs_legal_review(open_textured(FirstUnsure, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on(Pairs3)])` | `[]` | `[]` |
-| 10 | Position `inside`; all `true`; `attested(true, A)` | `exempt_from_liability` | `[outside_fact(not_in_any_way_responsible_for_the_event, attested(true, A))]` | `[cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]` |
-| 11 | Position `inside`; all `true`; `attested(false, A)` | `liable_for_damage` | `[outside_fact(not_in_any_way_responsible_for_the_event, attested(false, A))]` | `[cite(eu_reg_2016_679_art_82_1), cite(eu_reg_2016_679_art_82_2), cite(eu_reg_2016_679_art_82_3)]` |
+### Per-rule tests (inside the slice's test file)
 
-Step details:
+Each step has a positive test and a paired negative test over the same case. The tests include:
 
-- **Step 0.** This is the only step for a malformed profile. Steps 1 to 11 run only when Problems is `[]`, so `profile_get/3` never sees duplicate keys.
-- **Steps 1 to 3.** The other keys may be absent, unsure, false or of any role. The caller may be outside Article 82(2) (Q8).
-- **Step 4.** One exclusive clause per first absent key, in judgement order.
-- **Step 5.** The first missing key is `party_role`. Then, only for a controller, `involved_in_the_processing`. Then, only for a processor with no processor key `true`, `processor_breached_obligations_directed_to_processors` and then `processor_acted_outside_or_contrary_to_lawful_instructions`. Keys of the other role are never named.
-- **Step 7.** The outside fact is never read here.
-- **Step 8.** The outside fact is never named in MISSING_KEYS.
+- Step 1 with every other key absent or `unsure`.
+- Step 3a with all judgements absent (PAIRS is `[not_in_any_way_responsible_for_the_event-absent]`).
+- Step 3a for an UNDECIDED caller with `party_role` absent.
+- Step 4 for an OUTSIDE caller with `party_role` absent (both roles OUTSIDE).
+- Step 5 naming `party_role` with a judgement `unsure` (OUTSIDE under one role, INSIDE under the other).
+- Step 5 naming the second processor key.
+- Step 6 with `party_role` absent.
+- Step 7 with the statement absent (not referred on it).
+- Step 9 PAIRS order.
+- Steps 10 and 11 copying ATTESTED exactly.
+- The input check:
+  - a duplicate key with equal values;
+  - `unsure` given for a crisp key;
+  - an unbound attestation argument;
+  - a non-atom key;
+  - an unbound PROFILE;
+  - a partial list;
+  - a non-attribute element;
+  - a repeated unknown key reported once.
 
-### PAIRS rule
+## Other files (layout unchanged)
 
-- **Pairs3:** `[damage_suffered-V1, infringement_of_the_regulation_occurred-V2, damage_resulted_from_the_infringement-V3]`. Each V is `true` or `unsure`, and at least one is `unsure`.
-- **Pairs4:** Pairs3 extended with `not_in_any_way_responsible_for_the_event-absent` last. Here the values may all be `true`.
+- `kernel.clausal`: the scaffold's shared floor, unchanged. No domain predicate (see above).
+- `citations.clausal`: the citation facts for the seven keys above, with their pinned unit ids, the fetch date 2026-11-12 and the deferred flag for 82(4) to (6).
+- `parameters.clausal`: no statutory figure exists. It keeps its scaffold shell, with a comment that Art 82(1) to (3) holds no threshold, period or amount.
+- `queries.clausal`: re-exports `compensation_liability/4` and the input check. It defines the facade predicates `decide_gdpr_compensation_and_liability/2`, `gdpr_compensation_and_liability_status/2`, `gdpr_compensation_and_liability_checklist/2` and `gdpr_compensation_and_liability_what_if/4`.
+- `fixtures.clausal`: one fixture per step, each with its expected answer.
+  - Step fixtures:
+    - `step_0_unknown_key`
+    - `step_1_no_damage`
+    - `step_2_no_infringement`
+    - `step_3_no_causal_link`
+    - `step_3a_inside_statement_absent`
+    - `step_3a_undecided_role_absent`
+    - `step_4_outside_judgement_absent`
+    - `step_5_role_needed`
+    - `step_6_controller_not_involved`
+    - `step_7_processor_no_breach_unsure`
+    - `step_9_inside_unsure`
+    - `step_10_exempt`
+    - `step_11_controller_liable`
+    - `step_11_processor_liable_instructions`
+  - Input-check fixtures:
+    - `input_duplicate_key`
+    - `input_wrong_type_unsure_crisp`
+    - `input_not_attribute_list`
+- Package facade: re-exports the public predicates and the result constructors listed above.
 
-### Verdict atoms produced by this slice
+## Test modes (v2 manifest, seven modes)
 
-- Final: `liable_for_damage`, `exempt_from_liability`, `not_liable_for_damage`, `right_not_established`.
-- Non-final: `indeterminate/1`, `needs_legal_review/2`, `input_problems/1`.
-
-### Shared with another slice
-
-None beyond kernel.clausal (the contract key order, the judgement key order and `input_problems/2`). This is the only determination slice.
-
-### Per-rule tests (seven modes)
-
-1. **load:** the package loads.
-2. **unit:** one positive test per step 0 to 11, each paired with a negative test over the same case.
-3. **fixtures:** every fixture yields its expected result.
-4. **properties:** totality, determinism, citation completeness and missing-key coverage over all key combinations.
-5. **input check:** duplicates, wrong types, unknown and non-atom keys, unbound profile, partial list, unbound value, and attestation holding a variable.
-6. **what-if:** supplying the named missing key changes the answer only through that key.
-7. **edge readings:** the Q8 outside caller with a false judgement gives `right_not_established`; the outside caller with `unsure` gives `open_textured` whatever the outside fact is; a processor with one key `true` and the other absent is inside.
+1. Load.
+2. Per-rule unit tests.
+3. Fixtures against their expected answers.
+4. Totality: `prop_totality/3` over the full grid of 15552 profiles. The grid is party_role (3) × the crisp keys (3 to the power 3: absent/true/false) × the judgement keys (4 to the power 3: absent/true/false/unsure) × the statement (3: absent/attested true/attested false).
+5. Determinism: `prop_determinism/3` over the same grid; `findall` gives exactly one answer each.
+6. Citation completeness:
+   - `prop_citation_complete/3`: every cite is in `citation_vocabulary`;
+   - `bad_citation/1` finds none;
+   - every checklist item carries its cite.
+7. Missing-key coverage: `prop_missing_key_coverage/3`. Every key named in `indeterminate/1` is a contract key and never the outside fact.

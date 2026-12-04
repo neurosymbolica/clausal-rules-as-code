@@ -12,7 +12,7 @@ uk_nis_regulations_incident_reporting_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [entity_class, significant_impact_on_continuity_of_essential_service, substantial_impact_on_provision_of_digital_service, digital_service_provider_has_information_to_assess_impact, operator_notification_without_undue_delay, provider_notification_without_undue_delay],
+    Keys = [entity_class, significant_impact_on_continuity_of_essential_service, substantial_impact_on_provision_of_digital_service, digital_service_provider_has_information_to_assess_impact, operator_notification_without_undue_delay, provider_notification_without_undue_delay, notification_made_in_writing, notification_gives_name_and_services, notification_gives_time_incident_occurred, notification_gives_duration_of_incident, notification_gives_nature_and_impact_of_incident, notification_gives_cross_border_impact_information, notification_gives_other_helpful_information, notification_in_form_and_manner_determined_by_competent_authority, notification_sufficient_to_determine_cross_border_significance],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -22,6 +22,15 @@ key_type(substantial_impact_on_provision_of_digital_service, judgement).
 key_type(digital_service_provider_has_information_to_assess_impact, boolean).
 key_type(operator_notification_without_undue_delay, judgement).
 key_type(provider_notification_without_undue_delay, judgement).
+key_type(notification_made_in_writing, boolean).
+key_type(notification_gives_name_and_services, judgement).
+key_type(notification_gives_time_incident_occurred, judgement).
+key_type(notification_gives_duration_of_incident, judgement).
+key_type(notification_gives_nature_and_impact_of_incident, judgement).
+key_type(notification_gives_cross_border_impact_information, judgement).
+key_type(notification_gives_other_helpful_information, judgement).
+key_type(notification_in_form_and_manner_determined_by_competent_authority, boolean).
+key_type(notification_sufficient_to_determine_cross_border_significance, judgement).
 
 attribute_list_t(Term, false) :-
     var(Term).
@@ -47,6 +56,13 @@ attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
+identical_member_t(_, [], false).
+identical_member_t(Item, [Element|_], true) :-
+    Item == Element.
+identical_member_t(Item, [Element|Elements], T) :-
+    Item \== Element,
+    identical_member_t(Item, Elements, T).
+
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
     identical_member_t(Key, Known, IsKnown),
@@ -56,13 +72,6 @@ name_unknown_key(true, _, Known, Elements, Problems) :-
     unknown_keys(Elements, Known, Problems).
 name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
     unknown_keys(Elements, [Key|Known], Problems).
-
-identical_member_t(_, [], false).
-identical_member_t(Term, [Element|_], true) :-
-    Term == Element.
-identical_member_t(Term, [Element|Elements], T) :-
-    Term \== Element,
-    identical_member_t(Term, Elements, T).
 
 key_problems([], _, Problems, Problems).
 key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
@@ -132,35 +141,28 @@ in_some_type_t([Type|Types], Value, T) :-
 truth_or(true, _, true).
 truth_or(false, T, T).
 
-test(a_well_formed_profile_has_no_problem) :-
-    findall(Problems, uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, unsure)], Problems), Answers),
-    Answers == [[]].
 test(an_empty_profile_has_no_problem) :-
     uk_nis_regulations_incident_reporting_input_problems([], []).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    uk_nis_regulations_incident_reporting_input_problems(_, [wrong_type(profile)]).
-test(a_partial_list_is_not_an_attribute_list) :-
+test(a_wrong_enumeration_value) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, x)], [wrong_type(entity_class)]).
+test(a_crisp_key_refuses_unsure) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(notification_made_in_writing, unsure)], [wrong_type(notification_made_in_writing)]).
+test(a_duplicate_is_only_a_duplicate) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, x), attribute(entity_class, y)], [duplicate_key(entity_class)]).
+test(an_unknown_key_is_named_once) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(foo, 1), attribute(foo, 2)], [unknown_key(foo)]).
+test(two_variable_keys_are_two_keys) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(First, true), attribute(Second, true)], Problems),
+    Problems = [unknown_key(NamedFirst), unknown_key(NamedSecond)],
+    NamedFirst == First,
+    NamedSecond == Second.
+test(one_variable_key_twice_is_one_key) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(Key, true), attribute(Key, false)], Problems),
+    Problems = [unknown_key(Named)],
+    Named == Key.
+test(a_partial_list_is_not_a_profile) :-
     uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services)|_], [wrong_type(profile)]).
-test(a_stray_element_is_not_an_attribute_list) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, operator_of_essential_services), stray], [wrong_type(profile)]).
-test(a_repeated_key_is_a_duplicate_and_not_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, banana), attribute(entity_class, banana)], [duplicate_key(entity_class)]).
-test(a_crisp_key_given_unsure_is_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(digital_service_provider_has_information_to_assess_impact, unsure)], [wrong_type(digital_service_provider_has_information_to_assess_impact)]).
-test(an_unbound_value_is_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(operator_notification_without_undue_delay, _)], [wrong_type(operator_notification_without_undue_delay)]).
-test(an_unbound_key_is_an_unknown_key) :-
-    findall(Key - Problems, uk_nis_regulations_incident_reporting_input_problems([attribute(Key, true)], Problems), Answers),
-    Answers = [AnswerKey - [unknown_key(ProblemKey)]],
-    AnswerKey == ProblemKey,
-    var(AnswerKey).
-test(two_distinct_unbound_keys_are_two_unknown_keys) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(First, true), attribute(Second, true), attribute(First, false)], Problems),
-    Problems = [unknown_key(FirstNamed), unknown_key(SecondNamed)],
-    FirstNamed == First,
-    SecondNamed == Second.
-test(problems_follow_contract_order_then_unknown_keys) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(colour, red), attribute(provider_notification_without_undue_delay, maybe), attribute(entity_class, operator_of_essential_services), attribute(entity_class, operator_of_essential_services), attribute(colour, blue)], [duplicate_key(entity_class), wrong_type(provider_notification_without_undue_delay), unknown_key(colour)]).
-
-test(a_well_formed_profile_is_not_wrong_type, fail) :-
-    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, relevant_digital_service_provider)], [wrong_type(profile)]).
+test(a_foreign_element_is_not_a_profile) :-
+    uk_nis_regulations_incident_reporting_input_problems([foo], [wrong_type(profile)]).
+test(an_unbound_value_is_wrong_type) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, _)], [wrong_type(entity_class)]).

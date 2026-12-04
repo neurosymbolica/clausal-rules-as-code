@@ -5,101 +5,83 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(m__eu_data_protection_gdpr_accountability_security_kernel, [gdpr_accountability_security_input_problems/2]).
-:- use_module(m__eu_data_protection_gdpr_accountability_security_citations, [citation/2, implements/1]).
+:- use_module(m__eu_data_protection_gdpr_accountability_security_citations, [citation/2, citation_vocabulary/1, implements/1]).
 
-test(the_duty_results_are_distinct) :-
+test(an_empty_profile_has_no_problem) :-
+    findall(Problems, gdpr_accountability_security_input_problems([], Problems), Solutions),
+    Solutions == [[]].
+test(a_well_formed_profile_has_no_problem) :-
+    Profile = [attribute(accountability_demonstrated, attested(true, attestation(host_system, attestation_time, statement_given, none))), attribute(controllers_jointly_determine_purposes_and_means, unsure), attribute(responsibilities_set_by_union_or_member_state_law, false), attribute(by_default_not_accessible_to_indefinite_number_without_intervention, true)],
+    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Solutions),
+    Solutions == [[]].
+test(a_term_that_is_not_a_list_is_wrong_type_profile) :-
+    findall(Problems, gdpr_accountability_security_input_problems(not_a_profile, Problems), Solutions),
+    Solutions == [[wrong_type(profile)]].
+test(an_unbound_profile_is_wrong_type_profile) :-
+    findall(Problems, gdpr_accountability_security_input_problems(_, Problems), Solutions),
+    Solutions == [[wrong_type(profile)]].
+test(a_key_outside_the_contract_is_unknown) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(colour, red)], Problems), Solutions),
+    Solutions == [[unknown_key(colour)]].
+test(an_unbound_key_is_unknown_as_given) :-
+    gdpr_accountability_security_input_problems([attribute(Key, true)], [unknown_key(Found)]),
+    Found == Key.
+test(a_crisp_key_given_unsure_is_wrong_type) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(responsibilities_set_by_union_or_member_state_law, unsure)], Problems), Solutions),
+    Solutions == [[wrong_type(responsibilities_set_by_union_or_member_state_law)]].
+test(an_attestation_with_an_unbound_part_is_wrong_type) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(accountability_demonstrated, attested(true, attestation(_, _, _, _)))], Problems), Solutions),
+    Solutions == [[wrong_type(accountability_demonstrated)]].
+test(a_repeated_key_is_a_duplicate_and_not_wrong_type) :-
+    Profile = [attribute(arrangement_between_controllers_exists, true), attribute(arrangement_between_controllers_exists, unsure)],
+    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Solutions),
+    Solutions == [[duplicate_key(arrangement_between_controllers_exists)]].
+test(the_referral_term_carries_reason_and_context) :-
+    Result = needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_5_2), cite(controller_compliance_demonstration)), [resolution(cite(controller_compliance_demonstration), not_attempted), inputs_relied_on([accountability_demonstrated - absent])]),
+    Result = needs_legal_review(cross_reference_unresolved(Citation, Target), [resolution(Target, Status), inputs_relied_on(Pairs)]),
+    Citation == cite(eu_reg_2016_679_art_5_2),
+    Target == cite(controller_compliance_demonstration),
+    Status == not_attempted,
+    Pairs == [accountability_demonstrated - absent].
+test(the_basis_term_copies_the_attestation) :-
+    Attested = attested(false, attestation(host_system, attestation_time, statement_given, url(address, retrieved_time))),
+    Basis = [outside_fact(security_level_appropriate_to_risk, Attested)],
+    Basis = [outside_fact(Key, attested(Value, _))],
+    Key == security_level_appropriate_to_risk,
+    Value == false.
+test(the_indeterminate_term_names_one_key) :-
+    Result = indeterminate([controllers_jointly_determine_purposes_and_means]),
+    Result = indeterminate([Missing]),
+    Missing == controllers_jointly_determine_purposes_and_means.
+test(the_non_binding_item_term_carries_name_and_citation) :-
+    Item = non_binding_item(data_minimisation, cite(eu_reg_2016_679_art_5_1_c)),
+    Item = non_binding_item(Name, cite(Citation)),
+    Name == data_minimisation,
+    citation(Citation, _).
+test(the_duty_result_atoms_are_distinct) :-
     dif(met, not_met).
-test(the_arrangement_results_are_distinct) :-
+test(the_arrangement_result_atoms_are_distinct) :-
     dif(not_joint_controllers, arrangement_not_required),
     dif(arrangement_not_required, arrangement_in_place),
     dif(arrangement_in_place, arrangement_missing),
     dif(not_joint_controllers, arrangement_missing).
-test(the_content_results_are_distinct) :-
+test(the_content_result_atoms_are_distinct) :-
     dif(content_requirements_met, content_requirements_not_met).
-test(the_status_compounds_are_distinct) :-
-    dif(indeterminate([essence_of_arrangement_made_available]), input_problems([])),
-    dif(indeterminate([essence_of_arrangement_made_available]), needs_legal_review(_, _)).
-test(the_duty_status_answer_carries_its_basis_and_citations) :-
-    Attested = attested(true, attestation(by, at, reason, none)),
-    Answer = answer(met, [outside_fact(accountability_demonstrated, Attested)], [cite(eu_reg_2016_679_art_5_2)]),
-    Answer = answer(Result, [outside_fact(Key, Copied)], [cite(Citation)]),
-    Result == met,
-    Key == accountability_demonstrated,
-    Copied == Attested,
-    Citation == eu_reg_2016_679_art_5_2.
-test(the_cross_reference_referral_destructures) :-
-    Status = needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_32_1), cite(security_level_statement)), [resolution(cite(security_level_statement), not_attempted), inputs_relied_on([security_level_appropriate_to_risk - absent])]),
-    Status = needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)), [resolution(cite(Target), Resolution), inputs_relied_on(Pairs)]),
-    Citation == eu_reg_2016_679_art_32_1,
-    Target == security_level_statement,
-    Resolution == not_attempted,
-    Pairs == [security_level_appropriate_to_risk - absent].
-test(the_open_textured_referral_destructures) :-
-    Status = needs_legal_review(open_textured(controllers_jointly_determine_purposes_and_means, cite(eu_reg_2016_679_art_26_1)), [inputs_relied_on([controllers_jointly_determine_purposes_and_means - unsure])]),
-    Status = needs_legal_review(open_textured(Input, cite(Citation)), [inputs_relied_on(Pairs)]),
-    Input == controllers_jointly_determine_purposes_and_means,
-    Citation == eu_reg_2016_679_art_26_1,
-    Pairs == [controllers_jointly_determine_purposes_and_means - unsure].
-test(the_non_binding_item_destructures) :-
-    Item = non_binding_item(lawfulness_fairness_transparency, cite(eu_reg_2016_679_art_5_1_a)),
-    Item = non_binding_item(Name, cite(Citation)),
-    Name == lawfulness_fairness_transparency,
-    Citation == eu_reg_2016_679_art_5_1_a.
-test(the_accountability_citation_is_recorded) :-
-    citation(eu_reg_2016_679_art_5_2, _Record).
-test(the_joint_controller_citations_are_recorded) :-
-    citation(eu_reg_2016_679_art_26_1, _FirstRecord),
-    citation(eu_reg_2016_679_art_26_2, _SecondRecord).
-test(the_security_citations_are_recorded) :-
-    citation(eu_reg_2016_679_art_32_1, _FirstRecord),
-    citation(eu_reg_2016_679_art_32_2, _SecondRecord),
-    citation(eu_reg_2016_679_art_32_4, _ThirdRecord).
-test(the_marker_succeeds_for_a_recorded_key) :-
-    implements(eu_reg_2016_679_art_25_2).
-test(an_empty_profile_has_no_problem) :-
-    findall(Problems, gdpr_accountability_security_input_problems([], Problems), Answers),
-    Answers == [[]].
-test(a_well_formed_profile_has_no_problem) :-
-    Profile = [attribute(accountability_demonstrated, attested(true, attestation(by, at, reason, none))), attribute(controllers_jointly_determine_purposes_and_means, unsure), attribute(responsibilities_set_by_union_or_member_state_law, false), attribute(by_default_not_accessible_to_indefinite_number_without_intervention, true)],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[]].
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    findall(Problems, gdpr_accountability_security_input_problems(_, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_list_with_a_foreign_element_is_not_an_attribute_list) :-
-    findall(Problems, gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true), other], Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_crisp_key_given_unsure_is_wrong_type_before_an_unknown_key) :-
-    Profile = [attribute(stray_key, true), attribute(essence_of_arrangement_made_available, unsure)],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[wrong_type(essence_of_arrangement_made_available), unknown_key(stray_key)]].
-test(an_outside_fact_with_a_bad_value_is_wrong_type) :-
-    Profile = [attribute(security_level_appropriate_to_risk, attested(maybe, attestation(by, at, reason, none)))],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[wrong_type(security_level_appropriate_to_risk)]].
-test(an_outside_fact_given_a_bare_boolean_is_wrong_type) :-
-    Profile = [attribute(by_design_measures_implemented, true)],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[wrong_type(by_design_measures_implemented)]].
-test(a_repeated_key_is_a_duplicate_and_never_wrong_type) :-
-    Profile = [attribute(arrangement_between_controllers_exists, unsure), attribute(arrangement_between_controllers_exists, true)],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[duplicate_key(arrangement_between_controllers_exists)]].
-test(an_unbound_value_is_wrong_type) :-
-    findall(Problems, gdpr_accountability_security_input_problems([attribute(controllers_jointly_determine_purposes_and_means, _)], Problems), Answers),
-    Answers == [[wrong_type(controllers_jointly_determine_purposes_and_means)]].
-test(a_repeated_unknown_key_is_named_once) :-
-    Profile = [attribute(stray_key, true), attribute(stray_key, false)],
-    findall(Problems, gdpr_accountability_security_input_problems(Profile, Problems), Answers),
-    Answers == [[unknown_key(stray_key)]].
+test(the_by_default_citation_is_recorded) :-
+    citation(eu_reg_2016_679_art_25_2, _Record).
+test(the_joint_controller_citations_are_in_the_vocabulary) :-
+    citation_vocabulary(eu_reg_2016_679_art_26_1),
+    citation_vocabulary(eu_reg_2016_679_art_26_2).
+test(the_provenance_marker_succeeds_for_a_recorded_key) :-
+    implements(eu_reg_2016_679_art_32_4).
 
-test(the_marker_fails_for_an_unrecorded_key, fail) :-
-    implements(eu_reg_2016_679_art_25_3).
-test(a_well_formed_profile_is_not_refused, fail) :-
-    gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true)], [_|_]).
+test(the_duty_result_atom_is_not_its_opposite, fail) :-
+    met = not_met.
+test(the_provenance_marker_fails_for_an_unrecorded_key, fail) :-
+    implements(eu_reg_2016_679_art_32_3).
 
-cp_test_names([the_duty_results_are_distinct, the_arrangement_results_are_distinct, the_content_results_are_distinct, the_status_compounds_are_distinct, the_duty_status_answer_carries_its_basis_and_citations, the_cross_reference_referral_destructures, the_open_textured_referral_destructures, the_non_binding_item_destructures, the_accountability_citation_is_recorded, the_joint_controller_citations_are_recorded, the_security_citations_are_recorded, the_marker_succeeds_for_a_recorded_key, an_empty_profile_has_no_problem, a_well_formed_profile_has_no_problem, an_unbound_profile_is_not_an_attribute_list, a_list_with_a_foreign_element_is_not_an_attribute_list, a_crisp_key_given_unsure_is_wrong_type_before_an_unknown_key, an_outside_fact_with_a_bad_value_is_wrong_type, an_outside_fact_given_a_bare_boolean_is_wrong_type, a_repeated_key_is_a_duplicate_and_never_wrong_type, an_unbound_value_is_wrong_type, a_repeated_unknown_key_is_named_once]).
-cp_test_fail_names([the_marker_fails_for_an_unrecorded_key, a_well_formed_profile_is_not_refused]).
+cp_test_names([an_empty_profile_has_no_problem, a_well_formed_profile_has_no_problem, a_term_that_is_not_a_list_is_wrong_type_profile, an_unbound_profile_is_wrong_type_profile, a_key_outside_the_contract_is_unknown, an_unbound_key_is_unknown_as_given, a_crisp_key_given_unsure_is_wrong_type, an_attestation_with_an_unbound_part_is_wrong_type, a_repeated_key_is_a_duplicate_and_not_wrong_type, the_referral_term_carries_reason_and_context, the_basis_term_copies_the_attestation, the_indeterminate_term_names_one_key, the_non_binding_item_term_carries_name_and_citation, the_duty_result_atoms_are_distinct, the_arrangement_result_atoms_are_distinct, the_content_result_atoms_are_distinct, the_by_default_citation_is_recorded, the_joint_controller_citations_are_in_the_vocabulary, the_provenance_marker_succeeds_for_a_recorded_key]).
+cp_test_fail_names([the_duty_result_atom_is_not_its_opposite, the_provenance_marker_fails_for_an_unrecorded_key]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

@@ -1,0 +1,223 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/dora_incident_reporting.
+% A TOP-LAYER consumer: it imports only the public predicates it calls.
+%
+% The determination slice dora_incident_reporting.clausal serves the
+% declared query types:
+%   #2  eligibility -- major_ict_incident_status/3. Its verdicts are major,
+%       not_major, indeterminate([Key]), needs_legal_review(...) and
+%       input_problems(...). Its cited checklist is
+%       dora_incident_reporting_checklist/2.
+%   #15 deadline    -- dora_reporting_steps/2 says which reports are due
+%       and by when. initial_notification_timeliness/5 and
+%       intermediate_report_timeliness/3 give on_time, or the consequence
+%       of missing the limit: late(hour_limit), unless the weekend rule
+%       saved the report.
+% This layer adds:
+%   dora_incident_reporting_what_if/4 (#16 what-if): override one key,
+%       then evaluate again.
+%   dora_incident_reporting_profile_keys/1: the schema of the top-level
+%       profile keys.
+%   dora_incident_reporting_input_problems/2: the problems a profile has
+%       ([] means none). It is re-exported from the kernel as the
+%       scaffold wrote it.
+%   THE RESULT VOCABULARY of the order. The test cases read these as
+%       package-root attributes:
+%       - the twelve profile key atoms and the judgement value unsure;
+%       - the step, limit, verdict and result atoms (each /0);
+%       - the result constructors (step_due/3 and the rest), exported as
+%         data. input_problems/1 and wrong_type/1 are defined below by
+%         their well-formed instances, so the ISO export finds a
+%         definition for each.
+%       These facts decide nothing statutory, so they carry no marker.
+%       The atoms true and false are not exported.
+%
+% The what-if does not call kit/query_combinators:override_key/4. That
+% combinator edits a DICT, but this order's PROFILE is an attribute list
+% [attribute(Key, Value), ...]. The override below is list plumbing over
+% the attribute list. It decides nothing statutory and carries no marker.
+% A profile with input problems gets input_problems(Problems) before any
+% override, so the what-if yields exactly one solution.
+% =====================================================================
+
+:- module(queries, [
+    dora_incident_reporting_profile_keys/1,
+    dora_incident_reporting_input_problems/2,
+    dora_incident_reporting_what_if/4,
+    critical_services_affected/0,
+    data_losses_malicious_access_threshold_met/0,
+    clients_financial_counterparts_and_transactions_threshold_met/0,
+    reputational_impact_threshold_met/0,
+    duration_and_service_downtime_threshold_met/0,
+    geographical_spread_threshold_met/0,
+    data_losses_impact_threshold_met/0,
+    economic_impact_threshold_met/0,
+    impact_on_financial_interests_of_clients/0,
+    initial_notification_weekend_extension/0,
+    intermediate_report_weekend_extension/0,
+    incident_classified_as_major/0,
+    unsure/0,
+    initial_notification/0,
+    intermediate_report/0,
+    updated_intermediate_report/0,
+    final_report/0,
+    when_regular_activities_recovered/0,
+    hour_limit/0,
+    major/0,
+    not_major/0,
+    inform_clients/0,
+    no_client_information_duty/0,
+    on_time/0,
+    step_due/3,
+    hours_after_classification_and_awareness/2,
+    hours_after_initial_notification/1,
+    months_after_latest_intermediate_report/1,
+    late/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1
+]).
+
+:- constructors([step_due(step, limit, cite), indeterminate(missing_keys), needs_legal_review(reason, context), open_textured(input, citation), inputs_relied_on(pairs), provenance(clause, citations)]).
+
+:- use_module(eu/dora_incident_reporting/kernel, [dora_incident_reporting_input_problems/2]).
+:- use_module(eu/dora_incident_reporting/dora_incident_reporting, [dora_incident_reporting_status/2]).
+
+% The schema of the top-level profile keys: the keys of the order's typed
+% input contract, in the order the contract lists them.
+dora_incident_reporting_profile_keys([critical_services_affected, data_losses_malicious_access_threshold_met, clients_financial_counterparts_and_transactions_threshold_met, reputational_impact_threshold_met, duration_and_service_downtime_threshold_met, geographical_spread_threshold_met, data_losses_impact_threshold_met, economic_impact_threshold_met, impact_on_financial_interests_of_clients, initial_notification_weekend_extension, intermediate_report_weekend_extension, incident_classified_as_major]).
+
+% #16 what-if: evaluate again with one key overridden.
+% The input check comes first. The status query checks the edited profile
+% again, so a new value outside its type also gives input_problems.
+dora_incident_reporting_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    dora_incident_reporting_input_problems(Profile, Problems),
+    what_if_answer(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+what_if_answer([Problem|Problems], _, _, _, input_problems([Problem|Problems])).
+what_if_answer([], Profile, OverriddenKey, NewValue, NewStatus) :-
+    replaced_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    dora_incident_reporting_status(Hypothesis, NewStatus).
+
+% replaced_attribute(Elements, Key, Value, Replaced): drops every
+% attribute(Key, _), comparing keys with ==, and adds attribute(Key, Value)
+% at the end. Exactly one clause holds for each element.
+replaced_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+replaced_attribute([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Replaced]) :-
+    ElementKey \== OverriddenKey,
+    replaced_attribute(Elements, OverriddenKey, NewValue, Replaced).
+replaced_attribute([attribute(ElementKey, _)|Elements], OverriddenKey, NewValue, Replaced) :-
+    ElementKey == OverriddenKey,
+    replaced_attribute(Elements, OverriddenKey, NewValue, Replaced).
+
+% ---- the result vocabulary: package-root attributes ---------------------
+% The twelve profile keys, in root_exports order, and the judgement value unsure.
+critical_services_affected.
+data_losses_malicious_access_threshold_met.
+clients_financial_counterparts_and_transactions_threshold_met.
+reputational_impact_threshold_met.
+duration_and_service_downtime_threshold_met.
+geographical_spread_threshold_met.
+data_losses_impact_threshold_met.
+economic_impact_threshold_met.
+impact_on_financial_interests_of_clients.
+initial_notification_weekend_extension.
+intermediate_report_weekend_extension.
+incident_classified_as_major.
+unsure.
+
+% The step atoms, the limit atom, the requirement atom and the verdict atoms.
+initial_notification.
+intermediate_report.
+updated_intermediate_report.
+final_report.
+when_regular_activities_recovered.
+hour_limit.
+major.
+not_major.
+inform_clients.
+no_client_information_duty.
+on_time.
+
+% input_problems(Problems): the refusal compound carries a non-empty problem list.
+input_problems([_|_]).
+
+% wrong_type(Name): the names a wrong_type problem can carry: the profile as a
+% whole, the twelve contract keys and the four hour-count arguments.
+wrong_type(profile).
+wrong_type(critical_services_affected).
+wrong_type(data_losses_malicious_access_threshold_met).
+wrong_type(clients_financial_counterparts_and_transactions_threshold_met).
+wrong_type(reputational_impact_threshold_met).
+wrong_type(duration_and_service_downtime_threshold_met).
+wrong_type(geographical_spread_threshold_met).
+wrong_type(data_losses_impact_threshold_met).
+wrong_type(economic_impact_threshold_met).
+wrong_type(impact_on_financial_interests_of_clients).
+wrong_type(initial_notification_weekend_extension).
+wrong_type(intermediate_report_weekend_extension).
+wrong_type(incident_classified_as_major).
+wrong_type(hours_to_classification).
+wrong_type(hours_to_submission).
+wrong_type(hours_since_awareness).
+wrong_type(hours_after_initial_notification).
+
+% The other result constructors (step_due/3, hours_after_classification_and_awareness/2,
+% hours_after_initial_notification/1, months_after_latest_intermediate_report/1,
+% late/1, indeterminate/1, needs_legal_review/2, open_textured/2,
+% inputs_relied_on/1, provenance/2, unknown_key/1, duplicate_key/1) are data:
+% they stay in the export list and have no clauses.
+
+test(what_if_adds_the_second_threshold) :-
+    findall(
+        NewStatus,
+        dora_incident_reporting_what_if(
+            [attribute(critical_services_affected, true),
+             attribute(data_losses_malicious_access_threshold_met, false),
+             attribute(clients_financial_counterparts_and_transactions_threshold_met, true),
+             attribute(reputational_impact_threshold_met, false),
+             attribute(duration_and_service_downtime_threshold_met, false),
+             attribute(geographical_spread_threshold_met, false),
+             attribute(data_losses_impact_threshold_met, false),
+             attribute(economic_impact_threshold_met, false)],
+            reputational_impact_threshold_met,
+            true,
+            NewStatus),
+        Answers),
+    Answers == [major].
+
+test(what_if_refuses_a_bad_profile) :-
+    dora_incident_reporting_what_if(not_a_profile, critical_services_affected, true, input_problems([wrong_type(profile)])).
+
+test(what_if_checks_the_new_value) :-
+    dora_incident_reporting_what_if([], incident_classified_as_major, unsure, input_problems([wrong_type(incident_classified_as_major)])).
+
+test(the_result_vocabulary_is_defined) :-
+    major,
+    not_major,
+    inform_clients,
+    no_client_information_duty,
+    on_time,
+    hour_limit,
+    initial_notification,
+    intermediate_report,
+    updated_intermediate_report,
+    final_report,
+    when_regular_activities_recovered,
+    unsure.
+
+test(the_refusal_constructors_are_defined) :-
+    input_problems([wrong_type(profile)]),
+    wrong_type(hours_after_initial_notification).
+
+test(an_empty_problem_list_is_not_a_refusal, fail) :-
+    input_problems([]).
+
+:- end_module(queries).

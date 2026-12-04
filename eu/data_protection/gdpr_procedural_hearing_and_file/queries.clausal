@@ -1,0 +1,111 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for eu/data_protection/gdpr_procedural_hearing_and_file.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Source: Regulation (EU) 2025/2518 (GDPR Procedural Regulation), OJ L,
+% 12.12.2025, CELEX 32025R2518: Art 19(2), 19(4) to 19(6), 20(1), 20(3),
+% 22(1), 22(2), 24 and 25(1) to 25(6).
+% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+%
+% The declared query types are served by the contract queries of the slice
+% (gdpr_procedural_hearing_and_file.clausal), reached through the facade
+% decide_gdpr_procedural_hearing_and_file/2:
+%   #13 compliance_check     file_access_check/3 (registered),
+%                            preliminary_findings_check/3,
+%                            confidentiality_claim_check/3
+%   #3  status_determination gdpr_procedural_hearing_and_file_status/2
+%                            (registered), over time_limit_check/4,
+%                            complainant_findings_check/3,
+%                            new_elements_hearing_check/3 and the rest
+% Open-textured judgements are handed to the user (needs_legal_review);
+% this layer invents no crisp test for them.
+%
+% This layer adds:
+% gdpr_procedural_hearing_and_file_what_if/4 (#16 what-if): override one key
+%   of the request's profile, then re-evaluate the same query;
+% gdpr_procedural_hearing_and_file_profile_keys/1: the profile key schema;
+% gdpr_procedural_hearing_and_file_input_problems/2: re-exported input check.
+%
+% The profile is an ATTRIBUTE LIST, not a dict, so the override is a local
+% attribute-list replacement (kit/query_combinators override_key/4 works on
+% dicts); noted in NOTES.md as a candidate shared helper.
+% =====================================================================
+
+:- module(queries, [
+    gdpr_procedural_hearing_and_file_profile_keys/1,
+    gdpr_procedural_hearing_and_file_input_problems/2,
+    gdpr_procedural_hearing_and_file_what_if/4
+]).
+
+:- use_module(eu/data_protection/gdpr_procedural_hearing_and_file/kernel, [gdpr_procedural_hearing_and_file_input_problems/2]).
+:- use_module(eu/data_protection/gdpr_procedural_hearing_and_file/gdpr_procedural_hearing_and_file, [decide_gdpr_procedural_hearing_and_file/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+gdpr_procedural_hearing_and_file_profile_keys([preliminary_findings_include_findings_of_the_investigation, preliminary_findings_set_out_all_the_facts, preliminary_findings_include_list_of_evidence_relied_upon, preliminary_findings_set_out_entire_legal_assessment, preliminary_findings_indicate_corrective_measures_considered, administrative_fine_considered, preliminary_findings_list_main_elements_for_the_fine, reply_time_limit_set_on_notification, file_access_provided_on_notification, allegations_presented_exhaustively_and_sufficiently_clearly, preliminary_findings_reply_time_limit_days, complainant_views_time_limit_days, new_elements_views_time_limit_days, confidentiality_substantiation_time_limit_days, complaint_received_on_matter_of_preliminary_findings, complaint_handled_jointly_with_other_complaints, part_of_complaint_handled_separately, investigation_scope_modified_in_preliminary_findings, revised_draft_decision_finds_infringement, lead_authority_determined_new_elements_in_revised_draft, document_kind, document_contains_confidential_information_under_article_25_1, access_to_objection_necessary_to_make_views_known, access_requester, decision_liable_to_affect_complainant_adversely, national_law_grants_more_favourable_access_to_the_file, confidential_information_clearly_identified, reasons_for_confidentiality_given, full_version_provided, proposed_non_confidential_version_provided_where_possible, identification_required_by_the_authority, required_identification_provided, substantiation_time_limit_set, claims_substantiated_for_each_document_or_part_within_the_time_limit, redacted_non_confidential_version_proposed_where_possible_within_the_time_limit, concise_description_of_each_redaction_provided_within_the_time_limit]).
+
+% #16 what-if: re-evaluate the same query with one key hypothetically set.
+% Request is a facade request term (preliminary_findings(Profile),
+% time_limit(Profile, Window), complainant_findings(Profile),
+% new_elements_hearing(Profile), file_access(Profile),
+% confidentiality_claim(Profile)); Verdict is the facade verdict
+% gdpr_procedural_hearing_and_file_verdict(Result, Citations).
+gdpr_procedural_hearing_and_file_what_if(Request, OverriddenKey, NewValue, Verdict) :-
+    request_override(Request, OverriddenKey, NewValue, Hypothesis),
+    decide_gdpr_procedural_hearing_and_file(Hypothesis, Verdict).
+
+request_override(preliminary_findings(Profile), OverriddenKey, NewValue, preliminary_findings(Hypothesis)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+request_override(time_limit(Profile, Window), OverriddenKey, NewValue, time_limit(Hypothesis, Window)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+request_override(complainant_findings(Profile), OverriddenKey, NewValue, complainant_findings(Hypothesis)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+request_override(new_elements_hearing(Profile), OverriddenKey, NewValue, new_elements_hearing(Hypothesis)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+request_override(file_access(Profile), OverriddenKey, NewValue, file_access(Hypothesis)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+request_override(confidentiality_claim(Profile), OverriddenKey, NewValue, confidentiality_claim(Hypothesis)) :-
+    overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis).
+
+% overridden_profile(Profile, Key, Value, Hypothesis): the first item with Key
+% takes Value and any later item with Key is dropped; an absent Key is added
+% at the end. Profile plumbing only: it decides nothing statutory.
+overridden_profile(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    is_list(Profile),
+    overridden_attributes(Profile, OverriddenKey, NewValue, Hypothesis).
+
+overridden_attributes([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+overridden_attributes([attribute(OverriddenKey, _)|Attributes], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|LaterAttributes]) :-
+    attributes_without_key(Attributes, OverriddenKey, LaterAttributes).
+overridden_attributes([attribute(OtherKey, OtherValue)|Attributes], OverriddenKey, NewValue, [attribute(OtherKey, OtherValue)|LaterAttributes]) :-
+    dif(OtherKey, OverriddenKey),
+    overridden_attributes(Attributes, OverriddenKey, NewValue, LaterAttributes).
+
+attributes_without_key([], _, []).
+attributes_without_key([attribute(OverriddenKey, _)|Attributes], OverriddenKey, LaterAttributes) :-
+    attributes_without_key(Attributes, OverriddenKey, LaterAttributes).
+attributes_without_key([attribute(OtherKey, OtherValue)|Attributes], OverriddenKey, [attribute(OtherKey, OtherValue)|LaterAttributes]) :-
+    dif(OtherKey, OverriddenKey),
+    attributes_without_key(Attributes, OverriddenKey, LaterAttributes).
+
+% ---- tests -------------------------------------------------------------
+test(what_if_lengthening_a_short_reply_window_brings_it_within_the_bounds) :-
+    findall(Verdict, gdpr_procedural_hearing_and_file_what_if(time_limit([attribute(preliminary_findings_reply_time_limit_days, 20)], preliminary_findings_reply), preliminary_findings_reply_time_limit_days, 21, Verdict), Verdicts),
+    Verdicts == [gdpr_procedural_hearing_and_file_verdict(time_limit_within_the_bounds, [cite(eu_reg_2025_2518_art_19_5)])].
+
+test(what_if_keeping_twenty_days_is_not_within_the_bounds, fail) :-
+    gdpr_procedural_hearing_and_file_what_if(time_limit([attribute(preliminary_findings_reply_time_limit_days, 21)], preliminary_findings_reply), preliminary_findings_reply_time_limit_days, 20, gdpr_procedural_hearing_and_file_verdict(time_limit_within_the_bounds, _)).
+
+test(what_if_keeping_twenty_days_is_too_short) :-
+    gdpr_procedural_hearing_and_file_what_if(time_limit([attribute(preliminary_findings_reply_time_limit_days, 21)], preliminary_findings_reply), preliminary_findings_reply_time_limit_days, 20, gdpr_procedural_hearing_and_file_verdict(time_limit_shorter_than_three_weeks, _)).
+
+test(what_if_adding_an_absent_determination_requires_a_hearing) :-
+    findall(Verdict, gdpr_procedural_hearing_and_file_what_if(new_elements_hearing([attribute(revised_draft_decision_finds_infringement, true)]), lead_authority_determined_new_elements_in_revised_draft, true, Verdict), Verdicts),
+    Verdicts == [gdpr_procedural_hearing_and_file_verdict(views_to_be_heard_before_submission, [cite(eu_reg_2025_2518_art_22_1), cite(eu_reg_2025_2518_art_22_2)])].
+
+test(profile_keys_lists_the_thirty_six_contract_keys) :-
+    gdpr_procedural_hearing_and_file_profile_keys(ProfileKeys),
+    length(ProfileKeys, 36).
+
+:- end_module(queries).

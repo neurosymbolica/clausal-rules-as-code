@@ -4,103 +4,188 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Source: The Network and Information Systems Regulations 2018
-% (S.I. 2018/506), expression uksi-2018-506-revised-2026-09-30, regs 1, 11
-% and 12. Not lawyer-reviewed. Not legal advice.
+% uk_nis_regulations_incident_reporting_what_if/4      (#16 what-if): set one key -> re-evaluate
+%   the facade status (query type #2, is a notification due).
+% uk_nis_regulations_incident_reporting_deadline/4     (#15 deadline): when the notification must
+%   be made by (this order's own end of the 72 hours, reading (23)) and the consequence
+%   of missing it (late(hour_limit), reading (9)).
+% uk_nis_regulations_incident_reporting_profile_keys/1: top-level profile key schema
+% uk_nis_regulations_incident_reporting_input_problems/2: the problems a profile has ([] = none)
 %
-% The declared query types are served by the slice's public predicates,
-% re-exported through the package facade:
-%   #2 eligibility  incident_significance/3 (and the facade verdict
-%                   decide_uk_nis_regulations_incident_reporting/2 with its
-%                   cited checklist uk_nis_regulations_incident_reporting_checklist/2)
-%   #15 deadline    incident_reporting_steps/2 (which notification, to whom,
-%                   within hours_after_awareness(72)) and
-%                   reporting_step_timeliness/4 (on_time / late(...)).
-% This layer adds:
-%   uk_nis_regulations_incident_reporting_what_if/4      (#16 what-if): override one key -> re-evaluate
-%   uk_nis_regulations_incident_reporting_profile_keys/1: top-level profile key schema
-%   uk_nis_regulations_incident_reporting_input_problems/2: the problems a profile has ([] = none),
-%     re-exported from the kernel as the scaffold wrote it.
-%   The root vocabulary atoms (the six profile keys, the STEP argument atom,
-%   the two atoms of the enumeration key and the judgement value unsure),
-%   exported as 0-arity facts so the package root carries each of them.
-% The profile is an ATTRIBUTE LIST, not a dict, so the what-if override is
-% done here over attribute(Key, Value) items (the kit's override_key/4
-% works on dicts only).
-% The only threshold (72 hours) is crisp and owned by the slice; its flip
-% point (72 on time, 73 late) is asserted in the tests.
+% The six contract queries (incident_significance/3, incident_reporting_steps/2,
+% reporting_step_timeliness/4, incident_notification_content_check/3,
+% incident_notification_period_end/3, notification_period_end_other_reading/4) and the
+% eligibility facade (query type #2, decide_uk_nis_regulations_incident_reporting/2 with
+% its cited checklist) live in the slice and are re-exported by the package facade.
+%
+% This module also OWNS the package-root names the scorer reads as module attributes:
+% the verdict atoms, the fifteen profile key atoms, the STEP atom, the two atoms of the
+% enumeration key, start_of_hour and unsure (each a name/0 fact), and the result
+% constructors (exported, never called as queries).
+% Not lawyer-reviewed. Not legal advice.
 % =====================================================================
 
 :- module(queries, [
     uk_nis_regulations_incident_reporting_profile_keys/1,
     uk_nis_regulations_incident_reporting_input_problems/2,
     uk_nis_regulations_incident_reporting_what_if/4,
+    uk_nis_regulations_incident_reporting_deadline/4,
+    significant/0,
+    not_significant/0,
+    on_time/0,
+    all_requirements_met/0,
+    start_of_hour/0,
+    unsure/0,
+    incident_notification/0,
+    operator_of_essential_services/0,
+    relevant_digital_service_provider/0,
     entity_class/0,
     significant_impact_on_continuity_of_essential_service/0,
     substantial_impact_on_provision_of_digital_service/0,
     digital_service_provider_has_information_to_assess_impact/0,
     operator_notification_without_undue_delay/0,
     provider_notification_without_undue_delay/0,
-    incident_notification/0,
-    operator_of_essential_services/0,
-    relevant_digital_service_provider/0,
-    unsure/0
+    notification_made_in_writing/0,
+    notification_gives_name_and_services/0,
+    notification_gives_time_incident_occurred/0,
+    notification_gives_duration_of_incident/0,
+    notification_gives_nature_and_impact_of_incident/0,
+    notification_gives_cross_border_impact_information/0,
+    notification_gives_other_helpful_information/0,
+    notification_in_form_and_manner_determined_by_competent_authority/0,
+    notification_sufficient_to_determine_cross_border_significance/0,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1,
+    step_due/4,
+    hours_after_awareness/1,
+    late/1,
+    requirements_not_met/1,
+    period_end/2,
+    drafters_reading/1
 ]).
 
+:- constructors([inputs_relied_on(pairs), provenance(clause, citations), unknown_key(key), wrong_type(key), duplicate_key(key), hours_after_awareness(hours)]).
+
 :- use_module(uk/uk_nis_regulations_incident_reporting/kernel, [uk_nis_regulations_incident_reporting_input_problems/2]).
-:- use_module(uk/uk_nis_regulations_incident_reporting/uk_nis_regulations_incident_reporting, [uk_nis_regulations_incident_reporting_status/2]).
+:- use_module(uk/uk_nis_regulations_incident_reporting/citations, [implements/1]).
+:- use_module(uk/uk_nis_regulations_incident_reporting/uk_nis_regulations_incident_reporting, [
+    uk_nis_regulations_incident_reporting_status/2,
+    incident_reporting_steps/2,
+    incident_notification_period_end/3
+]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
-uk_nis_regulations_incident_reporting_profile_keys([entity_class, significant_impact_on_continuity_of_essential_service, substantial_impact_on_provision_of_digital_service, digital_service_provider_has_information_to_assess_impact, operator_notification_without_undue_delay, provider_notification_without_undue_delay]).
+uk_nis_regulations_incident_reporting_profile_keys([entity_class, significant_impact_on_continuity_of_essential_service, substantial_impact_on_provision_of_digital_service, digital_service_provider_has_information_to_assess_impact, operator_notification_without_undue_delay, provider_notification_without_undue_delay, notification_made_in_writing, notification_gives_name_and_services, notification_gives_time_incident_occurred, notification_gives_duration_of_incident, notification_gives_nature_and_impact_of_incident, notification_gives_cross_border_impact_information, notification_gives_other_helpful_information, notification_in_form_and_manner_determined_by_competent_authority, notification_sufficient_to_determine_cross_border_significance]).
 
-% ---- root vocabulary atoms (result constructors, never queries) --------
-% The six profile keys, in the contract order.
+% ---- package-root names (module attributes read by the scorer) --------
+% Verdict atoms.
+significant.
+not_significant.
+on_time.
+all_requirements_met.
+% The READING argument atom and the judgement value besides true and false.
+start_of_hour.
+unsure.
+% The STEP argument atom and the two atoms of the enumeration key.
+incident_notification.
+operator_of_essential_services.
+relevant_digital_service_provider.
+% The fifteen profile key atoms, in the key order of the contract.
 entity_class.
 significant_impact_on_continuity_of_essential_service.
 substantial_impact_on_provision_of_digital_service.
 digital_service_provider_has_information_to_assess_impact.
 operator_notification_without_undue_delay.
 provider_notification_without_undue_delay.
-% The STEP argument atom.
-incident_notification.
-% The two atoms of the enumeration key entity_class.
-operator_of_essential_services.
-relevant_digital_service_provider.
-% The judgement value besides true and false.
-unsure.
+notification_made_in_writing.
+notification_gives_name_and_services.
+notification_gives_time_incident_occurred.
+notification_gives_duration_of_incident.
+notification_gives_nature_and_impact_of_incident.
+notification_gives_cross_border_impact_information.
+notification_gives_other_helpful_information.
+notification_in_form_and_manner_determined_by_competent_authority.
+notification_sufficient_to_determine_cross_border_significance.
 
-% #16 what-if: re-evaluate with one key hypothetically overridden
+% ---- result constructors (exported, never called as queries) ----------
+% Each clause records the shape the order gives the term. The constructors
+% inputs_relied_on/1, provenance/2, unknown_key/1, wrong_type/1, duplicate_key/1 and
+% hours_after_awareness/1 are data with no clauses (declared above).
+indeterminate([_MissingKey]).
+needs_legal_review(open_textured(_Key, cite(_Citation)), [inputs_relied_on(_Pairs)|_Provenance]).
+open_textured(_Key, cite(_Citation)).
+input_problems([_Problem|_OtherProblems]).
+step_due(incident_notification, _Recipient, hours_after_awareness(_LimitHours), cite(_Citation)).
+late(hour_limit).
+late(without_undue_delay).
+requirements_not_met([_Item|_Items]).
+period_end(date(_Year, _Month, _DayOfMonth), _EndHour).
+drafters_reading(start_of_hour).
+
+% ---- #16 what-if: re-evaluate with one key hypothetically set ----------
+% The profile is an attribute list: every attribute(OverriddenKey, _) is dropped and
+% attribute(OverriddenKey, NewValue) is added once, so the hypothesis never holds a
+% duplicate of the overridden key. One solution per call.
 uk_nis_regulations_incident_reporting_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attributes_without_key(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis),
     uk_nis_regulations_incident_reporting_status(Hypothesis, NewStatus).
 
-% attributes_without_key(Profile, Key, Kept): Kept is Profile without any
-% attribute for Key (profile plumbing; keys compared by identity).
-attributes_without_key([], _, []).
-attributes_without_key([attribute(Key, _)|Attributes], OverriddenKey, Kept) :-
-    Key == OverriddenKey,
-    attributes_without_key(Attributes, OverriddenKey, Kept).
-attributes_without_key([attribute(Key, Value)|Attributes], OverriddenKey, [attribute(Key, Value)|Kept]) :-
-    Key \== OverriddenKey,
-    attributes_without_key(Attributes, OverriddenKey, Kept).
+profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    exclude(attribute_has_key(OverriddenKey), Profile, RemainingAttributes),
+    append(RemainingAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
 
-test(the_profile_schema_has_the_six_contract_keys) :-
-    uk_nis_regulations_incident_reporting_profile_keys(ProfileKeys),
-    length(ProfileKeys, 6).
-test(the_profile_schema_starts_with_the_class) :-
-    uk_nis_regulations_incident_reporting_profile_keys([entity_class|_]).
-test(the_root_atoms_hold) :-
+attribute_has_key(OverriddenKey, attribute(ElementKey, _)) :-
+    ElementKey == OverriddenKey.
+
+% ---- #15 deadline: by when, and the consequence of missing it ----------
+% Deadline is notification_deadline(incident_notification, Recipient,
+% period_end(Day, EndHour), if_missed(late(hour_limit)), cite(Key)) when a notification
+% is due; no_notification_due when none is; the status compound of
+% incident_reporting_steps/2 when that is not final; input_problems(Problems) first,
+% the profile problems before wrong_type(awareness_date) and wrong_type(awareness_hour).
+uk_nis_regulations_incident_reporting_deadline(Profile, AwarenessDate, AwarenessHour, Deadline) :-
+    incident_reporting_steps(Profile, Steps),
+    incident_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd),
+    deadline_answer(Steps, PeriodEnd, Deadline).
+
+deadline_answer(input_problems(ProfileProblems), input_problems(ArgumentProblems), input_problems(Problems)) :-
+    append(ProfileProblems, ArgumentProblems, Problems).
+deadline_answer(input_problems(ProfileProblems), period_end(_EndDay, _EndHour), input_problems(ProfileProblems)).
+deadline_answer([], input_problems(ArgumentProblems), input_problems(ArgumentProblems)).
+deadline_answer([_DueStep], input_problems(ArgumentProblems), input_problems(ArgumentProblems)).
+deadline_answer(indeterminate(_MissingKeys), input_problems(ArgumentProblems), input_problems(ArgumentProblems)).
+deadline_answer(needs_legal_review(_Reason, _Context), input_problems(ArgumentProblems), input_problems(ArgumentProblems)).
+deadline_answer([], period_end(_EndDay, _EndHour), no_notification_due).
+deadline_answer([step_due(incident_notification, Recipient, _Limit, Citation)], period_end(EndDay, EndHour), notification_deadline(incident_notification, Recipient, period_end(EndDay, EndHour), if_missed(late(hour_limit)), Citation)) :-
+    implements(uk_si_2018_506_reg_11_3_b_i),
+    implements(uk_si_2018_506_reg_12_6_a).
+deadline_answer(indeterminate(MissingKeys), period_end(_EndDay, _EndHour), indeterminate(MissingKeys)).
+deadline_answer(needs_legal_review(Reason, Context), period_end(_EndDay, _EndHour), needs_legal_review(Reason, Context)).
+
+test(what_if_flips_an_insignificant_operator_to_due) :-
+    findall(Status, uk_nis_regulations_incident_reporting_what_if([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, false)], significant_impact_on_continuity_of_essential_service, true, Status), Statuses),
+    Statuses == [notification_due].
+test(deadline_for_a_due_operator_notification) :-
+    uk_nis_regulations_incident_reporting_deadline([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, true)], date(2026, 12, 1), 10, Deadline),
+    Deadline == notification_deadline(incident_notification, designated_competent_authority, period_end(date(2026, 12, 4), 11), if_missed(late(hour_limit)), cite(uk_si_2018_506_reg_11_3_b_i)).
+test(deadline_when_nothing_is_due) :-
+    uk_nis_regulations_incident_reporting_deadline([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, false)], date(2026, 12, 1), 10, no_notification_due).
+test(deadline_problems_profile_first) :-
+    uk_nis_regulations_incident_reporting_deadline([attribute(unknown_flag, true)], date(2027, 2, 29), 3, Deadline),
+    Deadline == input_problems([unknown_key(unknown_flag), wrong_type(awareness_date)]).
+test(root_names_are_defined) :-
+    significant,
+    on_time,
+    start_of_hour,
     entity_class,
-    incident_notification,
-    operator_of_essential_services,
-    relevant_digital_service_provider,
-    unsure.
-test(adding_the_impact_judgement_settles_the_operator) :-
-    uk_nis_regulations_incident_reporting_what_if([attribute(entity_class, operator_of_essential_services)], significant_impact_on_continuity_of_essential_service, true, NewStatus),
-    NewStatus == significant.
-test(overriding_a_present_key_replaces_it) :-
-    findall(NewStatus, uk_nis_regulations_incident_reporting_what_if([attribute(entity_class, operator_of_essential_services), attribute(significant_impact_on_continuity_of_essential_service, true)], significant_impact_on_continuity_of_essential_service, false, NewStatus), Answers),
-    Answers == [not_significant].
+    late(hour_limit),
+    drafters_reading(start_of_hour).
 
 :- end_module(queries).

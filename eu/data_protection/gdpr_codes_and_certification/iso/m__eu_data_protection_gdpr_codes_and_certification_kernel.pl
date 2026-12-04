@@ -1,14 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_data_protection_gdpr_codes_and_certification_kernel, [gdpr_codes_and_certification_input_problems/2, calendar_date_t/2, calendar_year_t/2, date_triple_order/7, crisp_step/5, judgement_step/5, enumeration_step/5, all_step/4, walk_ladder/3, combine_parts/3, combine_one/2, relied_pairs/3]).
+:- module(m__eu_data_protection_gdpr_codes_and_certification_kernel, [gdpr_codes_and_certification_input_problems/2]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(error), [must_be/2]).
-:- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(deadline_lib, [month_last_day/3]).
 
 gdpr_codes_and_certification_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -71,19 +67,20 @@ attribute_t(Element, false) :-
 attribute_t(Element, T) :-
     nonvar(Element),
     Element = attribute(Key, _),
-    attribute_key_t(Key, T).
+    key_shape_t(Key, T).
 attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
-attribute_key_t(Key, true) :-
+key_shape_t(Key, true) :-
     var(Key).
-attribute_key_t(Key, true) :-
+key_shape_t(Key, T) :-
     nonvar(Key),
-    ground(Key).
-attribute_key_t(Key, false) :-
-    nonvar(Key),
-    term_variables(Key, [_|_]).
+    term_variables(Key, Variables),
+    key_variables_t(Variables, T).
+
+key_variables_t([], true).
+key_variables_t([_|_], false).
 
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
@@ -174,199 +171,33 @@ in_some_type_t([Type|Types], Value, T) :-
 truth_or(true, _, true).
 truth_or(false, T, T).
 
-calendar_date_t(Date, false) :-
-    var(Date).
-calendar_date_t(Date, Truth) :-
-    nonvar(Date),
-    Date = date(Year, Month, Day),
-    integer_t(Year, YearIsInteger),
-    integer_t(Month, MonthIsInteger),
-    integer_t(Day, DayIsInteger),
-    truth_and(YearIsInteger, MonthIsInteger, YearAndMonthAreIntegers),
-    truth_and(YearAndMonthAreIntegers, DayIsInteger, AllAreIntegers),
-    date_integers_t(AllAreIntegers, Year, Month, Day, Truth).
-calendar_date_t(Date, false) :-
-    nonvar(Date),
-    Date \= date(_, _, _).
-
-integer_t(Value, Truth) :-
-    catch(integer_truth(Value, Truth), _, Truth = false).
-
-integer_truth(Value, true) :-
-    must_be(integer, Value).
-
-date_integers_t(false, _, _, _, false).
-date_integers_t(true, Year, Month, Day, Truth) :-
-    calendar_year_t(Year, YearInCalendar),
-    month_t(Month, MonthInYear),
-    year_and_month_t(YearInCalendar, MonthInYear, Year, Month, Day, Truth).
-
-calendar_year_t(Year, true) :-
-    Year #>= 1,
-    Year #< 10000.
-calendar_year_t(Year, false) :-
-    Year #< 1.
-calendar_year_t(Year, false) :-
-    Year #> 9999.
-
-month_t(Month, true) :-
-    Month #>= 1,
-    Month #< 13.
-month_t(Month, false) :-
-    Month #< 1.
-month_t(Month, false) :-
-    Month #> 12.
-
-year_and_month_t(false, _, _, _, _, false).
-year_and_month_t(true, false, _, _, _, false).
-year_and_month_t(true, true, Year, Month, Day, Truth) :-
-    month_last_day(Year, Month, LastDay),
-    day_t(Day, LastDay, Truth).
-
-day_t(Day, LastDay, true) :-
-    Day #>= 1,
-    Day #=< LastDay.
-day_t(Day, _, false) :-
-    Day #< 1.
-day_t(Day, LastDay, false) :-
-    Day #> LastDay.
-
-date_triple_order(YearOne, MonthOne, DayOne, YearTwo, MonthTwo, DayTwo, Order) :-
-    compare(YearOrder, YearOne, YearTwo),
-    month_order(YearOrder, MonthOne, DayOne, MonthTwo, DayTwo, Order).
-
-month_order(<, _, _, _, _, <).
-month_order(>, _, _, _, _, >).
-month_order(=, MonthOne, DayOne, MonthTwo, DayTwo, Order) :-
-    compare(MonthOrder, MonthOne, MonthTwo),
-    day_order(MonthOrder, DayOne, DayTwo, Order).
-
-day_order(<, _, _, <).
-day_order(>, _, _, >).
-day_order(=, DayOne, DayTwo, Order) :-
-    compare(Order, DayOne, DayTwo).
-
-crisp_step(Profile, Key, _, _, open_by_absence(Key)) :-
-    profile_lacks(Profile, Key).
-crisp_step(Profile, Key, DecidingValue, DecidingAtom, Outcome) :-
-    profile_get(Profile, Key, Value),
-    crisp_value_outcome(Value, DecidingValue, DecidingAtom, Outcome).
-
-crisp_value_outcome(Value, Value, DecidingAtom, decides(DecidingAtom)).
-crisp_value_outcome(Value, DecidingValue, _, passed) :-
-    dif(Value, DecidingValue).
-
-enumeration_step(Profile, Key, DecidingValue, DecidingAtom, Outcome) :-
-    crisp_step(Profile, Key, DecidingValue, DecidingAtom, Outcome).
-
-judgement_step(Profile, Key, _, _, open_by_absence(Key)) :-
-    profile_lacks(Profile, Key).
-judgement_step(Profile, Key, DecidingValue, DecidingAtom, Outcome) :-
-    profile_get(Profile, Key, Value),
-    judgement_value_outcome(Value, DecidingValue, DecidingAtom, Key, Outcome).
-
-judgement_value_outcome(unsure, _, _, Key, open_by_judgement(Key)).
-judgement_value_outcome(Value, Value, DecidingAtom, _, decides(DecidingAtom)) :-
-    dif(Value, unsure).
-judgement_value_outcome(Value, DecidingValue, _, _, passed) :-
-    dif(Value, unsure),
-    dif(Value, DecidingValue).
-
-all_step(Profile, Keys, DecidingAtom, Outcome) :-
-    maplist(key_class(Profile), Keys, Classes),
-    first_with_class(Classes, refuted, Refuted),
-    first_with_class(Classes, missing, Missing),
-    first_with_class(Classes, open, Open),
-    all_outcome(Refuted, Missing, Open, DecidingAtom, Outcome).
-
-key_class(Profile, Key, Key - missing) :-
-    profile_lacks(Profile, Key).
-key_class(Profile, Key, Key - Class) :-
-    profile_get(Profile, Key, Value),
-    value_class(Value, Class).
-
-value_class(true, held).
-value_class(false, refuted).
-value_class(unsure, open).
-
-first_with_class([], _, none_found).
-first_with_class([Key - Class|_], Class, found(Key)).
-first_with_class([_ - Other|Classes], Class, Found) :-
-    dif(Other, Class),
-    first_with_class(Classes, Class, Found).
-
-all_outcome(found(_), _, _, DecidingAtom, decides(DecidingAtom)).
-all_outcome(none_found, found(Key), _, _, open_by_absence(Key)).
-all_outcome(none_found, none_found, found(Key), _, open_by_judgement(Key)).
-all_outcome(none_found, none_found, none_found, _, passed).
-
-walk_ladder(Outcomes, Final, PartAnswer) :-
-    walk_ladder_remembering(Outcomes, nothing_remembered, Final, PartAnswer).
-
-walk_ladder_remembering([], nothing_remembered, Final, answer(Final)).
-walk_ladder_remembering([], remembered(Key), _, judgement(Key)).
-walk_ladder_remembering([passed|Outcomes], Remembered, Final, PartAnswer) :-
-    walk_ladder_remembering(Outcomes, Remembered, Final, PartAnswer).
-walk_ladder_remembering([decides(Atom)|_], nothing_remembered, _, answer(Atom)).
-walk_ladder_remembering([decides(_)|_], remembered(Key), _, judgement(Key)).
-walk_ladder_remembering([open_by_absence(Key)|_], _, _, absence(Key)).
-walk_ladder_remembering([open_by_judgement(Key)|Outcomes], nothing_remembered, Final, PartAnswer) :-
-    walk_ladder_remembering(Outcomes, remembered(Key), Final, PartAnswer).
-walk_ladder_remembering([open_by_judgement(_)|Outcomes], remembered(Key), Final, PartAnswer) :-
-    walk_ladder_remembering(Outcomes, remembered(Key), Final, PartAnswer).
-
-combine_parts(absence(Key), _, absence(Key)).
-combine_parts(answer(_), absence(Key), absence(Key)).
-combine_parts(judgement(_), absence(Key), absence(Key)).
-combine_parts(judgement(Key), answer(_), judgement(Key)).
-combine_parts(judgement(Key), judgement(_), judgement(Key)).
-combine_parts(answer(_), judgement(Key), judgement(Key)).
-combine_parts(answer(AnswerOne), answer(AnswerTwo), answers(AnswerOne, AnswerTwo)).
-
-combine_one(absence(Key), absence(Key)).
-combine_one(judgement(Key), judgement(Key)).
-combine_one(answer(Answer), answer(Answer)).
-
-relied_pairs(_, [], []).
-relied_pairs(Profile, [Key|Keys], Pairs) :-
-    profile_lacks(Profile, Key),
-    relied_pairs(Profile, Keys, Pairs).
-relied_pairs(Profile, [Key|Keys], [Key - Value|Pairs]) :-
-    profile_get(Profile, Key, Value),
-    relied_pairs(Profile, Keys, Pairs).
-
-test(first_decision_wins) :-
-    walk_ladder([passed, decides(first_ground), decides(second_ground)], final_answer, answer(first_ground)).
-test(every_step_passed_gives_the_final) :-
-    walk_ladder([passed, passed], final_answer, answer(final_answer)).
-test(absence_after_judgement_is_named) :-
-    walk_ladder([open_by_judgement(first_key), open_by_absence(second_key)], final_answer, absence(second_key)).
-test(judgement_before_decision_is_referred) :-
-    walk_ladder([open_by_judgement(first_key), decides(first_ground)], final_answer, judgement(first_key)).
-test(absence_in_second_part_before_judgement_in_first) :-
-    combine_parts(judgement(first_key), absence(second_key), absence(second_key)).
-test(two_answers_combine) :-
-    combine_parts(answer(first_ground), answer(second_ground), answers(first_ground, second_ground)).
-test(leap_day_is_a_real_day) :-
-    calendar_date_t(date(2024, 2, 29), true).
-test(century_year_leap_day_is_not_a_real_day) :-
-    calendar_date_t(date(1900, 2, 29), false).
-test(an_unbound_date_is_not_a_date) :-
-    calendar_date_t(_, false).
-test(a_year_beyond_the_calendar_is_not_a_date) :-
-    calendar_date_t(date(10000, 1, 1), false).
-test(an_atom_day_is_not_a_date) :-
-    calendar_date_t(date(2024, 1, first), false).
-test(triples_compare_by_year_first) :-
-    date_triple_order(2024, 12, 31, 2025, 1, 1, <).
-test(equal_triples_compare_equal) :-
-    date_triple_order(2027, 2, 28, 2027, 2, 28, =).
-test(a_compound_key_with_a_variable_is_not_a_profile) :-
-    gdpr_codes_and_certification_input_problems([attribute(wrapped(_), true)], [wrong_type(profile)]).
-test(an_unbound_profile_is_not_a_profile) :-
+test(an_empty_profile_has_no_problem) :-
+    gdpr_codes_and_certification_input_problems([], []).
+test(a_well_typed_profile_has_no_problem) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_issuer, certification_body), attribute(certification_requirements_not_met, unsure), attribute(certification_withdrawn, false)], []).
+test(an_unbound_profile_is_not_an_attribute_list) :-
     gdpr_codes_and_certification_input_problems(_, [wrong_type(profile)]).
+test(a_partial_list_is_not_an_attribute_list) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true)|_], [wrong_type(profile)]).
+test(a_foreign_item_is_not_an_attribute_list) :-
+    gdpr_codes_and_certification_input_problems([certification_withdrawn - true], [wrong_type(profile)]).
+test(a_compound_key_with_a_variable_is_not_an_attribute_list) :-
+    gdpr_codes_and_certification_input_problems([attribute(key(_), true)], [wrong_type(profile)]).
 test(an_attested_value_is_wrong_type) :-
     gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, attested(true))], [wrong_type(certification_withdrawn)]).
+test(unsure_is_wrong_type_for_a_crisp_key) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, unsure)], [wrong_type(certification_withdrawn)]).
+test(an_unbound_contract_value_is_wrong_type) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_issuer, _)], [wrong_type(certification_issuer)]).
+test(a_duplicate_key_is_named_once_and_not_typed) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true), attribute(certification_withdrawn, bad)], [duplicate_key(certification_withdrawn)]).
+test(two_unbound_keys_are_two_unknown_keys) :-
+    gdpr_codes_and_certification_input_problems([attribute(First, _), attribute(Second, x), attribute(First, y)], Problems),
+    Problems = [unknown_key(NamedFirst), unknown_key(NamedSecond)],
+    NamedFirst == First,
+    NamedSecond == Second.
+test(contract_problems_come_before_unknown_keys) :-
+    gdpr_codes_and_certification_input_problems([attribute(stray, _), attribute(certification_issuer, nobody)], [wrong_type(certification_issuer), unknown_key(stray)]).
 
-test(judgement_before_decision_is_not_answered, fail) :-
-    walk_ladder([open_by_judgement(first_key), decides(first_ground)], final_answer, answer(_)).
+test(a_good_profile_is_not_refused, fail) :-
+    gdpr_codes_and_certification_input_problems([attribute(certification_issuer, other_issuer)], [_|_]).

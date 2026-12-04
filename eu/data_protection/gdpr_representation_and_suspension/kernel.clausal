@@ -1,54 +1,62 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_representation_and_suspension (deontic family).
+% Source: Regulation (EU) 2016/679 (GDPR), Art 80(1) and (2) (representation of
+% data subjects) and Art 81(1), (2) and (3) (suspension of proceedings), the
+% consolidated text 02016R0679-20160504 (units parag_080.001, parag_080.002,
+% parag_081.001, parag_081.002, parag_081.003), as pinned under sources/.
+%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE determination
-% slice (gdpr_representation_and_suspension.clausal), so no Art 80 or Art 81
-% logic is shared and none lives here.
+% PREDICATES that two or more files CALL. This order has one determination
+% slice (gdpr_representation_and_suspension.clausal), so no decision helper
+% is shared: the ladder helpers stay in that slice.
 % Exception: the scaffold writes the order's input check
 % gdpr_representation_and_suspension_input_problems/2 here, exported, for the
-% slice and queries.clausal to import. It is structural (INTERFACE - THE
-% INPUT CHECK of the order) and decides no statutory condition, so it
-% carries no implements/1 marker.
-% deontic family: STATUS is a modal vocabulary (may / may not; duty applies /
-% does not apply; option available / not available).
+% slice and the queries module to import. It decides nothing statutory (it
+% checks the typed input contract only), so it carries no implements/1 marker.
+% deontic family: STATUS is a modal vocabulary (cf. eu/procurement/exclusion_grounds).
 %
-% Source: Regulation (EU) 2016/679 (GDPR), consolidated text
-% 02016R0679-20160504, Art 80(1) and 80(2) (representation of data subjects)
-% and Art 81(1), 81(2) and 81(3) (suspension of proceedings).
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. The comment
-% block below only RECORDS the result terms so every file spells them alike.
+% NOTHING SINGLE-CALLER LIVES HERE. Move a predicate here the moment a
+% SECOND file calls it, and only then; export it as `name/arity` and import it
+% where it is called:
+%   :- use_module(eu/data_protection/gdpr_representation_and_suspension/kernel, [shared_predicate/2]).
 %
-% RESULT TERMS the slice builds (one slice):
-%   gdpr_representation_and_suspension_verdict(Result, Basis, Citations)
-%     Result    -- the RESULT of the contract query, returned as it is:
-%                  a final atom, one of
-%                    may_act_on_mandate | may_not_act_on_mandate            (Art 80(1))
-%                    may_act_without_mandate | may_not_act_without_mandate  (Art 80(2))
-%                    contact_duty_applies | contact_duty_does_not_apply     (Art 81(1))
-%                    may_suspend_proceedings | suspension_not_available     (Art 81(2))
-%                    may_decline_jurisdiction | declining_jurisdiction_not_available (Art 81(3))
-%                  or a status compound, exactly one of
-%                    indeterminate([Key])            (one bare key; the bare atom
-%                                                     indeterminate is NEVER written)
-%                    needs_legal_review(cross_reference_unresolved(cite(Citation), cite(Target)),
-%                        [resolution(cite(Target), not_attempted), inputs_relied_on([Key-absent])])
-%                    needs_legal_review(open_textured(Key, cite(Citation)),
-%                        [inputs_relied_on(Pairs)])
-%                    input_problems(Problems)        (duplicate_key/1, wrong_type/1,
-%                                                     unknown_key/1 terms)
-%     Basis     -- a list of outside_fact(Key, Attested) terms, Attested the
-%                  attested(Value, attestation(By, At, Reason, Evidence)) term
-%                  exactly as supplied; [] for a status compound and for the
-%                  court queries that have no BASIS.
-%     Citations -- [cite(Key)] with the query's own article key on a final
-%                  result; [] on every status compound.
-%   Checklist items (query type #7): item(RequirementIdentifier, Status, cite(Key)),
-%     Status met | unmet(Reason) | unknown([Key]).
-% Citation keys (canonical lexicon, never shortened): eu_reg_2016_679_art_80_1,
-% eu_reg_2016_679_art_80_2, eu_reg_2016_679_art_81_1, eu_reg_2016_679_art_81_2,
-% eu_reg_2016_679_art_81_3.
+% ---- Result terms ---------------------------------------------------
+% The five queries (THE CALLED CONTRACT) return RESULT bare, never wrapped:
+%   mandated_representation(PROFILE, ACTION, RESULT, BASIS, CITATIONS)
+%       RESULT final: may_act_on_mandate | may_not_act_on_mandate (Art 80(1))
+%   representation_without_mandate(PROFILE, ACTION, RESULT, BASIS, CITATIONS)
+%       RESULT final: may_act_without_mandate | may_not_act_without_mandate (Art 80(2))
+%   court_contact_duty(PROFILE, RESULT, CITATIONS)
+%       RESULT final: contact_duty_applies | contact_duty_does_not_apply (Art 81(1))
+%   court_suspension_option(PROFILE, RESULT, CITATIONS)
+%       RESULT final: may_suspend_proceedings | suspension_not_available (Art 81(2))
+%   court_declining_jurisdiction_option(PROFILE, RESULT, BASIS, CITATIONS)
+%       RESULT final: may_decline_jurisdiction | declining_jurisdiction_not_available (Art 81(3))
+% ACTION is one of lodge_complaint_under_article_77,
+%   exercise_rights_under_article_78, exercise_right_under_article_79,
+%   receive_compensation_under_article_82.
+% A non-final RESULT is exactly one status compound (never a bare atom):
+%   indeterminate([KEY])                 -- the one missing key named (never an outside fact)
+%   needs_legal_review(REASON, CONTEXT)  -- REASON is
+%       cross_reference_unresolved(cite(CITATION), cite(TARGET)) with CONTEXT
+%         [resolution(cite(TARGET), not_attempted), inputs_relied_on([KEY-absent])]
+%       open_textured(KEY, cite(CITATION)) with CONTEXT [inputs_relied_on(PAIRS)]
+%   input_problems(PROBLEMS)             -- PROBLEMS of duplicate_key(KEY),
+%       wrong_type(KEY) and unknown_key(KEY); wrong_type(profile) and
+%       wrong_type(action) name the wrong part of the call.
+% BASIS is a list of outside_fact(KEY, ATTESTED), ATTESTED the
+%   attested(VALUE, attestation(BY, AT, REASON, EVIDENCE)) term exactly as
+%   supplied; [] on every status compound.
+% CITATIONS is a list of cite(KEY) terms, KEY one of eu_reg_2016_679_art_80_1,
+%   eu_reg_2016_679_art_80_2, eu_reg_2016_679_art_81_1,
+%   eu_reg_2016_679_art_81_2, eu_reg_2016_679_art_81_3; [] on every status compound.
+% The scaffold facade wraps the slice answer as
+%   gdpr_representation_and_suspension_verdict(status, citations)
+% with status the query's RESULT and citations its CITATIONS list.
 % =====================================================================
 
 :- module(kernel, [gdpr_representation_and_suspension_input_problems/2]).
@@ -198,6 +206,7 @@ values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     values_in_type_t(Elements, Key, Type, T).
 
 % A value with an unbound part is outside every type; a ground one is checked.
+% So an attestation argument that is, or holds, an unbound variable gives wrong_type(Key).
 value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
     ground_value_in_type_t(Variables, Type, Value, T).

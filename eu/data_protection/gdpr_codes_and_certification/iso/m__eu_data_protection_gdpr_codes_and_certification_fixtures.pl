@@ -6,117 +6,117 @@
 :- use_module(library(dif)).
 :- use_module(m__eu_data_protection_gdpr_codes_and_certification_gdpr_codes_and_certification, [certification_status/5, code_monitoring_status/3, accreditation_status/6]).
 
-base_profile(certification_by_authority, [attribute(certification_issuer, competent_supervisory_authority), attribute(certification_criteria_approved, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
-base_profile(certification_by_body, [attribute(certification_issuer, certification_body), attribute(certification_body_accredited, true), attribute(certification_criteria_approved, true), attribute(supervisory_authority_informed_before_issue_or_renewal, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
-base_profile(certification_for_transfers, [attribute(certification_issuer, competent_supervisory_authority), attribute(certification_criteria_approved, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, true), attribute(certification_holder_binding_commitments_made, true)]).
-base_profile(code_relied_on_for_transfers, [attribute(processing_by_public_authority_or_body, false), attribute(code_prepared_by_body_representing_controllers_or_processors, true), attribute(code_approved_by_competent_supervisory_authority, true), attribute(code_contains_monitoring_mechanisms, true), attribute(monitoring_body_accredited, true), attribute(code_adhered_to_by_party_not_subject_to_regulation, true), attribute(code_has_general_validity, true), attribute(code_adherent_binding_commitments_made, true)]).
-base_profile(monitoring_body_in_good_standing, [attribute(monitoring_body_accreditation_revoked, false), attribute(monitoring_body_independence_and_expertise_demonstrated, true), attribute(monitoring_body_eligibility_monitoring_and_review_procedures_established, true), attribute(monitoring_body_complaint_procedures_and_structures_established, true), attribute(monitoring_body_no_conflict_of_interests_demonstrated, true), attribute(monitoring_body_actions_infringe_regulation, false)]).
-base_profile(certification_body_in_good_standing, [attribute(certification_body_accreditation_revoked, false), attribute(certification_body_accrediting_entity, national_accreditation_body), attribute(certification_body_independence_and_expertise_demonstrated, true), attribute(certification_body_undertook_to_respect_approved_criteria, true), attribute(certification_body_issuing_review_and_withdrawal_procedures_established, true), attribute(certification_body_complaint_procedures_and_structures_established, true), attribute(certification_body_no_conflict_of_interests_demonstrated, true), attribute(certification_body_actions_infringe_regulation, false)]).
-base_profile(empty, []).
-base_profile(duplicate_and_unknown, [attribute(certification_withdrawn, true), attribute(certification_withdrawn, false), attribute(colour, blue)]).
-base_profile(attested_value, [attribute(certification_withdrawn, attested(true))]).
-base_profile(crisp_key_unsure, [attribute(certification_withdrawn, unsure)]).
-base_profile(judgement_key_unsure, [attribute(certification_requirements_not_met, unsure)]).
-
-fixture_row(certification_in_force, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, []).
-fixture_row(certification_on_last_day_of_period, certification(date(2020, 1, 15), date(2023, 1, 15)), certification_by_authority, []).
-fixture_row(certification_day_after_last_day_of_period, certification(date(2020, 1, 15), date(2023, 1, 16)), certification_by_authority, []).
-fixture_row(certification_leap_day_start_on_last_day, certification(date(2024, 2, 29), date(2027, 2, 28)), certification_by_authority, []).
-fixture_row(certification_leap_day_start_day_after_last_day, certification(date(2024, 2, 29), date(2027, 3, 1)), certification_by_authority, []).
-fixture_row(certification_checked_on_issue_day, certification(date(2024, 2, 29), date(2024, 2, 29)), certification_by_authority, []).
-fixture_row(certification_checked_before_issue_day, certification(date(2024, 2, 29), date(2024, 2, 28)), certification_by_authority, []).
-fixture_row(certification_by_other_issuer, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_issuer, other_issuer)]).
-fixture_row(certification_by_accredited_body_that_informed, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_body, []).
-fixture_row(certification_by_unaccredited_body, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_body, [set_value(certification_body_accredited, false)]).
-fixture_row(certification_body_accreditation_absent, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_body, [drop_key(certification_body_accredited)]).
-fixture_row(certification_body_did_not_inform, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_body, [set_value(supervisory_authority_informed_before_issue_or_renewal, false)]).
-fixture_row(certification_criteria_not_approved, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_criteria_approved, false)]).
-fixture_row(certification_withdrawn, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_withdrawn, true)]).
-fixture_row(certification_requirements_no_longer_met, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_requirements_not_met, true)]).
-fixture_row(certification_requirements_unsure, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_requirements_not_met, unsure)]).
-fixture_row(certification_requirements_unsure_holder_absent, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [set_value(certification_requirements_not_met, unsure), drop_key(certification_holder_not_subject_to_regulation)]).
-fixture_row(certification_issuer_absent, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_by_authority, [drop_key(certification_issuer)]).
-fixture_row(certification_for_transfers_conditions_met, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_for_transfers, []).
-fixture_row(certification_for_transfers_without_commitments, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_for_transfers, [set_value(certification_holder_binding_commitments_made, false)]).
-fixture_row(certification_for_transfers_commitments_absent, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_for_transfers, [drop_key(certification_holder_binding_commitments_made)]).
-fixture_row(certification_withdrawn_transfer_conditions_met, certification(date(2024, 1, 15), date(2026, 6, 1)), certification_for_transfers, [set_value(certification_withdrawn, true)]).
-fixture_row(input_issue_date_not_a_real_day, certification(date(2023, 2, 29), date(2024, 1, 1)), certification_by_authority, []).
-fixture_row(code_monitored_and_relied_on_for_transfers, code, code_relied_on_for_transfers, []).
-fixture_row(code_without_general_validity, code, code_relied_on_for_transfers, [set_value(code_has_general_validity, false)]).
-fixture_row(code_not_relied_on_for_transfers, code, code_relied_on_for_transfers, [set_value(code_adhered_to_by_party_not_subject_to_regulation, false)]).
-fixture_row(code_for_public_authority_processing, code, code_relied_on_for_transfers, [set_value(processing_by_public_authority_or_body, true), set_value(code_adhered_to_by_party_not_subject_to_regulation, false)]).
-fixture_row(code_not_prepared_by_representative_body, code, code_relied_on_for_transfers, [set_value(code_prepared_by_body_representing_controllers_or_processors, false)]).
-fixture_row(code_not_approved, code, code_relied_on_for_transfers, [set_value(code_approved_by_competent_supervisory_authority, false)]).
-fixture_row(code_without_monitoring_mechanisms, code, code_relied_on_for_transfers, [set_value(code_contains_monitoring_mechanisms, false)]).
-fixture_row(code_without_accredited_monitoring_body, code, code_relied_on_for_transfers, [set_value(monitoring_body_accredited, false)]).
-fixture_row(code_preparer_unsure, code, code_relied_on_for_transfers, [set_value(code_prepared_by_body_representing_controllers_or_processors, unsure)]).
-fixture_row(code_preparer_unsure_approval_absent, code, code_relied_on_for_transfers, [set_value(code_prepared_by_body_representing_controllers_or_processors, unsure), drop_key(code_approved_by_competent_supervisory_authority)]).
-fixture_row(code_preparer_unsure_general_validity_absent, code, code_relied_on_for_transfers, [set_value(code_prepared_by_body_representing_controllers_or_processors, unsure), drop_key(code_has_general_validity)]).
-fixture_row(code_public_authority_adherence_absent, code, empty, [set_value(processing_by_public_authority_or_body, true)]).
-fixture_row(monitoring_body_conditions_met, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, []).
-fixture_row(monitoring_body_checked_on_accreditation_day, accreditation(monitoring_body, date(2020, 1, 1), date(2020, 1, 1)), monitoring_body_in_good_standing, []).
-fixture_row(monitoring_body_checked_before_accreditation_day, accreditation(monitoring_body, date(2020, 1, 1), date(2019, 12, 31)), monitoring_body_in_good_standing, []).
-fixture_row(monitoring_body_accreditation_revoked, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_accreditation_revoked, true)]).
-fixture_row(monitoring_body_complaint_procedures_missing, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_complaint_procedures_and_structures_established, false)]).
-fixture_row(monitoring_body_actions_infringe, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_actions_infringe_regulation, true)]).
-fixture_row(monitoring_body_independence_unsure, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_independence_and_expertise_demonstrated, unsure)]).
-fixture_row(monitoring_body_independence_unsure_conflict_refuted, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_independence_and_expertise_demonstrated, unsure), set_value(monitoring_body_no_conflict_of_interests_demonstrated, false)]).
-fixture_row(monitoring_body_infringement_unsure, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body_in_good_standing, [set_value(monitoring_body_actions_infringe_regulation, unsure)]).
-fixture_row(monitoring_body_accredited_on_leap_day, accreditation(monitoring_body, date(2024, 2, 29), date(2024, 12, 31)), monitoring_body_in_good_standing, []).
-fixture_row(input_bad_body_and_dates, accreditation(registry_body, date(2023, 2, 29), date(2023, 13, 1)), monitoring_body_in_good_standing, []).
-fixture_row(certification_body_conditions_met, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, []).
-fixture_row(certification_body_on_last_day_of_period, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body_in_good_standing, []).
-fixture_row(certification_body_day_after_last_day_of_period, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 2)), certification_body_in_good_standing, []).
-fixture_row(certification_body_leap_day_start_on_last_day, accreditation(certification_body, date(2020, 2, 29), date(2025, 2, 28)), certification_body_in_good_standing, []).
-fixture_row(certification_body_leap_day_start_day_after_last_day, accreditation(certification_body, date(2020, 2, 29), date(2025, 3, 1)), certification_body_in_good_standing, []).
-fixture_row(certification_body_checked_before_accreditation_day, accreditation(certification_body, date(2020, 1, 1), date(2019, 12, 31)), certification_body_in_good_standing, []).
-fixture_row(certification_body_period_beyond_calendar, accreditation(certification_body, date(9998, 1, 1), date(9999, 12, 31)), certification_body_in_good_standing, []).
-fixture_row(certification_body_accredited_by_both_entities, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_accrediting_entity, both_named_entities)]).
-fixture_row(certification_body_accredited_by_other_entity, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_accrediting_entity, other_entity)]).
-fixture_row(certification_body_accreditation_revoked, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_accreditation_revoked, true)]).
-fixture_row(certification_body_criteria_undertaking_missing, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_undertook_to_respect_approved_criteria, false)]).
-fixture_row(certification_body_actions_infringe, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_actions_infringe_regulation, true)]).
-fixture_row(certification_body_conflict_unsure, accreditation(certification_body, date(2020, 1, 1), date(2024, 6, 1)), certification_body_in_good_standing, [set_value(certification_body_no_conflict_of_interests_demonstrated, unsure)]).
-fixture_row(input_duplicate_and_unknown, code, duplicate_and_unknown, []).
-fixture_row(input_attested_value, code, attested_value, []).
-fixture_row(input_crisp_key_unsure, code, crisp_key_unsure, []).
-fixture_row(input_judgement_key_unsure, code, judgement_key_unsure, []).
-
 gdpr_codes_and_certification_subject(Subject) :-
-    fixture_row(Subject, _, _, _).
+    subject_case(Subject, _Request, _BaseName, _Changes).
 
 gdpr_codes_and_certification_profile_for(Subject, Profile) :-
-    fixture_row(Subject, _, Base, Changes),
-    base_profile(Base, BaseProfile),
-    apply_changes(Changes, BaseProfile, Profile).
-
-apply_changes([], Profile, Profile).
-apply_changes([Change|Changes], Profile, Result) :-
-    apply_change(Change, Profile, Changed),
-    apply_changes(Changes, Changed, Result).
-
-apply_change(set_value(Key, Value), Profile, Changed) :-
-    without_key(Profile, Key, Rest),
-    append(Rest, [attribute(Key, Value)], Changed).
-apply_change(drop_key(Key), Profile, Changed) :-
-    without_key(Profile, Key, Changed).
-
-without_key([], _, []).
-without_key([attribute(ElementKey, _)|Elements], Key, Rest) :-
-    ElementKey == Key,
-    without_key(Elements, Key, Rest).
-without_key([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Rest]) :-
-    ElementKey \== Key,
-    without_key(Elements, Key, Rest).
+    subject_case(Subject, _Request, BaseName, Changes),
+    base_profile(BaseName, Base),
+    foldl(apply_change, Changes, Base, Profile).
 
 gdpr_codes_and_certification_assess(Subject, gdpr_codes_and_certification_verdict(Result, Citations)) :-
-    fixture_row(Subject, Query, _, _),
+    subject_case(Subject, Request, _BaseName, _Changes),
     gdpr_codes_and_certification_profile_for(Subject, Profile),
-    query_verdict(Query, Profile, Result, Citations).
+    answer_request(Request, Profile, Result, Citations).
 
-query_verdict(code, Profile, Result, Citations) :-
-    code_monitoring_status(Profile, Result, Citations).
-query_verdict(certification(IssuedOn, CheckDate), Profile, Result, Citations) :-
+answer_request(certification(IssuedOn, CheckDate), Profile, Result, Citations) :-
     certification_status(Profile, IssuedOn, CheckDate, Result, Citations).
-query_verdict(accreditation(Body, AccreditedOn, CheckDate), Profile, Result, Citations) :-
+answer_request(code, Profile, Result, Citations) :-
+    code_monitoring_status(Profile, Result, Citations).
+answer_request(accreditation(Body, AccreditedOn, CheckDate), Profile, Result, Citations) :-
     accreditation_status(Profile, Body, AccreditedOn, CheckDate, Result, Citations).
+
+apply_change(set(Key, Value), ProfileIn, ProfileOut) :-
+    without_key(ProfileIn, Key, Remaining),
+    append(Remaining, [attribute(Key, Value)], ProfileOut).
+apply_change(drop(Key), ProfileIn, ProfileOut) :-
+    without_key(ProfileIn, Key, ProfileOut).
+apply_change(repeat(Key, Value), ProfileIn, ProfileOut) :-
+    append(ProfileIn, [attribute(Key, Value)], ProfileOut).
+apply_change(merge(BaseName), ProfileIn, ProfileOut) :-
+    base_profile(BaseName, Extra),
+    append(ProfileIn, Extra, ProfileOut).
+
+without_key([], _Key, []).
+without_key([attribute(Key, _Value)|Attributes], Key, Remaining) :-
+    without_key(Attributes, Key, Remaining).
+without_key([attribute(OtherKey, Value)|Attributes], Key, [attribute(OtherKey, Value)|Remaining]) :-
+    dif(OtherKey, Key),
+    without_key(Attributes, Key, Remaining).
+
+base_profile(certification, [attribute(certification_issuer, competent_supervisory_authority), attribute(certification_criteria_approved, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
+base_profile(certification_body_issuer, [attribute(certification_issuer, certification_body), attribute(certification_body_accredited, true), attribute(certification_criteria_approved, true), attribute(supervisory_authority_informed_before_issue_or_renewal, true), attribute(certification_withdrawn, false), attribute(certification_requirements_not_met, false), attribute(certification_holder_not_subject_to_regulation, false)]).
+base_profile(code, [attribute(processing_by_public_authority_or_body, false), attribute(code_prepared_by_body_representing_controllers_or_processors, true), attribute(code_approved_by_competent_supervisory_authority, true), attribute(code_contains_monitoring_mechanisms, true), attribute(monitoring_body_accredited, true), attribute(code_adhered_to_by_party_not_subject_to_regulation, false)]).
+base_profile(monitoring_body, [attribute(monitoring_body_accreditation_revoked, false), attribute(monitoring_body_independence_and_expertise_demonstrated, true), attribute(monitoring_body_eligibility_monitoring_and_review_procedures_established, true), attribute(monitoring_body_complaint_procedures_and_structures_established, true), attribute(monitoring_body_no_conflict_of_interests_demonstrated, true), attribute(monitoring_body_actions_infringe_regulation, false)]).
+base_profile(certification_body, [attribute(certification_body_accreditation_revoked, false), attribute(certification_body_accrediting_entity, national_accreditation_body), attribute(certification_body_independence_and_expertise_demonstrated, true), attribute(certification_body_undertook_to_respect_approved_criteria, true), attribute(certification_body_issuing_review_and_withdrawal_procedures_established, true), attribute(certification_body_complaint_procedures_and_structures_established, true), attribute(certification_body_no_conflict_of_interests_demonstrated, true), attribute(certification_body_actions_infringe_regulation, false)]).
+
+subject_case(certification_within_maximum_period, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, []).
+subject_case(certification_on_last_day_of_period, certification(date(2024, 1, 1), date(2027, 1, 1)), certification, []).
+subject_case(certification_day_after_last_day_of_period, certification(date(2024, 1, 1), date(2027, 1, 2)), certification, []).
+subject_case(certification_leap_day_start_on_last_day, certification(date(2024, 2, 29), date(2027, 2, 28)), certification, []).
+subject_case(certification_leap_day_start_day_after_last_day, certification(date(2024, 2, 29), date(2027, 3, 1)), certification, []).
+subject_case(certification_checked_on_issue_day, certification(date(2024, 1, 1), date(2024, 1, 1)), certification, []).
+subject_case(certification_checked_day_before_issue, certification(date(2024, 1, 1), date(2023, 12, 31)), certification, []).
+subject_case(certification_period_ending_beyond_year_9999, certification(date(9998, 6, 1), date(9999, 12, 31)), certification, []).
+subject_case(certification_by_other_issuer, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_issuer, other_issuer)]).
+subject_case(certification_by_accredited_certification_body, certification(date(2024, 1, 1), date(2026, 12, 31)), certification_body_issuer, []).
+subject_case(certification_by_unaccredited_certification_body, certification(date(2024, 1, 1), date(2026, 12, 31)), certification_body_issuer, [set(certification_body_accredited, false)]).
+subject_case(certification_issued_without_informing_authority, certification(date(2024, 1, 1), date(2026, 12, 31)), certification_body_issuer, [set(supervisory_authority_informed_before_issue_or_renewal, false)]).
+subject_case(certification_criteria_not_approved, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_criteria_approved, false)]).
+subject_case(certification_withdrawn_by_issuer, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_withdrawn, true)]).
+subject_case(certification_requirements_no_longer_met, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_requirements_not_met, true)]).
+subject_case(certification_requirements_unsure, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_requirements_not_met, unsure)]).
+subject_case(certification_transfer_conditions_met, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_holder_not_subject_to_regulation, true), set(certification_holder_binding_commitments_made, true)]).
+subject_case(certification_transfer_without_commitments, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_holder_not_subject_to_regulation, true), set(certification_holder_binding_commitments_made, false)]).
+subject_case(certification_transfer_criteria_not_approved, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_criteria_approved, false), set(certification_holder_not_subject_to_regulation, true), set(certification_holder_binding_commitments_made, true)]).
+subject_case(certification_withdrawn_beside_transfer_conditions_met, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_withdrawn, true), set(certification_holder_not_subject_to_regulation, true), set(certification_holder_binding_commitments_made, true)]).
+subject_case(certification_issuer_missing, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [drop(certification_issuer)]).
+subject_case(certification_body_accreditation_key_missing, certification(date(2024, 1, 1), date(2026, 12, 31)), certification_body_issuer, [drop(certification_body_accredited)]).
+subject_case(certification_transfer_commitments_missing, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_holder_not_subject_to_regulation, true)]).
+subject_case(certification_transfer_absence_beats_validity_judgement, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_requirements_not_met, unsure), drop(certification_holder_not_subject_to_regulation)]).
+subject_case(certification_with_unread_code_keys, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [merge(code)]).
+subject_case(certification_invalid_issue_date, certification(date(2023, 2, 29), date(2025, 1, 1)), certification, []).
+subject_case(certification_check_date_beyond_year_9999, certification(date(2024, 1, 1), date(10000, 1, 1)), certification, []).
+subject_case(certification_duplicate_key, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [repeat(certification_withdrawn, true)]).
+subject_case(certification_attested_value, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [set(certification_withdrawn, attested(false))]).
+subject_case(certification_unknown_key, certification(date(2024, 1, 1), date(2026, 12, 31)), certification, [repeat(certification_seal_colour, blue)]).
+subject_case(code_monitored_by_accredited_body, code, code, []).
+subject_case(code_for_public_authority_processing, code, code, [set(processing_by_public_authority_or_body, true)]).
+subject_case(code_not_prepared_by_representative_body, code, code, [set(code_prepared_by_body_representing_controllers_or_processors, false)]).
+subject_case(code_without_approval, code, code, [set(code_approved_by_competent_supervisory_authority, false)]).
+subject_case(code_without_monitoring_mechanisms, code, code, [set(code_contains_monitoring_mechanisms, false)]).
+subject_case(code_without_accredited_monitoring_body, code, code, [set(monitoring_body_accredited, false)]).
+subject_case(code_transfer_conditions_met, code, code, [set(code_adhered_to_by_party_not_subject_to_regulation, true), set(code_has_general_validity, true), set(code_adherent_binding_commitments_made, true)]).
+subject_case(code_transfer_without_general_validity, code, code, [set(code_adhered_to_by_party_not_subject_to_regulation, true), set(code_has_general_validity, false), set(code_adherent_binding_commitments_made, true)]).
+subject_case(code_transfer_adherence_missing, code, code, [drop(code_adhered_to_by_party_not_subject_to_regulation)]).
+subject_case(code_preparation_unsure, code, code, [set(code_prepared_by_body_representing_controllers_or_processors, unsure)]).
+subject_case(code_preparation_unsure_then_approval_missing, code, code, [set(code_prepared_by_body_representing_controllers_or_processors, unsure), drop(code_approved_by_competent_supervisory_authority)]).
+subject_case(code_preparation_unsure_then_not_approved, code, code, [set(code_prepared_by_body_representing_controllers_or_processors, unsure), set(code_approved_by_competent_supervisory_authority, false)]).
+subject_case(code_for_public_authority_beside_monitoring_body, code, code, [set(processing_by_public_authority_or_body, true), merge(monitoring_body)]).
+subject_case(monitoring_body_conditions_met, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, []).
+subject_case(monitoring_body_checked_on_accreditation_day, accreditation(monitoring_body, date(2020, 1, 1), date(2020, 1, 1)), monitoring_body, []).
+subject_case(monitoring_body_checked_day_before_accreditation, accreditation(monitoring_body, date(2020, 1, 1), date(2019, 12, 31)), monitoring_body, []).
+subject_case(monitoring_body_with_revoked_accreditation, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_accreditation_revoked, true)]).
+subject_case(monitoring_body_complaint_procedures_missing, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_complaint_procedures_and_structures_established, false)]).
+subject_case(monitoring_body_with_infringing_actions, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_actions_infringe_regulation, true)]).
+subject_case(monitoring_body_independence_unsure, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_independence_and_expertise_demonstrated, unsure)]).
+subject_case(monitoring_body_no_conflict_unsure, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_no_conflict_of_interests_demonstrated, unsure)]).
+subject_case(monitoring_body_infringement_unsure, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [set(monitoring_body_actions_infringe_regulation, unsure)]).
+subject_case(monitoring_body_revocation_key_missing, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), monitoring_body, [drop(monitoring_body_accreditation_revoked)]).
+subject_case(monitoring_body_beside_public_authority_code, accreditation(monitoring_body, date(2020, 1, 1), date(2030, 1, 1)), code, [set(processing_by_public_authority_or_body, true), merge(monitoring_body)]).
+subject_case(certification_body_conditions_met_on_last_day, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, []).
+subject_case(certification_body_day_after_last_day, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 2)), certification_body, []).
+subject_case(certification_body_checked_day_before_accreditation, accreditation(certification_body, date(2020, 1, 1), date(2019, 12, 31)), certification_body, []).
+subject_case(certification_body_leap_day_start_on_last_day, accreditation(certification_body, date(2020, 2, 29), date(2025, 2, 28)), certification_body, []).
+subject_case(certification_body_leap_day_start_day_after_last_day, accreditation(certification_body, date(2020, 2, 29), date(2025, 3, 1)), certification_body, []).
+subject_case(certification_body_with_revoked_accreditation, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_accreditation_revoked, true)]).
+subject_case(certification_body_accredited_by_other_entity, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_accrediting_entity, other_entity)]).
+subject_case(certification_body_accredited_by_both_named_entities, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_accrediting_entity, both_named_entities)]).
+subject_case(certification_body_accrediting_entity_missing, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [drop(certification_body_accrediting_entity)]).
+subject_case(certification_body_conflict_of_interests_not_excluded, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_no_conflict_of_interests_demonstrated, false)]).
+subject_case(certification_body_with_infringing_actions, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_actions_infringe_regulation, true)]).
+subject_case(certification_body_independence_unsure, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_independence_and_expertise_demonstrated, unsure)]).
+subject_case(certification_body_no_conflict_unsure, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_no_conflict_of_interests_demonstrated, unsure)]).
+subject_case(certification_body_infringement_unsure, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_actions_infringe_regulation, unsure)]).
+subject_case(certification_body_false_point_beside_unsure, accreditation(certification_body, date(2020, 1, 1), date(2025, 1, 1)), certification_body, [set(certification_body_independence_and_expertise_demonstrated, unsure), set(certification_body_undertook_to_respect_approved_criteria, false)]).
+subject_case(certification_body_unknown_body_argument, accreditation(auditor, date(2020, 1, 1), date(2025, 1, 1)), certification_body, []).

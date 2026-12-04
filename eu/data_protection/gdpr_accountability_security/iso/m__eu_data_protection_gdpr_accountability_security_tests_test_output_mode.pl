@@ -4,110 +4,114 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__eu_data_protection_gdpr_accountability_security_gdpr_accountability_security, [decide_gdpr_accountability_security/2, gdpr_accountability_security_status/2, gdpr_accountability_security_checklist/2, duty_status/5, non_binding_items/3, joint_controller_arrangement/3, joint_controller_arrangement_content/4]).
+:- use_module(m__eu_data_protection_gdpr_accountability_security_gdpr_accountability_security, [decide_gdpr_accountability_security/2, gdpr_accountability_security_status/2, duty_status/5, non_binding_items/3, joint_controller_arrangement/3, joint_controller_arrangement_content/4]).
 :- use_module(m__eu_data_protection_gdpr_accountability_security_fixtures, [gdpr_accountability_security_profile_for/2]).
+:- use_module(m__eu_data_protection_gdpr_accountability_security_kernel, [gdpr_accountability_security_input_problems/2]).
 
-true_statement(attested(true, attestation(host_system, attestation_time, controller_statement, none))).
+false_statement(attested(false, attestation(data_protection_officer, attested_moment, statement_supplied, none))).
 
-false_statement(attested(false, attestation(host_system, attestation_time, controller_statement, none))).
+true_statement(attested(true, attestation(data_protection_officer, attested_moment, statement_supplied, none))).
 
-expected_status(all_statements_true, compliant).
-expected_status(security_statement_false, not_compliant).
-expected_status(accountability_statement_absent, review_required).
-expected_status(by_default_storage_aspect_false, not_compliant).
-expected_status(by_default_all_aspects_true, compliant).
-expected_status(by_default_crisp_fact_false, not_compliant).
-expected_status(by_default_crisp_fact_true, compliant).
-expected_status(joint_arrangement_in_place, compliant).
-expected_status(joint_arrangement_missing, compliant).
-expected_status(joint_controllers_unsure, compliant).
-expected_status(not_joint_controllers, compliant).
-expected_status(joint_law_sets_responsibilities, compliant).
-expected_status(joint_law_key_absent, compliant).
-expected_status(content_requirements_met, compliant).
-expected_status(content_essence_not_available, compliant).
-expected_status(content_roles_statement_false, compliant).
-expected_status(content_roles_statement_absent, compliant).
-expected_status(duplicated_accountability_statement, input_problems([duplicate_key(accountability_demonstrated)])).
-expected_status(unknown_key_present, input_problems([unknown_key(controller_location)])).
-expected_status(wrong_type_judgement, input_problems([wrong_type(controllers_jointly_determine_purposes_and_means)])).
-
-subject_statuses(Subject, Statuses) :-
-    gdpr_accountability_security_profile_for(Subject, Profile),
-    findall(Status, gdpr_accountability_security_status(Profile, Status), Statuses).
-
-test(every_subject_yields_its_one_status) :-
-    findall(Subject - Statuses, (expected_status(Subject, _), subject_statuses(Subject, Statuses)), Answers),
-    findall(Subject - [Status], expected_status(Subject, Status), Expected),
-    Answers == Expected.
-test(the_verdict_carries_a_citation) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
-    decide_gdpr_accountability_security(Profile, gdpr_accountability_security_verdict(compliant, [_FirstCitation|_OtherCitations])).
-test(the_checklist_cites_every_duty) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
-    findall(Items, gdpr_accountability_security_checklist(Profile, Items), Answers),
-    Answers == [[item(accountability, met, cite(eu_reg_2016_679_art_5_2)), item(controller_measures, met, cite(eu_reg_2016_679_art_24_1)), item(data_protection_policies, met, cite(eu_reg_2016_679_art_24_2)), item(data_protection_by_design, met, cite(eu_reg_2016_679_art_25_1)), item(data_protection_by_default, met, cite(eu_reg_2016_679_art_25_2)), item(security_of_processing, met, cite(eu_reg_2016_679_art_32_1)), item(processing_on_instructions, met, cite(eu_reg_2016_679_art_32_4))]].
-test(the_checklist_marks_an_absent_statement_unknown) :-
-    gdpr_accountability_security_profile_for(accountability_statement_absent, Profile),
-    gdpr_accountability_security_checklist(Profile, [item(accountability, unknown([accountability_demonstrated]), cite(eu_reg_2016_679_art_5_2))|_]).
-test(the_duty_argument_enumerates_each_duty_once) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
-    findall(Duty - Result, duty_status(Profile, Duty, Result, _, _), Answers),
-    clausal_msort(Answers, Sorted),
-    Sorted == [accountability - met, controller_measures - met, data_protection_by_default - met, data_protection_by_design - met, data_protection_policies - met, processing_on_instructions - met, security_of_processing - met].
-test(an_absent_statement_reads_out_its_referral) :-
-    findall(Result - Basis - Citations, duty_status([], accountability, Result, Basis, Citations), Answers),
-    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_5_2), cite(controller_compliance_demonstration)), [resolution(cite(controller_compliance_demonstration), not_attempted), inputs_relied_on([accountability_demonstrated - absent])]) - [] - []].
-test(a_false_aspect_reads_out_its_statement) :-
-    gdpr_accountability_security_profile_for(by_default_storage_aspect_false, Profile),
-    false_statement(FalseStatement),
+test(the_baseline_profile_yields_exactly_one_status) :-
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
+    findall(Status, gdpr_accountability_security_status(Profile, Status), Statuses),
+    Statuses == [all_duties_met].
+test(the_verdict_carries_every_duty_citation) :-
+    gdpr_accountability_security_profile_for(all_duties_attested_true, Profile),
+    findall(Citations, decide_gdpr_accountability_security(Profile, gdpr_accountability_security_verdict(all_duties_met, Citations)), [Citations]),
+    length(Citations, 8),
+    member(cite(eu_reg_2016_679_art_32_2), Citations).
+test(an_input_problem_verdict_has_no_citation) :-
+    findall(Verdict, decide_gdpr_accountability_security(not_a_profile, Verdict), Verdicts),
+    Verdicts == [gdpr_accountability_security_verdict(input_problems([wrong_type(profile)]), [])].
+test(each_duty_answers_once_on_the_empty_profile) :-
+    findall(Duty - Result, (member(Duty, [accountability, controller_measures, data_protection_policies, data_protection_by_design, data_protection_by_default, security_of_processing, processing_on_instructions]), duty_status([], Duty, Result, _, _)), Answers),
+    length(Answers, 7).
+test(processing_on_instructions_referral_is_read_out) :-
+    findall(Result - Basis - Citations, duty_status([], processing_on_instructions, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_32_4), cite(processing_instructions_statement)), [resolution(cite(processing_instructions_statement), not_attempted), inputs_relied_on([authorised_persons_process_only_on_instructions - absent])]) - [] - []].
+test(the_first_false_cut_key_is_read_out_alone) :-
+    gdpr_accountability_security_profile_for(by_default_two_cut_keys_false, Profile),
+    false_statement(Statement),
     findall(Result - Basis - Citations, duty_status(Profile, data_protection_by_default, Result, Basis, Citations), Answers),
-    Answers == [not_met - [outside_fact(by_default_storage_period_limited_to_necessary, FalseStatement)] - [cite(eu_reg_2016_679_art_25_2)]].
-test(the_first_false_aspect_alone_decides) :-
-    false_statement(FalseStatement),
-    Profile = [attribute(by_default_accessibility_limited_to_necessary, FalseStatement), attribute(by_default_amount_collected_limited_to_necessary, FalseStatement)],
-    findall(Basis, duty_status(Profile, data_protection_by_default, not_met, Basis, _), Answers),
-    Answers == [[outside_fact(by_default_amount_collected_limited_to_necessary, FalseStatement)]].
-test(a_false_aspect_overrides_a_true_overall_statement) :-
-    true_statement(TrueStatement),
-    false_statement(FalseStatement),
-    Profile = [attribute(by_default_only_necessary_data_processed, TrueStatement), attribute(by_default_extent_of_processing_limited_to_necessary, FalseStatement)],
-    findall(Result, duty_status(Profile, data_protection_by_default, Result, _, _), Answers),
-    Answers == [not_met].
-test(the_accountability_principles_are_listed_in_order) :-
-    findall(Items, non_binding_items([], accountability_principles, Items), Answers),
-    Answers == [[non_binding_item(lawfulness_fairness_transparency, cite(eu_reg_2016_679_art_5_1_a)), non_binding_item(purpose_limitation, cite(eu_reg_2016_679_art_5_1_b)), non_binding_item(data_minimisation, cite(eu_reg_2016_679_art_5_1_c)), non_binding_item(accuracy, cite(eu_reg_2016_679_art_5_1_d)), non_binding_item(storage_limitation, cite(eu_reg_2016_679_art_5_1_e)), non_binding_item(integrity_and_confidentiality, cite(eu_reg_2016_679_art_5_1_f))]].
-test(the_security_examples_are_listed_in_order) :-
+    Answers == [not_met - [outside_fact(by_default_extent_of_processing_limited_to_necessary, Statement)] - [cite(eu_reg_2016_679_art_25_2)]].
+test(true_cut_keys_leave_the_overall_statement_to_decide) :-
+    gdpr_accountability_security_profile_for(by_default_all_cut_keys_true, Profile),
+    true_statement(Statement),
+    findall(Result - Basis - Citations, duty_status(Profile, data_protection_by_default, Result, Basis, Citations), Answers),
+    Answers == [met - [outside_fact(by_default_only_necessary_data_processed, Statement)] - [cite(eu_reg_2016_679_art_25_2)]].
+test(input_problems_are_read_out_by_duty_status) :-
+    gdpr_accountability_security_profile_for(duplicate_key_profile, Profile),
+    findall(Result - Basis - Citations, duty_status(Profile, accountability, Result, Basis, Citations), Answers),
+    Answers == [input_problems([duplicate_key(arrangement_between_controllers_exists)]) - [] - []].
+test(security_measures_are_one_solution) :-
     findall(Items, non_binding_items([], security_measures, Items), Answers),
     Answers == [[non_binding_item(pseudonymisation_and_encryption, cite(eu_reg_2016_679_art_32_1_a)), non_binding_item(confidentiality_integrity_availability_resilience, cite(eu_reg_2016_679_art_32_1_b)), non_binding_item(restore_availability_and_access, cite(eu_reg_2016_679_art_32_1_c)), non_binding_item(regular_testing_assessing_evaluating, cite(eu_reg_2016_679_art_32_1_d))]].
-test(every_arrangement_subject_reads_out_once) :-
-    findall(Subject - Answers, (expected_arrangement(Subject, _, _), gdpr_accountability_security_profile_for(Subject, Profile), findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers)), Got),
-    findall(Subject - [Result - Citations], expected_arrangement(Subject, Result, Citations), Expected),
-    Got == Expected.
-test(the_content_requirements_read_out_met) :-
-    gdpr_accountability_security_profile_for(content_requirements_met, Profile),
-    true_statement(TrueStatement),
+test(non_binding_items_read_out_input_problems_alone) :-
+    findall(Items, non_binding_items(not_a_profile, accountability_principles, Items), Answers),
+    Answers == [input_problems([wrong_type(profile)])].
+test(arrangement_in_place_is_read_out) :-
+    gdpr_accountability_security_profile_for(joint_controllers_arrangement_in_place, Profile),
+    findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers),
+    Answers == [arrangement_in_place - [cite(eu_reg_2016_679_art_26_1)]].
+test(law_sets_responsibilities_is_read_out) :-
+    gdpr_accountability_security_profile_for(joint_controllers_law_sets_responsibilities, Profile),
+    findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers),
+    Answers == [arrangement_not_required - [cite(eu_reg_2016_679_art_26_1)]].
+test(not_joint_controllers_is_read_out) :-
+    gdpr_accountability_security_profile_for(not_joint_controllers, Profile),
+    findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers),
+    Answers == [not_joint_controllers - [cite(eu_reg_2016_679_art_26_1)]].
+test(unsure_with_law_absent_names_the_law_key) :-
+    gdpr_accountability_security_profile_for(joint_controllers_unsure_law_absent, Profile),
+    findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers),
+    Answers == [indeterminate([responsibilities_set_by_union_or_member_state_law]) - []].
+test(unsure_with_all_facts_goes_to_a_lawyer) :-
+    gdpr_accountability_security_profile_for(joint_controllers_unsure_with_all_facts, Profile),
+    findall(Result - Citations, joint_controller_arrangement(Profile, Result, Citations), Answers),
+    Answers == [needs_legal_review(open_textured(controllers_jointly_determine_purposes_and_means, cite(eu_reg_2016_679_art_26_1)), [inputs_relied_on([controllers_jointly_determine_purposes_and_means - unsure])]) - []].
+test(essence_false_is_read_out_with_empty_basis) :-
+    gdpr_accountability_security_profile_for(arrangement_content_essence_false, Profile),
     findall(Result - Basis - Citations, joint_controller_arrangement_content(Profile, Result, Basis, Citations), Answers),
-    Answers == [content_requirements_met - [outside_fact(arrangement_reflects_roles_and_relationships, TrueStatement)] - [cite(eu_reg_2016_679_art_26_2)]].
-test(the_content_roles_statement_absent_reads_out_its_referral) :-
-    gdpr_accountability_security_profile_for(content_roles_statement_absent, Profile),
+    Answers == [content_requirements_not_met - [] - [cite(eu_reg_2016_679_art_26_2)]].
+test(roles_false_is_read_out_with_the_statement) :-
+    gdpr_accountability_security_profile_for(arrangement_content_roles_false, Profile),
+    false_statement(Statement),
+    findall(Result - Basis - Citations, joint_controller_arrangement_content(Profile, Result, Basis, Citations), Answers),
+    Answers == [content_requirements_not_met - [outside_fact(arrangement_reflects_roles_and_relationships, Statement)] - [cite(eu_reg_2016_679_art_26_2)]].
+test(roles_absent_is_read_out_as_a_referral) :-
+    gdpr_accountability_security_profile_for(arrangement_content_roles_absent, Profile),
     findall(Result - Basis - Citations, joint_controller_arrangement_content(Profile, Result, Basis, Citations), Answers),
     Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_26_2), cite(arrangement_roles_statement)), [resolution(cite(arrangement_roles_statement), not_attempted), inputs_relied_on([arrangement_reflects_roles_and_relationships - absent])]) - [] - []].
-test(the_content_essence_absent_reads_out_indeterminate) :-
-    gdpr_accountability_security_profile_for(all_statements_true, Profile),
-    findall(Result - Basis - Citations, joint_controller_arrangement_content(Profile, Result, Basis, Citations), Answers),
+test(essence_absent_on_the_empty_profile_is_indeterminate) :-
+    findall(Result - Basis - Citations, joint_controller_arrangement_content([], Result, Basis, Citations), Answers),
     Answers == [indeterminate([essence_of_arrangement_made_available]) - [] - []].
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    findall(Problems, gdpr_accountability_security_input_problems(_, Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+test(a_partial_list_is_not_an_attribute_list) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true)|_], Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+test(a_foreign_element_is_not_an_attribute_list) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(essence_of_arrangement_made_available, true), stray_element], Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+test(a_number_key_is_an_unknown_key) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(42, true)], Problems), Answers),
+    Answers == [[unknown_key(42)]].
+test(an_unbound_key_is_an_unknown_key_as_given) :-
+    gdpr_accountability_security_input_problems([attribute(Key, true)], Problems),
+    Problems == [unknown_key(Key)].
+test(a_duplicate_key_is_never_also_wrong_type) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(arrangement_between_controllers_exists, true), attribute(arrangement_between_controllers_exists, banana)], Problems), Answers),
+    Answers == [[duplicate_key(arrangement_between_controllers_exists)]].
+test(problems_follow_the_contract_key_order_then_unknown_keys) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(surprise_entry, 1), attribute(essence_of_arrangement_made_available, unsure), attribute(accountability_demonstrated, yes), attribute(surprise_entry, 2)], Problems), Answers),
+    Answers == [[wrong_type(accountability_demonstrated), wrong_type(essence_of_arrangement_made_available), unknown_key(surprise_entry)]].
+test(any_ground_evidence_is_accepted) :-
+    findall(Problems, gdpr_accountability_security_input_problems([attribute(accountability_demonstrated, attested(true, attestation(someone, sometime, because, other_evidence(kind))))], Problems), Answers),
+    Answers == [[]].
 
-expected_arrangement(all_statements_true, indeterminate([controllers_jointly_determine_purposes_and_means]), []).
-expected_arrangement(not_joint_controllers, not_joint_controllers, [cite(eu_reg_2016_679_art_26_1)]).
-expected_arrangement(joint_law_key_absent, indeterminate([responsibilities_set_by_union_or_member_state_law]), []).
-expected_arrangement(joint_law_sets_responsibilities, arrangement_not_required, [cite(eu_reg_2016_679_art_26_1)]).
-expected_arrangement(joint_arrangement_in_place, arrangement_in_place, [cite(eu_reg_2016_679_art_26_1)]).
-expected_arrangement(joint_arrangement_missing, arrangement_missing, [cite(eu_reg_2016_679_art_26_1)]).
-expected_arrangement(joint_controllers_unsure, needs_legal_review(open_textured(controllers_jointly_determine_purposes_and_means, cite(eu_reg_2016_679_art_26_1)), [inputs_relied_on([controllers_jointly_determine_purposes_and_means - unsure])]), []).
-
-cp_test_names([every_subject_yields_its_one_status, the_verdict_carries_a_citation, the_checklist_cites_every_duty, the_checklist_marks_an_absent_statement_unknown, the_duty_argument_enumerates_each_duty_once, an_absent_statement_reads_out_its_referral, a_false_aspect_reads_out_its_statement, the_first_false_aspect_alone_decides, a_false_aspect_overrides_a_true_overall_statement, the_accountability_principles_are_listed_in_order, the_security_examples_are_listed_in_order, every_arrangement_subject_reads_out_once, the_content_requirements_read_out_met, the_content_roles_statement_absent_reads_out_its_referral, the_content_essence_absent_reads_out_indeterminate]).
+cp_test_names([the_baseline_profile_yields_exactly_one_status, the_verdict_carries_every_duty_citation, an_input_problem_verdict_has_no_citation, each_duty_answers_once_on_the_empty_profile, processing_on_instructions_referral_is_read_out, the_first_false_cut_key_is_read_out_alone, true_cut_keys_leave_the_overall_statement_to_decide, input_problems_are_read_out_by_duty_status, security_measures_are_one_solution, non_binding_items_read_out_input_problems_alone, arrangement_in_place_is_read_out, law_sets_responsibilities_is_read_out, not_joint_controllers_is_read_out, unsure_with_law_absent_names_the_law_key, unsure_with_all_facts_goes_to_a_lawyer, essence_false_is_read_out_with_empty_basis, roles_false_is_read_out_with_the_statement, roles_absent_is_read_out_as_a_referral, essence_absent_on_the_empty_profile_is_indeterminate, an_unbound_profile_is_not_an_attribute_list, a_partial_list_is_not_an_attribute_list, a_foreign_element_is_not_an_attribute_list, a_number_key_is_an_unknown_key, an_unbound_key_is_an_unknown_key_as_given, a_duplicate_key_is_never_also_wrong_type, problems_follow_the_contract_key_order_then_unknown_keys, any_ground_evidence_is_accepted]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

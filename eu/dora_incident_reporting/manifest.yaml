@@ -1,0 +1,559 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/dora_incident_reporting
+shape_family: temporal
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). This list is the SINGLE SOURCE OF TRUTH for the
+# module list. The scaffold writes it. auto/pkginit.py (package facade),
+# auto/phases.py (per-phase file lists) and auto/gates.py (atom hints) all
+# read it from here.
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "dora_incident_reporting"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule, in
+# sync with the :- module(...) export lists that the package facade
+# re-exports. The twelve profile key atoms, the judgement value unsure, and
+# the result atoms and constructors are package-root attributes. They are
+# exported as predicates by queries.clausal.
+public_interface:
+  # -- kernel.clausal --
+  # -- citations.clausal --
+  - "citation/2"
+  # -- dora_incident_reporting.clausal --
+  - "decide_dora_incident_reporting/2"
+  - "dora_incident_reporting_status/2"
+  - "dora_incident_reporting_checklist/2"
+  - "dora_incident_reporting_decision_resolvable/1"
+  - "dora_incident_reporting_status_values/1"
+  - "major_ict_incident_status/3"
+  - "dora_reporting_steps/2"
+  - "client_information_status/3"
+  - "initial_notification_timeliness/5"
+  - "intermediate_report_timeliness/3"
+  # -- queries.clausal --
+  - "dora_incident_reporting_profile_keys/1"
+  - "dora_incident_reporting_input_problems/2"
+  - "dora_incident_reporting_what_if/4"
+  - "critical_services_affected/0"
+  - "data_losses_malicious_access_threshold_met/0"
+  - "clients_financial_counterparts_and_transactions_threshold_met/0"
+  - "reputational_impact_threshold_met/0"
+  - "duration_and_service_downtime_threshold_met/0"
+  - "geographical_spread_threshold_met/0"
+  - "data_losses_impact_threshold_met/0"
+  - "economic_impact_threshold_met/0"
+  - "impact_on_financial_interests_of_clients/0"
+  - "initial_notification_weekend_extension/0"
+  - "intermediate_report_weekend_extension/0"
+  - "incident_classified_as_major/0"
+  - "unsure/0"
+  - "initial_notification/0"
+  - "intermediate_report/0"
+  - "updated_intermediate_report/0"
+  - "final_report/0"
+  - "when_regular_activities_recovered/0"
+  - "hour_limit/0"
+  - "major/0"
+  - "not_major/0"
+  - "inform_clients/0"
+  - "no_client_information_duty/0"
+  - "on_time/0"
+  - "step_due/3"
+  - "hours_after_classification_and_awareness/2"
+  - "hours_after_initial_notification/1"
+  - "months_after_latest_intermediate_report/1"
+  - "late/1"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- fixtures.clausal --
+  - "dora_incident_reporting_subject/1"
+  - "dora_incident_reporting_profile_for/2"
+  - "dora_incident_reporting_assess/2"
+
+# Independence classification: there is no external scorer yet. The only
+# check is a differential one by the same author. Upgrade this when an
+# external anchor lands.
+independence: no_external_scorer
+
+# Shared backbone packages this domain imports: none. The slice uses the
+# kit module formalize_lib only.
+uses: []
+
+scope: >-
+  Reporting of major ICT-related incidents by financial entities under
+  Article 19 of Regulation (EU) 2022/2554 (DORA). The classification of an
+  incident as major comes from Articles 6, 8(1) and 9 of Commission
+  Delegated Regulation (EU) 2024/1772. The time limits come from Article
+  5(1), (2) and (4) to (6) of Commission Delegated Regulation (EU)
+  2025/301. The pinned texts are the original OJ texts as published.
+  The order decides five things for ONE ICT-related incident of a financial
+  entity to which Article 19 applies.
+  (1) Whether the incident is major (2024/1772 Art 8(1)), or whether the
+  entity recorded it as classified major (DORA Art 18(1)).
+  (2) Which reports are due and their limits (DORA Art 19(4), 2025/301
+  Art 5(1)).
+  (3) Whether the clients must be informed (DORA Art 19(3), first
+  sentence).
+  (4) Whether the initial notification was submitted in time (Art 5(1)(a)
+  and (2), and the weekend rule of Art 5(4) to (6)).
+  (5) Whether the intermediate report was submitted in time (Art 5(1)(b)
+  and the weekend rule).
+  Out of scope (deferred or excluded sets): who is a financial entity;
+  which competent authority receives the reports; the templates and the
+  content of the reports; recurring incidents; the computation of the
+  materiality figures; the end date of the final report's one-month period;
+  whether NIS2 applies instead or as well.
+  The open-textured judgements are the caller's: critical services, each
+  materiality threshold, and the impact on the financial interests of
+  clients. An unsure judgement that decides the answer goes to a lawyer.
+
+sources:
+  - "Regulation (EU) 2022/2554 (DORA), OJ L 333, 27.12.2022: Art 18(1) and Art 19(1), (3) and (4) (pinned unit text 32022R2554, sha256 cf50d8f023d23b2a56f535aaee0760eba7f1925ef08a9858c5c31d43d414f46b)"
+  - "Commission Delegated Regulation (EU) 2024/1772 (classification of ICT-related incidents): Art 6, Art 8(1), Art 9(1) to (6) (pinned unit text 32024R1772, sha256 ff97c2c669031563bfe256ae39a06f9d07b9136267577e447f1ac339265816c0)"
+  - "Commission Delegated Regulation (EU) 2025/301 (content and time limits of incident reports): Art 5(1), (2) and (4) to (6) (pinned unit text 32025R0301, sha256 052c6f97988fc7e0753c2fc64d7b9aa985b3aab309e4e6d7bfc54f11c4b83554)"
+
+query_interface:
+  2: "major_ict_incident_status/3"         # eligibility: major / not_major with citations; checklist dora_incident_reporting_checklist/2
+  15: "dora_reporting_steps/2"             # deadline: the reports due and their limits; the timeliness queries give the consequence of missing one
+  16: "dora_incident_reporting_what_if/4"  # what_if: evaluate again under an overridden key
+
+deferred_set:
+- what: headings_and_lead_words
+  partial: true
+  units:
+  - 32022R2554#art_019
+  - 32022R2554#parag_019.004
+  - 32024R1772#art_008
+  - 32024R1772#art_009
+  - 32025R0301#art_005
+  - 32025R0301#parag_005.001
+  reason: 'The lead words of DORA Art 19(4) (''Financial entities shall, within the
+    time limits to be laid down in accordance with Article 20, first paragraph, point
+    (a), point (ii), submit the following to the relevant competent authority:'')
+    carry no rule of their own: they introduce points (a) to (c), which are read,
+    and the time limits come from Delegated Regulation 2025/301 Art 5. The headings
+    of DORA Art 19 and of 2025/301 Art 5 and the lead words of 2025/301 Art 5(1) are
+    quoted with the units they head.'
+  consequence: 'None for a caller: the reports come from the points.'
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: authority_templates_and_transmission_words_of_article_19_1
+  partial: true
+  units:
+  - 32022R2554#parag_019.001
+  reason: DORA Art 19(1) is read for its duty (financial entities report major ICT-related
+    incidents, through the reports of paragraph 4). Its words on the relevant competent
+    authority (Article 46) and a single authority, the significant credit institutions
+    reporting to the national authority that transmits to the ECB, the templates of
+    Article 20, alternative means where a template is technically impossible, the
+    information the reports must include, and additional reporting to NIS2 authorities
+    or CSIRTs are not formalised (reading (14)).
+  consequence: No answer says to which authority, on which template or through which
+    channel a report goes.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: triggers_of_the_intermediate_and_final_reports
+  partial: true
+  units:
+  - 32022R2554#point_019.004_b
+  - 32022R2554#point_019.004_c
+  reason: 'Points (b) and (c) of DORA Art 19(4) are read for the reports they name.
+    The trigger ''as soon as the status of the original incident has changed significantly
+    or the handling ... has changed based on new information available'', the updated
+    notifications ''every time a relevant status update is available, as well as upon
+    a specific request of the competent authority'', and the conditions of the final
+    report (''when the root cause analysis has been completed ... and when the actual
+    impact figures are available to replace estimates'') are not formalised: the limits
+    of 2025/301 Art 5(1) are listed instead (readings (10) and (11); open questions
+    (Q8) and (Q16)).'
+  consequence: No answer says whether an earlier status change made the intermediate
+    report due before 72 hours, or whether the root cause analysis is complete.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: second_sentence_of_article_19_3
+  partial: true
+  units:
+  - 32022R2554#parag_019.003
+  reason: DORA Art 19(3) is read for its first sentence (reading (12)). Its words
+    'without undue delay as soon as they become aware of it' and 'about the measures
+    that have been taken to mitigate the adverse effects' are not checked, and its
+    second sentence (informing potentially affected clients of protection measures
+    in the case of a significant cyber threat) is not formalised (open question (Q14)).
+  consequence: No answer says when or with what content clients are informed, or covers
+    significant cyber threats.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: threshold_figures_computed_by_the_caller
+  partial: true
+  units:
+  - 32024R1772#point_009.001_a
+  - 32024R1772#point_009.001_b
+  - 32024R1772#point_009.001_c
+  - 32024R1772#point_009.001_d
+  - 32024R1772#point_009.001_e
+  - 32024R1772#point_009.001_f
+  - 32024R1772#point_009.003_a
+  - 32024R1772#point_009.003_b
+  reason: The figures of Art 9(1)(a) to (f) and 9(3)(a) and (b) of Delegated Regulation
+    2024/1772 (10 % of clients, 100 000 clients, 30 % of financial counterparts, 10
+    % of transactions by number and value, relevant clients, 24 hours of duration,
+    2 hours of downtime) are quoted, and each paragraph is read as ONE threshold key
+    that the caller fills in (reading (4); open question (Q9)).
+  consequence: The answers presuppose that the caller applied the figures correctly;
+    no figure is computed.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: measurement_of_the_criteria
+  units:
+  - 32024R1772#art_001
+  - 32024R1772#parag_001.001
+  - 32024R1772#parag_001.002
+  - 32024R1772#parag_001.003
+  - 32024R1772#parag_001.004
+  - 32024R1772#parag_001.005
+  - 32024R1772#art_002
+  - 32024R1772#parag_002.001
+  - 32024R1772#parag_002.002
+  - 32024R1772#point_002.001_a
+  - 32024R1772#point_002.001_b
+  - 32024R1772#point_002.001_c
+  - 32024R1772#point_002.001_d
+  - 32024R1772#art_003
+  - 32024R1772#parag_003.001
+  - 32024R1772#parag_003.002
+  - 32024R1772#art_004
+  - 32024R1772#point_004_a
+  - 32024R1772#point_004_b
+  - 32024R1772#point_004_c
+  - 32024R1772#art_005
+  - 32024R1772#point_005_a
+  - 32024R1772#point_005_b
+  - 32024R1772#point_005_c
+  - 32024R1772#point_005_d
+  - 32024R1772#art_007
+  - 32024R1772#parag_007.001
+  - 32024R1772#parag_007.002
+  - 32024R1772#parag_007.003
+  - 32024R1772#parag_007.004
+  - 32024R1772#point_007.001_a
+  - 32024R1772#point_007.001_b
+  - 32024R1772#point_007.001_c
+  - 32024R1772#point_007.001_d
+  - 32024R1772#point_007.001_e
+  - 32024R1772#point_007.001_f
+  - 32024R1772#point_007.001_g
+  - 32024R1772#point_007.001_h
+  - 32024R1772#point_007.002_a
+  - 32024R1772#point_007.002_b
+  - 32024R1772#point_007.002_c
+  reason: Arts 1 to 5 and 7 of Delegated Regulation 2024/1772 say how each criterion
+    is measured (clients, counterparts and transactions, including relevance and estimates;
+    reputational impact; duration and service downtime; geographical spread; data
+    losses; economic impact, its cost items and exclusions). They are applied by the
+    caller when it fills in the threshold keys (reading (4)).
+  consequence: The answers presuppose that the caller measured each criterion as these
+    Articles say.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: recurring_incidents
+  units:
+  - 32024R1772#parag_008.002
+  - 32024R1772#point_008.002_a
+  - 32024R1772#point_008.002_b
+  - 32024R1772#point_008.002_c
+  reason: 'Art 8(2) of Delegated Regulation 2024/1772 (recurring incidents counted
+    as one major incident; monthly assessment; not for microenterprises and Art 16(1)
+    entities) is not formalised: the order classifies one incident (reading (5); open
+    question (Q4)).'
+  consequence: 'A not_major answer is about the one incident only: it does NOT cover
+    a series of recurring incidents that together count as one major incident under
+    Art 8(2) (assessed monthly; not for microenterprises or the financial entities
+    of DORA Art 16(1)); no answer says whether such a series exists.'
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: content_of_the_reports
+  units:
+  - 32025R0301#art_001
+  - 32025R0301#point_001_a
+  - 32025R0301#point_001_b
+  - 32025R0301#point_001_c
+  - 32025R0301#point_001_d
+  - 32025R0301#point_001_e
+  - 32025R0301#point_001_f
+  - 32025R0301#point_001_g
+  - 32025R0301#art_002
+  - 32025R0301#point_002_a
+  - 32025R0301#point_002_b
+  - 32025R0301#point_002_c
+  - 32025R0301#point_002_d
+  - 32025R0301#point_002_e
+  - 32025R0301#point_002_f
+  - 32025R0301#point_002_g
+  - 32025R0301#point_002_h
+  - 32025R0301#point_002_i
+  - 32025R0301#point_002_j
+  - 32025R0301#art_003
+  - 32025R0301#point_003_a
+  - 32025R0301#point_003_b
+  - 32025R0301#point_003_c
+  - 32025R0301#point_003_d
+  - 32025R0301#point_003_e
+  - 32025R0301#point_003_f
+  - 32025R0301#point_003_g
+  - 32025R0301#point_003_h
+  - 32025R0301#point_003_i
+  - 32025R0301#point_003_j
+  - 32025R0301#point_003_k
+  - 32025R0301#point_003_l
+  - 32025R0301#art_004
+  - 32025R0301#point_004_a
+  - 32025R0301#point_004_b
+  - 32025R0301#point_004_c
+  - 32025R0301#point_004_d
+  - 32025R0301#point_004_e
+  - 32025R0301#point_004_f
+  reason: Arts 1 to 4 of Delegated Regulation 2025/301 list the information each initial
+    notification, intermediate report and final report must give. The content of a
+    report is not formalised (reading (14)).
+  consequence: No answer checks what a report contains.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: notice_of_a_delay
+  units:
+  - 32025R0301#parag_005.003
+  reason: Art 5(3) of Delegated Regulation 2025/301 requires an entity unable to meet
+    a time limit to inform the competent authority without undue delay, no later than
+    the limit, and explain the reasons. It is not formalised; it does not make a late
+    report on time (reading (14)).
+  consequence: No answer says whether the delay was notified; a late report stays
+    late.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: voluntary_notification_of_cyber_threats
+  units:
+  - 32022R2554#parag_019.002
+  - 32025R0301#art_006
+  - 32025R0301#point_006_a
+  - 32025R0301#point_006_b
+  - 32025R0301#point_006_c
+  - 32025R0301#point_006_d
+  - 32025R0301#point_006_e
+  - 32025R0301#point_006_f
+  - 32025R0301#point_006_g
+  - 32025R0301#point_006_h
+  - 32025R0301#point_006_i
+  - 32025R0301#point_006_j
+  reason: DORA Art 19(2) lets financial entities notify significant cyber threats
+    on a voluntary basis, and Art 6 of Delegated Regulation 2025/301 gives the content
+    of such a notification; a possibility rule with no time limit, not formalised.
+  consequence: No answer covers voluntary notifications.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: outsourcing_of_reporting
+  units:
+  - 32022R2554#parag_019.005
+  reason: DORA Art 19(5) lets the entity outsource the reporting to a third-party
+    service provider and keeps it fully responsible. It changes no answer of this
+    order (the duties and limits stay the entity's) and is not formalised.
+  consequence: The answers apply to the entity whether or not the reporting is outsourced.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: incident_management_and_classification_process
+  units:
+  - 32022R2554#art_017
+  - 32022R2554#parag_017.001
+  - 32022R2554#parag_017.002
+  - 32022R2554#parag_017.003
+  - 32022R2554#point_017.003_a
+  - 32022R2554#point_017.003_b
+  - 32022R2554#point_017.003_c
+  - 32022R2554#point_017.003_d
+  - 32022R2554#point_017.003_e
+  - 32022R2554#point_017.003_f
+  - 32022R2554#art_018
+  - 32022R2554#parag_018.002
+  reason: 'DORA Art 17 (the ICT-related incident management process: detect, manage,
+    notify, record, early warning indicators, procedures, roles, communication plans,
+    reporting to senior management, response procedures), the heading of Art 18 and
+    Art 18(2) (the classification of significant cyber threats) are internal duties
+    of the entity, and the process itself is not formalised. Art 18(1) has its own
+    row (classification_criteria_of_article_18_1).'
+  consequence: No answer says whether the entity's process is adequate.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: classification_criteria_of_article_18_1
+  partial: true
+  units:
+  - 32022R2554#parag_018.001
+  - 32022R2554#point_018.001_a
+  - 32022R2554#point_018.001_b
+  - 32022R2554#point_018.001_c
+  - 32022R2554#point_018.001_d
+  - 32022R2554#point_018.001_e
+  - 32022R2554#point_018.001_f
+  reason: 'DORA Art 18(1) is read for the classification the entity makes: the recorded
+    classification incident_classified_as_major is that classification (reading (16);
+    open question (Q20)). Its criteria, points (a) to (f), which Delegated Regulation
+    2024/1772 specifies, are not formalised as such: they are read through the keys
+    of readings (3) and (4) when incident_classified_as_major is not true, and not
+    read at all when it is true.'
+  consequence: No answer checks that a recorded classification as major applied the
+    criteria of Art 18(1) correctly, and a key given beside it is not read (open question
+    (Q20)); a recorded classification as not major changes no answer.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: mandates_and_authority_side_rules
+  units:
+  - 32022R2554#parag_018.003
+  - 32022R2554#parag_018.004
+  - 32022R2554#point_018.003_a
+  - 32022R2554#point_018.003_b
+  - 32022R2554#point_018.003_c
+  - 32022R2554#parag_019.006
+  - 32022R2554#parag_019.007
+  - 32022R2554#parag_019.008
+  - 32022R2554#point_019.006_a
+  - 32022R2554#point_019.006_b
+  - 32022R2554#point_019.006_c
+  - 32022R2554#point_019.006_d
+  - 32022R2554#point_019.006_e
+  - 32022R2554#art_020
+  - 32022R2554#point_020_a
+  - 32022R2554#point_020_a_i
+  - 32022R2554#point_020_a_ii
+  - 32022R2554#point_020_a_iii
+  - 32022R2554#point_020_b
+  reason: DORA Art 18(3) and (4) and Art 20 give the ESAs the mandate for the technical
+    standards (which Delegated Regulations 2024/1772 and 2025/301 and Implementing
+    Regulation 2025/302 carry out); Art 19(6) to (8) say what the competent authority,
+    the ESAs, the ECB and ESMA do with a report. They bind the authorities, not the
+    financial entity.
+  consequence: None for these answers.
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: lead_words_of_article_6_and_article_9_5
+  partial: true
+  units:
+  - 32024R1772#art_006
+  - 32024R1772#parag_009.005
+  reason: 'The heading and lead words of Art 6 of Delegated Regulation 2024/1772 (the
+    entity assesses whether the incident affects critical services) and the lead words
+    of its Art 9(5) carry no rule of their own: they introduce points that are read,
+    the points of Art 6 through the judgement key critical_services_affected (reading
+    (3); open question (Q10)) and points (a) and (b) of Art 9(5) as the two threshold
+    keys data_losses_impact_threshold_met and data_losses_malicious_access_threshold_met
+    (reading (4); open question (Q3)).'
+  consequence: 'None for a caller: the answers come from the points.'
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+
+excluded_set:
+- what: financial_entities_in_scope
+  instrument: Regulation (EU) 2022/2554 Art 2
+  cites:
+  - 32022R2554#art_002
+  reason: Not pinned in this domain. Whether the entity is a financial entity within
+    DORA is the caller's fact (reading (1)).
+  consequence: The answers presuppose a financial entity to which Art 19 applies.
+- what: definitions_of_incident_and_major_incident
+  instrument: Regulation (EU) 2022/2554 Art 3
+  cites:
+  - 32022R2554#art_003
+  reason: Not pinned in this domain. Art 3(8) and (10) define ICT-related incident
+    and major ICT-related incident; whether an event is an ICT-related incident is
+    the caller's classification (reading (2)), and the major test is read from Delegated
+    Regulation 2024/1772 Art 8.
+  consequence: The caller checks the definition of ICT-related incident first.
+- what: competent_authorities
+  instrument: Regulation (EU) 2022/2554 Art 46
+  cites:
+  - 32022R2554#art_046
+  reason: Not pinned in this domain. Which competent authority receives the reports
+    is not read (reading (14)).
+  consequence: No answer names the authority.
+- what: simplified_framework_entities
+  instrument: Regulation (EU) 2022/2554 Art 16
+  cites:
+  - 32022R2554#art_016
+  reason: Not pinned in this domain. Art 16(1) names the entities to which Art 8(2)
+    of Delegated Regulation 2024/1772 (recurring incidents) does not apply; recurring
+    incidents are not formalised (open question (Q4)).
+  consequence: None for these answers beyond the deferral of recurring incidents.
+- what: date_of_application
+  instrument: Regulation (EU) 2022/2554 Art 64
+  cites:
+  - 32022R2554#art_064
+  reason: 'Not pinned in this domain. The order reads no date of application: it answers
+    as if DORA and the Delegated Regulations apply to the incident.'
+  consequence: The caller checks that the incident falls on or after the date of application.
+- what: templates
+  instrument: Commission Implementing Regulation (EU) 2025/302
+  cites:
+  - 32025R0302#art_001
+  reason: Not pinned in this domain (deferred by the pin). The templates and data
+    fields of the reports are not read (reading (14)).
+  consequence: No answer checks a template.
+- what: which_regime_applies
+  instrument: Directive (EU) 2022/2555 Art 4
+  cites:
+  - 32022L2555#art_004
+  reason: Not pinned in this domain. DORA is the sector-specific act that NIS2 Art
+    4(1) points to for financial entities; whether NIS2 applies instead or as well
+    is not decided here (open question (Q11)).
+  consequence: The answers say nothing about reporting under NIS2.
+- what: essential_or_important_entities_for_article_5_5
+  instrument: Directive (EU) 2022/2555 Art 3
+  cites:
+  - 32022L2555#art_003
+  reason: Not pinned in this domain. Whether an entity is identified as essential
+    or important under NIS2 Art 3 (one of the exclusions of 2025/301 Art 5(5)) is
+    folded into the weekend fact keys (reading (9)).
+  consequence: The caller decides whether Art 5(5) excludes the weekend rule.
+- what: calendar_periods
+  instrument: Regulation (EEC, Euratom) No 1182/71 Art 3
+  cites:
+  - 31971R1182#art_003
+  reason: The one month of 2025/301 Art 5(1)(c) is a calendar period; computing its
+    end needs the period rules of Regulation 1182/71, which are not pinned in this
+    domain. The limit is listed (months_after_latest_intermediate_report(1)) but no
+    date is computed (reading (11)).
+  consequence: The caller computes the end of the one-month period itself.

@@ -1,10 +1,22 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__ch_swiss_fadp_art24_breach_notification_kernel, [swiss_fadp_art24_breach_notification_input_problems/2]).
+:- module(m__ch_swiss_fadp_art24_breach_notification_kernel, [swiss_fadp_art24_breach_notification_input_problems/2, key_state/3]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
+
+key_state(Profile, Key, absent) :-
+    profile_lacks(Profile, Key).
+key_state(Profile, Key, State) :-
+    profile_get(Profile, Key, Value),
+    value_state(Value, State).
+
+value_state(Value, Value) :-
+    memberd_t(Value, [true, false, unsure], true).
+value_state(Value, other) :-
+    memberd_t(Value, [true, false, unsure], false).
 
 swiss_fadp_art24_breach_notification_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -12,7 +24,7 @@ swiss_fadp_art24_breach_notification_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [breach_of_data_security, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, information_necessary_for_protection_of_data_subject, commissioner_requested_information_of_data_subject, article_26_ground_or_statutory_secrecy_obligation_applies, information_impossible_or_requires_disproportionate_effort, information_ensured_comparably_by_public_announcement, personal_data_breach, breach_unlikely_to_result_in_risk],
+    Keys = [breach_of_data_security, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, information_necessary_for_protection_of_data_subject, commissioner_requested_information_of_data_subject, article_26_ground_or_statutory_secrecy_obligation_applies, information_impossible_or_requires_disproportionate_effort, information_ensured_comparably_by_public_announcement, personal_data_breach, breach_unlikely_to_result_in_risk, report_states_nature_of_breach, report_states_time_and_duration_so_far_as_possible, report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, report_states_consequences_including_risks, report_states_measures_taken_or_planned, report_states_contact_person, data_subject_information_states_nature_of_breach, data_subject_information_states_consequences_including_risks, data_subject_information_states_measures_taken_or_planned, data_subject_information_states_contact_person, data_subject_information_in_simple_and_understandable_language],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -25,6 +37,18 @@ key_type(information_impossible_or_requires_disproportionate_effort, judgement).
 key_type(information_ensured_comparably_by_public_announcement, judgement).
 key_type(personal_data_breach, judgement).
 key_type(breach_unlikely_to_result_in_risk, judgement).
+key_type(report_states_nature_of_breach, boolean).
+key_type(report_states_time_and_duration_so_far_as_possible, judgement).
+key_type(report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, judgement).
+key_type(report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, judgement).
+key_type(report_states_consequences_including_risks, boolean).
+key_type(report_states_measures_taken_or_planned, boolean).
+key_type(report_states_contact_person, boolean).
+key_type(data_subject_information_states_nature_of_breach, boolean).
+key_type(data_subject_information_states_consequences_including_risks, boolean).
+key_type(data_subject_information_states_measures_taken_or_planned, boolean).
+key_type(data_subject_information_states_contact_person, boolean).
+key_type(data_subject_information_in_simple_and_understandable_language, judgement).
 
 attribute_list_t(Term, false) :-
     var(Term).
@@ -134,3 +158,26 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    swiss_fadp_art24_breach_notification_input_problems([], []).
+test(an_odd_element_makes_the_profile_wrong_type) :-
+    swiss_fadp_art24_breach_notification_input_problems([foo], [wrong_type(profile)]).
+test(an_unsure_crisp_value_is_wrong_type) :-
+    swiss_fadp_art24_breach_notification_input_problems([attribute(commissioner_requested_information_of_data_subject, unsure)], [wrong_type(commissioner_requested_information_of_data_subject)]).
+test(an_unsure_judgement_is_no_problem) :-
+    swiss_fadp_art24_breach_notification_input_problems([attribute(breach_of_data_security, unsure)], []).
+test(a_duplicate_key_is_named_once) :-
+    swiss_fadp_art24_breach_notification_input_problems([attribute(breach_of_data_security, true), attribute(breach_of_data_security, true)], [duplicate_key(breach_of_data_security)]).
+test(an_unknown_key_is_named) :-
+    swiss_fadp_art24_breach_notification_input_problems([attribute(as_of_date, whatever)], [unknown_key(as_of_date)]).
+test(key_state_reads_unsure) :-
+    key_state([attribute(breach_of_data_security, unsure)], breach_of_data_security, unsure).
+test(key_state_reads_absent) :-
+    key_state([], breach_of_data_security, absent).
+test(key_state_gives_one_answer) :-
+    findall(State, key_state([attribute(personal_data_breach, false)], personal_data_breach, State), States),
+    States == [false].
+
+test(key_state_absent_is_not_false, fail) :-
+    key_state([], breach_of_data_security, false).

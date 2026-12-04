@@ -4,143 +4,71 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_representation_and_suspension_gdpr_representation_and_suspension, [decide_gdpr_representation_and_suspension/2, gdpr_representation_and_suspension_status/2]).
-:- use_module(m__eu_data_protection_gdpr_representation_and_suspension_fixtures, [gdpr_representation_and_suspension_subject/1, gdpr_representation_and_suspension_profile_for/2, gdpr_representation_and_suspension_assess/2]).
+:- use_module(m__eu_data_protection_gdpr_representation_and_suspension_gdpr_representation_and_suspension, [decide_gdpr_representation_and_suspension/2, gdpr_representation_and_suspension_status/2, gdpr_representation_and_suspension_checklist/2, mandated_representation/5, representation_without_mandate/5, court_contact_duty/3, court_suspension_option/3, court_declining_jurisdiction_option/4]).
+:- use_module(m__eu_data_protection_gdpr_representation_and_suspension_fixtures, [gdpr_representation_and_suspension_profile_for/2]).
 
-attested_true_term(attested(true, attestation(host_service, attestation_moment, caller_statement, none))).
+cited_item(item(_, _, cite(_))).
 
-attested_false_term(attested(false, attestation(host_service, attestation_moment, caller_statement, none))).
-
-referral_row(member_state_law_provides_for_mandated_compensation_claims, eu_reg_2016_679_art_80_1, member_state_law_on_mandated_compensation_claims_statement).
-referral_row(member_state_law_provides_for_the_action_without_mandate, eu_reg_2016_679_art_80_2, member_state_law_on_action_without_mandate_statement).
-referral_row(court_first_seized_has_jurisdiction_over_the_actions, eu_reg_2016_679_art_81_3, court_first_seized_jurisdiction_statement).
-referral_row(law_of_court_first_seized_permits_consolidation, eu_reg_2016_679_art_81_3, consolidation_under_law_of_court_first_seized_statement).
-
-absent_referral(Key, needs_legal_review(cross_reference_unresolved(cite(CitationKey), cite(TargetKey)), [resolution(cite(TargetKey), not_attempted), inputs_relied_on([Key - absent])])) :-
-    referral_row(Key, CitationKey, TargetKey).
-
-verdict(Result, Basis, Citations, gdpr_representation_and_suspension_verdict(Result, Basis, Citations)).
-
-expected_verdict(mandated_complaint_qualified, Verdict) :-
-    verdict(may_act_on_mandate, [], [cite(eu_reg_2016_679_art_80_1)], Verdict).
-expected_verdict(mandated_complaint_not_mandated, Verdict) :-
-    verdict(may_not_act_on_mandate, [], [cite(eu_reg_2016_679_art_80_1)], Verdict).
-expected_verdict(mandated_complaint_mandate_missing, Verdict) :-
-    verdict(indeterminate([data_subject_mandated_the_body]), [], [], Verdict).
-expected_verdict(mandated_complaint_public_interest_unsure, Verdict) :-
-    verdict(needs_legal_review(open_textured(body_statutory_objectives_in_public_interest, cite(eu_reg_2016_679_art_80_1)), [inputs_relied_on([body_properly_constituted_under_member_state_law - true, body_statutory_objectives_in_public_interest - unsure, body_active_in_protection_of_data_subjects_rights_and_freedoms - true])]), [], [], Verdict).
-expected_verdict(mandated_complaint_public_interest_false, Verdict) :-
-    verdict(may_not_act_on_mandate, [], [cite(eu_reg_2016_679_art_80_1)], Verdict).
-expected_verdict(mandated_compensation_law_attested, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(may_act_on_mandate, [outside_fact(member_state_law_provides_for_mandated_compensation_claims, AttestedTrue)], [cite(eu_reg_2016_679_art_80_1)], Verdict).
-expected_verdict(mandated_compensation_law_refused, Verdict) :-
-    attested_false_term(AttestedFalse),
-    verdict(may_not_act_on_mandate, [outside_fact(member_state_law_provides_for_mandated_compensation_claims, AttestedFalse)], [cite(eu_reg_2016_679_art_80_1)], Verdict).
-expected_verdict(mandated_compensation_law_absent, Verdict) :-
-    absent_referral(member_state_law_provides_for_mandated_compensation_claims, Referral),
-    verdict(Referral, [], [], Verdict).
-expected_verdict(mandated_compensation_law_and_mandate_absent, Verdict) :-
-    absent_referral(member_state_law_provides_for_mandated_compensation_claims, Referral),
-    verdict(Referral, [], [], Verdict).
-expected_verdict(without_mandate_complaint_provided, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(may_act_without_mandate, [outside_fact(member_state_law_provides_for_the_action_without_mandate, AttestedTrue)], [cite(eu_reg_2016_679_art_80_2)], Verdict).
-expected_verdict(without_mandate_complaint_not_considered, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(may_not_act_without_mandate, [outside_fact(member_state_law_provides_for_the_action_without_mandate, AttestedTrue)], [cite(eu_reg_2016_679_art_80_2)], Verdict).
-expected_verdict(without_mandate_complaint_law_refused, Verdict) :-
-    attested_false_term(AttestedFalse),
-    verdict(may_not_act_without_mandate, [outside_fact(member_state_law_provides_for_the_action_without_mandate, AttestedFalse)], [cite(eu_reg_2016_679_art_80_2)], Verdict).
-expected_verdict(without_mandate_complaint_law_absent, Verdict) :-
-    absent_referral(member_state_law_provides_for_the_action_without_mandate, Referral),
-    verdict(Referral, [], [], Verdict).
-expected_verdict(without_mandate_complaint_law_and_view_absent, Verdict) :-
-    verdict(indeterminate([body_considers_data_subject_rights_infringed_by_processing]), [], [], Verdict).
-expected_verdict(without_mandate_compensation_refused, Verdict) :-
-    verdict(may_not_act_without_mandate, [], [cite(eu_reg_2016_679_art_80_2)], Verdict).
-expected_verdict(without_mandate_activity_unsure, Verdict) :-
-    verdict(needs_legal_review(open_textured(body_active_in_protection_of_data_subjects_rights_and_freedoms, cite(eu_reg_2016_679_art_80_2)), [inputs_relied_on([body_properly_constituted_under_member_state_law - true, body_statutory_objectives_in_public_interest - true, body_active_in_protection_of_data_subjects_rights_and_freedoms - unsure])]), [], [], Verdict).
-expected_verdict(court_contact_related, Verdict) :-
-    verdict(contact_duty_applies, [], [cite(eu_reg_2016_679_art_81_1)], Verdict).
-expected_verdict(court_contact_without_information, Verdict) :-
-    verdict(contact_duty_does_not_apply, [], [cite(eu_reg_2016_679_art_81_1)], Verdict).
-expected_verdict(court_contact_information_missing, Verdict) :-
-    verdict(indeterminate([court_has_information_on_proceedings_pending_in_another_member_state]), [], [], Verdict).
-expected_verdict(court_contact_subject_matter_unsure, Verdict) :-
-    verdict(needs_legal_review(open_textured(other_proceedings_concern_same_subject_matter, cite(eu_reg_2016_679_art_81_1)), [inputs_relied_on([other_proceedings_concern_same_subject_matter - unsure])]), [], [], Verdict).
-expected_verdict(court_suspension_second_court, Verdict) :-
-    verdict(may_suspend_proceedings, [], [cite(eu_reg_2016_679_art_81_2)], Verdict).
-expected_verdict(court_suspension_court_first_seized, Verdict) :-
-    verdict(suspension_not_available, [], [cite(eu_reg_2016_679_art_81_2)], Verdict).
-expected_verdict(court_suspension_first_seized_missing, Verdict) :-
-    verdict(indeterminate([court_is_court_first_seized]), [], [], Verdict).
-expected_verdict(court_suspension_subject_matter_unsure, Verdict) :-
-    verdict(needs_legal_review(open_textured(other_proceedings_concern_same_subject_matter, cite(eu_reg_2016_679_art_81_2)), [inputs_relied_on([other_proceedings_concern_same_subject_matter - unsure])]), [], [], Verdict).
-expected_verdict(court_declining_consolidation_permitted, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(may_decline_jurisdiction, [outside_fact(court_first_seized_has_jurisdiction_over_the_actions, AttestedTrue), outside_fact(law_of_court_first_seized_permits_consolidation, AttestedTrue)], [cite(eu_reg_2016_679_art_81_3)], Verdict).
-expected_verdict(court_declining_consolidation_refused, Verdict) :-
-    attested_true_term(AttestedTrue),
-    attested_false_term(AttestedFalse),
-    verdict(declining_jurisdiction_not_available, [outside_fact(court_first_seized_has_jurisdiction_over_the_actions, AttestedTrue), outside_fact(law_of_court_first_seized_permits_consolidation, AttestedFalse)], [cite(eu_reg_2016_679_art_81_3)], Verdict).
-expected_verdict(court_declining_jurisdiction_absent, Verdict) :-
-    absent_referral(court_first_seized_has_jurisdiction_over_the_actions, Referral),
-    verdict(Referral, [], [], Verdict).
-expected_verdict(court_declining_consolidation_absent, Verdict) :-
-    absent_referral(law_of_court_first_seized_permits_consolidation, Referral),
-    verdict(Referral, [], [], Verdict).
-expected_verdict(court_declining_application_missing, Verdict) :-
-    verdict(indeterminate([party_applied_for_court_to_decline_jurisdiction]), [], [], Verdict).
-expected_verdict(court_declining_not_first_instance, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(declining_jurisdiction_not_available, [outside_fact(court_first_seized_has_jurisdiction_over_the_actions, AttestedTrue), outside_fact(law_of_court_first_seized_permits_consolidation, AttestedTrue)], [cite(eu_reg_2016_679_art_81_3)], Verdict).
-expected_verdict(court_declining_subject_matter_unsure, Verdict) :-
-    verdict(needs_legal_review(open_textured(other_proceedings_concern_same_subject_matter, cite(eu_reg_2016_679_art_81_3)), [inputs_relied_on([other_proceedings_concern_same_subject_matter - unsure])]), [], [], Verdict).
-expected_verdict(court_declining_incompetent_court, Verdict) :-
-    attested_true_term(AttestedTrue),
-    verdict(may_decline_jurisdiction, [outside_fact(court_first_seized_has_jurisdiction_over_the_actions, AttestedTrue), outside_fact(law_of_court_first_seized_permits_consolidation, AttestedTrue)], [cite(eu_reg_2016_679_art_81_3)], Verdict).
-expected_verdict(input_unsure_crisp_key, Verdict) :-
-    verdict(input_problems([wrong_type(court_is_competent_court)]), [], [], Verdict).
-expected_verdict(input_duplicate_key, Verdict) :-
-    verdict(input_problems([duplicate_key(court_is_competent_court)]), [], [], Verdict).
-expected_verdict(input_unknown_action, Verdict) :-
-    verdict(input_problems([wrong_type(action)]), [], [], Verdict).
-expected_verdict(input_bare_outside_fact, Verdict) :-
-    verdict(input_problems([wrong_type(law_of_court_first_seized_permits_consolidation)]), [], [], Verdict).
-expected_verdict(input_unknown_key, Verdict) :-
-    verdict(input_problems([unknown_key(body_is_for_profit)]), [], [], Verdict).
-
-yields_expected_once(Subject) :-
-    expected_verdict(Subject, Expected),
-    findall(Verdict, gdpr_representation_and_suspension_assess(Subject, Verdict), Verdicts),
-    Verdicts == [Expected].
-
-test(the_expected_table_covers_every_subject) :-
-    findall(Subject, gdpr_representation_and_suspension_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, expected_verdict(Subject, _), ExpectedSubjects),
-    sort(ExpectedSubjects, SubjectSet).
-test(every_subject_yields_exactly_its_expected_verdict) :-
-    findall(Subject, gdpr_representation_and_suspension_subject(Subject), Subjects),
-    maplist(yields_expected_once, Subjects).
-test(the_d204_compensation_limb_refers_first) :-
-    yields_expected_once(mandated_compensation_law_and_mandate_absent).
-test(the_d296_complaint_limb_names_the_missing_key_first) :-
-    yields_expected_once(mandated_complaint_mandate_missing).
-test(the_basis_lists_both_outside_facts_in_order) :-
-    yields_expected_once(court_declining_consolidation_refused).
-test(the_court_queries_read_out_an_empty_basis) :-
-    gdpr_representation_and_suspension_profile_for(court_contact_related, Profile),
-    findall(Verdict, decide_gdpr_representation_and_suspension(court_contact_duty(Profile), Verdict), Verdicts),
-    Verdicts == [gdpr_representation_and_suspension_verdict(contact_duty_applies, [], [cite(eu_reg_2016_679_art_81_1)])].
+test(mandated_reads_out_one_answer_per_action) :-
+    gdpr_representation_and_suspension_profile_for(mandate_complaint_full, Profile),
+    findall(Action - Result - Basis - Citations, (member(Action, [lodge_complaint_under_article_77, exercise_rights_under_article_78, exercise_right_under_article_79]), mandated_representation(Profile, Action, Result, Basis, Citations)), Answers),
+    Answers == [lodge_complaint_under_article_77 - may_act_on_mandate - [] - [cite(eu_reg_2016_679_art_80_1)], exercise_rights_under_article_78 - may_act_on_mandate - [] - [cite(eu_reg_2016_679_art_80_1)], exercise_right_under_article_79 - may_act_on_mandate - [] - [cite(eu_reg_2016_679_art_80_1)]].
+test(mandated_compensation_without_the_law_is_referred) :-
+    gdpr_representation_and_suspension_profile_for(mandate_complaint_full, Profile),
+    findall(Result - Basis - Citations, mandated_representation(Profile, receive_compensation_under_article_82, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_80_1), cite(member_state_law_on_mandated_compensation_claims_statement)), [resolution(cite(member_state_law_on_mandated_compensation_claims_statement), not_attempted), inputs_relied_on([member_state_law_provides_for_mandated_compensation_claims - absent])]) - [] - []].
+test(mandated_open_textured_reads_out_the_pairs) :-
+    gdpr_representation_and_suspension_profile_for(mandate_public_interest_unsure, Profile),
+    findall(Result - Basis - Citations, mandated_representation(Profile, exercise_right_under_article_79, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(open_textured(body_statutory_objectives_in_public_interest, cite(eu_reg_2016_679_art_80_1)), [inputs_relied_on([body_properly_constituted_under_member_state_law - true, body_statutory_objectives_in_public_interest - unsure, body_active_in_protection_of_data_subjects_rights_and_freedoms - true])]) - [] - []].
+test(without_mandate_reads_out_the_absent_referral) :-
+    gdpr_representation_and_suspension_profile_for(without_mandate_law_absent, Profile),
+    findall(Result - Basis - Citations, representation_without_mandate(Profile, exercise_right_under_article_79, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_80_2), cite(member_state_law_on_action_without_mandate_statement)), [resolution(cite(member_state_law_on_action_without_mandate_statement), not_attempted), inputs_relied_on([member_state_law_provides_for_the_action_without_mandate - absent])]) - [] - []].
+test(without_mandate_refusal_shows_the_attested_false_basis) :-
+    gdpr_representation_and_suspension_profile_for(without_mandate_law_attested_false, Profile),
+    member(attribute(member_state_law_provides_for_the_action_without_mandate, Attested), Profile),
+    findall(Result - Basis - Citations, representation_without_mandate(Profile, lodge_complaint_under_article_77, Result, Basis, Citations), Answers),
+    Answers == [may_not_act_without_mandate - [outside_fact(member_state_law_provides_for_the_action_without_mandate, Attested)] - [cite(eu_reg_2016_679_art_80_2)]].
+test(contact_duty_reads_out_one_answer) :-
+    gdpr_representation_and_suspension_profile_for(contact_other_controller, Profile),
+    findall(Result - Citations, court_contact_duty(Profile, Result, Citations), Answers),
+    Answers == [contact_duty_does_not_apply - [cite(eu_reg_2016_679_art_81_1)]].
+test(suspension_reads_out_the_missing_key) :-
+    gdpr_representation_and_suspension_profile_for(suspension_competence_missing, Profile),
+    findall(Result - Citations, court_suspension_option(Profile, Result, Citations), Answers),
+    Answers == [indeterminate([court_is_competent_court]) - []].
+test(declining_refers_jurisdiction_before_consolidation) :-
+    Profile = [attribute(other_proceedings_pending_in_court_of_another_member_state, true), attribute(other_proceedings_concern_same_controller_or_processor, true), attribute(other_proceedings_concern_same_subject_matter, true), attribute(court_is_court_first_seized, false), attribute(other_proceedings_pending_at_first_instance, true), attribute(party_applied_for_court_to_decline_jurisdiction, true)],
+    findall(Result - Basis - Citations, court_declining_jurisdiction_option(Profile, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_81_3), cite(court_first_seized_jurisdiction_statement)), [resolution(cite(court_first_seized_jurisdiction_statement), not_attempted), inputs_relied_on([court_first_seized_has_jurisdiction_over_the_actions - absent])]) - [] - []].
+test(declining_reads_out_the_consolidation_referral) :-
+    gdpr_representation_and_suspension_profile_for(declining_consolidation_absent, Profile),
+    findall(Result - Basis - Citations, court_declining_jurisdiction_option(Profile, Result, Basis, Citations), Answers),
+    Answers == [needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_81_3), cite(consolidation_under_law_of_court_first_seized_statement)), [resolution(cite(consolidation_under_law_of_court_first_seized_statement), not_attempted), inputs_relied_on([law_of_court_first_seized_permits_consolidation - absent])]) - [] - []].
+test(the_verdict_carries_the_query_citation) :-
+    gdpr_representation_and_suspension_profile_for(declining_no_application, Profile),
+    findall(Verdict, decide_gdpr_representation_and_suspension(court_declining_jurisdiction_option(Profile), Verdict), Verdicts),
+    Verdicts == [gdpr_representation_and_suspension_verdict(declining_jurisdiction_not_available, [cite(eu_reg_2016_679_art_81_3)])].
 test(the_status_is_read_out_once) :-
-    gdpr_representation_and_suspension_profile_for(court_declining_jurisdiction_absent, Profile),
-    findall(Status, gdpr_representation_and_suspension_status(court_declining_jurisdiction_option(Profile), Status), Statuses),
-    absent_referral(court_first_seized_has_jurisdiction_over_the_actions, Referral),
-    Statuses == [Referral].
+    gdpr_representation_and_suspension_profile_for(contact_subject_matter_unsure, Profile),
+    findall(Status, gdpr_representation_and_suspension_status(court_contact_duty(Profile), Status), Statuses),
+    Statuses == [needs_legal_review(open_textured(other_proceedings_concern_same_subject_matter, cite(eu_reg_2016_679_art_81_1)), [inputs_relied_on([other_proceedings_concern_same_subject_matter - unsure])])].
+test(the_checklist_reads_out_a_cited_item_per_requirement) :-
+    gdpr_representation_and_suspension_profile_for(mandate_compensation_law_absent, Profile),
+    findall(Items, gdpr_representation_and_suspension_checklist(mandated_representation(Profile, receive_compensation_under_article_82), Items), [Checklist]),
+    Checklist == [item(action, met, cite(eu_reg_2016_679_art_80_1)), item(body_is_not_for_profit, unknown([body_is_not_for_profit]), cite(eu_reg_2016_679_art_80_1)), item(body_properly_constituted_under_member_state_law, met, cite(eu_reg_2016_679_art_80_1)), item(body_statutory_objectives_in_public_interest, met, cite(eu_reg_2016_679_art_80_1)), item(body_active_in_protection_of_data_subjects_rights_and_freedoms, met, cite(eu_reg_2016_679_art_80_1)), item(data_subject_mandated_the_body, met, cite(eu_reg_2016_679_art_80_1)), item(member_state_law_provides_for_mandated_compensation_claims, unknown([member_state_law_provides_for_mandated_compensation_claims]), cite(eu_reg_2016_679_art_80_1))],
+    maplist(cited_item, Checklist).
+test(the_checklist_for_compensation_without_mandate_names_the_unmet_action) :-
+    gdpr_representation_and_suspension_checklist(representation_without_mandate([], receive_compensation_under_article_82), Items),
+    Items == [item(action, unmet(not_named_in_article_80_2), cite(eu_reg_2016_679_art_80_2))].
+test(the_suspension_checklist_marks_the_unmet_condition) :-
+    gdpr_representation_and_suspension_profile_for(suspension_court_first_seized, Profile),
+    gdpr_representation_and_suspension_checklist(court_suspension_option(Profile), Items),
+    member(item(court_is_court_first_seized, unmet(court_is_court_first_seized), cite(eu_reg_2016_679_art_81_2)), Items),
+    maplist(cited_item, Items).
 
-cp_test_names([the_expected_table_covers_every_subject, every_subject_yields_exactly_its_expected_verdict, the_d204_compensation_limb_refers_first, the_d296_complaint_limb_names_the_missing_key_first, the_basis_lists_both_outside_facts_in_order, the_court_queries_read_out_an_empty_basis, the_status_is_read_out_once]).
+cp_test_names([mandated_reads_out_one_answer_per_action, mandated_compensation_without_the_law_is_referred, mandated_open_textured_reads_out_the_pairs, without_mandate_reads_out_the_absent_referral, without_mandate_refusal_shows_the_attested_false_basis, contact_duty_reads_out_one_answer, suspension_reads_out_the_missing_key, declining_refers_jurisdiction_before_consolidation, declining_reads_out_the_consolidation_referral, the_verdict_carries_the_query_citation, the_status_is_read_out_once, the_checklist_reads_out_a_cited_item_per_requirement, the_checklist_for_compensation_without_mandate_names_the_unmet_action, the_suspension_checklist_marks_the_unmet_condition]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

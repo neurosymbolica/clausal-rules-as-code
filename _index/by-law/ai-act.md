@@ -7,7 +7,7 @@ Artificial Intelligence Act, Regulation (EU) 2024/1689
 | Rule set | Articles cited |
 |---|---|
 | [`eu/ai_act/ai_office_enforcement`](../../eu/ai_act/ai_office_enforcement/) | 3, 75, 113 |
-| [`eu/ai_act/conformity_marking_registration`](../../eu/ai_act/conformity_marking_registration/) | 3, 6, 43, 47, 48, 49, 111, 113 |
+| [`eu/ai_act/conformity_marking_registration`](../../eu/ai_act/conformity_marking_registration/) | 3, 43, 47, 48, 49, 111, 113 |
 | [`eu/ai_act/deployer_duties_fria`](../../eu/ai_act/deployer_duties_fria/) | 3, 26, 27, 111, 113 |
 | [`eu/ai_act/gpai_models`](../../eu/ai_act/gpai_models/) | 3, 51, 52, 53, 54, 55, 111, 113 |
 | [`eu/ai_act/high_risk_requirements`](../../eu/ai_act/high_risk_requirements/) | 3, 8, 9, 10, 11, 12, 13, 14, 15, 111, 113 |

@@ -2,140 +2,174 @@
 % =====================================================================
 % queries.clausal -- QUERY-COMBINATOR layer for eu/dora_incident_report_deadlines.
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
-% predicates it calls, and nothing else.
+% predicates it calls, and nothing else. It adds no rule: every answer is
+% the answer of a called query of the order, routed through the facade
+% decide_dora_incident_report_deadlines/2 of the slice.
 %
-% The declared query types are served by the slice's six contract queries,
-% which the package facade re-exports:
-%   #15 deadline         initial_notification_period_end/9,
-%                        intermediate_report_period_end/6,
-%                        final_report_period_end/4
-%                        (the END of each time limit, ends(period_end(D, H, MI)));
-%   #13 compliance_check initial_notification_deadline_met/12,
-%                        intermediate_report_deadline_met/9,
-%                        final_report_deadline_met/7
-%                        (met | not_met for a submission at a given moment).
-% This layer adds:
-%   dora_incident_report_deadlines_what_if/4      (#16 what-if): one profile key
-%       overridden (replaced, or added when absent), the request re-decided;
-%   dora_incident_report_deadlines_profile_keys/1: the profile key schema;
-%   dora_incident_report_deadlines_input_problems/2: the kernel's input check,
-%       re-exported as the scaffold wrote it;
-%   entity_excluded_from_weekend_relief/0, competent_authority_decision_notified/0,
-%   bank_holidays/0: the three profile key atoms served as package-root
-%       attributes (root_exports), in the contract's order.
+% A REQUEST is the called query's name with its INPUTS only, the PROFILE
+% first, for example
+%   intermediate_report_period_end(Profile, date(2025, 12, 3), 10, 0).
 %
-% The kit what_if/5 and override_key/4 work on dicts; the profile of this
-% order is an attribute list, so the override is written here over the list.
+% Query types served (the domain's declared taxonomy):
+%   #15 deadline            dora_incident_report_deadlines_deadline/3: the END
+%                           of a report or of the notice of a delay (the
+%                           eight period-end queries of the order).
+%   #13 compliance_check    dora_incident_report_deadlines_compliance_check/3:
+%                           met or not_met for a recorded submission or
+%                           notice (the six deadline-met queries).
+%   #14 obligation_surfacing dora_incident_report_deadlines_obligations/3: the
+%                           duty of Art 5(3) of Delegated Regulation 2025/301.
+%   #16 what-if             dora_incident_report_deadlines_what_if/4: the
+%                           status of a request with one profile key
+%                           overridden.
+%   comparison              dora_incident_report_deadlines_reading_comparison/3:
+%                           the own END beside the other reading's END
+%                           (reading (15)) for the same inputs.
+% dora_incident_report_deadlines_profile_keys/1: the profile key schema.
+% dora_incident_report_deadlines_input_problems/2: re-exported from the kernel.
+%
+% The what-if overrides a key of an ATTRIBUTE LIST (the order's profile),
+% not a dict: the override drops every attribute of that key (by ==) and
+% appends attribute(Key, Value) once, so the hypothesis never holds a
+% duplicate key. query_combinators:override_key/4 works on dicts, so the
+% attribute-list override is local plumbing (noted in NOTES.md).
 % =====================================================================
 
 :- module(queries, [
     dora_incident_report_deadlines_profile_keys/1,
     dora_incident_report_deadlines_input_problems/2,
     dora_incident_report_deadlines_what_if/4,
-    entity_excluded_from_weekend_relief/0,
-    competent_authority_decision_notified/0,
-    bank_holidays/0
+    dora_incident_report_deadlines_deadline/3,
+    dora_incident_report_deadlines_compliance_check/3,
+    dora_incident_report_deadlines_obligations/3,
+    dora_incident_report_deadlines_reading_comparison/3
 ]).
 
 :- use_module(eu/dora_incident_report_deadlines/kernel, [dora_incident_report_deadlines_input_problems/2]).
-:- use_module(eu/dora_incident_report_deadlines/dora_incident_report_deadlines, [decide_dora_incident_report_deadlines/2]).
-
-% The keys of the order's typed input contract, in its order (root_exports order).
-dora_incident_report_deadlines_profile_keys([
-    entity_excluded_from_weekend_relief,
-    competent_authority_decision_notified,
-    bank_holidays
+:- use_module(eu/dora_incident_report_deadlines/dora_incident_report_deadlines, [
+    decide_dora_incident_report_deadlines/2,
+    dora_incident_report_deadlines_status/2
 ]).
 
-% The profile key atoms, served as package-root attributes (root_exports). They
-% decide nothing: each names a key of the profile.
-entity_excluded_from_weekend_relief.
-competent_authority_decision_notified.
-bank_holidays.
+% schema of top-level profile keys: the keys of the order's typed input
+% contract, in its order (the order of root_exports).
+dora_incident_report_deadlines_profile_keys([entity_excluded_from_weekend_relief, competent_authority_decision_notified, bank_holidays]).
 
-% #16 what-if: the request (a query name with its inputs, the profile first) is
-% re-decided with every attribute of OverriddenKey replaced by one
-% attribute(OverriddenKey, NewValue). NewVerdict is the facade's verdict term
-% dora_incident_report_deadlines_verdict(Result, Citations). A request whose
-% profile is not a proper list has no hypothesis and no answer here.
-dora_incident_report_deadlines_what_if(Request, OverriddenKey, NewValue, NewVerdict) :-
-    compound(Request),
+% ---- the query-type tables (which called query serves which type) -------
+% #15 deadline: the queries that give an END.
+deadline_query(initial_notification_period_end).
+deadline_query(intermediate_report_period_end).
+deadline_query(final_report_period_end).
+deadline_query(notification_period_end_other_reading).
+deadline_query(initial_notification_delay_notice_period_end).
+deadline_query(intermediate_report_delay_notice_period_end).
+deadline_query(final_report_delay_notice_period_end).
+
+% #13 compliance_check: the queries that give met or not_met.
+compliance_query(initial_notification_deadline_met).
+compliance_query(intermediate_report_deadline_met).
+compliance_query(final_report_deadline_met).
+compliance_query(initial_notification_delay_notice_deadline_met).
+compliance_query(intermediate_report_delay_notice_deadline_met).
+compliance_query(final_report_delay_notice_deadline_met).
+
+% The own query of each arity of the other reading (Request inputs count).
+other_reading_own_query(7, initial_notification_period_end).
+other_reading_own_query(4, intermediate_report_period_end).
+
+% ---- #15 deadline: when must the report or the notice be made by --------
+dora_incident_report_deadlines_deadline(Request, Result, Citations) :-
+    functor(Request, QueryName, _InputCount),
+    deadline_query(QueryName),
+    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Result, Citations)).
+
+% ---- #13 compliance check: was the submission or notice in time ---------
+dora_incident_report_deadlines_compliance_check(Request, Result, Citations) :-
+    functor(Request, QueryName, _InputCount),
+    compliance_query(QueryName),
+    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Result, Citations)).
+
+% ---- #14 obligation surfacing: what the entity must do (Art 5(3)) -------
+dora_incident_report_deadlines_obligations(Profile, Result, Citations) :-
+    decide_dora_incident_report_deadlines(delay_notice_duty_content(Profile),
+                                          dora_incident_report_deadlines_verdict(Result, Citations)).
+
+% ---- comparison: the own END and the other reading's END -----------------
+% Request is a notification_period_end_other_reading request; OwnStatus is the
+% RESULT of its own query for the same inputs, OtherStatus its own RESULT.
+dora_incident_report_deadlines_reading_comparison(Request, OwnStatus, OtherStatus) :-
+    Request =.. [notification_period_end_other_reading|Inputs],
+    length(Inputs, InputCount),
+    other_reading_own_query(InputCount, OwnQueryName),
+    OwnRequest =.. [OwnQueryName|Inputs],
+    dora_incident_report_deadlines_status(OwnRequest, OwnStatus),
+    dora_incident_report_deadlines_status(Request, OtherStatus).
+
+% ---- #16 what-if: re-evaluate with one key hypothetically overridden ----
+dora_incident_report_deadlines_what_if(Request, ProfileKey, NewValue, NewStatus) :-
     Request =.. [QueryName, Profile|Inputs],
-    profile_without_key(Profile, OverriddenKey, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    profile_without_key(Profile, ProfileKey, KeptAttributes),
+    append(KeptAttributes, [attribute(ProfileKey, NewValue)], Hypothesis),
     HypotheticalRequest =.. [QueryName, Hypothesis|Inputs],
-    decide_dora_incident_report_deadlines(HypotheticalRequest, NewVerdict).
+    dora_incident_report_deadlines_status(HypotheticalRequest, NewStatus).
 
-% profile_without_key(Profile, Key, Kept): the elements of Profile other than the
-% attributes whose key is identical (==) to Key, in their order.
-profile_without_key(Profile, _, []) :-
-    Profile == [].
-profile_without_key(Profile, Key, Kept) :-
-    nonvar(Profile),
-    Profile = [Element|Elements],
-    element_kept(Element, Key, Kept, Rest),
-    profile_without_key(Elements, Key, Rest).
+% profile_without_key(Attributes, ProfileKey, Kept): Attributes without any
+% attribute of ProfileKey (identity by ==). List plumbing, no statutory rule.
+profile_without_key([], _, []).
+profile_without_key([attribute(ElementKey, _ElementValue)|Elements], ProfileKey, Kept) :-
+    ElementKey == ProfileKey,
+    profile_without_key(Elements, ProfileKey, Kept).
+profile_without_key([attribute(ElementKey, ElementValue)|Elements], ProfileKey,
+                    [attribute(ElementKey, ElementValue)|Kept]) :-
+    ElementKey \== ProfileKey,
+    profile_without_key(Elements, ProfileKey, Kept).
 
-element_kept(Element, Key, Kept, Kept) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey == Key.
-element_kept(Element, Key, [Element|Rest], Rest) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey \== Key.
-element_kept(Element, _, [Element|Rest], Rest) :-
-    nonvar(Element),
-    Element \= attribute(_, _).
-element_kept(Element, _, [Element|Rest], Rest) :-
-    var(Element).
-
-% ---- tests ------------------------------------------------------------
-test(the_profile_keys_follow_the_contract_order) :-
-    dora_incident_report_deadlines_profile_keys(Keys),
-    Keys == [entity_excluded_from_weekend_relief,
-             competent_authority_decision_notified,
-             bank_holidays].
-test(the_profile_key_atoms_are_served) :-
-    entity_excluded_from_weekend_relief,
-    competent_authority_decision_notified,
-    bank_holidays.
+% ---- tests ---------------------------------------------------------------
+test(the_profile_keys_in_contract_order) :-
+    dora_incident_report_deadlines_profile_keys([entity_excluded_from_weekend_relief,
+                                                 competent_authority_decision_notified,
+                                                 bank_holidays]).
 test(what_if_an_excluded_entity_keeps_the_saturday_end) :-
-    dora_incident_report_deadlines_what_if(
-        initial_notification_period_end(
-            [attribute(entity_excluded_from_weekend_relief, false),
-             attribute(competent_authority_decision_notified, false),
-             attribute(bank_holidays, [])],
-            date(2025, 3, 7), 20, 0,
-            date(2025, 3, 7), 20, 1),
-        entity_excluded_from_weekend_relief,
-        true,
-        dora_incident_report_deadlines_verdict(Result, _)),
-    Result == ends(period_end(date(2025, 3, 8), 0, 1)).
-test(what_if_the_relief_stays_when_the_entity_is_not_excluded) :-
-    dora_incident_report_deadlines_what_if(
-        initial_notification_period_end(
-            [attribute(entity_excluded_from_weekend_relief, true),
-             attribute(competent_authority_decision_notified, false),
-             attribute(bank_holidays, [])],
-            date(2025, 3, 7), 20, 0,
-            date(2025, 3, 7), 20, 1),
-        entity_excluded_from_weekend_relief,
-        false,
-        dora_incident_report_deadlines_verdict(Result, _)),
-    Result == ends(period_end(date(2025, 3, 10), 12, 0)).
-test(what_if_the_absent_holidays_are_given) :-
-    findall(Verdict,
+    dora_incident_report_deadlines_what_if(intermediate_report_period_end([], date(2025, 12, 3), 10, 0),
+                                           entity_excluded_from_weekend_relief,
+                                           true,
+                                           ends(period_end(date(2025, 12, 6), 10, 0))).
+test(what_if_replaces_a_present_key_once) :-
+    findall(Status,
             dora_incident_report_deadlines_what_if(
-                final_report_period_end([], date(2025, 3, 15)),
-                bank_holidays,
-                [],
-                Verdict),
-            Verdicts),
-    Verdicts = [dora_incident_report_deadlines_verdict(Result, _)],
-    Result == ends(period_end(date(2025, 4, 15), 24, 0)).
-test(the_input_check_is_reexported) :-
-    dora_incident_report_deadlines_input_problems([foo], Problems),
-    Problems == [wrong_type(profile)].
+                intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, true),
+                                                attribute(competent_authority_decision_notified, false),
+                                                attribute(bank_holidays, [])],
+                                               date(2025, 12, 3), 10, 0),
+                entity_excluded_from_weekend_relief,
+                false,
+                Status),
+            Statuses),
+    Statuses == [ends(period_end(date(2025, 12, 8), 12, 0))].
+test(deadline_serves_a_period_end_request) :-
+    dora_incident_report_deadlines_deadline(final_report_period_end([attribute(bank_holidays, [])], date(2025, 1, 31)),
+                                            ends(period_end(date(2025, 2, 28), 24, 0)),
+                                            _Citations).
+test(deadline_refuses_a_compliance_request, fail) :-
+    dora_incident_report_deadlines_deadline(final_report_deadline_met([], date(2025, 1, 31), date(2025, 3, 1), 0, 0),
+                                            _Result,
+                                            _Citations).
+test(compliance_check_serves_a_deadline_met_request) :-
+    dora_incident_report_deadlines_compliance_check(final_report_deadline_met([], date(2025, 1, 31), date(2025, 3, 1), 0, 0),
+                                                    met,
+                                                    _Citations).
+test(obligations_are_the_two_parts_of_the_duty) :-
+    dora_incident_report_deadlines_obligations([],
+                                               duties([inform_competent_authority_of_inability,
+                                                       explain_reasons_for_delay]),
+                                               [cite(eu_reg_2025_301_art_5_3)]).
+test(the_other_reading_is_the_own_end_rounded_down) :-
+    dora_incident_report_deadlines_reading_comparison(
+        notification_period_end_other_reading([attribute(entity_excluded_from_weekend_relief, false),
+                                               attribute(competent_authority_decision_notified, false),
+                                               attribute(bank_holidays, [])],
+                                              date(2025, 12, 1), 10, 30),
+        ends(period_end(date(2025, 12, 4), 10, 30)),
+        ends(period_end(date(2025, 12, 4), 10, 0))).
 
 :- end_module(queries).

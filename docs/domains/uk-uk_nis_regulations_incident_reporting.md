@@ -7,16 +7,21 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
+| 190/190 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-The duty to notify incidents under The Network and Information Systems Regulations 2018 (S.I. 2018/506), as revised and valid from 30 September 2026: for an operator of essential services, reg 11(1), (2), (3) lead-in and (3)(b)(i); for a relevant digital service provider, reg 12(3), (4), (6)(a) and (7), read with the definitions in reg 1(2) and reg 1(3)(d) and (e). Decided here: whether an incident meets the class's impact test (incident_significance/3), which notification is due, to whom and within what limit (incident_reporting_steps/2), and whether a notification made a given whole number of hours after awareness (a part of an hour rounded up) was on time (reporting_step_timeliness/4). Not decided: the entity class, the impact judgements, the reg 12(4) information condition and undue delay are the caller's facts and judgements; the content and form of a notification, reg 12(9), the RDSP security duties and the authority-side paragraphs are deferred; designation under reg 8, the competent authority under reg 3(1) and Article 3 of Regulation (EU) 2018/151 are excluded. An unsure judgement that decides goes to a lawyer as needs_legal_review. Not lawyer-reviewed. Not legal advice.
+The duty to notify incidents under The Network and Information Systems Regulations 2018 (S.I. 2018/506), as revised and valid from 30 September 2026: for an operator of essential services, reg 11(1), (2), (3) lead-in, (3)(a), (3)(b)(i) and (ii) and (4); for a relevant digital service provider, reg 12(3), (4), (5), (6) lead-in, (6)(a) and (b) and (7). Decided here: whether an incident meets the class's impact test on the caller's judgement (incident_significance/3); which notification is due, to whom and within what limit (incident_reporting_steps/2, also the eligibility facade); whether a notification made a given number of whole hours after awareness was on time (reporting_step_timeliness/4); whether a notification holds the items of its class's list (incident_notification_content_check/3); and the day and hour at which the 72 hours end, by this order's own reading (incident_notification_period_end/3, with Regulation (EEC, Euratom) No 1182/71 Art 3 read by analogy only) and by the drafter's start-of-hour reading (notification_period_end_other_reading/4). Out of scope and left to the caller or a lawyer: the class itself (reg 8, reg 1(3)(e)), which competent authority is designated ...
 
 ## Pinned sources
 
 | Document | Version | Fetched | SHA-256 (extract) |
 |---|---|---|---|
+| CELEX 31971R1182 | as pinned | 2026-11-05 | `cf9451469dd7aa34...` |
+| CELEX 31971R1182 | as pinned | 2026-11-05 | `c7d819a8ee942b7c...` |
+| CELEX 31971R1182 | as pinned | 2026-11-05 | `55a56126f24456ad...` |
+| CELEX 31971R1182 | as pinned | 2026-11-05 | `27a4c5d981f76151...` |
+| CELEX 31971R1182 | as pinned | 2026-11-05 | `359886d5081f218d...` |
 | uksi-2018-506 | as pinned | 2026-11-25 | `944a73a4a425954b...` |
 | uksi-2018-506 | as pinned | 2026-11-25 | `64ce6f515dfedcc5...` |
 | uksi-2018-506 | as pinned | 2026-11-25 | `98ee41138386e587...` |
@@ -30,12 +35,6 @@ The duty to notify incidents under The Network and Information Systems Regulatio
     **Why:** Reg 1(1) (citation and commencement), the lead-in of reg 1(3) and its points (a) to (c), (f) and (g) (how references are read; the relevant authorities in a Member State; the NIS enforcement authorities; the meaning of security of network and information systems), reg 1(4) (expressions used in Directive 2016/1148 have the meaning given there), reg 1(5) (actions to safeguard essential State functions) and reg 1(6) (territorial application) are not read by any limb.
 
     **Consequence for a user:** The answers do not apply these rules of interpretation and application; in particular they do not check that the incident falls within the territorial application of reg 1(6), or that an action is one reg 1(5) allows; the caller checks them.
-
-??? info "content_and_form"
-
-    **Why:** What a notification must provide (reg 11(3)(a), reg 12(5), reg 12(6)(b)), the form and manner the competent authority determines (reg 11(3)(b)(ii)) and the limit of reg 11(4) to information within the OES's knowledge are not checked: this order lists the notification, its recipient and its hour limit, and judges timeliness only.
-
-    **Consequence for a user:** The answers do not say whether a notification contains what regs 11(3)(a), 12(5) and 12(6)(b) require, or is in the required form; the caller checks the content itself.
 
 ??? info "digital_service_provider_security_duties"
 

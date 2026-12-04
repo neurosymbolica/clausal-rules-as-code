@@ -1,0 +1,278 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/data_protection/gdpr_representative_in_the_union
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "gdpr_representative_in_the_union"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+public_interface:
+  # -- kernel.clausal --
+  # (its input check is listed under queries.clausal, which re-exports it)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- gdpr_representative_in_the_union.clausal --
+  - "representative_establishment_check/3"
+  - "representative_mandate_check/3"
+  - "representative_addressable_by/3"
+  - "decide_gdpr_representative_in_the_union/2"
+  - "gdpr_representative_in_the_union_status/2"
+  - "gdpr_representative_in_the_union_checklist/2"
+  - "gdpr_representative_in_the_union_decision_resolvable/1"
+  - "gdpr_representative_in_the_union_status_values/1"
+  # -- queries.clausal --
+  - "gdpr_representative_in_the_union_profile_keys/1"
+  - "gdpr_representative_in_the_union_input_problems/2"
+  - "gdpr_representative_in_the_union_what_if/4"
+  - "scope_not_settled/0"
+  - "no_representative_duty/0"
+  - "no_representative_designated/0"
+  - "not_established_in_a_member_state/0"
+  - "established_in_a_member_state_of_the_data_subjects/0"
+  - "not_established_in_a_member_state_of_the_data_subjects/0"
+  - "mandate_does_not_meet_article_27_4/0"
+  - "mandate_meets_article_27_4/0"
+  - "outside_article_27_4/0"
+  - "named_in_article_27_4/0"
+  - "not_named_not_excluded/0"
+  - "legal_action_not_barred/0"
+  - "article_27_5_not_reached/0"
+  - "representative_result/2"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- fixtures.clausal --
+  - "gdpr_representative_in_the_union_subject/1"
+  - "gdpr_representative_in_the_union_profile_for/2"
+  - "gdpr_representative_in_the_union_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: module paths of shared backbone packages this
+# domain imports. Only the kit (formalize_lib, kit/query_combinators) is
+# used; no shared domain backbone package is imported.
+uses: []
+
+scope: >-
+  Drafter's reading, not a lawyer's; not lawyer-reviewed; not legal advice.
+  What Article 27(3), (4) and (5) of Regulation (EU) 2016/679 (GDPR) state
+  about the representative in the Union of one controller or processor not
+  established in the Union, as rules over facts the caller states. Three
+  queries: representative_establishment_check/3 (Art 27(3): is the
+  representative established in one of the Member States where the data
+  subjects are), representative_mandate_check/3 (Art 27(4): does the mandate
+  let supervisory authorities and data subjects address the representative on
+  all issues related to processing) and representative_addressable_by/3
+  (Art 27(4): does the paragraph name this addresser on this issue). Every
+  final answer reached after a designated representative carries
+  legal_action_not_barred (Art 27(5)); the answers reached before it carry
+  article_27_5_not_reached. Whether a representative must be designated
+  (Art 27(1) and (2)) is decided in gdpr-territorial-material-scope and taken
+  here as the stated key representative_requirement. Out of scope: the
+  competence or adequacy of a representative, any role in breach
+  notification (Arts 33 and 34), records of processing (Art 30), remedies
+  and liability (Arts 77 to 79 and 82), Article 3, and the United Kingdom's
+  retained Regulation. Whether the mandate reaches all issues related to
+  processing, and whether an issue is related to processing, are judgements
+  handed to a lawyer (needs_legal_review).
+
+sources:
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504: Article 27(3), 27(4) and 27(5) (decided); Article 27(1) and Article 4(17) (read for the readings only)"
+
+query_interface:
+  3: "gdpr_representative_in_the_union_status/2"          # status determination: the three answers of Art 27(3) and (4)
+  13: "representative_mandate_check/3"                    # compliance check: does the mandate meet Art 27(4)
+  7: "gdpr_representative_in_the_union_checklist/2"       # justification: one cited item per query
+  16: "gdpr_representative_in_the_union_what_if/4"        # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_headings_and_chapeau
+  units:
+  - 02016R0679-20160504#art_004
+  - 02016R0679-20160504#art_027
+  reason: 'The titles of Articles 4 and 27 and the chapeau of Article 4 carry no rule:
+    document structure. Deferred so every unit of the pinned extracts is accounted
+    for.'
+  consequence: 'None for a caller: a title or a chapeau carries no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: art_27_1_and_27_2_duty_to_designate_and_exemptions
+  units:
+  - 02016R0679-20160504#parag_027.001
+  - 02016R0679-20160504#parag_027.002
+  - 02016R0679-20160504#point_027.002_a
+  - 02016R0679-20160504#point_027.002_b
+  reason: Art 27(1) (the duty to designate a representative in writing where Article
+    3(2) applies) and Art 27(2) with points (a) and (b) (the two exemptions) are formalised
+    in gdpr-territorial-material-scope (representative_requirement/2, which cites
+    Art 27(1), 27(2)(a) and 27(2)(b) and reads the chapeau of Art 27(2) in its exemption
+    reading). This order takes that answer as the stated key representative_requirement
+    (reading (3)) and never recomputes it. Art 27(1) is quoted above with the marker
+    for readings (3) and (4) only.
+  consequence: Whether a representative must be designated, and whether an exemption
+    applies, is answered by gdpr-territorial-material-scope; the caller states its
+    answer here.
+  declaration: not_an_exception
+  not_formalized_because: in_sibling
+  decided_in: gdpr-territorial-material-scope
+- debt: true
+  what: art_4_17_representative
+  units:
+  - 02016R0679-20160504#point_004_17
+  reason: 'Art 4(17) defines the representative. It is quoted above with the marker
+    for readings (2) (a natural or legal person) and (5) (established in the Union)
+    and open question (Q13) only; no limb reads it, because whether a representative
+    has been designated is the caller''s statement representative_designated (reading
+    (4)). No order decides Art 4(17) itself: gdpr-common-definitions-roles-and-establishments
+    and gdpr-common-definitions-data-and-processing both keep it as debt.'
+  consequence: The order does not test whether a person meets the definition of a
+    representative; the caller states the designation.
+  declaration: not_an_exception
+  open: formalisable as a definition check if a use appears; not in this order's rules;
+    the deferral stands for this run.
+- what: definitions_decided_in_gdpr_common_definitions_data_and_processing
+  units:
+  - 02016R0679-20160504#point_004_1
+  - 02016R0679-20160504#point_004_2
+  - 02016R0679-20160504#point_004_3
+  - 02016R0679-20160504#point_004_4
+  - 02016R0679-20160504#point_004_5
+  - 02016R0679-20160504#point_004_6
+  - 02016R0679-20160504#point_004_9
+  - 02016R0679-20160504#point_004_10
+  - 02016R0679-20160504#point_004_11
+  - 02016R0679-20160504#point_004_12
+  - 02016R0679-20160504#point_004_25
+  - 02016R0679-20160504#point_004_26
+  reason: Art 4 points (1), (2), (3), (4), (5), (6), (9), (10), (11), (12), (25),
+    (26) are formalised in gdpr-common-definitions-data-and-processing (each is in
+    its citation vocabulary); no limb of this order reads them.
+  consequence: This order gives no answer on these definitions; the caller uses gdpr-common-definitions-data-and-processing.
+  declaration: not_an_exception
+  not_formalized_because: in_sibling
+  decided_in: gdpr-common-definitions-data-and-processing
+- what: definitions_decided_in_gdpr_common_definitions_roles_and_establishments
+  units:
+  - 02016R0679-20160504#point_004_7
+  - 02016R0679-20160504#point_004_8
+  - 02016R0679-20160504#point_004_13
+  - 02016R0679-20160504#point_004_14
+  - 02016R0679-20160504#point_004_15
+  - 02016R0679-20160504#point_004_16
+  - 02016R0679-20160504#point_004_16_a
+  - 02016R0679-20160504#point_004_16_b
+  - 02016R0679-20160504#point_004_18
+  - 02016R0679-20160504#point_004_19
+  - 02016R0679-20160504#point_004_22
+  - 02016R0679-20160504#point_004_22_a
+  - 02016R0679-20160504#point_004_22_b
+  - 02016R0679-20160504#point_004_22_c
+  - 02016R0679-20160504#point_004_23
+  - 02016R0679-20160504#point_004_23_a
+  - 02016R0679-20160504#point_004_23_b
+  - 02016R0679-20160504#point_004_24
+  reason: 'Art 4 points (7), (8), (13), (14), (15), (16), (16)(a), (16)(b), (18),
+    (19), (22), (22)(a), (22)(b), (22)(c), (23), (23)(a), (23)(b), (24) are formalised
+    in gdpr-common-definitions-roles-and-establishments (each is in its citation vocabulary);
+    no limb of this order reads them. The roles of controller and processor are not
+    asked: the profile describes one controller or processor as the caller states
+    it.'
+  consequence: This order gives no answer on these definitions; the caller uses gdpr-common-definitions-roles-and-establishments.
+  declaration: not_an_exception
+  not_formalized_because: in_sibling
+  decided_in: gdpr-common-definitions-roles-and-establishments
+- what: art_4_20_binding_corporate_rules
+  units:
+  - 02016R0679-20160504#point_004_20
+  reason: Art 4(20) is formalised in gdpr-binding-corporate-rules; no limb of this
+    order reads it.
+  consequence: This order gives no answer on binding corporate rules; the caller uses
+    gdpr-binding-corporate-rules.
+  declaration: not_an_exception
+  not_formalized_because: in_sibling
+  decided_in: gdpr-binding-corporate-rules
+- what: art_4_21_supervisory_authority
+  units:
+  - 02016R0679-20160504#point_004_21
+  reason: Whether a body is a supervisory authority turns on its establishment by
+    a Member State, a fact about which bodies the Member States set up. In this order
+    the addresser supervisory_authority is the caller's statement (reading (9)), and
+    no limb tests it.
+  consequence: The order does not say whether a body is a supervisory authority; the
+    caller states it.
+  declaration: not_an_exception
+  not_formalized_because: national_law
+
+excluded_set:
+- what: territorial_scope_and_the_targeting_limb
+  instrument: Regulation (EU) 2016/679 Art 3
+  cites:
+  - 02016R0679-20160504#art_003
+  reason: Art 27(1) and (3) depend on Article 3(2) (the offering of goods or services
+    and the monitoring of behaviour). Article 3 is not pinned here; it is formalised
+    in gdpr-territorial-material-scope, whose answer this order reads only as the
+    stated key representative_requirement.
+  consequence: The order does not decide whether Article 3(2) applies; the caller
+    states the scope answer (reading (3)).
+- what: personal_data_breach_duties
+  instrument: Regulation (EU) 2016/679 Arts 33 and 34
+  cites:
+  - 02016R0679-20160504#parag_033.001
+  - 02016R0679-20160504#parag_033.002
+  - 02016R0679-20160504#parag_033.005
+  - 02016R0679-20160504#art_034
+  reason: 'No role of the representative in breach notification or breach documentation
+    is formalised, because the Regulation gives it none in these articles (Article
+    34 is cited as a whole because this order formalises no part of it): Article 33(1)
+    and 33(5) address the controller and Article 33(2) makes the processor notify
+    the controller; neither names the representative. Guidance of the European Data
+    Protection Board is not law and is not pinned. The breach duties are formalised
+    in gdpr-breach-notification. Articles 33 and 34 are not pinned here and no answer
+    of this order reads them.'
+  consequence: No answer says that a representative must notify, communicate or document
+    a personal data breach (reading (11)).
+- what: records_of_processing_activities
+  instrument: Regulation (EU) 2016/679 Art 30(1), (2) and (4)
+  cites:
+  - 02016R0679-20160504#parag_030.001
+  - 02016R0679-20160504#point_030.001_a
+  - 02016R0679-20160504#parag_030.002
+  - 02016R0679-20160504#point_030.002_a
+  - 02016R0679-20160504#parag_030.004
+  reason: Article 30 names the representative in the records of processing activities
+    (its contact details, keeping the record and making it available to the supervisory
+    authority on request). It is not pinned here; it is formalised in gdpr-records-and-officer.
+  consequence: The order says nothing about records of processing activities; the
+    caller uses gdpr-records-and-officer.
+- what: remedies_and_liability
+  instrument: Regulation (EU) 2016/679 Arts 77 to 79 and 82
+  cites:
+  - 02016R0679-20160504#art_077
+  - 02016R0679-20160504#art_078
+  - 02016R0679-20160504#art_079
+  - 02016R0679-20160504#art_082
+  reason: 'Art 27(5) keeps open legal actions which could be initiated against the
+    controller or the processor. Which actions exist, before which authority or court,
+    is not read here: those articles are not pinned here (they are formalised in gdpr-complaints-and-judicial-remedies
+    and gdpr-compensation-and-liability).'
+  consequence: legal_action_not_barred says only that the designation does not bar
+    an action; it does not say that any action lies (reading (10)).

@@ -4,59 +4,34 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_breach_notification_verdict, [breach_notification_verdict/4, notification_obligation/2, authority_notification_content_check/2, data_subject_communication_check/2]).
-:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_fixtures, [je_data_protection_law_2018_art_20_breach_notification_subject/1, je_data_protection_law_2018_art_20_breach_notification_profile_for/2, je_data_protection_law_2018_art_20_breach_notification_assess/2]).
+:- use_module(library(clpz)).
+:- use_module(clausal_datetime, [timedelta/3, date_add/3]).
+:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_breach_notification_verdict, [decide_breach_notification_verdict/2, notification_obligation/2, authority_notification_period_end/3, notification_period_end_other_reading/4]).
+:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_fixtures, [je_data_protection_law_2018_art_20_breach_notification_subject/1, je_data_protection_law_2018_art_20_breach_notification_profile_for/2]).
 
 subject_classifies(Subject) :-
     je_data_protection_law_2018_art_20_breach_notification_subject(Subject),
-    je_data_protection_law_2018_art_20_breach_notification_assess(Subject, _Verdict).
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Request),
+    decide_breach_notification_verdict(Request, _Verdict).
 
-verdict_count(Subject, Count) :-
-    findall(Verdict, je_data_protection_law_2018_art_20_breach_notification_assess(Subject, Verdict), Verdicts),
-    length(Verdicts, Count).
+subject_has_one_verdict(Subject) :-
+    je_data_protection_law_2018_art_20_breach_notification_subject(Subject),
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Request),
+    findall(Verdict, decide_breach_notification_verdict(Request, Verdict), [_]).
 
-obligation_count(Subject, Count) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
-    length(Obligations, Count).
+subject_cites_have_their_shape(Subject) :-
+    je_data_protection_law_2018_art_20_breach_notification_subject(Subject),
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Request),
+    decide_breach_notification_verdict(Request, breach_notification_verdict_verdict(Status, Citations)),
+    status_cites_shape(Status, Citations).
 
-notification_content_count(Subject, Count) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    findall(Result, authority_notification_content_check(Profile, Result), Results),
-    length(Results, Count).
-
-communication_content_count(Subject, Count) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    findall(Result, data_subject_communication_check(Profile, Result), Results),
-    length(Results, Count).
-
-all_counts(CountGoal, Pairs) :-
-    findall(Subject - Count, (je_data_protection_law_2018_art_20_breach_notification_subject(Subject), call(CountGoal, Subject, Count)), Pairs).
-
-exactly_one_answer(_Subject - 1).
-
-controller_list(Subject, Obligation) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    notification_obligation(Profile, Obligation),
-    Obligation = [_, _|_].
-
-three_duty_terms([NotificationTerm, document_breach(cite(je_dp_law_2018_art_20_p_5)), CommunicationTerm]) :-
-    notification_duty(NotificationTerm),
-    communication_duty(CommunicationTerm).
-
-notification_duty(no_notification_required(cite(je_dp_law_2018_art_20_p_1))).
-notification_duty(notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1))).
-
-communication_duty(communicate_to_data_subject(cite(_))).
-communication_duty(no_communication_required(cite(_))).
-communication_duty(public_communication_or_similar_measure(cite(_))).
-
-verdict_shape(breach_notification_verdict_verdict(eligible, [_|_])).
-verdict_shape(breach_notification_verdict_verdict(ineligible, [cite(je_dp_law_2018_art_20_p_1)])).
-verdict_shape(breach_notification_verdict_verdict(notification_requirement_not_met(_), [_|_])).
-verdict_shape(breach_notification_verdict_verdict(indeterminate([_]), [])).
-verdict_shape(breach_notification_verdict_verdict(needs_legal_review(open_textured(_, cite(_)), [inputs_relied_on(_)|_]), [])).
-verdict_shape(breach_notification_verdict_verdict(input_problems([_|_]), [])).
+status_cites_shape(eligible, [_|_]).
+status_cites_shape(ineligible, [_|_]).
+status_cites_shape(not_a_personal_data_breach, [_|_]).
+status_cites_shape(notification_requirement_not_met(_), [_|_]).
+status_cites_shape(indeterminate([_]), []).
+status_cites_shape(needs_legal_review(_, _), []).
+status_cites_shape(input_problems([_|_]), []).
 
 test(totality_every_subject_classifies) :-
     findall(Subject, je_data_protection_law_2018_art_20_breach_notification_subject(Subject), Subjects),
@@ -64,49 +39,50 @@ test(totality_every_subject_classifies) :-
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 test(determinism_every_subject_has_one_verdict) :-
-    all_counts(verdict_count, Pairs),
-    Pairs = [_|_],
-    maplist(exactly_one_answer, Pairs).
-test(determinism_every_subject_has_one_obligation) :-
-    all_counts(obligation_count, Pairs),
-    Pairs = [_|_],
-    maplist(exactly_one_answer, Pairs).
-test(determinism_every_subject_has_one_notification_content_result) :-
-    all_counts(notification_content_count, Pairs),
-    Pairs = [_|_],
-    maplist(exactly_one_answer, Pairs).
-test(determinism_every_subject_has_one_communication_content_result) :-
-    all_counts(communication_content_count, Pairs),
-    Pairs = [_|_],
-    maplist(exactly_one_answer, Pairs).
-test(every_final_controller_list_has_three_terms_in_article_order) :-
-    findall(Obligation, (je_data_protection_law_2018_art_20_breach_notification_subject(Subject), controller_list(Subject, Obligation)), Lists),
-    Lists = [_|_],
-    maplist(three_duty_terms, Lists).
-test(citations_are_given_exactly_for_final_verdicts) :-
-    findall(Verdict, (je_data_protection_law_2018_art_20_breach_notification_subject(Subject), je_data_protection_law_2018_art_20_breach_notification_assess(Subject, Verdict)), Verdicts),
-    Verdicts = [_|_],
-    maplist(verdict_shape, Verdicts).
-test(a_late_notification_is_referred_at_every_hour_after_72) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(verdict_late_with_unjustified_reasons, Profile),
-    findall(HoursElapsed, (between(73, 120, HoursElapsed), breach_notification_verdict(Profile, HoursElapsed, needs_legal_review(_, _), [])), Referred),
-    length(Referred, 48).
-test(every_hour_up_to_72_is_in_time) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(verdict_in_time_at_72_hours, Profile),
-    findall(HoursElapsed, (between(0, 72, HoursElapsed), breach_notification_verdict(Profile, HoursElapsed, eligible, [cite(je_dp_law_2018_art_20_p_1)])), InTime),
-    length(InTime, 73).
-test(an_unlikely_risk_is_ineligible_at_every_hour) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(verdict_unlikely_risk_however_late, Profile),
-    findall(HoursElapsed, (between(0, 200, HoursElapsed), breach_notification_verdict(Profile, HoursElapsed, ineligible, _)), Ineligible),
-    length(Ineligible, 201).
+    findall(Subject, je_data_protection_law_2018_art_20_breach_notification_subject(Subject), Subjects),
+    findall(Subject, subject_has_one_verdict(Subject), DeterministicSubjects),
+    DeterministicSubjects == Subjects.
+test(every_verdict_has_the_cites_of_its_kind) :-
+    findall(Subject, je_data_protection_law_2018_art_20_breach_notification_subject(Subject), Subjects),
+    findall(Subject, subject_cites_have_their_shape(Subject), ShapedSubjects),
+    ShapedSubjects == Subjects.
+test(every_grid_profile_has_exactly_one_answer) :-
+    findall(Obligation, grid_obligation(Obligation), Obligations),
+    length(Obligations, 160).
+test(every_final_controller_list_has_three_terms_with_documentation_second) :-
+    findall(Obligation, grid_obligation(Obligation), Obligations),
+    findall(Obligation, (member(Obligation, Obligations), obligation_shape_holds(Obligation)), Shaped),
+    length(Shaped, 160).
+test(the_two_ends_are_one_hour_apart_for_every_hour) :-
+    findall(AwarenessDate - AwarenessHour, (member(AwarenessDate, [date(2025, 10, 31), date(2032, 2, 27), date(2025, 12, 30)]), between(0, 23, AwarenessHour), ends_one_hour_apart(AwarenessDate, AwarenessHour)), Matching),
+    length(Matching, 72).
 
-test(a_late_notification_is_never_ineligible, fail) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(verdict_late_with_unjustified_reasons, Profile),
-    between(73, 200, HoursElapsed),
-    breach_notification_verdict(Profile, HoursElapsed, ineligible, _).
+grid_obligation(Obligation) :-
+    member(Risk, [true, false]),
+    member(Authority, [no_decision, required_communication, decided_point_a_condition_met, decided_point_b_condition_met, decided_point_c_condition_met]),
+    member(HighRisk, [true, false]),
+    member(Protection, [true, false]),
+    member(Subsequent, [true, false]),
+    member(Effort, [true, false]),
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, Risk), attribute(supervisory_authority_decision_on_communication, Authority), attribute(breach_likely_to_result_in_high_risk, HighRisk), attribute(proportionate_protection_measures_applied_to_affected_data, Protection), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, Subsequent), attribute(communication_would_involve_disproportionate_effort, Effort)], Obligation).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_one_verdict, determinism_every_subject_has_one_obligation, determinism_every_subject_has_one_notification_content_result, determinism_every_subject_has_one_communication_content_result, every_final_controller_list_has_three_terms_in_article_order, citations_are_given_exactly_for_final_verdicts, a_late_notification_is_referred_at_every_hour_after_72, every_hour_up_to_72_is_in_time, an_unlikely_risk_is_ineligible_at_every_hour]).
-cp_test_fail_names([a_late_notification_is_never_ineligible]).
+obligation_shape_holds([_, document_breach(cite(je_dp_law_2018_art_20_p_5)), _]).
+obligation_shape_holds(input_problems([_|_])).
+
+ends_one_hour_apart(AwarenessDate, 0) :-
+    authority_notification_period_end(AwarenessDate, 0, period_end(OwnDay, 1)),
+    notification_period_end_other_reading(AwarenessDate, 0, drafters_reading(start_of_hour), period_end(OtherDay, 24)),
+    timedelta(1, 0, OneDay),
+    date_add(OtherDay, OneDay, NextDay),
+    NextDay = OwnDay.
+ends_one_hour_apart(AwarenessDate, AwarenessHour) :-
+    AwarenessHour #>= 1,
+    authority_notification_period_end(AwarenessDate, AwarenessHour, period_end(EndDay, OwnHour)),
+    notification_period_end_other_reading(AwarenessDate, AwarenessHour, drafters_reading(start_of_hour), period_end(EndDay, OtherHour)),
+    OwnHour #= OtherHour + 1.
+
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_one_verdict, every_verdict_has_the_cites_of_its_kind, every_grid_profile_has_exactly_one_answer, every_final_controller_list_has_three_terms_with_documentation_second, the_two_ends_are_one_hour_apart_for_every_hour]).
+cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

@@ -1,112 +1,129 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_load.clausal -- LOAD: the shared floor of
-% je/je_data_protection_law_2018_art_20_breach_notification loads (kernel and citations), the result
-% terms the order pins build and destructure, the verdict atoms are
-% distinct, and the real citation records resolve.
-% The determination slices are not referenced here: this test loads the
-% authored kernel alone.
+% je/je_data_protection_law_2018_art_20_breach_notification loads.
+% The kernel's input check answers, the result terms build and
+% destructure, the verdict atoms are distinct, and the real citation
+% records resolve through citation/2 and implements/1.
+% Self-contained: no determination slice is referenced.
 % Run: cd <corpus root> && python -m clausal.testing \
 %      je/je_data_protection_law_2018_art_20_breach_notification/tests/test_load.clausal
 % =====================================================================
 :- module(test_load, []).
-:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2, key_state/3, judgement_pairs/3, referral_context/2, timing_context/3]).
+:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2]).
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/citations, [citation/2, implements/1]).
 
-% ---- the result terms build and destructure ------------------------
-test(the_verdict_term_carries_status_and_citations) :-
-    Verdict = breach_notification_verdict_verdict(eligible, [cite(je_dp_law_2018_art_20_p_1)]),
-    Verdict = breach_notification_verdict_verdict(Status, Citations),
-    Status == eligible,
-    Citations == [cite(je_dp_law_2018_art_20_p_1)].
+% ---- the kernel's input check loads and answers ---------------------
 
-test(the_requirement_not_met_term_destructures) :-
-    Verdict = notification_requirement_not_met(in_writing),
-    Verdict = notification_requirement_not_met(Requirement),
-    Requirement == in_writing.
+test(an_empty_profile_has_no_problem) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([], Problems),
+    Problems == [].
 
-test(the_referral_term_destructures) :-
-    Referral = needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]),
-    Referral = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
-    Key == breach_unlikely_to_result_in_risk,
-    CitationKey == je_dp_law_2018_art_20_p_1,
-    Pairs == [breach_unlikely_to_result_in_risk-unsure].
+test(a_well_formed_profile_has_no_problem) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(personal_data_breach_occurred, true),
+         attribute(breach_unlikely_to_result_in_risk, false),
+         attribute(party_role, controller),
+         attribute(supervisory_authority_decision_on_communication, no_decision)],
+        Problems),
+    Problems == [].
 
-test(the_obligation_list_destructures) :-
-    Obligation = [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))],
-    Obligation = [First, Second, Third],
-    First = notify_supervisory_authority(cite(FirstKey)),
-    Second = document_breach(cite(SecondKey)),
-    Third = communicate_to_data_subject(cite(ThirdKey)),
-    FirstKey == je_dp_law_2018_art_20_p_1,
-    SecondKey == je_dp_law_2018_art_20_p_5,
-    ThirdKey == je_dp_law_2018_art_20_p_6.
+test(a_term_that_is_not_an_attribute_list_is_wrong_type_profile) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(not_a_list, Problems),
+    Problems == [wrong_type(profile)].
 
-% ---- the verdict atoms are distinct --------------------------------
+test(an_unbound_profile_is_wrong_type_profile) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+
+test(an_enumeration_value_outside_its_atoms_is_wrong_type) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(party_role, auditor)],
+        Problems),
+    Problems == [wrong_type(party_role)].
+
+test(a_key_outside_the_contract_is_unknown_key) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(breach_size, 12)],
+        Problems),
+    Problems == [unknown_key(breach_size)].
+
+test(a_repeated_key_is_duplicate_key) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(notification_made_in_writing, true),
+         attribute(notification_made_in_writing, true)],
+        Problems),
+    Problems == [duplicate_key(notification_made_in_writing)].
+
+test(the_risk_pair_is_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(breach_unlikely_to_result_in_risk, true),
+         attribute(breach_likely_to_result_in_high_risk, true)],
+        Problems),
+    Problems == [contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])].
+
+test(a_consistent_risk_pair_is_not_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(
+        [attribute(breach_unlikely_to_result_in_risk, false),
+         attribute(breach_likely_to_result_in_high_risk, true)],
+        Problems),
+    Problems == [].
+
+% ---- the result terms build and destructure -------------------------
+
 test(the_verdict_atoms_are_distinct) :-
-    dif(eligible, ineligible).
+    dif(eligible, ineligible),
+    dif(eligible, not_a_personal_data_breach),
+    dif(ineligible, not_a_personal_data_breach).
 
 test(the_requirement_atoms_are_distinct) :-
     dif(in_writing, without_undue_delay),
     dif(in_writing, reasons_for_delay),
     dif(without_undue_delay, reasons_for_delay).
 
-test(the_content_result_atoms_are_distinct) :-
-    dif(all_requirements_met, requirements_not_met([nature_of_breach])),
-    dif(requirements_not_met([nature_of_breach]), information_to_follow_in_phases([nature_of_breach])).
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = breach_notification_verdict_verdict(eligible, [cite(je_dp_law_2018_art_20_p_1)]),
+    Verdict = breach_notification_verdict_verdict(Status, Citations),
+    Status == eligible,
+    Citations == [cite(je_dp_law_2018_art_20_p_1)].
+
+test(the_referral_term_destructures) :-
+    Referral = needs_legal_review(
+        open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)),
+        [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]),
+    Referral = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
+    Key == breach_unlikely_to_result_in_risk,
+    CitationKey == je_dp_law_2018_art_20_p_1,
+    Pairs == [breach_unlikely_to_result_in_risk-unsure].
+
+test(the_period_end_term_destructures) :-
+    PeriodEnd = period_end(date(2025, 11, 3), 11),
+    PeriodEnd = period_end(date(Year, Month, Day), EndHour),
+    Year == 2025,
+    Month == 11,
+    Day == 3,
+    EndHour == 11.
 
 % ---- the real citation records resolve ------------------------------
-test(the_art_20_p_1_citation_is_recorded) :-
+
+test(the_primary_citation_is_recorded) :-
     citation(je_dp_law_2018_art_20_p_1, Record),
-    Record = [label-_, ref-Reference, verbatim-_],
-    Reference == 'jersey-dpl-2018-art20#art20_p1'.
+    member(label-Label, Record),
+    Label == 'Data Protection (Jersey) Law 2018 Art 20(1)'.
 
-test(the_answer_citations_are_recorded) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    implements(je_dp_law_2018_art_20_p_3_a),
-    implements(je_dp_law_2018_art_20_p_3_d),
-    implements(je_dp_law_2018_art_20_p_4),
-    implements(je_dp_law_2018_art_20_p_6_a),
-    implements(je_dp_law_2018_art_20_p_6_b),
-    implements(je_dp_law_2018_art_20_p_7),
-    implements(je_dp_law_2018_art_20_p_7_a),
-    implements(je_dp_law_2018_art_20_p_7_b),
-    implements(je_dp_law_2018_art_20_p_8),
-    implements(je_dp_law_2018_art_22_p_1_g).
+test(the_breach_definition_citation_is_recorded) :-
+    citation(je_dp_law_2018_art_1_p_1_def_personaldatabreach, _).
 
-test(an_unrecorded_citation_does_not_resolve, fail) :-
-    citation(je_dp_law_2018_art_20_p_9, _).
+test(the_processor_citation_is_recorded) :-
+    citation(je_dp_law_2018_art_22_p_1_g, _).
 
-% ---- the kernel's shared predicates answer --------------------------
-test(a_well_formed_profile_has_no_problem) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false)], Problems),
-    Problems == [].
+test(implements_succeeds_for_a_recorded_key) :-
+    implements(je_dp_law_2018_art_20_p_2).
 
-test(a_wrong_value_is_a_problem) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(notification_made_in_writing, unsure)], Problems),
-    Problems == [wrong_type(notification_made_in_writing)].
+test(implements_fails_for_an_unrecorded_key, fail) :-
+    implements(je_todo_primary_source).
 
-test(a_present_key_has_its_value) :-
-    key_state([attribute(party_role, processor)], party_role, State),
-    State == value(processor).
-
-test(an_absent_key_is_absent) :-
-    key_state([attribute(party_role, processor)], breach_unlikely_to_result_in_risk, State),
-    State == absent.
-
-test(an_absent_key_has_no_value, fail) :-
-    key_state([attribute(party_role, processor)], breach_unlikely_to_result_in_risk, value(_)).
-
-test(judgement_pairs_drop_crisp_keys_and_keep_contract_order) :-
-    judgement_pairs([attribute(breach_likely_to_result_in_high_risk, unsure), attribute(notification_made_in_writing, true), attribute(breach_unlikely_to_result_in_risk, false)], [breach_likely_to_result_in_high_risk, notification_made_in_writing, breach_unlikely_to_result_in_risk], Pairs),
-    Pairs == [breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-unsure].
-
-test(the_referral_context_wraps_the_pairs) :-
-    referral_context([breach_unlikely_to_result_in_risk-unsure], Context),
-    Context == [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])].
-
-test(the_timing_context_puts_hours_first) :-
-    timing_context(73, [breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-unsure], Context),
-    Context == [inputs_relied_on([hours_elapsed-73, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-unsure])].
+test(the_placeholder_citation_is_not_recorded, fail) :-
+    citation(je_todo_primary_source, _).
 
 :- end_module(test_load).

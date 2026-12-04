@@ -15,15 +15,15 @@ modules:
   - "gdpr_compensation_and_liability"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES, grouped per submodule -- keep in sync
-# with the :- module(...) export lists re-exported via the package facade
-# __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+# public_interface: name/arity PREDICATES, grouped per submodule -- keep in
+# sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. The seventeen root_exports atoms are listed
+# under root_atoms: below (an export list holds only name/arity entries).
 public_interface:
-  # -- kernel.clausal --
-  # (gdpr_compensation_and_liability_input_problems/2 is re-exported by queries.clausal)
+  # -- kernel.clausal (re-exported by queries.clausal) --
+  - "gdpr_compensation_and_liability_input_problems/2"
   # -- citations.clausal --
   - "citation/2"
-  - "implements/1"
   # -- gdpr_compensation_and_liability.clausal --
   - "compensation_liability/4"
   - "decide_gdpr_compensation_and_liability/2"
@@ -33,12 +33,7 @@ public_interface:
   - "gdpr_compensation_and_liability_status_values/1"
   # -- queries.clausal --
   - "gdpr_compensation_and_liability_profile_keys/1"
-  - "gdpr_compensation_and_liability_input_problems/2"
   - "gdpr_compensation_and_liability_what_if/4"
-  - "right_not_established/0"
-  - "not_liable_for_damage/0"
-  - "exempt_from_liability/0"
-  - "liable_for_damage/0"
   - "indeterminate/1"
   - "needs_legal_review/2"
   - "open_textured/2"
@@ -55,14 +50,19 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
+  - "right_not_established/0"
+  - "not_liable_for_damage/0"
+  - "exempt_from_liability/0"
+  - "liable_for_damage/0"
   # -- fixtures.clausal --
   - "gdpr_compensation_and_liability_subject/1"
   - "gdpr_compensation_and_liability_profile_for/2"
   - "gdpr_compensation_and_liability_assess/2"
 
-# root_atoms: the bare root_exports atoms the reference scorer reads as
-# package-root attributes. An export list holds only name/arity entries, so
-# these atoms are listed here and the generated facade makes them reachable.
+# root_atoms: the bare atoms the reference scorer reads off the package root
+# (root_exports): the eight profile keys, the four result atoms, the two
+# party_role atoms, the judgement value unsure and the markers absent and
+# not_attempted.
 root_atoms:
   - "party_role"
   - "involved_in_the_processing"
@@ -72,48 +72,51 @@ root_atoms:
   - "infringement_of_the_regulation_occurred"
   - "damage_resulted_from_the_infringement"
   - "not_in_any_way_responsible_for_the_event"
+  - "right_not_established"
+  - "not_liable_for_damage"
+  - "exempt_from_liability"
+  - "liable_for_damage"
   - "controller"
   - "processor"
   - "unsure"
   - "absent"
   - "not_attempted"
-  - "right_not_established"
-  - "not_liable_for_damage"
-  - "exempt_from_liability"
-  - "liable_for_damage"
 
 # Independence classification: no external scorer yet -- the only check is a
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. The package imports only the kit module formalize_lib and
-# library(reif); no shared backbone package.
+# domain imports. This domain imports only kit modules (formalize_lib) and
+# library(reif), no shared backbone package.
 uses: []
 
-scope: "For ONE claim against ONE party (the caller, who states that it is the
-  controller or the processor of the processing in question): is the caller liable
-  under Article 82(1) to (3) GDPR to compensate a person for material or non-material
-  damage? Decided here: the three conditions of Art 82(1) (damage, infringement,
-  causal link) read as the caller's tri-state judgements and never tested; the
-  controller and processor limbs of Art 82(2) read from the caller's crisp statements;
-  the exemption of Art 82(3) read from an attested outside statement that is copied
-  and never decided. Answers: right_not_established, not_liable_for_damage,
-  exempt_from_liability, liable_for_damage, or indeterminate / needs_legal_review /
-  input_problems. Out of scope: the amount of compensation, joint liability for the
-  entire damage and recourse (Art 82(4) and (5), deferred), the competent courts
-  (Art 82(6), deferred; Art 79), fines (Arts 83 and 84), who is a controller or
-  processor (Art 4(7) and (8)) and which obligations are directed to processors
-  (Art 28): handed to the caller or a lawyer."
+scope: "Whether the party a claim for compensation is made against (the caller,
+  stated as the controller or the processor of one processing, one claim at a
+  time) is liable for the damage under Regulation (EU) 2016/679 Article 82(1) to
+  (3): the three conditions of Art 82(1) (damage, an infringement of the
+  Regulation, the causal link) taken as the caller's tri-state judgements and
+  never tested; the controller and processor limbs of Art 82(2) read from the
+  caller's crisp statements; and the exemption of Art 82(3) read from an attested
+  outside fact that is copied, never judged. Out of scope: the amount of
+  compensation, joint liability for the entire damage and recourse (Art 82(4) and
+  (5), deferred), the competent court (Art 82(6) and Art 79), fines and penalties
+  (Arts 83 and 84), who is a controller or a processor (Art 4(7) and (8)) and
+  which obligations are directed to processors (Art 28). Open-textured
+  judgements and the sufficiency of the proof of non-responsibility are handed
+  to the user or a lawyer."
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April
-    2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, Article 82(1),
-    (2) and (3) (formalised) and Article 82(4) to (6) (quoted for the deferral);
-    pinned consolidated text 02016R0679-20160504, units parag_082.001 to parag_082.006"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27
+    April 2016 on the protection of natural persons with regard to the processing
+    of personal data and on the free movement of such data (General Data
+    Protection Regulation), OJ L 119, 4.5.2016, p. 1, Article 82(1), (2) and (3)
+    (consolidated text 02016R0679-20160504, units parag_082.001 to parag_082.003)"
+  - "Regulation (EU) 2016/679, Article 82(4), (5) and (6) (units parag_082.004 to
+    parag_082.006), quoted for the deferral only; no limb"
 
 query_interface:
-  2: "compensation_liability/4"                          # eligibility: the step ladder verdict
+  2: "compensation_liability/4"                          # eligibility: the liability verdict
   7: "gdpr_compensation_and_liability_checklist/2"       # justification: cited checklist
   16: "gdpr_compensation_and_liability_what_if/4"        # what_if: re-evaluate under an overridden key
 

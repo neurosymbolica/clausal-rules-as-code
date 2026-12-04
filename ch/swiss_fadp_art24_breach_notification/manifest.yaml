@@ -15,31 +15,26 @@ modules:
   - "swiss_fadp_art24_breach_notification"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
-# in sync with the :- module(...) export lists re-exported via the package
-# facade __init__.clausal. The answer atoms, result constructors and
-# root_exports are served as exported predicates of queries.clausal.
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
-  # -- kernel.clausal (re-exported by queries.clausal) --
-  - "swiss_fadp_art24_breach_notification_input_problems/2"
+  # -- kernel.clausal --
   # -- citations.clausal --
   - "citation/2"
-  - "implements/1"
   # -- swiss_fadp_art24_breach_notification.clausal --
   - "decide_swiss_fadp_art24_breach_notification/2"
   - "swiss_fadp_art24_breach_notification_status/2"
   - "swiss_fadp_art24_breach_notification_checklist/2"
   - "swiss_fadp_art24_breach_notification_decision_resolvable/1"
   - "swiss_fadp_art24_breach_notification_status_values/1"
-  # -- queries.clausal (the called contract, re-exported from the slice) --
   - "swiss_controller_report_to_commissioner/3"
   - "swiss_processor_report_to_controller/3"
   - "swiss_information_of_data_subject/3"
   - "eu_controller_notification_to_supervisory_authority/3"
   - "compare_swiss_eu_authority_notification/5"
-  - "swiss_fadp_art24_breach_notification_profile_keys/1"
-  - "swiss_fadp_art24_breach_notification_what_if/4"
-  # -- queries.clausal: answer atoms --
+  - "breach_report_content_check/3"
+  - "data_subject_information_content_check/3"
   - "authority_notification_required/0"
   - "authority_notification_not_required/0"
   - "report_to_controller_required/0"
@@ -50,7 +45,16 @@ public_interface:
   - "same/0"
   - "differs/0"
   - "not_comparable/0"
-  # -- queries.clausal: result constructors --
+  - "all_requirements_met/0"
+  - "nature_of_breach/0"
+  - "time_and_duration/0"
+  - "categories_and_approximate_number_of_personal_data/0"
+  - "categories_and_approximate_number_of_data_subjects/0"
+  - "consequences_including_risks/0"
+  - "measures_taken_or_planned/0"
+  - "contact_person/0"
+  - "simple_and_understandable_language/0"
+  - "requirements_not_met/1"
   - "indeterminate/1"
   - "needs_legal_review/2"
   - "open_textured/2"
@@ -60,7 +64,11 @@ public_interface:
   - "unknown_key/1"
   - "wrong_type/1"
   - "duplicate_key/1"
-  # -- queries.clausal: root_exports (profile key atoms and unsure) --
+  # -- queries.clausal --
+  - "swiss_fadp_art24_breach_notification_profile_keys/1"
+  - "swiss_fadp_art24_breach_notification_input_problems/2"
+  - "swiss_fadp_art24_breach_notification_what_if/4"
+  - "swiss_fadp_art24_breach_notification_obligations/2"
   - "breach_of_data_security/0"
   - "breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights/0"
   - "information_necessary_for_protection_of_data_subject/0"
@@ -70,6 +78,18 @@ public_interface:
   - "information_ensured_comparably_by_public_announcement/0"
   - "personal_data_breach/0"
   - "breach_unlikely_to_result_in_risk/0"
+  - "report_states_nature_of_breach/0"
+  - "report_states_time_and_duration_so_far_as_possible/0"
+  - "report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible/0"
+  - "report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible/0"
+  - "report_states_consequences_including_risks/0"
+  - "report_states_measures_taken_or_planned/0"
+  - "report_states_contact_person/0"
+  - "data_subject_information_states_nature_of_breach/0"
+  - "data_subject_information_states_consequences_including_risks/0"
+  - "data_subject_information_states_measures_taken_or_planned/0"
+  - "data_subject_information_states_contact_person/0"
+  - "data_subject_information_in_simple_and_understandable_language/0"
   - "unsure/0"
   # -- fixtures.clausal --
   - "swiss_fadp_art24_breach_notification_subject/1"
@@ -80,42 +100,45 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: the package imports only the kit's formalize_lib
-# and library(reif); no shared backbone package.
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. None: only the kit's formalize_lib and library(reif) are used.
 uses: []
 
 scope: >-
-  Swiss law in force (drafter's reading, not a lawyer's): the breach-reporting
-  duties of the Federal Act on Data Protection (DSG, SR 235.1, German text,
-  fedlex consolidation Stand 7 July 2025, authoritative): whether the controller
-  must report a breach of data security (DSG Art 5 letter h) to the Commissioner
-  (EDOEB) under DSG Art 24(1), whether the processor must report it to the
-  controller under DSG Art 24(3), and whether the controller must inform the
-  data subject under DSG Art 24(4) or may restrict, defer or dispense with that
-  information under DSG Art 24(5) letters a to c. For comparison, its own limb
-  for EU GDPR Art 33(1) (the controller's notification to the supervisory
-  authority) and a side-by-side comparison of the two authority duties on the
-  same facts. Open-textured judgements (breach, high risk, necessity, the
-  Art 24(5) grounds, personal data breach, unlikely risk) are handed to the
-  caller as tri-state values; an unsure judgement that decides goes to a lawyer
-  (needs_legal_review). Out of scope: timing ('so rasch als moeglich', the EU
-  72 hours), the content of a report or information (DSG Art 24(2), DSV Art 15),
-  documentation, the Commissioner's forwarding (Art 24(5bis)), use in criminal
-  proceedings (Art 24(6)), penalties (DSG Arts 60 and 61), the Art 26 grounds
-  themselves, the EU definition of Art 4(12), and the scope of application of
-  the DSG and the GDPR. The order has no date argument.
+  Swiss law in force (drafter's reading, not a lawyer's). The breach-reporting
+  duties of the Swiss Federal Act on Data Protection (DSG, SR 235.1, German text
+  authoritative, fedlex consolidation Stand 7 July 2025) Art 24 with the definition
+  of a breach of data security in Art 5 letter h: the controller's report to the
+  Commissioner (EDOEB) under Art 24(1), the processor's report to the controller
+  under Art 24(3), and the information of the data subject under Art 24(4) with the
+  permission to restrict, defer or omit it under Art 24(5); the content of the report
+  under DSG Art 24(2) with Art 15(1) of the Data Protection Ordinance (DSV, SR 235.11,
+  Stand 1 December 2025), and the content of the information of the data subject
+  under DSV Art 15(3). For comparison, an own limb for EU GDPR Art 33(1) (the
+  controller's notification to the supervisory authority), compared with DSG Art 24(1)
+  on the same facts. Every legal judgement (breach, high risk, necessity, the Art 24(5)
+  grounds, the as-far-as-possible items, simple language, the EU breach and risk)
+  is the caller's, true, false or unsure; an unsure judgement that decides is referred
+  to a lawyer. Not answered: whether a report or information was given in time (no
+  deadline is computed; the EU 72 hours are not read), items supplied later under DSV
+  Art 15(2), whether a restricted information may hold fewer items, the documentation
+  duty of DSV Art 15(4), the Commissioner's forwarding of a report, use of a report in
+  criminal proceedings, penalties (DSG Arts 60 and 61), the grounds of DSG Art 26, the
+  EU definition of a personal data breach, the scope of application of the DSG and the
+  GDPR, and entry-into-force and transitional provisions. No date argument: every answer
+  states the law of the pinned texts.
 
 sources:
-  - "Bundesgesetz ueber den Datenschutz (DSG), SR 235.1, fedlex consolidation Stand 7 July 2025 (Akoma Ntoso, German text authoritative): Art 5 letter h; Art 24 paragraphs 1, 3, 4 and 5 letters a to c; Arts 60 and 61 pinned and deferred"
-  - "Verordnung ueber den Datenschutz (DSV), SR 235.11, fedlex consolidation Stand 1 December 2025: Art 15 pinned and deferred (content, phases, documentation)"
-  - "Regulation (EU) 2016/679 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, Formex consolidation 02016R0679-20160504: Art 33(1) (comparison limb)"
+  - "Bundesgesetz ueber den Datenschutz (DSG), SR 235.1, Art 5 Bst h, Art 24 Abs 1 to 5 (and Arts 8, 60, 61 pinned, deferred); German text, fedlex consolidation Stand 7 July 2025, Akoma Ntoso, fetched 2026-11-14 (ch-fadp-sr-235-1-2025-07-07)"
+  - "Verordnung ueber den Datenschutz (Datenschutzverordnung, DSV), SR 235.11, Art 15 Abs 1 and 3 (Abs 2 deferred); German text, fedlex consolidation Stand 1 December 2025, Akoma Ntoso, fetched 2026-11-14 (ch-fadp-ord-sr-235-11-2025-12-01)"
+  - "Regulation (EU) 2016/679 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, Art 33(1); Formex consolidation 02016R0679-20160504, Article 33 extract"
 
 query_interface:
-  2: "swiss_fadp_art24_breach_notification_status/2"       # status verdict: the controller's report to the Commissioner
-  5: "compare_swiss_eu_authority_notification/5"          # comparison: Swiss Art 24(1) against GDPR Art 33(1)
-  7: "swiss_fadp_art24_breach_notification_checklist/2"    # justification: one row per duty, each with cite(...)
-  14: "swiss_controller_report_to_commissioner/3"         # obligation surfacing: what must the controller do
-  16: "swiss_fadp_art24_breach_notification_what_if/4"     # what_if: re-evaluate under an overridden key
+  2: "swiss_fadp_art24_breach_notification_status/2"      # headline status verdict, DSG Art 24(1)
+  5: "compare_swiss_eu_authority_notification/5"         # comparison: DSG Art 24(1) against GDPR Art 33(1)
+  7: "swiss_fadp_art24_breach_notification_checklist/2"   # justification: checklist items carry cite(...)
+  14: "swiss_fadp_art24_breach_notification_obligations/2" # obligation surfacing: what must be done
+  16: "swiss_fadp_art24_breach_notification_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings
@@ -132,47 +155,21 @@ deferred_set:
   consequence: None for a caller.
   declaration: not_an_exception
   not_formalized_because: structural
-- what: swiss_report_content
-  units:
-  - ch-fadp-sr-235-1-2025-07-07#art_24/para_2
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/listintro
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_a
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_b
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_c
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_d
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_e
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_f
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_1/lbl_g
-  reason: DSG Art 24(2) and DSV Art 15(1) list what a report to the Commissioner must
-    at least contain (the kind of breach, its consequences, the measures, and in the
-    DSV the time and duration, the categories and numbers, and a contact person, several
-    'soweit möglich'); the order does not check a report's content (reading (3)).
-  consequence: No answer says whether a report contains what it must.
-  declaration: answered_with_caveat
-  debt: true
-  open: formalisable as a content check in a later order; the deferral stands for
-    this run.
 - what: swiss_report_in_phases
   units:
   - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_2
   reason: DSV Art 15(2) lets the controller supply missing items later, as quickly
-    as possible, when it cannot report them all at once; the order does not check
-    a report's content or timing (readings (3) and (4)).
-  consequence: No answer says whether items supplied later were supplied in time.
+    as possible, when it cannot report them all at once. breach_report_content_check/3
+    reads it only to take the report as a whole, with the items supplied later (reading
+    (12)); whether the items could be given at once, and whether a later item came
+    as quickly as possible, are not checked (open question Q13).
+  consequence: No answer says whether items supplied later were supplied in time,
+    or whether a report that does not yet hold an item is for that reason in breach
+    of DSV Art 15(2).
   declaration: answered_with_caveat
   debt: true
-  open: formalisable with the content check; the deferral stands for this run.
-- what: swiss_information_content
-  units:
-  - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_3
-  reason: DSV Art 15(3) sets what the information to the data subject must at least
-    contain, in simple and understandable language; the order says only whether the
-    information is owed (reading (5)).
-  consequence: No answer says whether an information contains what it must.
-  declaration: answered_with_caveat
-  debt: true
-  open: formalisable with the content check; the deferral stands for this run.
+  open: the timing of a later supply is formalisable in a later order; the deferral
+    stands for this run.
 - what: swiss_documentation_duty
   units:
   - ch-fadp-ord-sr-235-11-2025-12-01#art_15/para_4

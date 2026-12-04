@@ -15,21 +15,23 @@ modules:
   - "gdpr_corrective_powers_named"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only (atoms need no export), grouped
-# per submodule -- keep in sync with the :- module(...) export lists re-exported
-# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. The order's vocabulary atoms and result
+# constructors are listed because the order requires them as exported
+# predicates; queries.clausal defines them.
 public_interface:
   # -- kernel.clausal --
   # -- citations.clausal --
   - "citation/2"
   # -- gdpr_corrective_powers_named.clausal --
-  - "corrective_powers_named/3"
-  - "corrective_power_named/4"
   - "decide_gdpr_corrective_powers_named/2"
   - "gdpr_corrective_powers_named_status/2"
   - "gdpr_corrective_powers_named_checklist/2"
   - "gdpr_corrective_powers_named_decision_resolvable/1"
   - "gdpr_corrective_powers_named_status_values/1"
+  - "corrective_powers_named/3"
+  - "corrective_power_named/4"
   # -- queries.clausal --
   - "gdpr_corrective_powers_named_profile_keys/1"
   - "gdpr_corrective_powers_named_input_problems/2"
@@ -69,38 +71,36 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. It imports only the kit (formalize_lib, library(reif)),
-# no shared backbone package.
+# Reuse-declaration lever: this domain imports only the kit (formalize_lib)
+# and no shared backbone package.
 uses: []
 
 scope: >-
-  Regulation (EU) 2016/679 (GDPR) Article 58(2), the chapeau and points (a) to
-  (j), pinned unit text of the consolidated text of 4 May 2016. Decided here:
-  whether the text NAMES one given corrective power for a stated situation and
-  against which addressees (corrective_power_named/4), and which of the ten
-  powers it names, in the order of the points (corrective_powers_named/3). Every
-  final answer carries authority_discretion: the text states no rule of choice
-  among the powers and no duty to use one, and this order decides neither.
-  The five legal conclusions (intended processing likely to infringe, processing
-  that has infringed, processing not in compliance, a ground under Articles 16 to
-  18, certification requirements not met) are tri-state judgements the caller
-  states; unsure refers to a lawyer. Out of scope: whether there is an
-  infringement, which authority is competent, Article 58(1) and (3), the
-  safeguards of Article 58(4), Member State powers under Article 58(5) and (6),
-  Articles 16 to 19, 33 and 34, 42 and 43, Article 83 (gdpr-administrative-fine-maximum)
-  and Chapter V (gdpr-chapter-v-transfers). No date and no amount is computed.
+  Regulation (EU) 2016/679 (GDPR), Article 58(2), chapeau and points (a) to (j),
+  consolidated text of 4 May 2016. Decided here, from the pinned text only: whether
+  the text NAMES one given corrective power for a stated situation and against whom
+  (corrective_power_named/4), and which of the ten powers it names, in the order of
+  the points (corrective_powers_named/3). Every final answer carries
+  authority_discretion, recording that the text states no rule of choice among the
+  named powers and no duty to use one, and that this order decides neither. The five
+  infringement, ground and requirement questions are tri-state judgements the caller
+  states; unsure is handed to a lawyer (needs_legal_review). Out of scope: whether
+  there is an infringement, which authority is competent, Article 58(1) and (3) to
+  (6), Articles 4(12), 16 to 19, 33, 34, 42, 43, 57 and 83 and Chapter V (deferred
+  or excluded set; sibling domains gdpr-administrative-fine-maximum,
+  gdpr-breach-notification and gdpr-chapter-v-transfers). No date or amount is
+  computed.
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504; Article 58(2), chapeau and points (a) to (j)"
-  - "Regulation (EU) 2016/679, Article 58(4) to (6) (quoted for readings (1) and (15) only; deferred, no limb reads them)"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 on the protection of natural persons with regard to the processing of personal data and on the free movement of such data (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504; Article 58(2), chapeau and points (a) to (j)"
+  - "Regulation (EU) 2016/679, Article 58(4) to (6), consolidated text 02016R0679-20160504; quoted for readings (1) and (15) only, deferred"
 
 query_interface:
-  1: "corrective_power_named/4"                  # factual lookup: does the text name this power, and against whom
-  2: "gdpr_corrective_powers_named_status/2"      # status verdict: the RESULT of corrective_powers_named/3
-  4: "corrective_powers_named/3"                  # enumeration: every power named, in the order of the points
-  7: "gdpr_corrective_powers_named_checklist/2"   # justification: one item per point with its cite(...)
-  16: "gdpr_corrective_powers_named_what_if/4"    # what_if: re-evaluate under an overridden key
+  1: "corrective_power_named/4"                      # factual_lookup: one power, named or not, with its addressees
+  2: "gdpr_corrective_powers_named_status/2"         # status verdict: the list answer of the facade
+  4: "corrective_powers_named/3"                     # enumeration: every power the text names, point order
+  7: "gdpr_corrective_powers_named_checklist/2"      # justification: one cited item per point
+  16: "gdpr_corrective_powers_named_what_if/4"       # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_58_heading
@@ -160,9 +160,9 @@ deferred_set:
     State law in accordance with the Charter. A procedural condition on the authority''s
     use of its powers, with no output in this order; quoted in sources for reading
     (1) only, with Article 58(5) and (6).'
-  consequence: No answer checks the safeguards; every answer that names a power carries
-    authority_discretion, and the caller checks the procedure under Union and Member
-    State law itself.
+  consequence: No answer checks the safeguards; every final answer that names powers,
+    an empty list of powers included, carries authority_discretion, and the caller
+    checks the procedure under Union and Member State law itself.
   declaration: not_an_exception
   not_formalized_because: procedural_no_output
 - what: judicial_proceedings_power_under_member_state_law
@@ -219,8 +219,8 @@ excluded_set:
   - 02016R0679-20160504#art_034
   reason: Point (e) speaks of a personal data breach; the definition and the duties
     to notify and communicate are not pinned here. Whether a breach occurred is the
-    caller's fact personal_data_breach_occurred; when communication is owed is decided
-    in gdpr-breach-notification.
+    caller's crisp fact personal_data_breach_occurred (Q6); when communication is
+    owed is decided in gdpr-breach-notification.
   consequence: An answer that names order_to_communicate_personal_data_breach does
     not say that communication is owed (Q6).
 - what: certification_and_certification_bodies

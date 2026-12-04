@@ -17,10 +17,9 @@ modules:
   - "fixtures"
 # public_interface: name/arity PREDICATES only (atoms need no export), grouped
 # per submodule -- keep in sync with the :- module(...) export lists re-exported
-# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
+# via the package facade __init__.clausal.
 public_interface:
-  # -- kernel.clausal --
-  # (gdpr_processor_contract_input_problems/2 is re-exported by queries.clausal)
+  # -- kernel.clausal -- (its input check is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
   # -- processor_contract_status.clausal --
@@ -48,6 +47,8 @@ public_interface:
   - "needs_legal_review/2"
   - "open_textured/2"
   - "deferred_provision/1"
+  - "cross_reference_unresolved/2"
+  - "resolution/2"
   - "inputs_relied_on/1"
   - "provenance/2"
   - "outside_fact/2"
@@ -64,40 +65,44 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. This domain imports only the kit (formalize_lib), which is
-# not a backbone package.
+# Reuse-declaration lever: shared backbone packages this domain imports.
+# The kit primitives used (formalize_lib profile access) are kit modules,
+# not backbone packages.
 uses: []
 
-scope: >-
-  Regulation (EU) 2016/679 (GDPR) Article 28, as a checklist over a profile of a
-  controller-processor arrangement: whether the contract or other legal act has
-  the content Art 28 requires -- sufficient guarantees (Art 28(1)); binding on the
-  processor and governed by Union or Member State law (Art 28(3), first sentence);
-  in writing including electronic form (Art 28(9)); the seven content elements and
-  the stipulations of points (a) to (h) of Art 28(3) and its second subparagraph;
-  and, when another processor is engaged, the conditions of Art 28(2) and (4). The
-  answer lists every missing limb cited to its point. Two role judgements gate the
-  checklist: processing on behalf of a controller (Art 4(8), else not_applicable)
-  and a processor determining purposes and means (Art 28(10), referred as a
-  deferred provision). Adopted standard contractual clauses (Art 28(6) to (8)) are
-  recorded as an attested outside fact and never change the status. Out of scope:
-  the processor's conduct (Art 29), the Art 28(4) liability sentence, the Art
-  28(10) consequences (Art 26, Arts 82 to 84), the content of Arts 32 to 36 and
-  Chapter III, Art 6 lawfulness and Chapter V transfers (sibling orders), and the
-  content of standard clauses.
+scope: "Regulation (EU) 2016/679 (GDPR) Article 28, read with Article 4(8) and
+  Article 29: given a profile of a controller-processor arrangement, does the
+  contract or other legal act meet Article 28, as a CHECKLIST (sufficient guarantees,
+  binding and under Union or Member State law, in writing, the seven content elements,
+  the stipulations of Art 28(3)(a) to (h) and its second subparagraph, and the
+  sub-processor conditions of Art 28(2) and (4) when another processor is engaged)?
+  Each missing limb is cited to its point. The role gates Art 4(8) (processing
+  on behalf of a controller) and Art 28(10) (a processor that determines purposes
+  and means) are the user's judgements and are evaluated before the checklist.
+  The Art 29 conduct is tested only when the caller states it. Standard contractual
+  clauses (Art 28(6) to (8)) are recorded as an outside fact and never replace
+  the checklist. Out of scope: Art 6 lawfulness, Chapter V transfers, the processor's
+  performance of the contract, the liability sentence of Art 28(4), the consequences
+  of Art 28(10) (Art 26, Arts 82 to 84) and the content of Arts 32 to 36 and Chapter
+  III; open-textured judgements are handed to the user and unsure ones to a lawyer."
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504 including the 2018 corrigendum: Article 28(1) to (10)"
-  - "Regulation (EU) 2016/679, Article 4(1), (2), (7) and (8) (personal data, processing, controller, processor)"
-  - "Regulation (EU) 2016/679, Article 29 (quoted to tie reading 10; deferred)"
-  - "EDPB Guidelines 07/2020 on the concepts of controller and processor in the GDPR, para 112 (authority for ruling Q4: a stipulation is present only when the whole point is stipulated)"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27
+    April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1, consolidated
+    text 02016R0679-20160504 (including the 2018 corrigendum): Article 28(1) to (10)"
+  - "Regulation (EU) 2016/679, Article 29 (processing under the authority of the
+    controller or processor)"
+  - "Regulation (EU) 2016/679, Article 4(1), (2), (7) and (8) (personal data, processing,
+    controller, processor)"
+  - "EDPB Guidelines 07/2020 on the concepts of controller and processor in the GDPR,
+    paragraph 112 (authority for ruling Q4: a stipulation is present only when the
+    whole point is stipulated)"
 
 query_interface:
-  13: "decide_processor_contract/2"           # compliance_check: may the controller use this processor under this arrangement
   3: "processor_contract_status/2"            # status_determination: the STATUS field
-  7: "contract_checklist/2"                   # justification: checklist items, each with cite(...)
-  16: "gdpr_processor_contract_what_if/4"     # what_if: re-evaluate under a replaced key
+  7: "contract_checklist/2"                   # justification: cite(...) per checklist item
+  13: "decide_processor_contract/2"           # compliance_check: the whole verdict
+  16: "gdpr_processor_contract_what_if/4"     # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings
@@ -106,7 +111,10 @@ deferred_set:
   - 02016R0679-20160504#art_028
   reason: 'The titles of Articles 4 and 28 carry no obligation: document structure,
     not operative law. Deferred so every unit of the pinned extracts is accounted
-    for. (Art 29 is a single unit whose operative text is quoted; see art_29_processing_on_instructions.)'
+    for. (Art 29 is a single unit, quoted whole with its title as the reader returns
+    it; only the sentence after the title is read, by the Art 29 limb, reading 10;
+    the title of Art 29 carries no obligation and needs no deferred row of its own
+    because the unit is formalised.)'
   consequence: 'None for a caller: the titles carry no obligation.'
   declaration: not_an_exception
   not_formalized_because: structural
@@ -190,23 +198,6 @@ deferred_set:
     the initial processor must check its liability to the controller under the last
     sentence of Art 28(4) itself.'
   declaration: not_an_exception
-- debt: true
-  what: art_29_processing_on_instructions
-  units:
-  - 02016R0679-20160504#art_029
-  partial: true
-  reason: Art 29 (the processor and any person acting under its authority process
-    the data only on the controller's instructions, unless Union or Member State law
-    requires) is a duty of CONDUCT. The order tests the arrangement; the contract
-    term that carries the duty is point (a) of Art 28(3), which is a limb. A conduct
-    limb would read a fact the profile cannot observe from the document (reading 10;
-    open question Q12). Quoted to tie reading (10).
-  consequence: 'An eligible answer says the contract carries the instruction term,
-    not that the processing follows the controller''s instructions: the caller must
-    check that conduct under Art 29 itself.'
-  declaration: not_an_exception
-  open: formalisable; to be formalised in a later change to the orders, not in this
-    order's rules; the deferral stands for this run.
 - not_formalized_because: institutional
   what: standard_clause_content
   instrument: Standard contractual clauses laid down under Art 28(7) or adopted under
@@ -243,43 +234,40 @@ deferred_set:
     itself.'
   declaration: not_an_exception
 - not_formalized_because: in_sibling
-  decided_in: gdpr-art6-lawfulness
+  decided_in: gdpr-art6-lawful-basis
   what: art_6_lawfulness_and_chapter_v
   instrument: Regulation (EU) 2016/679 Art 6 and Chapter V
   reason: Eligible here means the arrangement has the content Art 28 requires (reading
-    11), not that the processing has a lawful basis (sibling eu/data-protection/gdpr-art6-lawfulness)
+    11), not that the processing has a lawful basis (sibling eu/data-protection/gdpr-art6-lawful-basis)
     or that a transfer named in the instructions is permitted (sibling eu/data-protection/gdpr-chapter-v-transfers).
   consequence: 'An eligible answer does not mean the processing is lawful or that
     a transfer is permitted: the caller must check Art 6 and Chapter V separately.'
   declaration: not_an_exception
 - debt: true
-  what: definitions_informing_the_role_judgements
+  what: definitions_read_into_the_judgements
   units:
   - 02016R0679-20160504#point_004_1
   - 02016R0679-20160504#point_004_2
   - 02016R0679-20160504#point_004_7
-  reason: 'The definitions of personal data (Art 4(1)), processing (Art 4(2)) and
-    controller (Art 4(7)) give meaning to the scope of Art 28 and to the role gates,
-    but no limb tests them crisply: whether the party processes personal data on behalf
-    of a controller and whether it determines the purposes and means are the user''s
-    judgements processing_on_behalf_of_controller and processor_determines_purposes_and_means
-    (readings 8 and 10). The order names no citation key for these units, so they
-    are accounted for here.'
-  consequence: 'The answer does not check that the data are personal data, that the
-    operations are processing or who the controller is: the caller must apply Art
-    4(1), 4(2) and 4(7) when setting the two role judgements.'
+  reason: The Art 4 definitions of (1) personal data, (2) processing and (7) controller
+    inform the user's judgements processing_on_behalf_of_controller and processor_determines_purposes_and_means
+    and the content element type of personal data; no limb tests them crisply and
+    the order gives them no citation key, so no clause decides them.
+  consequence: The caller applies the definitions of personal data, processing and
+    controller itself when setting the role-gate judgements and the content flags.
   declaration: not_an_exception
   open: formalisable; to be formalised in a later change to the orders, not in this
     order's rules; the deferral stands for this run.
 
 excluded_set:
 - what: processor_performance_of_the_contract
-  instrument: Regulation (EU) 2016/679 Art 28(3), Art 29 and Art 83(4)(a)
+  instrument: Regulation (EU) 2016/679 Art 28(3) and Art 83(4)(a)
   cites:
   - 02016R0679-20160504#point_083.004_a
   reason: Whether the processor in fact complies with the contract, and the administrative
     fine for an Art 28 infringement, are different questions from whether the contract
-    has the required content. The profile carries no conduct.
+    has the required content. The profile carries no conduct apart from the optional
+    Art 29 key processing_only_on_controller_instructions (reading 10).
   consequence: A caller must check performance itself.
 - what: records_of_processing_by_the_processor
   instrument: Regulation (EU) 2016/679 Art 30(2)

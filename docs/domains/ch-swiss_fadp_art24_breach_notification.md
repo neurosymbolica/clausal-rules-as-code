@@ -1,4 +1,4 @@
-# Swiss law in force (drafter's reading, not a lawyer's): the breach-reporting duties of the Federal Act on Data Protection (DSG, SR 235.1, German text, fedlex ...
+# Swiss law in force (drafter's reading, not a lawyer's). The breach-reporting duties of the Swiss Federal Act on Data Protection (DSG, SR 235.1, German text ...
 
 `ch/swiss_fadp_art24_breach_notification`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 192/192 | none (no provision-tracking ledger) | pass | pass | pass |
+| 184/184 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Swiss law in force (drafter's reading, not a lawyer's): the breach-reporting duties of the Federal Act on Data Protection (DSG, SR 235.1, German text, fedlex consolidation Stand 7 July 2025, authoritative): whether the controller must report a breach of data security (DSG Art 5 letter h) to the Commissioner (EDOEB) under DSG Art 24(1), whether the processor must report it to the controller under DSG Art 24(3), and whether the controller must inform the data subject under DSG Art 24(4) or may restrict, defer or dispense with that information under DSG Art 24(5) letters a to c. For comparison, its own limb for EU GDPR Art 33(1) (the controller's notification to the supervisory authority) and a side-by-side comparison of the two authority duties on the same facts. Open-textured judgements (breach, high risk, necessity, the Art 24(5) grounds, personal data breach, unlikely risk) are handed to the caller as tri-state values; an unsure judgement that decides goes to a lawyer (needs_legal_review). Out of scope: timing ('so rasch als moeglich', the EU 72 hours), the content of a report or information (DSG Art 24(2), DSV Art 15), documentation, the Commissioner's forwarding (Art 24(5bis)), ...
+Swiss law in force (drafter's reading, not a lawyer's). The breach-reporting duties of the Swiss Federal Act on Data Protection (DSG, SR 235.1, German text authoritative, fedlex consolidation Stand 7 July 2025) Art 24 with the definition of a breach of data security in Art 5 letter h: the controller's report to the Commissioner (EDOEB) under Art 24(1), the processor's report to the controller under Art 24(3), and the information of the data subject under Art 24(4) with the permission to restrict, defer or omit it under Art 24(5); the content of the report under DSG Art 24(2) with Art 15(1) of the Data Protection Ordinance (DSV, SR 235.11, Stand 1 December 2025), and the content of the information of the data subject under DSV Art 15(3). For comparison, an own limb for EU GDPR Art 33(1) (the controller's notification to the supervisory authority), compared with DSG Art 24(1) on the same facts. Every legal judgement (breach, high risk, necessity, the Art 24(5) grounds, the as-far-as-possible items, simple language, the EU breach and risk) is the caller's, true, false or unsure; an unsure judgement that decides is referred to a lawyer. Not answered: whether a report or information ...
 
 ## Pinned sources
 
@@ -29,23 +29,11 @@ Swiss law in force (drafter's reading, not a lawyer's): the breach-reporting dut
 
 ## Provisions deferred, and what follows
 
-??? info "swiss_report_content"
-
-    **Why:** DSG Art 24(2) and DSV Art 15(1) list what a report to the Commissioner must at least contain (the kind of breach, its consequences, the measures, and in the DSV the time and duration, the categories and numbers, and a contact person, several 'soweit möglich'); the order does not check a report's content (reading (3)).
-
-    **Consequence for a user:** No answer says whether a report contains what it must.
-
 ??? info "swiss_report_in_phases"
 
-    **Why:** DSV Art 15(2) lets the controller supply missing items later, as quickly as possible, when it cannot report them all at once; the order does not check a report's content or timing (readings (3) and (4)).
+    **Why:** DSV Art 15(2) lets the controller supply missing items later, as quickly as possible, when it cannot report them all at once. breach_report_content_check/3 reads it only to take the report as a whole, with the items supplied later (reading (12)); whether the items could be given at once, and whether a later item came as quickly as possible, are not checked (open question Q13).
 
-    **Consequence for a user:** No answer says whether items supplied later were supplied in time.
-
-??? info "swiss_information_content"
-
-    **Why:** DSV Art 15(3) sets what the information to the data subject must at least contain, in simple and understandable language; the order says only whether the information is owed (reading (5)).
-
-    **Consequence for a user:** No answer says whether an information contains what it must.
+    **Consequence for a user:** No answer says whether items supplied later were supplied in time, or whether a report that does not yet hold an item is for that reason in breach of DSV Art 15(2).
 
 ??? info "swiss_documentation_duty"
 

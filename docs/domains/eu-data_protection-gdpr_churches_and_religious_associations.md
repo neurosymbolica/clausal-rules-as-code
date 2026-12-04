@@ -1,4 +1,4 @@
-# Article 91 of Regulation (EU) 2016/679 (GDPR), from the pinned text only. church_rules_continuation/4 answers whether Art 91(1) lets the comprehensive rules a church or ...
+# Article 91 of Regulation (EU) 2016/679 (GDPR), paragraphs 1 and 2, from the pinned consolidated text 02016R0679-20160504. Decided here: (1) church_rules_continuation/4, ...
 
 `eu/data_protection/gdpr_churches_and_religious_associations`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
+| 166/166 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Article 91 of Regulation (EU) 2016/679 (GDPR), from the pinned text only. church_rules_continuation/4 answers whether Art 91(1) lets the comprehensive rules a church or a religious association or community applied in a Member State at the time of entry into force of the Regulation continue to apply, provided that they are brought into line with the Regulation. church_supervision/4 answers, for the same profile, whether Art 91(2) is engaged and, if it is, whether the church or association is subject to an independent supervisory authority, or whether a specific authority is permitted (it is attested to fulfil the conditions of Chapter VI) or not. Out of scope and handed to the caller or a lawyer: the content of any church rule or Member State law; whether the rules are comprehensive and brought into line (tri-state judgements, unsure refers to a lawyer); the time of entry into force (Art 99) and the conditions of Chapter VI, both taken only as attested outside facts; the definitions of Art 4.
+Article 91 of Regulation (EU) 2016/679 (GDPR), paragraphs 1 and 2, from the pinned consolidated text 02016R0679-20160504. Decided here: (1) church_rules_continuation/4, whether Art 91(1) lets the comprehensive data protection rules that a church or a religious association or community applied in a Member State at the time of entry into force of the Regulation continue to apply, provided they are brought into line with it (five conditions joined by AND); (2) church_supervision/4, whether Art 91(2) is engaged and, if so, whether the body is subject to an independent supervisory authority or a specific authority is permitted (attested to fulfil Chapter VI) or not. Out of scope and handed to the caller or a lawyer: the content of any church rules and any Member State law (never read or fetched); whether the rules are comprehensive and brought into line (caller's tri-state judgements, unsure refers); the time of entry into force (Art 99) and the Chapter VI conditions (attested outside facts, an absent one refers); the definitions of Art 4; who is a church or religious association or community and what makes an authority specific (caller's crisp statements). No answer says the rules are ...
 
 ## Pinned sources
 

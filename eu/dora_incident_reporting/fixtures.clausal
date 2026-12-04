@@ -1,0 +1,116 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for eu/dora_incident_reporting.
+% A TOP-LAYER consumer: import the determination slice's PUBLIC predicates
+% you call -- that is the whole import list. Profile keys and subject ids
+% are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). Every route of major_ict_incident_status/3 has a positive
+% subject and a one-unit near-miss control:
+%   major_by_malicious_access          (M2, Art 8(1)(a))
+%     <-> not_major_no_critical_services (M1, critical services false)
+%   major_by_two_thresholds            (M2, Art 8(1)(b), exactly two)
+%     <-> malicious_access_not_met_one_other_threshold (M1, one short)
+%   major_by_recorded_classification_with_contrary_critical_services (MK)
+%     <-> recorded_not_major_with_contrary_critical_services (K false = absent)
+%   indeterminate_names_data_losses_malicious_access (M3)
+%     <-> referral_on_critical_services (M4, the absent key now given)
+%   clients_inform (C7) <-> clients_no_impact (C1)
+%   clients_impact_absent_named_first (C3 / M3 on the empty profile)
+%   bad_profile_duplicate_and_unknown (M0)
+%   weekend_extension_refused (the profile the timeliness tests read)
+% =====================================================================
+
+:- module(fixtures, [
+    dora_incident_reporting_subject/1,
+    dora_incident_reporting_profile_for/2,
+    dora_incident_reporting_assess/2
+]).
+
+:- use_module(eu/dora_incident_reporting/dora_incident_reporting, [decide_dora_incident_reporting/2]).
+
+% ---- Subject registry ------------------------------------------------
+dora_incident_reporting_subject(major_by_malicious_access).
+dora_incident_reporting_subject(not_major_no_critical_services).
+dora_incident_reporting_subject(major_by_two_thresholds).
+dora_incident_reporting_subject(malicious_access_not_met_one_other_threshold).
+dora_incident_reporting_subject(major_by_recorded_classification_with_contrary_critical_services).
+dora_incident_reporting_subject(recorded_not_major_with_contrary_critical_services).
+dora_incident_reporting_subject(indeterminate_names_data_losses_malicious_access).
+dora_incident_reporting_subject(referral_on_critical_services).
+dora_incident_reporting_subject(clients_impact_absent_named_first).
+dora_incident_reporting_subject(clients_inform).
+dora_incident_reporting_subject(clients_no_impact).
+dora_incident_reporting_subject(bad_profile_duplicate_and_unknown).
+dora_incident_reporting_subject(weekend_extension_refused).
+
+% ---- Profiles --------------------------------------------------------
+dora_incident_reporting_profile_for(major_by_malicious_access, [
+    attribute(critical_services_affected, true),
+    attribute(data_losses_malicious_access_threshold_met, true)
+]).
+dora_incident_reporting_profile_for(not_major_no_critical_services, [
+    attribute(critical_services_affected, false),
+    attribute(data_losses_malicious_access_threshold_met, true)
+]).
+dora_incident_reporting_profile_for(major_by_two_thresholds, [
+    attribute(critical_services_affected, true),
+    attribute(data_losses_malicious_access_threshold_met, false),
+    attribute(clients_financial_counterparts_and_transactions_threshold_met, true),
+    attribute(reputational_impact_threshold_met, true),
+    attribute(duration_and_service_downtime_threshold_met, false),
+    attribute(geographical_spread_threshold_met, false),
+    attribute(data_losses_impact_threshold_met, false),
+    attribute(economic_impact_threshold_met, false)
+]).
+dora_incident_reporting_profile_for(malicious_access_not_met_one_other_threshold, [
+    attribute(critical_services_affected, true),
+    attribute(data_losses_malicious_access_threshold_met, false),
+    attribute(clients_financial_counterparts_and_transactions_threshold_met, true),
+    attribute(reputational_impact_threshold_met, false),
+    attribute(duration_and_service_downtime_threshold_met, false),
+    attribute(geographical_spread_threshold_met, false),
+    attribute(data_losses_impact_threshold_met, false),
+    attribute(economic_impact_threshold_met, false)
+]).
+dora_incident_reporting_profile_for(major_by_recorded_classification_with_contrary_critical_services, [
+    attribute(critical_services_affected, false),
+    attribute(incident_classified_as_major, true)
+]).
+dora_incident_reporting_profile_for(recorded_not_major_with_contrary_critical_services, [
+    attribute(critical_services_affected, false),
+    attribute(incident_classified_as_major, false)
+]).
+dora_incident_reporting_profile_for(indeterminate_names_data_losses_malicious_access, [
+    attribute(critical_services_affected, unsure)
+]).
+dora_incident_reporting_profile_for(referral_on_critical_services, [
+    attribute(critical_services_affected, unsure),
+    attribute(data_losses_malicious_access_threshold_met, true)
+]).
+dora_incident_reporting_profile_for(clients_impact_absent_named_first, []).
+dora_incident_reporting_profile_for(clients_inform, [
+    attribute(incident_classified_as_major, true),
+    attribute(impact_on_financial_interests_of_clients, true)
+]).
+dora_incident_reporting_profile_for(clients_no_impact, [
+    attribute(incident_classified_as_major, true),
+    attribute(impact_on_financial_interests_of_clients, false)
+]).
+dora_incident_reporting_profile_for(bad_profile_duplicate_and_unknown, [
+    attribute(critical_services_affected, true),
+    attribute(critical_services_affected, false),
+    attribute(colour, red)
+]).
+dora_incident_reporting_profile_for(weekend_extension_refused, [
+    attribute(initial_notification_weekend_extension, false),
+    attribute(intermediate_report_weekend_extension, false)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+dora_incident_reporting_assess(Subject, Result) :-
+    dora_incident_reporting_profile_for(Subject, Profile),
+    decide_dora_incident_reporting(Profile, Result).
+
+:- end_module(fixtures).

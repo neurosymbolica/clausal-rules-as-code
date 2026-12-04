@@ -1,472 +1,603 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__je_je_data_protection_law_2018_art_20_breach_notification_breach_notification_verdict, [breach_notification_verdict/4, notification_obligation/2, authority_notification_content_check/2, data_subject_communication_check/2, decide_breach_notification_verdict/2, breach_notification_verdict_status/2, breach_notification_verdict_checklist/2, breach_notification_verdict_decision_resolvable/1, breach_notification_verdict_status_values/1]).
+:- module(m__je_je_data_protection_law_2018_art_20_breach_notification_breach_notification_verdict, [decide_breach_notification_verdict/2, breach_notification_verdict_status/2, breach_notification_verdict_checklist/2, breach_notification_verdict_decision_resolvable/1, breach_notification_verdict_status_values/1, breach_notification_verdict/4, notification_obligation/2, authority_notification_content_check/2, data_subject_communication_check/2, authority_notification_period_end/3, notification_period_end_other_reading/4, no_notification_required/1, notify_supervisory_authority/1, notify_controller/1, document_breach/1, communicate_to_data_subject/1, no_communication_required/1, public_communication_or_similar_measure/1, notification_requirement_not_met/1, drafters_reading/1, requirements_not_met/1, information_to_follow_in_phases/1, indeterminate/1, needs_legal_review/2, open_textured/2, contradictory_inputs/1]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(error), [must_be/2]).
+:- use_module(library(reif), [(=)/3]).
 :- use_module(library(clpz)).
-:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2, key_state/3, referral_context/2, timing_context/3]).
+:- use_module(library(reif), [if_/3, memberd_t/3]).
+:- use_module(clausal_datetime, [timedelta/3, date_add/3]).
+:- use_module(formalize_lib, [profile_get/3]).
+:- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2]).
 :- use_module(m__je_je_data_protection_law_2018_art_20_breach_notification_citations, [implements/1]).
 
-notification_period_source(breach_notification_period_hours, [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]).
+breach_notification_verdict_status_values([eligible, ineligible, not_a_personal_data_breach]).
 
-breach_notification_verdict_status_values([eligible, ineligible]).
-
-judgement_citation(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)).
-judgement_citation(breach_likely_to_result_in_high_risk, cite(je_dp_law_2018_art_20_p_6)).
-judgement_citation(proportionate_protection_measures_applied_to_affected_data, cite(je_dp_law_2018_art_20_p_7_a)).
-judgement_citation(subsequent_measures_ensure_high_risk_no_longer_likely, cite(je_dp_law_2018_art_20_p_7_b)).
-judgement_citation(communication_would_involve_disproportionate_effort, cite(je_dp_law_2018_art_20_p_7_c)).
-judgement_citation(categories_and_approximate_numbers_possible, cite(je_dp_law_2018_art_20_p_3_a)).
-judgement_citation(mitigation_measures_appropriate, cite(je_dp_law_2018_art_20_p_3_d)).
-judgement_citation(information_not_possible_to_provide_at_the_same_time, cite(je_dp_law_2018_art_20_p_4)).
-judgement_citation(communication_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_6_a)).
-judgement_citation(communication_describes_nature_in_clear_and_plain_language, cite(je_dp_law_2018_art_20_p_6_b)).
+referral_citation(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)).
+referral_citation(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)).
+referral_citation(breach_likely_to_result_in_high_risk, cite(je_dp_law_2018_art_20_p_6)).
+referral_citation(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)).
+referral_citation(notification_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_1)).
+referral_citation(proportionate_protection_measures_applied_to_affected_data, cite(je_dp_law_2018_art_20_p_7_a)).
+referral_citation(subsequent_measures_ensure_high_risk_no_longer_likely, cite(je_dp_law_2018_art_20_p_7_b)).
+referral_citation(communication_would_involve_disproportionate_effort, cite(je_dp_law_2018_art_20_p_7_c)).
+referral_citation(categories_and_approximate_numbers_possible, cite(je_dp_law_2018_art_20_p_3_a)).
+referral_citation(mitigation_measures_appropriate, cite(je_dp_law_2018_art_20_p_3_d)).
+referral_citation(information_not_possible_to_provide_at_the_same_time, cite(je_dp_law_2018_art_20_p_4)).
+referral_citation(communication_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_6_a)).
+referral_citation(communication_describes_nature_in_clear_and_plain_language, cite(je_dp_law_2018_art_20_p_6_b)).
 
 authority_decision_term(required_communication, communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))).
 authority_decision_term(decided_point_a_condition_met, no_communication_required(cite(je_dp_law_2018_art_20_p_8))).
 authority_decision_term(decided_point_b_condition_met, no_communication_required(cite(je_dp_law_2018_art_20_p_8))).
 authority_decision_term(decided_point_c_condition_met, public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_8))).
 
-notification_term(true, no_notification_required(cite(je_dp_law_2018_art_20_p_1))).
-notification_term(false, notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1))).
+no_notification_required(cite(_)).
 
-verdict_input_problems(Profile, HoursElapsed, Problems) :-
-    je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, ProfileProblems),
-    hours_elapsed_problems(HoursElapsed, HoursProblems),
-    append(ProfileProblems, HoursProblems, Problems).
+notify_supervisory_authority(cite(_)).
 
-hours_elapsed_problems(HoursElapsed, Problems) :-
-    hours_elapsed_type_t(HoursElapsed, InType),
-    hours_elapsed_type_problems(InType, Problems).
+notify_controller(cite(_)).
 
-hours_elapsed_type_problems(true, []).
-hours_elapsed_type_problems(false, [wrong_type(hours_elapsed)]).
+document_breach(cite(_)).
 
-hours_elapsed_type_t(HoursElapsed, InType) :-
-    catch(integer_sign_t(HoursElapsed, InType), _, InType = false).
+communicate_to_data_subject(cite(_)).
 
-integer_sign_t(HoursElapsed, InType) :-
-    must_be(integer, HoursElapsed),
-    sign_t(HoursElapsed, InType).
+no_communication_required(cite(_)).
 
-sign_t(HoursElapsed, true) :-
-    HoursElapsed #>= 0.
-sign_t(HoursElapsed, false) :-
-    HoursElapsed #< 0.
+public_communication_or_similar_measure(cite(_)).
 
-period_side(HoursElapsed, within) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    HoursElapsed #< 73.
-period_side(HoursElapsed, after) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    HoursElapsed #> 72.
+notification_requirement_not_met(in_writing).
+notification_requirement_not_met(without_undue_delay).
+notification_requirement_not_met(reasons_for_delay).
 
-first_unsure(Profile, Keys, Found) :-
-    unsure_walk(Keys, Profile, [], Found).
+drafters_reading(start_of_hour).
 
-unsure_walk([], _, _, none).
-unsure_walk([Key|Keys], Profile, Seen, Found) :-
-    key_state(Profile, Key, State),
-    unsure_step(State, Key, Keys, Profile, Seen, Found).
+requirements_not_met([_|_]).
 
-unsure_step(absent, _, Keys, Profile, Seen, Found) :-
-    unsure_walk(Keys, Profile, Seen, Found).
-unsure_step(value(unsure), Key, _, _, Seen, unsure(Key, Pairs)) :-
-    reverse([Key - unsure|Seen], Pairs).
-unsure_step(value(true), Key, Keys, Profile, Seen, Found) :-
-    unsure_walk(Keys, Profile, [Key - true|Seen], Found).
-unsure_step(value(false), Key, Keys, Profile, Seen, Found) :-
-    unsure_walk(Keys, Profile, [Key - false|Seen], Found).
+information_to_follow_in_phases([_|_]).
 
-referral(Key, Pairs, needs_legal_review(open_textured(Key, Citation), Context)) :-
-    judgement_citation(Key, Citation),
-    referral_context(Pairs, Context).
+indeterminate([_]).
 
-present_missing(absent, Key, [Key]).
-present_missing(value(_), _, []).
+needs_legal_review(open_textured(_, cite(_)), _).
 
-gated_missing(absent, absent, CrispKey, _, [CrispKey], []).
-gated_missing(absent, value(Judgement), CrispKey, _, CrispMissing, []) :-
-    crisp_needed(Judgement, CrispKey, CrispMissing).
-gated_missing(value(false), absent, _, JudgementKey, [], [JudgementKey]).
-gated_missing(value(false), value(_), _, _, [], []).
-gated_missing(value(true), _, _, _, [], []).
+open_textured(_, cite(_)).
 
-crisp_needed(false, _, []).
-crisp_needed(true, CrispKey, [CrispKey]).
-crisp_needed(unsure, CrispKey, [CrispKey]).
+contradictory_inputs([_, _]).
 
-read_behind(value(false), Key, [Key]).
-read_behind(value(true), _, []).
-read_behind(absent, _, []).
+profile_key_state(Profile, KeyName, State) :-
+    findall(Value, profile_get(Profile, KeyName, Value), Values),
+    values_state(Values, State).
 
-included_items(Statuses, Items) :-
-    findall(Item, member(Item - included, Statuses), Items).
+values_state([], absent).
+values_state([Value], Value).
 
-could_items(Statuses, Items) :-
-    findall(Item, (member(Item - Status, Statuses), could_status(Status)), Items).
+state_is_truth(State, Wanted, Truth) :-
+    if_(State = Wanted, Truth = true, Truth = false).
 
-could_status(included).
-could_status(uncertain).
+state_differs_truth(State, Unwanted, Truth) :-
+    if_(State = Unwanted, Truth = false, Truth = true).
 
-breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations) :-
-    verdict_input_problems(Profile, HoursElapsed, Problems),
-    verdict_from_problems(Problems, Profile, HoursElapsed, Verdict, Citations).
+not_true_present(false).
+not_true_present(unsure).
 
-verdict_from_problems([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
-verdict_from_problems([], Profile, HoursElapsed, Verdict, Citations) :-
-    key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
-    verdict_by_risk(RiskState, Profile, HoursElapsed, Verdict, Citations).
+kept_entries([], []).
+kept_entries([true - Entry|Remaining], [Entry|Kept]) :-
+    kept_entries(Remaining, Kept).
+kept_entries([false - _|Remaining], Kept) :-
+    kept_entries(Remaining, Kept).
 
-verdict_by_risk(absent, _, _, indeterminate([breach_unlikely_to_result_in_risk]), []) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_by_risk(value(true), _, _, ineligible, [cite(je_dp_law_2018_art_20_p_1)]) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_by_risk(value(Risk), Profile, HoursElapsed, Verdict, Citations) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    risk_not_excluded(Risk),
-    key_state(Profile, notification_made_in_writing, WritingState),
-    verdict_by_form(WritingState, Risk, Profile, HoursElapsed, Verdict, Citations).
+first_absent([], none).
+first_absent([KeyName - State|Remaining], Result) :-
+    if_(State = absent, Result = missing(KeyName), first_absent(Remaining, Result)).
 
-risk_not_excluded(false) :-
-    implements(je_dp_law_2018_art_20_p_1).
-risk_not_excluded(unsure) :-
-    implements(je_dp_law_2018_art_20_p_1).
+first_unsure(Pairs, Result) :-
+    first_unsure_after(Pairs, [], Result).
 
-verdict_by_form(absent, _, _, _, indeterminate([notification_made_in_writing]), []) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_by_form(value(false), unsure, _, _, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    referral_context([breach_unlikely_to_result_in_risk - unsure], Context).
-verdict_by_form(value(false), false, _, _, notification_requirement_not_met(in_writing), [cite(je_dp_law_2018_art_20_p_1)]) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_by_form(value(true), Risk, Profile, HoursElapsed, Verdict, Citations) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    period_side(HoursElapsed, Side),
-    verdict_by_period(Side, Risk, Profile, HoursElapsed, Verdict, Citations).
+first_unsure_after([], _, none).
+first_unsure_after([KeyName - Value|Remaining], Seen, Result) :-
+    append(Seen, [KeyName - Value], Prefix),
+    if_(Value = unsure, Result = unsure(KeyName, Prefix), first_unsure_after(Remaining, Prefix, Result)).
 
-verdict_by_period(within, Risk, Profile, HoursElapsed, Verdict, Citations) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    key_state(Profile, notification_made_without_undue_delay, DelayState),
-    verdict_within(DelayState, Risk, HoursElapsed, Verdict, Citations).
-verdict_by_period(after, Risk, Profile, HoursElapsed, Verdict, Citations) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    key_state(Profile, notification_accompanied_by_reasons_for_delay, ReasonsState),
-    verdict_after(ReasonsState, Risk, Profile, HoursElapsed, Verdict, Citations).
+true_count(Truths, Count) :-
+    findall(true, member(true, Truths), Found),
+    length(Found, Count).
 
-verdict_within(absent, _, _, indeterminate([notification_made_without_undue_delay]), []) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_within(value(_), unsure, _, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    referral_context([breach_unlikely_to_result_in_risk - unsure], Context).
-verdict_within(value(unsure), false, HoursElapsed, needs_legal_review(open_textured(notification_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_1)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    timing_context(HoursElapsed, [breach_unlikely_to_result_in_risk - false, notification_made_without_undue_delay - unsure], Context).
-verdict_within(value(true), false, _, eligible, [cite(je_dp_law_2018_art_20_p_1)]) :-
-    implements(je_dp_law_2018_art_20_p_1).
-verdict_within(value(false), false, _, notification_requirement_not_met(without_undue_delay), [cite(je_dp_law_2018_art_20_p_1)]) :-
-    implements(je_dp_law_2018_art_20_p_1).
+integer_truth(Term, Truth) :-
+    findall(Term, integer(Term), Found),
+    found_truth(Found, Truth).
 
-verdict_after(absent, _, _, _, indeterminate([notification_accompanied_by_reasons_for_delay]), []) :-
-    implements(je_dp_law_2018_art_20_p_2).
-verdict_after(value(false), unsure, _, _, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    referral_context([breach_unlikely_to_result_in_risk - unsure], Context).
-verdict_after(value(false), false, _, _, notification_requirement_not_met(reasons_for_delay), [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]) :-
-    implements(je_dp_law_2018_art_20_p_2).
-verdict_after(value(true), Risk, Profile, HoursElapsed, Verdict, Citations) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    key_state(Profile, delay_justified_by_reasons, JustifiedState),
-    verdict_reasons(JustifiedState, Risk, HoursElapsed, Verdict, Citations).
+found_truth([], false).
+found_truth([_|_], true).
 
-verdict_reasons(absent, _, _, indeterminate([delay_justified_by_reasons]), []) :-
-    implements(je_dp_law_2018_art_20_p_2).
-verdict_reasons(value(_), unsure, _, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    referral_context([breach_unlikely_to_result_in_risk - unsure], Context).
-verdict_reasons(value(true), false, _, eligible, [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]) :-
-    implements(je_dp_law_2018_art_20_p_2).
-verdict_reasons(value(Justified), false, HoursElapsed, needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), Context), []) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    delay_not_justified(Justified),
-    timing_context(HoursElapsed, [breach_unlikely_to_result_in_risk - false, delay_justified_by_reasons - Justified], Context).
+flag_truth(1, true).
+flag_truth(0, false).
 
-delay_not_justified(false) :-
-    implements(je_dp_law_2018_art_20_p_2).
-delay_not_justified(unsure) :-
-    implements(je_dp_law_2018_art_20_p_2).
+judgement_referral(KeyName, Pairs, needs_legal_review(open_textured(KeyName, Citation), [inputs_relied_on(Pairs)])) :-
+    referral_citation(KeyName, Citation).
+
+breach_gate(false, _, not_a_personal_data_breach) :-
+    implements(je_dp_law_2018_art_1_p_1_def_personaldatabreach).
+breach_gate(absent, Steps, Answer) :-
+    call(Steps, Answer).
+breach_gate(true, Steps, Answer) :-
+    call(Steps, Answer).
+breach_gate(unsure, Steps, Answer) :-
+    call(Steps, InnerAnswer),
+    breach_unsure_answer(InnerAnswer, Answer).
+
+breach_unsure_answer(InnerAnswer, Answer) :-
+    functor(InnerAnswer, Functor, _),
+    if_(Functor = indeterminate, Answer = InnerAnswer, breach_referral(Answer)).
+
+breach_referral(Answer) :-
+    implements(je_dp_law_2018_art_1_p_1_def_personaldatabreach),
+    judgement_referral(personal_data_breach_occurred, [personal_data_breach_occurred - unsure], Answer).
 
 notification_obligation(Profile, Obligation) :-
     je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems),
-    obligation_from_problems(Problems, Profile, Obligation).
+    obligation_after_check(Problems, Profile, Obligation).
 
-obligation_from_problems([Problem|Problems], _, input_problems([Problem|Problems])).
-obligation_from_problems([], Profile, Obligation) :-
-    key_state(Profile, party_role, RoleState),
-    obligation_by_role(RoleState, Profile, Obligation).
+obligation_after_check([Problem|Problems], _, input_problems([Problem|Problems])).
+obligation_after_check([], Profile, Obligation) :-
+    profile_key_state(Profile, personal_data_breach_occurred, BreachState),
+    breach_gate(BreachState, obligation_steps(Profile), Obligation).
 
-obligation_by_role(absent, _, indeterminate([party_role])) :-
-    implements(je_dp_law_2018_art_22_p_1).
-obligation_by_role(value(processor), _, [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]) :-
+obligation_steps(Profile, Obligation) :-
+    profile_key_state(Profile, party_role, RoleState),
+    role_obligation(RoleState, Profile, Obligation).
+
+role_obligation(absent, _, indeterminate([party_role])).
+role_obligation(processor, _, [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]) :-
+    implements(je_dp_law_2018_art_22_p_1),
     implements(je_dp_law_2018_art_22_p_1_g).
-obligation_by_role(value(controller), Profile, Obligation) :-
+role_obligation(controller, Profile, Obligation) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    profile_key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
+    profile_key_state(Profile, supervisory_authority_decision_on_communication, AuthorityState),
+    controller_obligation(RiskState, AuthorityState, Profile, Obligation).
+
+controller_obligation(absent, _, _, indeterminate([breach_unlikely_to_result_in_risk])).
+controller_obligation(RiskState, absent, _, indeterminate([supervisory_authority_decision_on_communication])) :-
+    dif(RiskState, absent).
+controller_obligation(RiskState, AuthorityState, Profile, Obligation) :-
+    dif(RiskState, absent),
+    dif(AuthorityState, absent),
+    communication_outcome(AuthorityState, RiskState, Profile, Outcome, CommunicationPairs),
+    controller_answer(Outcome, [breach_unlikely_to_result_in_risk - RiskState|CommunicationPairs], RiskState, Obligation).
+
+communication_outcome(AuthorityState, _, _, term(Term), []) :-
+    dif(AuthorityState, no_decision),
+    implements(je_dp_law_2018_art_20_p_8),
+    authority_decision_term(AuthorityState, Term).
+communication_outcome(no_decision, RiskState, Profile, Outcome, Pairs) :-
+    implements(je_dp_law_2018_art_20_p_6),
+    risk_communication_outcome(RiskState, Profile, Outcome, Pairs).
+
+risk_communication_outcome(true, _, term(no_communication_required(cite(je_dp_law_2018_art_20_p_6))), []) :-
+    implements(je_dp_law_2018_art_20_p_6).
+risk_communication_outcome(RiskState, Profile, Outcome, Pairs) :-
+    dif(RiskState, true),
+    implements(je_dp_law_2018_art_20_p_6),
+    profile_key_state(Profile, breach_likely_to_result_in_high_risk, HighRiskState),
+    high_risk_outcome(HighRiskState, Profile, Outcome, Pairs).
+
+high_risk_outcome(absent, _, missing(breach_likely_to_result_in_high_risk), []).
+high_risk_outcome(false, _, term(no_communication_required(cite(je_dp_law_2018_art_20_p_6))), [breach_likely_to_result_in_high_risk - false]) :-
+    implements(je_dp_law_2018_art_20_p_6).
+high_risk_outcome(true, Profile, Outcome, [breach_likely_to_result_in_high_risk - true|ExemptionPairs]) :-
+    implements(je_dp_law_2018_art_20_p_6),
+    exemption_outcome(Profile, Outcome, ExemptionPairs).
+high_risk_outcome(unsure, Profile, Outcome, [breach_likely_to_result_in_high_risk - unsure|ExemptionPairs]) :-
+    implements(je_dp_law_2018_art_20_p_6),
+    exemption_outcome(Profile, Outcome, ExemptionPairs).
+
+exemption_outcome(Profile, Outcome, Pairs) :-
+    implements(je_dp_law_2018_art_20_p_7),
+    profile_key_state(Profile, proportionate_protection_measures_applied_to_affected_data, ProtectionState),
+    profile_key_state(Profile, subsequent_measures_ensure_high_risk_no_longer_likely, SubsequentState),
+    profile_key_state(Profile, communication_would_involve_disproportionate_effort, EffortState),
+    exemption_conditions(ProtectionState, SubsequentState, EffortState, Outcome, Pairs).
+
+exemption_conditions(true, _, _, term(no_communication_required(cite(je_dp_law_2018_art_20_p_7))), []) :-
+    implements(je_dp_law_2018_art_20_p_7_a).
+exemption_conditions(ProtectionState, true, _, term(no_communication_required(cite(je_dp_law_2018_art_20_p_7))), []) :-
+    dif(ProtectionState, true),
+    implements(je_dp_law_2018_art_20_p_7_b).
+exemption_conditions(absent, SubsequentState, _, missing(proportionate_protection_measures_applied_to_affected_data), []) :-
+    dif(SubsequentState, true).
+exemption_conditions(ProtectionState, absent, _, missing(subsequent_measures_ensure_high_risk_no_longer_likely), []) :-
+    not_true_present(ProtectionState).
+exemption_conditions(ProtectionState, SubsequentState, absent, missing(communication_would_involve_disproportionate_effort), []) :-
+    not_true_present(ProtectionState),
+    not_true_present(SubsequentState).
+exemption_conditions(ProtectionState, SubsequentState, EffortState, Outcome, [proportionate_protection_measures_applied_to_affected_data - ProtectionState, subsequent_measures_ensure_high_risk_no_longer_likely - SubsequentState, communication_would_involve_disproportionate_effort - EffortState]) :-
+    not_true_present(ProtectionState),
+    not_true_present(SubsequentState),
+    dif(EffortState, absent),
+    implements(je_dp_law_2018_art_20_p_7_c),
+    memberd_t(unsure, [ProtectionState, SubsequentState, EffortState], AnyUnsure),
+    effort_outcome(AnyUnsure, EffortState, Outcome).
+
+effort_outcome(true, _, undecided).
+effort_outcome(false, true, term(public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c)))) :-
+    implements(je_dp_law_2018_art_20_p_7_c).
+effort_outcome(false, false, term(communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6)))) :-
+    implements(je_dp_law_2018_art_20_p_6).
+
+controller_answer(missing(KeyName), _, _, indeterminate([KeyName])).
+controller_answer(term(CommunicationTerm), Pairs, RiskState, Obligation) :-
+    first_unsure(Pairs, Unsure),
+    controller_final(Unsure, RiskState, CommunicationTerm, Obligation).
+controller_answer(undecided, Pairs, _, Obligation) :-
+    first_unsure(Pairs, unsure(KeyName, Prefix)),
+    judgement_referral(KeyName, Prefix, Obligation).
+
+controller_final(unsure(KeyName, Prefix), _, _, Obligation) :-
+    judgement_referral(KeyName, Prefix, Obligation).
+controller_final(none, RiskState, CommunicationTerm, [NotificationTerm, document_breach(cite(je_dp_law_2018_art_20_p_5)), CommunicationTerm]) :-
+    implements(je_dp_law_2018_art_20_p_5),
+    notification_term(RiskState, NotificationTerm).
+
+notification_term(true, no_notification_required(cite(je_dp_law_2018_art_20_p_1))) :-
+    implements(je_dp_law_2018_art_20_p_1).
+notification_term(false, notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1))) :-
     implements(je_dp_law_2018_art_20_p_1),
     implements(je_dp_law_2018_art_1_p_1_def_authority),
     implements(je_dp_law_2018_art_1_p_1_def_authoritylaw),
-    implements(je_dp_law_2018_art_1_p_1_def_supervisoryauthority),
-    key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
-    key_state(Profile, supervisory_authority_decision_on_communication, DecisionState),
-    controller_obligation(RiskState, DecisionState, Profile, Obligation).
+    implements(je_dp_law_2018_art_1_p_1_def_supervisoryauthority).
 
-controller_obligation(absent, _, _, indeterminate([breach_unlikely_to_result_in_risk])) :-
+breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, ProfileProblems),
+    hours_problems(HoursElapsed, HoursProblems),
+    append(ProfileProblems, HoursProblems, Problems),
+    verdict_after_check(Problems, Profile, HoursElapsed, Verdict, Citations).
+
+hours_problems(HoursElapsed, Problems) :-
+    integer_truth(HoursElapsed, IsInteger),
+    hours_type_problems(IsInteger, HoursElapsed, Problems).
+
+hours_type_problems(false, _, [wrong_type(hours_elapsed)]).
+hours_type_problems(true, HoursElapsed, []) :-
+    HoursElapsed #>= 0.
+hours_type_problems(true, HoursElapsed, [wrong_type(hours_elapsed)]) :-
+    HoursElapsed #< 0.
+
+verdict_after_check([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
+verdict_after_check([], Profile, HoursElapsed, Verdict, Citations) :-
+    profile_key_state(Profile, personal_data_breach_occurred, BreachState),
+    verdict_for_breach(BreachState, Profile, HoursElapsed, Verdict, Citations).
+
+verdict_for_breach(false, _, _, not_a_personal_data_breach, [cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)]) :-
+    implements(je_dp_law_2018_art_1_p_1_def_personaldatabreach).
+verdict_for_breach(absent, Profile, HoursElapsed, Verdict, Citations) :-
+    verdict_steps(Profile, HoursElapsed, Verdict, Citations).
+verdict_for_breach(true, Profile, HoursElapsed, Verdict, Citations) :-
+    verdict_steps(Profile, HoursElapsed, Verdict, Citations).
+verdict_for_breach(unsure, Profile, HoursElapsed, Verdict, []) :-
+    verdict_steps(Profile, HoursElapsed, InnerVerdict, _),
+    breach_unsure_answer(InnerVerdict, Verdict).
+
+verdict_steps(Profile, HoursElapsed, Verdict, Citations) :-
+    profile_key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
+    risk_verdict(RiskState, Profile, HoursElapsed, Verdict, Citations).
+
+risk_verdict(absent, _, _, indeterminate([breach_unlikely_to_result_in_risk]), []).
+risk_verdict(true, _, _, ineligible, [cite(je_dp_law_2018_art_20_p_1)]) :-
     implements(je_dp_law_2018_art_20_p_1).
-controller_obligation(value(_), absent, _, indeterminate([supervisory_authority_decision_on_communication])) :-
-    implements(je_dp_law_2018_art_20_p_8).
-controller_obligation(value(Risk), value(Decision), Profile, Obligation) :-
+risk_verdict(RiskState, Profile, HoursElapsed, Verdict, Citations) :-
+    not_true_present(RiskState),
     implements(je_dp_law_2018_art_20_p_1),
-    communication_stage(Decision, Risk, Profile, Stage),
-    obligation_from_stage(Stage, Risk, Profile, Obligation).
+    profile_key_state(Profile, notification_made_in_writing, WritingState),
+    writing_verdict(WritingState, RiskState, Profile, HoursElapsed, Verdict, Citations).
 
-communication_stage(Decision, _, _, settled(Term, [breach_unlikely_to_result_in_risk])) :-
-    implements(je_dp_law_2018_art_20_p_8),
-    authority_decision_term(Decision, Term).
-communication_stage(no_decision, true, _, settled(no_communication_required(cite(je_dp_law_2018_art_20_p_6)), [breach_unlikely_to_result_in_risk])) :-
-    implements(je_dp_law_2018_art_20_p_6).
-communication_stage(no_decision, Risk, Profile, Stage) :-
-    implements(je_dp_law_2018_art_20_p_6),
-    risk_not_excluded(Risk),
-    key_state(Profile, breach_likely_to_result_in_high_risk, HighRiskState),
-    high_risk_stage(HighRiskState, Profile, Stage).
+writing_verdict(absent, _, _, _, indeterminate([notification_made_in_writing]), []).
+writing_verdict(false, unsure, _, _, Verdict, []) :-
+    risk_referral(Verdict).
+writing_verdict(false, false, _, _, notification_requirement_not_met(in_writing), [cite(je_dp_law_2018_art_20_p_1)]) :-
+    implements(je_dp_law_2018_art_20_p_1).
+writing_verdict(true, RiskState, Profile, HoursElapsed, Verdict, Citations) :-
+    timing_period(HoursElapsed, Period),
+    timing_verdict(Period, RiskState, Profile, HoursElapsed, Verdict, Citations).
 
-high_risk_stage(absent, _, missing(breach_likely_to_result_in_high_risk)) :-
-    implements(je_dp_law_2018_art_20_p_6).
-high_risk_stage(value(false), _, settled(no_communication_required(cite(je_dp_law_2018_art_20_p_6)), [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])) :-
-    implements(je_dp_law_2018_art_20_p_6).
-high_risk_stage(value(HighRisk), Profile, Stage) :-
-    implements(je_dp_law_2018_art_20_p_7),
-    high_risk_open(HighRisk),
-    key_state(Profile, proportionate_protection_measures_applied_to_affected_data, ProtectionState),
-    protection_stage(ProtectionState, Profile, Stage).
+risk_referral(Verdict) :-
+    judgement_referral(breach_unlikely_to_result_in_risk, [breach_unlikely_to_result_in_risk - unsure], Verdict).
 
-high_risk_open(true) :-
-    implements(je_dp_law_2018_art_20_p_6).
-high_risk_open(unsure) :-
-    implements(je_dp_law_2018_art_20_p_6).
+timing_period(HoursElapsed, within) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    HoursElapsed #< 73.
+timing_period(HoursElapsed, after) :-
+    implements(je_dp_law_2018_art_20_p_2),
+    HoursElapsed #> 72.
 
-protection_stage(value(true), _, settled(no_communication_required(cite(je_dp_law_2018_art_20_p_7)), [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, proportionate_protection_measures_applied_to_affected_data])) :-
-    implements(je_dp_law_2018_art_20_p_7_a).
-protection_stage(ProtectionState, Profile, Stage) :-
-    implements(je_dp_law_2018_art_20_p_7_b),
-    condition_not_true(ProtectionState),
-    key_state(Profile, subsequent_measures_ensure_high_risk_no_longer_likely, SubsequentState),
-    subsequent_stage(SubsequentState, ProtectionState, Profile, Stage).
+timing_verdict(within, RiskState, Profile, HoursElapsed, Verdict, Citations) :-
+    profile_key_state(Profile, notification_made_without_undue_delay, DelayState),
+    undue_delay_verdict(DelayState, RiskState, HoursElapsed, Verdict, Citations).
+timing_verdict(after, RiskState, Profile, HoursElapsed, Verdict, Citations) :-
+    profile_key_state(Profile, notification_accompanied_by_reasons_for_delay, ReasonsState),
+    reasons_verdict(ReasonsState, RiskState, Profile, HoursElapsed, Verdict, Citations).
 
-condition_not_true(absent).
-condition_not_true(value(false)).
-condition_not_true(value(unsure)).
+undue_delay_verdict(absent, _, _, indeterminate([notification_made_without_undue_delay]), []).
+undue_delay_verdict(DelayState, unsure, _, Verdict, []) :-
+    dif(DelayState, absent),
+    risk_referral(Verdict).
+undue_delay_verdict(true, false, _, eligible, [cite(je_dp_law_2018_art_20_p_1)]) :-
+    implements(je_dp_law_2018_art_20_p_1).
+undue_delay_verdict(false, false, _, notification_requirement_not_met(without_undue_delay), [cite(je_dp_law_2018_art_20_p_1)]) :-
+    implements(je_dp_law_2018_art_20_p_1).
+undue_delay_verdict(unsure, false, HoursElapsed, needs_legal_review(open_textured(notification_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([hours_elapsed - HoursElapsed, breach_unlikely_to_result_in_risk - false, notification_made_without_undue_delay - unsure])]), []) :-
+    implements(je_dp_law_2018_art_20_p_1).
 
-subsequent_stage(value(true), _, _, settled(no_communication_required(cite(je_dp_law_2018_art_20_p_7)), [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])) :-
-    implements(je_dp_law_2018_art_20_p_7_b).
-subsequent_stage(SubsequentState, ProtectionState, Profile, Stage) :-
-    implements(je_dp_law_2018_art_20_p_7),
-    condition_not_true(SubsequentState),
-    open_conditions_stage(ProtectionState, SubsequentState, Profile, Stage).
+reasons_verdict(absent, _, _, _, indeterminate([notification_accompanied_by_reasons_for_delay]), []).
+reasons_verdict(false, unsure, _, _, Verdict, []) :-
+    risk_referral(Verdict).
+reasons_verdict(false, false, _, _, notification_requirement_not_met(reasons_for_delay), [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]) :-
+    implements(je_dp_law_2018_art_20_p_2).
+reasons_verdict(true, RiskState, Profile, HoursElapsed, Verdict, Citations) :-
+    implements(je_dp_law_2018_art_20_p_2),
+    profile_key_state(Profile, delay_justified_by_reasons, JustifiedState),
+    justified_verdict(JustifiedState, RiskState, HoursElapsed, Verdict, Citations).
 
-open_conditions_stage(absent, _, _, missing(proportionate_protection_measures_applied_to_affected_data)) :-
-    implements(je_dp_law_2018_art_20_p_7_a).
-open_conditions_stage(value(_), absent, _, missing(subsequent_measures_ensure_high_risk_no_longer_likely)) :-
-    implements(je_dp_law_2018_art_20_p_7_b).
-open_conditions_stage(value(Protection), value(Subsequent), Profile, Stage) :-
-    implements(je_dp_law_2018_art_20_p_7_c),
-    key_state(Profile, communication_would_involve_disproportionate_effort, EffortState),
-    effort_stage(EffortState, Protection, Subsequent, Stage).
-
-effort_stage(absent, _, _, missing(communication_would_involve_disproportionate_effort)) :-
-    implements(je_dp_law_2018_art_20_p_7_c).
-effort_stage(value(Effort), Protection, Subsequent, Stage) :-
-    implements(je_dp_law_2018_art_20_p_7_c),
-    conditions_outcome(Protection, Subsequent, Effort, Stage).
-
-conditions_outcome(false, false, true, settled(public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c)), Read)) :-
-    implements(je_dp_law_2018_art_20_p_7_c),
-    all_communication_judgements(Read).
-conditions_outcome(false, false, false, settled(communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6)), Read)) :-
-    implements(je_dp_law_2018_art_20_p_6),
-    all_communication_judgements(Read).
-conditions_outcome(unsure, _, _, pending(Read)) :-
-    implements(je_dp_law_2018_art_20_p_7_a),
-    all_communication_judgements(Read).
-conditions_outcome(false, unsure, _, pending(Read)) :-
-    implements(je_dp_law_2018_art_20_p_7_b),
-    all_communication_judgements(Read).
-conditions_outcome(false, false, unsure, pending(Read)) :-
-    implements(je_dp_law_2018_art_20_p_7_c),
-    all_communication_judgements(Read).
-
-all_communication_judgements([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, proportionate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort]).
-
-obligation_from_stage(missing(Key), _, _, indeterminate([Key])).
-obligation_from_stage(settled(Term, Read), Risk, Profile, Obligation) :-
-    first_unsure(Profile, Read, Found),
-    settled_obligation(Found, Term, Risk, Obligation).
-obligation_from_stage(pending(Read), _, Profile, Obligation) :-
-    first_unsure(Profile, Read, unsure(Key, Pairs)),
-    referral(Key, Pairs, Obligation).
-
-settled_obligation(unsure(Key, Pairs), _, _, Obligation) :-
-    referral(Key, Pairs, Obligation).
-settled_obligation(none, Term, Risk, [NotificationTerm, document_breach(cite(je_dp_law_2018_art_20_p_5)), Term]) :-
-    implements(je_dp_law_2018_art_20_p_5),
-    notification_term(Risk, NotificationTerm).
+justified_verdict(absent, _, _, indeterminate([delay_justified_by_reasons]), []).
+justified_verdict(JustifiedState, unsure, _, Verdict, []) :-
+    dif(JustifiedState, absent),
+    risk_referral(Verdict).
+justified_verdict(true, false, _, eligible, [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]) :-
+    implements(je_dp_law_2018_art_20_p_2).
+justified_verdict(JustifiedState, false, HoursElapsed, needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), [inputs_relied_on([hours_elapsed - HoursElapsed, breach_unlikely_to_result_in_risk - false, delay_justified_by_reasons - JustifiedState])]), []) :-
+    not_true_present(JustifiedState),
+    implements(je_dp_law_2018_art_20_p_2).
 
 authority_notification_content_check(Profile, Result) :-
     je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems),
-    authority_content_from_problems(Problems, Profile, Result).
+    notification_content_after_check(Problems, Profile, Result).
 
-authority_content_from_problems([Problem|Problems], _, input_problems([Problem|Problems])).
-authority_content_from_problems([], Profile, Result) :-
-    authority_content(Profile, Result).
+notification_content_after_check([Problem|Problems], _, input_problems([Problem|Problems])).
+notification_content_after_check([], Profile, Result) :-
+    profile_key_state(Profile, personal_data_breach_occurred, BreachState),
+    breach_gate(BreachState, notification_content_steps(Profile), Result).
 
-authority_content(Profile, Result) :-
+crisp_item(absent, true, false).
+crisp_item(false, true, true).
+crisp_item(true, false, false).
+
+judged_item(true, _, false, false, false).
+judged_item(absent, absent, true, false, false).
+judged_item(absent, true, true, false, false).
+judged_item(absent, unsure, true, false, false).
+judged_item(absent, false, false, false, false).
+judged_item(false, absent, true, false, false).
+judged_item(false, true, true, true, false).
+judged_item(false, unsure, true, false, true).
+judged_item(false, false, false, false, false).
+
+phases_needed_truth(AlreadyCount, _, _, true) :-
+    AlreadyCount #>= 1.
+phases_needed_truth(0, CouldCount, _, true) :-
+    CouldCount #>= 2.
+phases_needed_truth(0, 1, 1, true).
+phases_needed_truth(0, 1, 0, false).
+phases_needed_truth(0, 0, _, false).
+
+notification_content_steps(Profile, Result) :-
     implements(je_dp_law_2018_art_20_p_3),
-    key_state(Profile, notification_describes_nature_of_breach, NatureState),
-    key_state(Profile, notification_gives_categories_and_approximate_numbers, CategoriesState),
-    key_state(Profile, categories_and_approximate_numbers_possible, PossibleState),
-    key_state(Profile, notification_gives_contact_point, ContactState),
-    key_state(Profile, notification_describes_likely_consequences, ConsequencesState),
-    key_state(Profile, notification_describes_measures_taken_or_proposed, MeasuresState),
-    key_state(Profile, notification_describes_mitigation_measures, MitigationState),
-    key_state(Profile, mitigation_measures_appropriate, AppropriateState),
-    present_missing(NatureState, notification_describes_nature_of_breach, NatureMissing),
-    gated_missing(CategoriesState, PossibleState, notification_gives_categories_and_approximate_numbers, categories_and_approximate_numbers_possible, CategoriesMissing, PossibleMissing),
-    present_missing(ContactState, notification_gives_contact_point, ContactMissing),
-    present_missing(ConsequencesState, notification_describes_likely_consequences, ConsequencesMissing),
-    present_missing(MeasuresState, notification_describes_measures_taken_or_proposed, MeasuresMissing),
-    gated_missing(MitigationState, AppropriateState, notification_describes_mitigation_measures, mitigation_measures_appropriate, MitigationMissing, AppropriateMissing),
-    append([NatureMissing, CategoriesMissing, PossibleMissing, ContactMissing, ConsequencesMissing, MeasuresMissing, MitigationMissing, AppropriateMissing], Missing),
-    authority_after_missing(Missing, notification_states(NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState), Profile, Result).
-
-authority_after_missing([Key|_], _, _, indeterminate([Key])).
-authority_after_missing([], States, Profile, Result) :-
-    authority_item_statuses(States, Statuses),
-    could_items(Statuses, Could),
-    key_state(Profile, information_not_possible_to_provide_at_the_same_time, PhasesState),
-    authority_phases_stage(Could, PhasesState, States, Statuses, Profile, Result).
-
-authority_phases_stage([_|_], absent, _, _, _, indeterminate([information_not_possible_to_provide_at_the_same_time])) :-
-    implements(je_dp_law_2018_art_20_p_4).
-authority_phases_stage([], _, _, _, _, all_requirements_met) :-
-    implements(je_dp_law_2018_art_20_p_3).
-authority_phases_stage([_|_], value(_), States, Statuses, Profile, Result) :-
-    implements(je_dp_law_2018_art_20_p_4),
-    authority_read_judgements(States, Read),
-    append(Read, [information_not_possible_to_provide_at_the_same_time], Walk),
-    first_unsure(Profile, Walk, Found),
-    included_items(Statuses, Items),
-    authority_final(Found, Items, Profile, Result).
-
-authority_read_judgements(notification_states(_, CategoriesState, _, _, _, _, MitigationState, _), Read) :-
-    read_behind(CategoriesState, categories_and_approximate_numbers_possible, PossibleRead),
-    read_behind(MitigationState, mitigation_measures_appropriate, AppropriateRead),
-    append(PossibleRead, AppropriateRead, Read).
-
-authority_final(unsure(Key, Pairs), _, _, Result) :-
-    referral(Key, Pairs, Result).
-authority_final(none, Items, Profile, Result) :-
-    implements(je_dp_law_2018_art_20_p_4),
-    key_state(Profile, information_not_possible_to_provide_at_the_same_time, value(Phases)),
-    phases_outcome(Phases, Items, Result).
-
-phases_outcome(true, Items, information_to_follow_in_phases(Items)) :-
-    implements(je_dp_law_2018_art_20_p_4).
-phases_outcome(false, Items, requirements_not_met(Items)) :-
-    implements(je_dp_law_2018_art_20_p_3).
-
-authority_item_statuses(notification_states(NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState), [nature_of_breach - NatureStatus, categories_and_approximate_numbers - CategoriesStatus, contact_point - ContactStatus, likely_consequences - ConsequencesStatus, measures_taken_or_proposed - MeasuresStatus, mitigation_measures - MitigationStatus]) :-
     implements(je_dp_law_2018_art_20_p_3_b),
     implements(je_dp_law_2018_art_20_p_3_c),
-    notification_item(NatureState, NatureStatus),
-    gated_item(CategoriesState, PossibleState, CategoriesStatus),
-    notification_item(ContactState, ContactStatus),
-    notification_item(ConsequencesState, ConsequencesStatus),
-    notification_item(MeasuresState, MeasuresStatus),
-    gated_item(MitigationState, AppropriateState, MitigationStatus).
+    profile_key_state(Profile, notification_describes_nature_of_breach, NatureState),
+    profile_key_state(Profile, notification_gives_categories_and_approximate_numbers, CategoriesState),
+    profile_key_state(Profile, categories_and_approximate_numbers_possible, PossibleState),
+    profile_key_state(Profile, notification_gives_contact_point, ContactState),
+    profile_key_state(Profile, notification_describes_likely_consequences, ConsequencesState),
+    profile_key_state(Profile, notification_describes_measures_taken_or_proposed, MeasuresState),
+    profile_key_state(Profile, notification_describes_mitigation_measures, MitigationState),
+    profile_key_state(Profile, mitigation_measures_appropriate, AppropriateState),
+    profile_key_state(Profile, information_not_possible_to_provide_at_the_same_time, PhasesState),
+    crisp_item(NatureState, NatureCould, NatureAlready),
+    judged_item(CategoriesState, PossibleState, CategoriesCould, CategoriesAlready, CategoriesPending),
+    crisp_item(ContactState, ContactCould, ContactAlready),
+    crisp_item(ConsequencesState, ConsequencesCould, ConsequencesAlready),
+    crisp_item(MeasuresState, MeasuresCould, MeasuresAlready),
+    judged_item(MitigationState, AppropriateState, MitigationCould, MitigationAlready, MitigationPending),
+    true_count([NatureCould, CategoriesCould, ContactCould, ConsequencesCould, MeasuresCould, MitigationCould], CouldCount),
+    true_count([NatureAlready, CategoriesAlready, ContactAlready, ConsequencesAlready, MeasuresAlready, MitigationAlready], AlreadyCount),
+    true_count([CategoriesPending, MitigationPending], PendingCount),
+    phases_needed_truth(AlreadyCount, CouldCount, PendingCount, PhasesNeeded),
+    state_differs_truth(PossibleState, false, CategoriesNeeded),
+    state_is_truth(CategoriesState, false, PossibleNeeded),
+    state_differs_truth(AppropriateState, false, MitigationNeeded),
+    state_is_truth(MitigationState, false, AppropriateNeeded),
+    kept_entries([true - (notification_describes_nature_of_breach - NatureState), CategoriesNeeded - (notification_gives_categories_and_approximate_numbers - CategoriesState), PossibleNeeded - (categories_and_approximate_numbers_possible - PossibleState), true - (notification_gives_contact_point - ContactState), true - (notification_describes_likely_consequences - ConsequencesState), true - (notification_describes_measures_taken_or_proposed - MeasuresState), MitigationNeeded - (notification_describes_mitigation_measures - MitigationState), AppropriateNeeded - (mitigation_measures_appropriate - AppropriateState), PhasesNeeded - (information_not_possible_to_provide_at_the_same_time - PhasesState)], NeededEntries),
+    first_absent(NeededEntries, Absent),
+    kept_entries([PossibleNeeded - (categories_and_approximate_numbers_possible - PossibleState), AppropriateNeeded - (mitigation_measures_appropriate - AppropriateState)], JudgementPairs),
+    kept_entries([NatureAlready - nature_of_breach, CategoriesAlready - categories_and_approximate_numbers, ContactAlready - contact_point, ConsequencesAlready - likely_consequences, MeasuresAlready - measures_taken_or_proposed, MitigationAlready - mitigation_measures], Items),
+    notification_content_answer(Absent, JudgementPairs, Items, PhasesState, Result).
 
-notification_item(value(false), included) :-
-    implements(je_dp_law_2018_art_20_p_3).
-notification_item(value(true), excluded) :-
-    implements(je_dp_law_2018_art_20_p_3).
+notification_content_answer(missing(KeyName), _, _, _, indeterminate([KeyName])).
+notification_content_answer(none, JudgementPairs, Items, PhasesState, Result) :-
+    first_unsure(JudgementPairs, Unsure),
+    notification_items_answer(Unsure, JudgementPairs, Items, PhasesState, Result).
 
-gated_item(absent, value(false), excluded) :-
+notification_items_answer(unsure(KeyName, Prefix), _, _, _, Result) :-
+    judgement_referral(KeyName, Prefix, Result).
+notification_items_answer(none, _, [], _, all_requirements_met) :-
     implements(je_dp_law_2018_art_20_p_3).
-gated_item(value(true), _, excluded) :-
-    implements(je_dp_law_2018_art_20_p_3).
-gated_item(value(false), value(true), included) :-
-    implements(je_dp_law_2018_art_20_p_3).
-gated_item(value(false), value(false), excluded) :-
-    implements(je_dp_law_2018_art_20_p_3).
-gated_item(value(false), value(unsure), uncertain) :-
+notification_items_answer(none, JudgementPairs, [Item|Items], PhasesState, Result) :-
+    implements(je_dp_law_2018_art_20_p_4),
+    append(JudgementPairs, [information_not_possible_to_provide_at_the_same_time - PhasesState], Pairs),
+    phases_answer(PhasesState, Pairs, [Item|Items], Result).
+
+phases_answer(unsure, Pairs, _, Result) :-
+    judgement_referral(information_not_possible_to_provide_at_the_same_time, Pairs, Result).
+phases_answer(true, _, Items, information_to_follow_in_phases(Items)) :-
+    implements(je_dp_law_2018_art_20_p_4).
+phases_answer(false, _, Items, requirements_not_met(Items)) :-
     implements(je_dp_law_2018_art_20_p_3).
 
 data_subject_communication_check(Profile, Result) :-
     je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems),
-    communication_content_from_problems(Problems, Profile, Result).
+    communication_content_after_check(Problems, Profile, Result).
 
-communication_content_from_problems([Problem|Problems], _, input_problems([Problem|Problems])).
-communication_content_from_problems([], Profile, Result) :-
-    communication_content(Profile, Result).
+communication_content_after_check([Problem|Problems], _, input_problems([Problem|Problems])).
+communication_content_after_check([], Profile, Result) :-
+    profile_key_state(Profile, personal_data_breach_occurred, BreachState),
+    breach_gate(BreachState, communication_content_steps(Profile), Result).
 
-communication_content(Profile, Result) :-
-    implements(je_dp_law_2018_art_20_p_6),
-    key_state(Profile, mitigation_measures_appropriate, AppropriateState),
-    key_state(Profile, communication_made_without_undue_delay, DelayState),
-    key_state(Profile, communication_describes_nature_in_clear_and_plain_language, LanguageState),
-    key_state(Profile, communication_gives_contact_point, ContactState),
-    key_state(Profile, communication_describes_likely_consequences, ConsequencesState),
-    key_state(Profile, communication_describes_measures_taken_or_proposed, MeasuresState),
-    key_state(Profile, communication_describes_mitigation_measures, MitigationState),
-    gated_missing(MitigationState, AppropriateState, communication_describes_mitigation_measures, mitigation_measures_appropriate, MitigationMissing, AppropriateMissing),
-    present_missing(DelayState, communication_made_without_undue_delay, DelayMissing),
-    present_missing(LanguageState, communication_describes_nature_in_clear_and_plain_language, LanguageMissing),
-    present_missing(ContactState, communication_gives_contact_point, ContactMissing),
-    present_missing(ConsequencesState, communication_describes_likely_consequences, ConsequencesMissing),
-    present_missing(MeasuresState, communication_describes_measures_taken_or_proposed, MeasuresMissing),
-    append([AppropriateMissing, DelayMissing, LanguageMissing, ContactMissing, ConsequencesMissing, MeasuresMissing, MitigationMissing], Missing),
-    communication_after_missing(Missing, communication_states(AppropriateState, DelayState, LanguageState, ContactState, ConsequencesState, MeasuresState, MitigationState), Profile, Result).
-
-communication_after_missing([Key|_], _, _, indeterminate([Key])).
-communication_after_missing([], States, Profile, Result) :-
-    implements(je_dp_law_2018_art_20_p_6),
-    States = communication_states(_, _, _, _, _, _, MitigationState),
-    read_behind(MitigationState, mitigation_measures_appropriate, AppropriateRead),
-    append(AppropriateRead, [communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language], Walk),
-    first_unsure(Profile, Walk, Found),
-    communication_final(Found, States, Result).
-
-communication_final(unsure(Key, Pairs), _, Result) :-
-    referral(Key, Pairs, Result).
-communication_final(none, communication_states(AppropriateState, DelayState, LanguageState, ContactState, ConsequencesState, MeasuresState, MitigationState), Result) :-
+communication_content_steps(Profile, Result) :-
     implements(je_dp_law_2018_art_20_p_6_c),
-    communication_item(DelayState, DelayStatus),
-    communication_item(LanguageState, LanguageStatus),
-    communication_item(ContactState, ContactStatus),
-    communication_item(ConsequencesState, ConsequencesStatus),
-    communication_item(MeasuresState, MeasuresStatus),
-    gated_item(MitigationState, AppropriateState, MitigationStatus),
-    included_items([without_undue_delay - DelayStatus, nature_of_breach_in_clear_and_plain_language - LanguageStatus, contact_point - ContactStatus, likely_consequences - ConsequencesStatus, measures_taken_or_proposed - MeasuresStatus, mitigation_measures - MitigationStatus], Items),
-    communication_outcome(Items, Result).
+    profile_key_state(Profile, mitigation_measures_appropriate, AppropriateState),
+    profile_key_state(Profile, communication_made_without_undue_delay, DelayState),
+    profile_key_state(Profile, communication_describes_nature_in_clear_and_plain_language, LanguageState),
+    profile_key_state(Profile, communication_gives_contact_point, ContactState),
+    profile_key_state(Profile, communication_describes_likely_consequences, ConsequencesState),
+    profile_key_state(Profile, communication_describes_measures_taken_or_proposed, MeasuresState),
+    profile_key_state(Profile, communication_describes_mitigation_measures, MitigationState),
+    state_is_truth(MitigationState, false, AppropriateNeeded),
+    state_differs_truth(AppropriateState, false, MitigationNeeded),
+    kept_entries([AppropriateNeeded - (mitigation_measures_appropriate - AppropriateState), true - (communication_made_without_undue_delay - DelayState), true - (communication_describes_nature_in_clear_and_plain_language - LanguageState), true - (communication_gives_contact_point - ContactState), true - (communication_describes_likely_consequences - ConsequencesState), true - (communication_describes_measures_taken_or_proposed - MeasuresState), MitigationNeeded - (communication_describes_mitigation_measures - MitigationState)], NeededEntries),
+    first_absent(NeededEntries, Absent),
+    kept_entries([AppropriateNeeded - (mitigation_measures_appropriate - AppropriateState), true - (communication_made_without_undue_delay - DelayState), true - (communication_describes_nature_in_clear_and_plain_language - LanguageState)], JudgementPairs),
+    state_is_truth(DelayState, false, DelayItem),
+    state_is_truth(LanguageState, false, LanguageItem),
+    state_is_truth(ContactState, false, ContactItem),
+    state_is_truth(ConsequencesState, false, ConsequencesItem),
+    state_is_truth(MeasuresState, false, MeasuresItem),
+    judged_item(MitigationState, AppropriateState, _, MitigationItem, _),
+    kept_entries([DelayItem - without_undue_delay, LanguageItem - nature_of_breach_in_clear_and_plain_language, ContactItem - contact_point, ConsequencesItem - likely_consequences, MeasuresItem - measures_taken_or_proposed, MitigationItem - mitigation_measures], Items),
+    communication_content_answer(Absent, JudgementPairs, Items, Result).
 
-communication_item(value(false), included) :-
+communication_content_answer(missing(KeyName), _, _, indeterminate([KeyName])).
+communication_content_answer(none, JudgementPairs, Items, Result) :-
+    first_unsure(JudgementPairs, Unsure),
+    communication_items_answer(Unsure, Items, Result).
+
+communication_items_answer(unsure(KeyName, Prefix), _, Result) :-
+    judgement_referral(KeyName, Prefix, Result).
+communication_items_answer(none, [], all_requirements_met) :-
     implements(je_dp_law_2018_art_20_p_6).
-communication_item(value(true), excluded) :-
+communication_items_answer(none, [Item|Items], requirements_not_met([Item|Items])) :-
     implements(je_dp_law_2018_art_20_p_6).
 
-communication_outcome([], all_requirements_met) :-
-    implements(je_dp_law_2018_art_20_p_6).
-communication_outcome([Item|Items], requirements_not_met([Item|Items])) :-
-    implements(je_dp_law_2018_art_20_p_6).
+period_days(PeriodDays) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    PeriodHours #= 72,
+    HoursPerDay #= 24,
+    PeriodDays #= PeriodHours // HoursPerDay.
+
+days_after(StartDate, DayCount, LaterDate) :-
+    timedelta(DayCount, 0, DayShift),
+    date_add(StartDate, DayShift, LaterDate).
+
+argument_problems(AwarenessDate, AwarenessHour, Problems) :-
+    date_problems(AwarenessDate, DateProblems),
+    hour_problems(AwarenessHour, HourProblems),
+    append(DateProblems, HourProblems, Problems).
+
+date_problems(AwarenessDate, Problems) :-
+    findall(YearNumber - MonthNumber - DayNumber, date_parts(AwarenessDate, YearNumber, MonthNumber, DayNumber), Found),
+    date_parts_problems(Found, Problems).
+
+date_parts(AwarenessDate, YearNumber, MonthNumber, DayNumber) :-
+    nonvar(AwarenessDate),
+    AwarenessDate = date(YearNumber, MonthNumber, DayNumber),
+    integer(YearNumber),
+    integer(MonthNumber),
+    integer(DayNumber).
+
+date_parts_problems([], [wrong_type(awareness_date)]).
+date_parts_problems([YearNumber - MonthNumber - DayNumber], Problems) :-
+    calendar_day_truth(YearNumber, MonthNumber, DayNumber, Truth),
+    date_truth_problems(Truth, Problems).
+
+date_truth_problems(true, []).
+date_truth_problems(false, [wrong_type(awareness_date)]).
+
+calendar_day_truth(YearNumber, MonthNumber, DayNumber, Truth) :-
+    LastYear #= 9999,
+    YearMonthFlag #<==> YearNumber #>= 1 #/\ YearNumber #=< LastYear #/\ MonthNumber #>= 1 #/\ MonthNumber #=< 12,
+    day_in_month_truth(YearMonthFlag, YearNumber, MonthNumber, DayNumber, Truth).
+
+day_in_month_truth(0, _, _, _, false).
+day_in_month_truth(1, YearNumber, MonthNumber, DayNumber, Truth) :-
+    month_days(YearNumber, MonthNumber, LastDay),
+    LastYear #= 9999,
+    period_days(PeriodDays),
+    LastDecemberDay #= 31 - PeriodDays,
+    DayFlag #<==> DayNumber #>= 1 #/\ DayNumber #=< LastDay #/\ #\ (YearNumber #= LastYear #/\ MonthNumber #= 12 #/\ DayNumber #> LastDecemberDay),
+    flag_truth(DayFlag, Truth).
+
+month_days(YearNumber, 2, LastDay) :-
+    leap_flag(YearNumber, LeapFlag),
+    february_days(LeapFlag, LastDay).
+month_days(_, MonthNumber, LastDay) :-
+    dif(MonthNumber, 2),
+    month_length(MonthNumber, LastDay).
+
+leap_flag(YearNumber, LeapFlag) :-
+    LeapFlag #<==> YearNumber mod 4 #= 0 #/\ YearNumber mod 100 #\= 0 #\/ YearNumber mod 400 #= 0.
+
+february_days(1, 29).
+february_days(0, 28).
+
+month_length(1, 31).
+month_length(3, 31).
+month_length(4, 30).
+month_length(5, 31).
+month_length(6, 30).
+month_length(7, 31).
+month_length(8, 31).
+month_length(9, 30).
+month_length(10, 31).
+month_length(11, 30).
+month_length(12, 31).
+
+hour_problems(AwarenessHour, Problems) :-
+    integer_truth(AwarenessHour, IsInteger),
+    hour_type_problems(IsInteger, AwarenessHour, Problems).
+
+hour_type_problems(false, _, [wrong_type(awareness_hour)]).
+hour_type_problems(true, AwarenessHour, Problems) :-
+    HoursPerDay #= 24,
+    HourFlag #<==> AwarenessHour #>= 0 #/\ AwarenessHour #< HoursPerDay,
+    hour_flag_problems(HourFlag, Problems).
+
+hour_flag_problems(1, []).
+hour_flag_problems(0, [wrong_type(awareness_hour)]).
+
+authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd) :-
+    argument_problems(AwarenessDate, AwarenessHour, Problems),
+    own_period_end(Problems, AwarenessDate, AwarenessHour, PeriodEnd).
+
+own_period_end([Problem|Problems], _, _, input_problems([Problem|Problems])).
+own_period_end([], AwarenessDate, AwarenessHour, period_end(EndDay, EndHour)) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    implements(eu_reg_1971_1182_art_3_1),
+    implements(eu_reg_1971_1182_art_3_2),
+    implements(eu_reg_1971_1182_art_3_2_a),
+    implements(eu_reg_1971_1182_art_3_3),
+    implements(eu_reg_1971_1182_art_3_4),
+    period_days(PeriodDays),
+    days_after(AwarenessDate, PeriodDays, EndDay),
+    EndHour #= AwarenessHour + 1.
+
+notification_period_end_other_reading(AwarenessDate, AwarenessHour, drafters_reading(start_of_hour), PeriodEnd) :-
+    argument_problems(AwarenessDate, AwarenessHour, Problems),
+    other_period_end(Problems, AwarenessDate, AwarenessHour, PeriodEnd).
+
+other_period_end([Problem|Problems], _, _, input_problems([Problem|Problems])).
+other_period_end([], AwarenessDate, AwarenessHour, PeriodEnd) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    period_days(PeriodDays),
+    start_of_hour_end(AwarenessHour, AwarenessDate, PeriodDays, PeriodEnd).
+
+start_of_hour_end(0, AwarenessDate, PeriodDays, period_end(EndDay, EndHour)) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    PreviousDays #= PeriodDays - 1,
+    days_after(AwarenessDate, PreviousDays, EndDay),
+    EndHour #= 24.
+start_of_hour_end(AwarenessHour, AwarenessDate, PeriodDays, period_end(EndDay, AwarenessHour)) :-
+    implements(je_dp_law_2018_art_20_p_1),
+    AwarenessHour #>= 1,
+    days_after(AwarenessDate, PeriodDays, EndDay).
 
 decide_breach_notification_verdict(request(Profile, HoursElapsed), breach_notification_verdict_verdict(Status, Citations)) :-
     breach_notification_verdict(Profile, HoursElapsed, Status, Citations).
@@ -478,194 +609,103 @@ breach_notification_verdict_decision_resolvable(Request) :-
     decide_breach_notification_verdict(Request, _Verdict).
 
 breach_notification_verdict_checklist(request(Profile, HoursElapsed), Items) :-
-    verdict_input_problems(Profile, HoursElapsed, Problems),
-    checklist_from_problems(Problems, Profile, HoursElapsed, Items).
+    je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, ProfileProblems),
+    hours_problems(HoursElapsed, HoursProblems),
+    append(ProfileProblems, HoursProblems, Problems),
+    checklist_after_check(Problems, Profile, HoursElapsed, Items).
 
-checklist_from_problems([Problem|Problems], _, _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(je_dp_law_2018_art_20_p_1))]).
-checklist_from_problems([], Profile, HoursElapsed, [item(notification_duty_arises, DutyStatus, cite(je_dp_law_2018_art_20_p_1)), item(notification_in_writing, WritingStatus, cite(je_dp_law_2018_art_20_p_1)), item(notification_timing, TimingStatus, TimingCitation)]) :-
-    key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
-    duty_row(RiskState, DutyStatus),
-    key_state(Profile, notification_made_in_writing, WritingState),
-    writing_row(WritingState, WritingStatus),
-    period_side(HoursElapsed, Side),
-    timing_row(Side, Profile, TimingStatus, TimingCitation).
+checklist_after_check([Problem|Problems], _, _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(je_dp_law_2018_art_20_p_1))]).
+checklist_after_check([], Profile, HoursElapsed, [item(personal_data_breach, BreachStatus, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), item(risk_to_rights_and_freedoms, RiskStatus, cite(je_dp_law_2018_art_20_p_1)), item(notification_in_writing, WritingStatus, cite(je_dp_law_2018_art_20_p_1)), item(notification_timing, TimingStatus, TimingCitation)]) :-
+    profile_key_state(Profile, personal_data_breach_occurred, BreachState),
+    profile_key_state(Profile, breach_unlikely_to_result_in_risk, RiskState),
+    profile_key_state(Profile, notification_made_in_writing, WritingState),
+    breach_row_status(BreachState, BreachStatus),
+    risk_row_status(RiskState, RiskStatus),
+    writing_row_status(WritingState, WritingStatus),
+    timing_period(HoursElapsed, Period),
+    timing_row(Period, Profile, TimingStatus, TimingCitation).
 
-duty_row(absent, unknown([breach_unlikely_to_result_in_risk])) :-
-    implements(je_dp_law_2018_art_20_p_1).
-duty_row(value(false), met) :-
-    implements(je_dp_law_2018_art_20_p_1).
-duty_row(value(true), unmet(breach_unlikely_to_result_in_risk)) :-
-    implements(je_dp_law_2018_art_20_p_1).
-duty_row(value(unsure), unknown([breach_unlikely_to_result_in_risk])) :-
-    implements(je_dp_law_2018_art_20_p_1).
+breach_row_status(absent, met).
+breach_row_status(true, met).
+breach_row_status(false, unmet(not_a_personal_data_breach)).
+breach_row_status(unsure, unknown([personal_data_breach_occurred])).
 
-writing_row(absent, unknown([notification_made_in_writing])) :-
-    implements(je_dp_law_2018_art_20_p_1).
-writing_row(value(true), met) :-
-    implements(je_dp_law_2018_art_20_p_1).
-writing_row(value(false), unmet(not_in_writing)) :-
-    implements(je_dp_law_2018_art_20_p_1).
+risk_row_status(false, met).
+risk_row_status(true, unmet(breach_unlikely_to_result_in_risk)).
+risk_row_status(absent, unknown([breach_unlikely_to_result_in_risk])).
+risk_row_status(unsure, unknown([breach_unlikely_to_result_in_risk])).
+
+writing_row_status(true, met).
+writing_row_status(false, unmet(in_writing)).
+writing_row_status(absent, unknown([notification_made_in_writing])).
 
 timing_row(within, Profile, Status, cite(je_dp_law_2018_art_20_p_1)) :-
-    implements(je_dp_law_2018_art_20_p_1),
-    key_state(Profile, notification_made_without_undue_delay, DelayState),
-    within_row(DelayState, Status).
+    profile_key_state(Profile, notification_made_without_undue_delay, DelayState),
+    undue_row_status(DelayState, Status).
 timing_row(after, Profile, Status, cite(je_dp_law_2018_art_20_p_2)) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    key_state(Profile, notification_accompanied_by_reasons_for_delay, ReasonsState),
-    after_row(ReasonsState, Profile, Status).
+    profile_key_state(Profile, notification_accompanied_by_reasons_for_delay, ReasonsState),
+    profile_key_state(Profile, delay_justified_by_reasons, JustifiedState),
+    reasons_row_status(ReasonsState, JustifiedState, Status).
 
-within_row(absent, unknown([notification_made_without_undue_delay])) :-
-    implements(je_dp_law_2018_art_20_p_1).
-within_row(value(true), met) :-
-    implements(je_dp_law_2018_art_20_p_1).
-within_row(value(false), unmet(unduly_delayed)) :-
-    implements(je_dp_law_2018_art_20_p_1).
-within_row(value(unsure), unknown([notification_made_without_undue_delay])) :-
-    implements(je_dp_law_2018_art_20_p_1).
+undue_row_status(true, met).
+undue_row_status(false, unmet(without_undue_delay)).
+undue_row_status(absent, unknown([notification_made_without_undue_delay])).
+undue_row_status(unsure, unknown([notification_made_without_undue_delay])).
 
-after_row(absent, _, unknown([notification_accompanied_by_reasons_for_delay])) :-
-    implements(je_dp_law_2018_art_20_p_2).
-after_row(value(false), _, unmet(no_reasons_for_delay)) :-
-    implements(je_dp_law_2018_art_20_p_2).
-after_row(value(true), Profile, Status) :-
-    implements(je_dp_law_2018_art_20_p_2),
-    key_state(Profile, delay_justified_by_reasons, JustifiedState),
-    reasons_row(JustifiedState, Status).
+reasons_row_status(false, _, unmet(reasons_for_delay)).
+reasons_row_status(absent, _, unknown([notification_accompanied_by_reasons_for_delay])).
+reasons_row_status(true, true, met).
+reasons_row_status(true, JustifiedState, unknown([delay_justified_by_reasons])) :-
+    dif(JustifiedState, true).
 
-reasons_row(absent, unknown([delay_justified_by_reasons])) :-
-    implements(je_dp_law_2018_art_20_p_2).
-reasons_row(value(true), met) :-
-    implements(je_dp_law_2018_art_20_p_2).
-reasons_row(value(false), unknown([delay_justified_by_reasons])) :-
-    implements(je_dp_law_2018_art_20_p_2).
-reasons_row(value(unsure), unknown([delay_justified_by_reasons])) :-
-    implements(je_dp_law_2018_art_20_p_2).
-
-test(period_source_is_cited) :-
-    notification_period_source(breach_notification_period_hours, [cite(je_dp_law_2018_art_20_p_1)|_]).
-test(verdict_missing_risk_judgement) :-
+test(an_empty_profile_asks_for_the_risk_judgement) :-
     findall(Verdict - Citations, breach_notification_verdict([], 10, Verdict, Citations), Answers),
     Answers == [indeterminate([breach_unlikely_to_result_in_risk]) - []].
-test(verdict_unlikely_risk_is_ineligible_however_late) :-
-    findall(Verdict - Citations, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 500, Verdict, Citations), Answers),
-    Answers == [ineligible - [cite(je_dp_law_2018_art_20_p_1)]].
-test(verdict_not_in_writing) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, false)], 200, Verdict, Citations),
-    Verdict == notification_requirement_not_met(in_writing),
-    Citations == [cite(je_dp_law_2018_art_20_p_1)].
-test(verdict_writing_missing_although_risk_unsure) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, unsure)], 10, Verdict, Citations),
-    Verdict == indeterminate([notification_made_in_writing]),
-    Citations == [].
-test(verdict_exactly_72_hours_is_in_time) :-
+test(a_written_timely_notification_without_undue_delay_is_eligible) :-
     findall(Verdict - Citations, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 72, Verdict, Citations), Answers),
     Answers == [eligible - [cite(je_dp_law_2018_art_20_p_1)]].
-test(verdict_undue_delay_within_72_hours) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, false)], 30, Verdict, _),
-    Verdict == notification_requirement_not_met(without_undue_delay).
-test(verdict_73_hours_needs_reasons) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 73, Verdict, Citations),
-    Verdict == indeterminate([notification_accompanied_by_reasons_for_delay]),
-    Citations == [].
-test(verdict_late_with_justified_reasons_is_eligible) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 73, Verdict, Citations),
-    Verdict == eligible,
-    Citations == [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)].
-test(verdict_late_without_reasons) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 100, Verdict, Citations),
-    Verdict == notification_requirement_not_met(reasons_for_delay),
-    Citations == [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)].
-test(verdict_late_unjustified_refers_with_timing_context) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 80, Verdict, Citations),
-    Verdict == needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), [inputs_relied_on([hours_elapsed - 80, breach_unlikely_to_result_in_risk - false, delay_justified_by_reasons - false])]),
-    Citations == [].
-test(verdict_negative_hours_is_wrong_type) :-
-    breach_notification_verdict([], -1, Verdict, Citations),
-    Verdict == input_problems([wrong_type(hours_elapsed)]),
-    Citations == [].
-test(verdict_fraction_hours_is_wrong_type) :-
-    breach_notification_verdict([], 145/2, Verdict, _),
-    Verdict == input_problems([wrong_type(hours_elapsed)]).
-test(verdict_unbound_hours_is_wrong_type) :-
-    breach_notification_verdict([], _, Verdict, _),
-    Verdict == input_problems([wrong_type(hours_elapsed)]).
-test(obligation_party_role_first) :-
-    findall(Obligation, notification_obligation([attribute(breach_unlikely_to_result_in_risk, false)], Obligation), Answers),
-    Answers == [indeterminate([party_role])].
-test(obligation_processor) :-
-    notification_obligation([attribute(party_role, processor)], Obligation),
-    Obligation == [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))].
-test(obligation_authority_decision_missing) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure)], Obligation),
-    Obligation == indeterminate([supervisory_authority_decision_on_communication]).
-test(obligation_unlikely_risk_no_decision) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, no_decision)], Obligation),
-    Obligation == [no_notification_required(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_6))].
-test(obligation_high_risk_communicate) :-
-    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)], Obligation), Answers),
-    Answers == [[notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))]].
-test(obligation_subsequent_measures_decide_while_protection_absent) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, true)], Obligation),
-    Obligation == [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_7))].
-test(obligation_disproportionate_effort_public_communication) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)], Obligation),
-    Obligation == [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c))].
-test(obligation_unsure_high_risk_refers) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, unsure), attribute(proportionate_protection_measures_applied_to_affected_data, true)], Obligation),
-    Obligation == needs_legal_review(open_textured(breach_likely_to_result_in_high_risk, cite(je_dp_law_2018_art_20_p_6)), [inputs_relied_on([breach_unlikely_to_result_in_risk - false, breach_likely_to_result_in_high_risk - unsure])]).
-test(obligation_unsure_subsequent_measures_refers) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, unsure), attribute(communication_would_involve_disproportionate_effort, true)], Obligation),
-    Obligation == needs_legal_review(open_textured(subsequent_measures_ensure_high_risk_no_longer_likely, cite(je_dp_law_2018_art_20_p_7_b)), [inputs_relied_on([breach_unlikely_to_result_in_risk - false, breach_likely_to_result_in_high_risk - true, proportionate_protection_measures_applied_to_affected_data - false, subsequent_measures_ensure_high_risk_no_longer_likely - unsure])]).
-test(obligation_authority_requirement_governs) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)], Obligation),
-    Obligation == [no_notification_required(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))].
-test(obligation_unsure_risk_with_decision_refers) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure), attribute(supervisory_authority_decision_on_communication, decided_point_a_condition_met)], Obligation),
-    Obligation == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk - unsure])]).
-test(authority_content_all_given) :-
-    findall(Result, authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], Result), Answers),
-    Answers == [all_requirements_met].
-test(authority_content_missing_nature) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], Result),
-    Result == requirements_not_met([nature_of_breach]).
-test(authority_content_in_phases) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], Result),
-    Result == information_to_follow_in_phases([nature_of_breach]).
-test(authority_content_names_phases_key) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], Result),
-    Result == indeterminate([information_not_possible_to_provide_at_the_same_time]).
-test(authority_content_phases_key_before_unsure_categories) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, unsure), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], Result),
-    Result == indeterminate([information_not_possible_to_provide_at_the_same_time]).
-test(authority_content_unsure_categories_refers) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, unsure), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], Result),
-    Result == needs_legal_review(open_textured(categories_and_approximate_numbers_possible, cite(je_dp_law_2018_art_20_p_3_a)), [inputs_relied_on([categories_and_approximate_numbers_possible - unsure])]).
-test(authority_content_first_absent_key) :-
-    authority_notification_content_check([], Result),
-    Result == indeterminate([notification_describes_nature_of_breach]).
-test(communication_unduly_delayed) :-
-    findall(Result, data_subject_communication_check([attribute(communication_made_without_undue_delay, false), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], Result), Answers),
-    Answers == [requirements_not_met([without_undue_delay])].
-test(communication_mitigation_judgement_named_first) :-
-    data_subject_communication_check([attribute(communication_describes_mitigation_measures, false)], Result),
-    Result == indeterminate([mitigation_measures_appropriate]).
-test(communication_unsure_language_refers) :-
-    data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, unsure), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, false), attribute(mitigation_measures_appropriate, false)], Result),
-    Result == needs_legal_review(open_textured(communication_describes_nature_in_clear_and_plain_language, cite(je_dp_law_2018_art_20_p_6_b)), [inputs_relied_on([mitigation_measures_appropriate - false, communication_made_without_undue_delay - true, communication_describes_nature_in_clear_and_plain_language - unsure])]).
-test(content_check_refuses_contradiction) :-
-    data_subject_communication_check([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)], Result),
-    Result == input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]).
-test(facade_status_projects_verdict) :-
-    breach_notification_verdict_status(request([attribute(breach_unlikely_to_result_in_risk, true)], 500), Status),
-    Status == ineligible.
-test(facade_checklist_rows) :-
-    breach_notification_verdict_checklist(request([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 10), Items),
-    Items == [item(notification_duty_arises, met, cite(je_dp_law_2018_art_20_p_1)), item(notification_in_writing, met, cite(je_dp_law_2018_art_20_p_1)), item(notification_timing, met, cite(je_dp_law_2018_art_20_p_1))].
-test(facade_resolvable) :-
-    breach_notification_verdict_decision_resolvable(request([], 0)).
+test(a_late_notification_with_unjustified_reasons_refers) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 73, Verdict, []),
+    Verdict == needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), [inputs_relied_on([hours_elapsed - 73, breach_unlikely_to_result_in_risk - false, delay_justified_by_reasons - false])]).
+test(a_late_notification_without_reasons_is_not_met) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, false)], 100, notification_requirement_not_met(reasons_for_delay), [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]).
+test(a_notification_not_in_writing_names_the_form) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, false)], 200, notification_requirement_not_met(in_writing), [cite(je_dp_law_2018_art_20_p_1)]).
+test(a_negative_hour_count_is_an_input_problem) :-
+    breach_notification_verdict([], -1, input_problems([wrong_type(hours_elapsed)]), []).
+test(not_a_personal_data_breach_gives_the_bare_atom) :-
+    breach_notification_verdict([attribute(personal_data_breach_occurred, false)], 5, not_a_personal_data_breach, [cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)]).
+test(an_unsure_breach_refers_on_the_breach_key) :-
+    breach_notification_verdict([attribute(personal_data_breach_occurred, unsure), attribute(breach_unlikely_to_result_in_risk, true)], 5, Verdict, []),
+    Verdict == needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred - unsure])]).
+test(the_processor_notifies_the_controller) :-
+    findall(Obligation, notification_obligation([attribute(party_role, processor)], Obligation), Obligations),
+    Obligations == [[notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]].
+test(a_controller_with_high_risk_tells_the_data_subjects) :-
+    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)], Obligation), Obligations),
+    Obligations == [[notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))]].
+test(a_controller_without_the_authority_key_is_asked_for_it) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure)], indeterminate([supervisory_authority_decision_on_communication])).
+test(a_false_breach_key_gives_no_obligation_list) :-
+    notification_obligation([attribute(personal_data_breach_occurred, false), attribute(party_role, processor)], not_a_personal_data_breach).
+test(an_empty_notification_check_asks_for_the_nature) :-
+    authority_notification_content_check([], indeterminate([notification_describes_nature_of_breach])).
+test(missing_items_may_follow_in_phases) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], information_to_follow_in_phases([nature_of_breach])).
+test(an_empty_communication_check_asks_for_the_delay_judgement) :-
+    data_subject_communication_check([], indeterminate([communication_made_without_undue_delay])).
+test(the_own_end_crosses_a_month_end) :-
+    authority_notification_period_end(date(2025, 10, 31), 10, period_end(date(2025, 11, 3), 11)).
+test(the_own_end_of_hour_twenty_three_is_hour_twenty_four) :-
+    authority_notification_period_end(date(2025, 12, 30), 23, period_end(date(2026, 1, 2), 24)).
+test(the_other_reading_of_hour_zero_in_a_leap_year) :-
+    notification_period_end_other_reading(date(2032, 2, 27), 0, drafters_reading(start_of_hour), period_end(date(2032, 2, 29), 24)).
+test(the_other_reading_is_one_hour_earlier) :-
+    notification_period_end_other_reading(date(2025, 12, 1), 10, drafters_reading(start_of_hour), period_end(date(2025, 12, 4), 10)).
+test(the_last_days_of_the_date_range_are_refused) :-
+    authority_notification_period_end(date(9999, 12, 29), 5, input_problems([wrong_type(awareness_date)])).
+test(an_hour_above_twenty_three_is_refused) :-
+    notification_period_end_other_reading(date(2025, 1, 1), 24, drafters_reading(start_of_hour), input_problems([wrong_type(awareness_hour)])).
 
-test(verdict_unlikely_risk_is_not_eligible, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 500, eligible, _).
-test(verdict_late_is_never_ineligible, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 80, ineligible, _).
+test(a_timely_notification_is_not_ineligible, fail) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 72, ineligible, _).

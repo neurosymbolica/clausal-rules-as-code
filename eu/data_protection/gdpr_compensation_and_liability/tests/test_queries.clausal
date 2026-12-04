@@ -1,78 +1,99 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_queries.clausal -- tests for the query layer: every predicate
-% registered in manifest.yaml query_interface (#2 compensation_liability/4,
-% #7 gdpr_compensation_and_liability_checklist/2, #16 what-if) and the
-% exported profile-key schema.
+% queries.clausal exports and every query type registered in manifest.yaml
+% query_interface (#2 compensation_liability/4, #7 the checklist, #16
+% what-if), plus the result constructors.
 % Run: python -m clausal.testing eu/data_protection/gdpr_compensation_and_liability/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
 :- use_module(eu/data_protection/gdpr_compensation_and_liability/queries, [
-    gdpr_compensation_and_liability_profile_keys/1,
-    gdpr_compensation_and_liability_what_if/4
-]).
-:- use_module(eu/data_protection/gdpr_compensation_and_liability/gdpr_compensation_and_liability, [
     compensation_liability/4,
-    gdpr_compensation_and_liability_checklist/2
+    gdpr_compensation_and_liability_profile_keys/1,
+    gdpr_compensation_and_liability_input_problems/2,
+    gdpr_compensation_and_liability_what_if/4,
+    indeterminate/1,
+    input_problems/1,
+    outside_fact/2,
+    attested/2,
+    attestation/4
 ]).
+:- use_module(eu/data_protection/gdpr_compensation_and_liability/gdpr_compensation_and_liability, [gdpr_compensation_and_liability_checklist/2]).
 :- use_module(eu/data_protection/gdpr_compensation_and_liability/fixtures, [gdpr_compensation_and_liability_profile_for/2]).
-
-allowed_citation(cite(eu_reg_2016_679_art_82_1)).
-allowed_citation(cite(eu_reg_2016_679_art_82_2)).
-allowed_citation(cite(eu_reg_2016_679_art_82_3)).
-
-item_is_cited(item(_RequirementId, _Status, Citation)) :-
-    allowed_citation(Citation).
 
 test(profile_keys_are_the_contract_keys) :-
     gdpr_compensation_and_liability_profile_keys(ProfileKeys),
     ProfileKeys == [party_role, involved_in_the_processing, processor_breached_obligations_directed_to_processors, processor_acted_outside_or_contrary_to_lawful_instructions, damage_suffered, infringement_of_the_regulation_occurred, damage_resulted_from_the_infringement, not_in_any_way_responsible_for_the_event].
 
-% ---- #2 eligibility ---------------------------------------------------
-test(the_eligibility_query_gives_one_answer) :-
-    gdpr_compensation_and_liability_profile_for(liable_controller, Profile),
-    findall(Result, compensation_liability(Profile, Result, _Basis, _Citations), Results),
-    Results == [liable_for_damage].
+% ---- #2 eligibility through the query layer ------------------------------
+test(the_reexported_query_answers) :-
+    gdpr_compensation_and_liability_profile_for(controller_exempt, Profile),
+    compensation_liability(Profile, exempt_from_liability, _Basis, _Citations).
 
-% ---- #7 justification -------------------------------------------------
-test(every_checklist_item_carries_a_vocabulary_citation) :-
-    gdpr_compensation_and_liability_profile_for(referred_inside_unsure, Profile),
-    gdpr_compensation_and_liability_checklist(Profile, Checklist),
-    length(Checklist, 5),
-    maplist(item_is_cited, Checklist).
-test(the_checklist_names_the_unsure_judgement) :-
-    gdpr_compensation_and_liability_profile_for(referred_inside_unsure, Profile),
-    gdpr_compensation_and_liability_checklist(Profile, [FirstItem|_OtherItems]),
-    FirstItem == item(damage_suffered, unknown([damage_suffered]), cite(eu_reg_2016_679_art_82_1)).
+test(the_reexported_input_check_answers) :-
+    gdpr_compensation_and_liability_profile_for(input_wrong_type_crisp, Profile),
+    gdpr_compensation_and_liability_input_problems(Profile, [wrong_type(involved_in_the_processing)]).
 
-% ---- #16 what-if ------------------------------------------------------
-test(supplying_a_true_statement_exempts) :-
-    gdpr_compensation_and_liability_profile_for(referred_statement_absent, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, not_in_any_way_responsible_for_the_event, attested(true, attestation(host, at, reason, none)), exempt_from_liability).
-test(supplying_a_false_statement_makes_liable) :-
-    gdpr_compensation_and_liability_profile_for(referred_statement_absent, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, not_in_any_way_responsible_for_the_event, attested(false, attestation(host, at, reason, none)), liable_for_damage).
-test(overriding_a_duplicated_key_removes_every_copy) :-
-    gdpr_compensation_and_liability_profile_for(input_problem_duplicate_key, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, damage_suffered, true, liable_for_damage).
-test(overriding_damage_to_false_is_right_not_established) :-
-    gdpr_compensation_and_liability_profile_for(liable_controller, Profile),
+% ---- #7 justification ----------------------------------------------------
+test(the_checklist_names_the_open_exemption) :-
+    gdpr_compensation_and_liability_profile_for(inside_statement_absent, Profile),
+    gdpr_compensation_and_liability_checklist(Profile, Items),
+    member(item(no_exemption, cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), cite(eu_reg_2016_679_art_82_3)), Items).
+
+test(the_checklist_marks_an_outside_caller) :-
+    gdpr_compensation_and_liability_profile_for(controller_not_involved, Profile),
+    gdpr_compensation_and_liability_checklist(Profile, Items),
+    member(item(liability_limb, unmet(outside_article_82_2), cite(eu_reg_2016_679_art_82_2)), Items).
+
+% ---- #16 what-if ---------------------------------------------------------
+test(what_if_the_statement_is_attested_true) :-
+    gdpr_compensation_and_liability_profile_for(controller_liable, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, not_in_any_way_responsible_for_the_event, attested(true, attestation(host, moment, reason, none)), exempt_from_liability).
+
+test(what_if_the_statement_is_supplied) :-
+    gdpr_compensation_and_liability_profile_for(inside_statement_absent, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, not_in_any_way_responsible_for_the_event, attested(false, attestation(host, moment, reason, none)), liable_for_damage).
+
+test(what_if_the_statement_is_supplied_is_no_longer_referred, fail) :-
+    gdpr_compensation_and_liability_profile_for(inside_statement_absent, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, not_in_any_way_responsible_for_the_event, attested(false, attestation(host, moment, reason, none)), needs_legal_review(_, _)).
+
+test(what_if_the_controller_was_not_involved) :-
+    gdpr_compensation_and_liability_profile_for(controller_liable, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, involved_in_the_processing, false, not_liable_for_damage).
+
+test(what_if_a_judgement_turns_false) :-
+    gdpr_compensation_and_liability_profile_for(inside_unsure, Profile),
     gdpr_compensation_and_liability_what_if(Profile, damage_suffered, false, right_not_established).
-% (b) THE TEST WAS WRONG: THE PAIRS RULE puts the judgement pairs in root_exports order (damage_suffered first), whatever the position of the overridden attribute in the list.
-test(overriding_damage_to_unsure_refers_inside) :-
-    gdpr_compensation_and_liability_profile_for(liable_controller, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, damage_suffered, unsure, needs_legal_review(open_textured(damage_suffered, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on([damage_suffered-unsure, infringement_of_the_regulation_occurred-true, damage_resulted_from_the_infringement-true])])).
-test(switching_the_role_to_processor_asks_for_the_processor_ground) :-
-    gdpr_compensation_and_liability_profile_for(liable_controller, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, party_role, processor, indeterminate([processor_breached_obligations_directed_to_processors])).
-test(the_unchanged_what_if_keeps_the_answer) :-
-    gdpr_compensation_and_liability_profile_for(not_liable_processor, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, party_role, processor, not_liable_for_damage).
-test(the_what_if_does_not_keep_the_old_answer, fail) :-
-    gdpr_compensation_and_liability_profile_for(not_liable_processor, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, processor_breached_obligations_directed_to_processors, true, not_liable_for_damage).
-test(the_what_if_input_check_still_comes_first) :-
-    gdpr_compensation_and_liability_profile_for(liable_controller, Profile),
-    gdpr_compensation_and_liability_what_if(Profile, party_role, joint_controller, input_problems([wrong_type(party_role)])).
+
+test(what_if_replaces_every_duplicate) :-
+    gdpr_compensation_and_liability_profile_for(input_duplicate_key, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, damage_suffered, true, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_82_3), cite(non_responsibility_statement)), _Context)).
+
+test(what_if_a_wrong_value_is_an_input_problem) :-
+    gdpr_compensation_and_liability_profile_for(controller_liable, Profile),
+    gdpr_compensation_and_liability_what_if(Profile, involved_in_the_processing, unsure, input_problems([wrong_type(involved_in_the_processing)])).
+
+test(what_if_gives_one_answer) :-
+    gdpr_compensation_and_liability_profile_for(controller_liable, Profile),
+    findall(Status, gdpr_compensation_and_liability_what_if(Profile, damage_suffered, unsure, Status), Statuses),
+    % (b) THE TEST WAS WRONG: THE PAIRS RULE puts the judgement pairs in root_exports order, damage_suffered first, whatever the order of the profile list.
+    Statuses == [needs_legal_review(open_textured(damage_suffered, cite(eu_reg_2016_679_art_82_1)), [inputs_relied_on([damage_suffered-unsure, infringement_of_the_regulation_occurred-true, damage_resulted_from_the_infringement-true])])].
+
+% ---- result constructors -------------------------------------------------
+test(indeterminate_names_a_key) :-
+    indeterminate([party_role]).
+test(indeterminate_never_names_no_key, fail) :-
+    indeterminate([]).
+test(input_problems_lists_a_problem) :-
+    input_problems([unknown_key(colour)]).
+test(input_problems_is_never_empty, fail) :-
+    input_problems([]).
+test(an_outside_fact_carries_an_attestation) :-
+    outside_fact(not_in_any_way_responsible_for_the_event, attested(true, attestation(host, moment, reason, none))),
+    attested(true, attestation(host, moment, reason, none)),
+    attestation(host, moment, reason, none).
+test(an_attestation_with_an_unbound_argument_is_not_one, fail) :-
+    attestation(_By, moment, reason, none).
 
 :- end_module(test_queries).

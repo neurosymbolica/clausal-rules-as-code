@@ -4,73 +4,62 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__ch_swiss_fadp_art24_breach_notification_swiss_fadp_art24_breach_notification, [swiss_controller_report_to_commissioner/3, swiss_processor_report_to_controller/3, swiss_information_of_data_subject/3, eu_controller_notification_to_supervisory_authority/3, compare_swiss_eu_authority_notification/5, decide_swiss_fadp_art24_breach_notification/2, swiss_fadp_art24_breach_notification_status/2]).
-:- use_module(m__ch_swiss_fadp_art24_breach_notification_kernel, [swiss_fadp_art24_breach_notification_input_problems/2]).
-:- use_module(m__ch_swiss_fadp_art24_breach_notification_fixtures, [swiss_fadp_art24_breach_notification_subject/1, swiss_fadp_art24_breach_notification_profile_for/2]).
+:- use_module(m__ch_swiss_fadp_art24_breach_notification_swiss_fadp_art24_breach_notification, [decide_swiss_fadp_art24_breach_notification/2, swiss_fadp_art24_breach_notification_status/2, swiss_controller_report_to_commissioner/3, swiss_processor_report_to_controller/3, swiss_information_of_data_subject/3, eu_controller_notification_to_supervisory_authority/3, compare_swiss_eu_authority_notification/5, breach_report_content_check/3, data_subject_information_content_check/3]).
+:- use_module(m__ch_swiss_fadp_art24_breach_notification_fixtures, [swiss_fadp_art24_breach_notification_profile_for/2]).
 
 test(the_baseline_profile_yields_exactly_one_status) :-
-    swiss_fadp_art24_breach_notification_profile_for(all_duties_owed, Profile),
+    swiss_fadp_art24_breach_notification_profile_for(todo_baseline_subject, Profile),
     findall(Status, swiss_fadp_art24_breach_notification_status(Profile, Status), Statuses),
-    Statuses == [authority_notification_required].
+    Statuses = [_].
 test(the_verdict_carries_a_citation) :-
-    swiss_fadp_art24_breach_notification_profile_for(all_duties_owed, Profile),
+    swiss_fadp_art24_breach_notification_profile_for(todo_baseline_subject, Profile),
     decide_swiss_fadp_art24_breach_notification(Profile, swiss_fadp_art24_breach_notification_verdict(_Status, [_FirstCitation|_OtherCitations])).
-test(controller_answers_read_out) :-
-    swiss_fadp_art24_breach_notification_profile_for(high_risk_false_control, Profile),
+test(controller_answer_read_out_for_a_high_risk_breach) :-
+    swiss_fadp_art24_breach_notification_profile_for(high_risk_breach, Profile),
     findall(Result - Citations, swiss_controller_report_to_commissioner(Profile, Result, Citations), Answers),
-    Answers == [authority_notification_not_required - [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]].
-test(controller_names_the_missing_key_before_an_unsure_one) :-
-    swiss_fadp_art24_breach_notification_profile_for(breach_unsure_high_risk_absent, Profile),
+    Answers == [authority_notification_required - [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]].
+test(controller_names_the_first_missing_key) :-
+    swiss_fadp_art24_breach_notification_profile_for(breach_absent_risk_unsure, Profile),
     findall(Result - Citations, swiss_controller_report_to_commissioner(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights]) - []].
-test(processor_referral_read_out) :-
-    swiss_fadp_art24_breach_notification_profile_for(breach_unsure_high_risk_absent, Profile),
-    findall(Result - Citations, swiss_processor_report_to_controller(Profile, Result, Citations), Answers),
-    Answers == [needs_legal_review(open_textured(breach_of_data_security, cite(ch_fadp_art_5_h)), [inputs_relied_on([breach_of_data_security - unsure])]) - []].
-test(information_required_read_out) :-
-    swiss_fadp_art24_breach_notification_profile_for(all_duties_owed, Profile),
-    findall(Result - Citations, swiss_information_of_data_subject(Profile, Result, Citations), Answers),
-    Answers == [information_of_data_subject_required - [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]].
-test(information_names_the_first_needed_absent_exception) :-
-    swiss_fadp_art24_breach_notification_profile_for(exception_partly_open, Profile),
-    findall(Result - Citations, swiss_information_of_data_subject(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([information_ensured_comparably_by_public_announcement]) - []].
-test(information_refers_the_unsure_necessity) :-
-    swiss_fadp_art24_breach_notification_profile_for(necessity_unsure, Profile),
-    findall(Result - Citations, swiss_information_of_data_subject(Profile, Result, Citations), Answers),
-    Answers == [needs_legal_review(open_textured(information_necessary_for_protection_of_data_subject, cite(ch_fadp_art_24_4)), [inputs_relied_on([breach_of_data_security - true, information_necessary_for_protection_of_data_subject - unsure, commissioner_requested_information_of_data_subject - false, article_26_ground_or_statutory_secrecy_obligation_applies - false, information_impossible_or_requires_disproportionate_effort - false, information_ensured_comparably_by_public_announcement - false])]) - []].
-test(eu_names_its_first_missing_key) :-
-    swiss_fadp_art24_breach_notification_profile_for(no_breach, Profile),
-    findall(Result - Citations, eu_controller_notification_to_supervisory_authority(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([personal_data_breach]) - []].
-test(comparison_copies_each_side_unchanged) :-
-    swiss_fadp_art24_breach_notification_profile_for(eu_unsure, Profile),
-    findall(answer(Swiss, Union, Difference, Changed), compare_swiss_eu_authority_notification(Profile, Swiss, Union, Difference, Changed), Answers),
-    Answers == [answer(authority_notification_required, needs_legal_review(open_textured(personal_data_breach, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([personal_data_breach - unsure, breach_unlikely_to_result_in_risk - false])]), not_comparable, [])].
-test(comparison_same_read_out) :-
-    swiss_fadp_art24_breach_notification_profile_for(all_duties_owed, Profile),
-    findall(answer(Swiss, Union, Difference, Changed), compare_swiss_eu_authority_notification(Profile, Swiss, Union, Difference, Changed), Answers),
-    Answers == [answer(authority_notification_required, authority_notification_required, same, [])].
-test(input_problems_read_out_bare) :-
-    swiss_fadp_art24_breach_notification_profile_for(duplicate_and_unknown, Profile),
-    findall(Problems, swiss_fadp_art24_breach_notification_input_problems(Profile, Problems), Answers),
-    Answers == [[duplicate_key(breach_of_data_security), wrong_type(breach_unlikely_to_result_in_risk), unknown_key(severity)]].
-test(a_well_formed_profile_reads_out_no_problem) :-
-    swiss_fadp_art24_breach_notification_profile_for(crisp_true_control, Profile),
-    findall(Problems, swiss_fadp_art24_breach_notification_input_problems(Profile, Problems), Answers),
-    Answers == [[]].
-test(every_subject_yields_one_status) :-
-    findall(Subject, swiss_fadp_art24_breach_notification_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
-    findall(Subject, one_status(Subject), SingleSubjects),
-    sort(SingleSubjects, SubjectSet).
+    Answers == [indeterminate([breach_of_data_security]) - []].
+test(controller_referral_read_out) :-
+    swiss_fadp_art24_breach_notification_profile_for(breach_risk_unsure, Profile),
+    findall(Result - Citations, swiss_controller_report_to_commissioner(Profile, Result, Citations), Answers),
+    Answers == [needs_legal_review(open_textured(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, cite(ch_fadp_art_24_1)), [inputs_relied_on([breach_of_data_security - true, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights - unsure])]) - []].
+test(processor_answers_read_out_per_route) :-
+    findall(Subject - Result, (member(Subject, [low_risk_breach, no_breach, breach_absent_risk_unsure]), swiss_fadp_art24_breach_notification_profile_for(Subject, Profile), swiss_processor_report_to_controller(Profile, Result, _)), Answers),
+    Answers == [low_risk_breach - report_to_controller_required, no_breach - report_to_controller_not_required, breach_absent_risk_unsure - indeterminate([breach_of_data_security])].
+test(information_answers_read_out_per_route) :-
+    findall(Subject - Result, (member(Subject, [information_owed_without_exception, information_owed_with_announcement, information_neither_necessary_nor_requested, commissioner_request_with_announcement, information_request_missing, high_risk_breach]), swiss_fadp_art24_breach_notification_profile_for(Subject, Profile), swiss_information_of_data_subject(Profile, Result, _)), Answers),
+    Answers == [information_owed_without_exception - information_of_data_subject_required, information_owed_with_announcement - information_of_data_subject_may_be_restricted_deferred_or_omitted, information_neither_necessary_nor_requested - information_of_data_subject_not_required, commissioner_request_with_announcement - information_of_data_subject_may_be_restricted_deferred_or_omitted, information_request_missing - indeterminate([commissioner_requested_information_of_data_subject]), high_risk_breach - indeterminate([information_necessary_for_protection_of_data_subject])].
+test(union_answers_read_out_per_route) :-
+    findall(Subject - Result, (member(Subject, [swiss_and_eu_both_required, swiss_open_eu_not_required, high_risk_breach]), swiss_fadp_art24_breach_notification_profile_for(Subject, Profile), eu_controller_notification_to_supervisory_authority(Profile, Result, _)), Answers),
+    Answers == [swiss_and_eu_both_required - authority_notification_required, swiss_open_eu_not_required - authority_notification_not_required, high_risk_breach - indeterminate([personal_data_breach])].
+test(comparison_read_out_whole) :-
+    swiss_fadp_art24_breach_notification_profile_for(swiss_not_required_eu_required, Profile),
+    findall(answer(SwissResult, EuResult, Difference, ChangedBy), compare_swiss_eu_authority_notification(Profile, SwissResult, EuResult, Difference, ChangedBy), Answers),
+    Answers == [answer(authority_notification_not_required, authority_notification_required, differs, [cite(ch_fadp_art_24_1), cite(eu_reg_2016_679_art_33_1)])].
+test(comparison_not_comparable_read_out) :-
+    swiss_fadp_art24_breach_notification_profile_for(swiss_open_eu_not_required, Profile),
+    findall(answer(SwissResult, EuResult, Difference, ChangedBy), compare_swiss_eu_authority_notification(Profile, SwissResult, EuResult, Difference, ChangedBy), Answers),
+    Answers == [answer(indeterminate([breach_of_data_security]), authority_notification_not_required, not_comparable, [])].
+test(report_content_answers_read_out) :-
+    findall(Subject - Result, (member(Subject, [report_complete, report_missing_contact, report_missing_nature_and_contact, report_absent_beats_unsure]), swiss_fadp_art24_breach_notification_profile_for(Subject, Profile), breach_report_content_check(Profile, Result, _)), Answers),
+    Answers == [report_complete - all_requirements_met, report_missing_contact - requirements_not_met([contact_person]), report_missing_nature_and_contact - requirements_not_met([nature_of_breach, contact_person]), report_absent_beats_unsure - indeterminate([report_states_nature_of_breach])].
+test(report_content_citations_read_out) :-
+    swiss_fadp_art24_breach_notification_profile_for(report_missing_contact, Profile),
+    findall(Citations, breach_report_content_check(Profile, _, Citations), Answers),
+    Answers == [[cite(ch_fadp_art_24_2), cite(ch_fadp_ord_art_15_1), cite(ch_fadp_ord_art_15_1_a), cite(ch_fadp_ord_art_15_1_b), cite(ch_fadp_ord_art_15_1_c), cite(ch_fadp_ord_art_15_1_d), cite(ch_fadp_ord_art_15_1_e), cite(ch_fadp_ord_art_15_1_f), cite(ch_fadp_ord_art_15_1_g)]].
+test(information_content_referral_read_out) :-
+    swiss_fadp_art24_breach_notification_profile_for(information_content_language_unsure, Profile),
+    findall(Result - Citations, data_subject_information_content_check(Profile, Result, Citations), Answers),
+    Answers == [needs_legal_review(open_textured(data_subject_information_in_simple_and_understandable_language, cite(ch_fadp_ord_art_15_3)), [inputs_relied_on([data_subject_information_states_nature_of_breach - true, data_subject_information_states_consequences_including_risks - true, data_subject_information_states_measures_taken_or_planned - true, data_subject_information_states_contact_person - true, data_subject_information_in_simple_and_understandable_language - unsure])]) - []].
+test(information_content_missing_language_read_out) :-
+    swiss_fadp_art24_breach_notification_profile_for(information_content_language_missing, Profile),
+    findall(Result - Citations, data_subject_information_content_check(Profile, Result, Citations), Answers),
+    Answers == [requirements_not_met([simple_and_understandable_language]) - [cite(ch_fadp_ord_art_15_1_a), cite(ch_fadp_ord_art_15_1_e), cite(ch_fadp_ord_art_15_1_f), cite(ch_fadp_ord_art_15_1_g), cite(ch_fadp_ord_art_15_3)]].
 
-one_status(Subject) :-
-    swiss_fadp_art24_breach_notification_subject(Subject),
-    swiss_fadp_art24_breach_notification_profile_for(Subject, Profile),
-    findall(Status, swiss_fadp_art24_breach_notification_status(Profile, Status), [_OneStatus]).
-
-cp_test_names([the_baseline_profile_yields_exactly_one_status, the_verdict_carries_a_citation, controller_answers_read_out, controller_names_the_missing_key_before_an_unsure_one, processor_referral_read_out, information_required_read_out, information_names_the_first_needed_absent_exception, information_refers_the_unsure_necessity, eu_names_its_first_missing_key, comparison_copies_each_side_unchanged, comparison_same_read_out, input_problems_read_out_bare, a_well_formed_profile_reads_out_no_problem, every_subject_yields_one_status]).
+cp_test_names([the_baseline_profile_yields_exactly_one_status, the_verdict_carries_a_citation, controller_answer_read_out_for_a_high_risk_breach, controller_names_the_first_missing_key, controller_referral_read_out, processor_answers_read_out_per_route, information_answers_read_out_per_route, union_answers_read_out_per_route, comparison_read_out_whole, comparison_not_comparable_read_out, report_content_answers_read_out, report_content_citations_read_out, information_content_referral_read_out, information_content_missing_language_read_out]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

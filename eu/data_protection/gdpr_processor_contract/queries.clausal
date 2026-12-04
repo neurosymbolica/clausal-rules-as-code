@@ -4,26 +4,35 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Query types this domain serves (registered in manifest query_interface):
-%   #13 compliance_check -- decide_processor_contract/2 (processor_contract_status
-%       slice): may the controller use this processor under this arrangement
-%       (Art 28(1) 'shall use only').
-%   #3  status_determination -- processor_contract_status/2 (same slice).
-%   #7  justification -- contract_checklist/2 (same slice): every
-%       checklist_item carries cite(...).
-% This file adds the cross-cutting combinators:
-%   gdpr_processor_contract_what_if/4      (#16 what-if): REPLACE one key (never
-%       append, which would be a duplicate_key input problem) -> re-evaluate.
-%       The kit's override_key/4 works on dicts; this profile is an attribute
-%       list, so the replacement is written here as list plumbing.
-%   gdpr_processor_contract_profile_keys/1: the 32 profile keys, root_exports order
-%   gdpr_processor_contract_input_problems/2: re-exported from the kernel
-% and exports the order's RESULT CONSTRUCTORS: they are data. input_problems/1
-% and wrong_type/1 carry a guarded shape check so the ISO export finds a
-% definition; the shape check holds only for a well-shaped payload.
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text
+% 02016R0679-20160504, Article 28, read with Article 4(8) and Article 29.
 %
-% No clause here decides a statutory condition: what-if is list plumbing and
-% the status it reports is the slice's, so no implements/1 marker is needed.
+% Query types served (each a public predicate of the package, registered
+% in manifest.yaml query_interface):
+%   #13 compliance_check     decide_processor_contract/2 (slice): may the
+%                            controller rely on this arrangement as one
+%                            that meets Art 28? The whole verdict.
+%   #3  status_determination processor_contract_status/2 (slice): the
+%                            STATUS field alone.
+%   #7  justification        contract_checklist/2 (slice): every limb read
+%                            is a checklist_item carrying cite(...), met
+%                            items included; MISSING and CITATIONS of an
+%                            ineligible verdict are parallel lists.
+%   #16 what-if              gdpr_processor_contract_what_if/4 (here):
+%                            replace one key, then re-evaluate the status
+%
+% gdpr_processor_contract_profile_keys/1: the profile key schema
+% gdpr_processor_contract_input_problems/2: the kernel's input check,
+%   re-exported as the scaffold wrote it
+%
+% The what-if does NOT use kit/query_combinators override_key/4: that
+% combinator works on a dict, and this order's profile is an attribute
+% list. The replacement below is list plumbing and decides nothing.
+%
+% RESULT CONSTRUCTORS: the order exports its result terms (INPUT
+% CONTRACT, RESULT CONSTRUCTORS: exported, never called as queries). A
+% constructor is data and has no clauses; the constructors directive
+% below names its fields.
 % =====================================================================
 
 :- module(queries, [
@@ -40,6 +49,8 @@
     needs_legal_review/2,
     open_textured/2,
     deferred_provision/1,
+    cross_reference_unresolved/2,
+    resolution/2,
     inputs_relied_on/1,
     provenance/2,
     outside_fact/2,
@@ -49,125 +60,84 @@
     document/2
 ]).
 
-:- use_module(eu/data_protection/gdpr_processor_contract/kernel, [gdpr_processor_contract_input_problems/2, gdpr_processor_contract_key_order/1]).
-:- use_module(eu/data_protection/gdpr_processor_contract/processor_contract_status, [processor_contract_status_status/2]).
+:- use_module(eu/data_protection/gdpr_processor_contract/kernel, [gdpr_processor_contract_input_problems/2]).
+:- use_module(eu/data_protection/gdpr_processor_contract/processor_contract_status, [processor_contract_status/2]).
 
-% ---- result constructor shape checks -------------------------------------
-% input_problems(Problems): Problems is the list payload of the status.
-input_problems(Problems) :-
-    is_list(Problems).
-
-% wrong_type(Key): Key is the atom naming the key (or profile).
-wrong_type(Key) :-
-    atom(Key).
-
-% ---- profile key schema: the kernel's canonical (root_exports) order -----
-gdpr_processor_contract_profile_keys(Keys) :-
-    gdpr_processor_contract_key_order(Keys).
-
-% ---- #16 what-if: re-evaluate with one key hypothetically replaced -------
-% Every occurrence of the key is removed and one attribute(Key, Value) is
-% appended, so the hypothesis never carries a duplicate key. A profile that
-% is not a proper list is passed through unchanged, and the slice answers it
-% with its input problems.
-gdpr_processor_contract_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    proper_list_t(Profile, IsList),
-    hypothesis(IsList, Profile, OverriddenKey, NewValue, Hypothesis),
-    processor_contract_status_status(Hypothesis, NewStatus).
-
-hypothesis(false, Profile, _, _, Profile).
-hypothesis(true, Profile, OverriddenKey, NewValue, Hypothesis) :-
-    without_key(Profile, OverriddenKey, Kept),
-    append(Kept, [attribute(OverriddenKey, NewValue)], Hypothesis).
-
-proper_list_t(Term, false) :-
-    var(Term).
-proper_list_t(Term, true) :-
-    Term == [].
-proper_list_t(Term, Truth) :-
-    nonvar(Term),
-    Term = [_|Elements],
-    proper_list_t(Elements, Truth).
-proper_list_t(Term, false) :-
-    nonvar(Term),
-    Term \== [],
-    Term \= [_|_].
-
-without_key([], _, []).
-without_key([Element|Elements], OverriddenKey, Kept) :-
-    element_matches_t(Element, OverriddenKey, Matches),
-    keep_element(Matches, Element, Rest, Kept),
-    without_key(Elements, OverriddenKey, Rest).
-
-element_matches_t(Element, _, false) :-
-    var(Element).
-element_matches_t(Element, OverriddenKey, Truth) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    same_key_t(ElementKey, OverriddenKey, Truth).
-element_matches_t(Element, _, false) :-
-    nonvar(Element),
-    Element \= attribute(_, _).
-
-same_key_t(ElementKey, OverriddenKey, true) :-
-    ElementKey == OverriddenKey.
-same_key_t(ElementKey, OverriddenKey, false) :-
-    ElementKey \== OverriddenKey.
-
-keep_element(true, _, Rest, Rest).
-keep_element(false, Element, Rest, [Element|Rest]).
-
-% ---- tests ----------------------------------------------------------------
-base_profile([
-    attribute(processing_on_behalf_of_controller, true),
-    attribute(processor_determines_purposes_and_means, false),
-    attribute(processor_provides_sufficient_guarantees, true),
-    attribute(contract_binding_on_processor, true),
-    attribute(contract_governed_by_union_or_member_state_law, true),
-    attribute(contract_in_writing, true),
-    attribute(contract_sets_out_subject_matter, true),
-    attribute(contract_sets_out_duration, true),
-    attribute(contract_sets_out_nature_of_processing, true),
-    attribute(contract_sets_out_purpose_of_processing, true),
-    attribute(contract_sets_out_type_of_personal_data, true),
-    attribute(contract_sets_out_categories_of_data_subjects, true),
-    attribute(contract_sets_out_controller_obligations_and_rights, true),
-    attribute(stipulates_processing_only_on_documented_instructions, true),
-    attribute(stipulates_confidentiality_commitment, true),
-    attribute(stipulates_security_measures, true),
-    attribute(stipulates_conditions_for_engaging_another_processor, true),
-    attribute(stipulates_assistance_with_data_subject_requests, true),
-    attribute(stipulates_assistance_with_articles_32_to_36_obligations, true),
-    attribute(stipulates_deletion_or_return_of_personal_data, true),
-    attribute(stipulates_information_and_audit_rights, true),
-    attribute(stipulates_notice_of_infringing_instruction, true),
-    attribute(subprocessor_engaged, false)
+:- constructors([
+    processor_contract_verdict(status, missing, citations),
+    checklist_item(key, citation, state),
+    input_problems(problems),
+    unknown_key(key),
+    wrong_type(key),
+    duplicate_key(key),
+    indeterminate(missing_keys),
+    needs_legal_review(reason, context),
+    open_textured(input, citation),
+    deferred_provision(citation),
+    cross_reference_unresolved(citation, target),
+    resolution(target, resolution_status),
+    inputs_relied_on(pairs),
+    provenance(clause, citations),
+    outside_fact(key, recorded),
+    attested(attested_value, attestation),
+    attestation(author, moment, reason, evidence),
+    url(address, retrieved_at),
+    document(upload_identifier, digest)
 ]).
 
-test(profile_keys_are_thirty_two) :-
-    gdpr_processor_contract_profile_keys(Keys),
-    length(Keys, 32).
-test(input_problems_constructor_holds_for_a_list) :-
-    input_problems([wrong_type(profile)]).
-test(input_problems_constructor_rejects_a_non_list, fail) :-
-    input_problems(profile_text).
-test(wrong_type_constructor_holds_for_an_atom) :-
-    wrong_type(contract_in_writing).
-test(wrong_type_constructor_rejects_a_compound, fail) :-
-    wrong_type(attribute(contract_in_writing, true)).
-test(what_if_replaces_and_flips_to_ineligible) :-
-    base_profile(Profile),
-    findall(Status, gdpr_processor_contract_what_if(Profile, stipulates_security_measures, false, Status), Statuses),
-    Statuses == [ineligible].
-test(what_if_identity_stays_eligible) :-
-    base_profile(Profile),
-    gdpr_processor_contract_what_if(Profile, stipulates_security_measures, true, eligible).
-test(what_if_never_creates_a_duplicate_key, fail) :-
-    base_profile(Profile),
-    gdpr_processor_contract_what_if(Profile, contract_in_writing, true, input_problems(_)).
-test(what_if_adds_an_absent_key) :-
-    gdpr_processor_contract_what_if([], processing_on_behalf_of_controller, false, not_applicable).
-test(what_if_on_a_non_list_reports_input_problems) :-
-    gdpr_processor_contract_what_if(profile_text, contract_in_writing, true, input_problems([wrong_type(profile)])).
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+gdpr_processor_contract_profile_keys([contract_binding_on_processor, contract_governed_by_union_or_member_state_law, contract_in_writing, contract_sets_out_categories_of_data_subjects, contract_sets_out_controller_obligations_and_rights, contract_sets_out_duration, contract_sets_out_nature_of_processing, contract_sets_out_purpose_of_processing, contract_sets_out_subject_matter, contract_sets_out_type_of_personal_data, controller_given_opportunity_to_object, processing_on_behalf_of_controller, processing_only_on_controller_instructions, processing_required_by_union_or_member_state_law, processor_determines_purposes_and_means, processor_informed_controller_of_intended_changes, processor_provides_sufficient_guarantees, standard_clauses_adopted, stipulates_assistance_with_articles_32_to_36_obligations, stipulates_assistance_with_data_subject_requests, stipulates_conditions_for_engaging_another_processor, stipulates_confidentiality_commitment, stipulates_deletion_or_return_of_personal_data, stipulates_information_and_audit_rights, stipulates_notice_of_infringing_instruction, stipulates_processing_only_on_documented_instructions, stipulates_security_measures, subprocessor_authorisation, subprocessor_authorisation_given_before_engagement, subprocessor_contract_governed_by_union_or_member_state_law, subprocessor_contract_in_writing, subprocessor_engaged, subprocessor_obligations_same, subprocessor_provides_sufficient_guarantees]).
+
+% ---- #16 what-if --------------------------------------------------------
+% gdpr_processor_contract_what_if(Profile, OverriddenKey, NewValue, NewStatus):
+% every occurrence of OverriddenKey is replaced by attribute(OverriddenKey,
+% NewValue), then the status is re-evaluated. A profile that already has
+% input problems is not edited: its answer is input_problems(Problems).
+% Exactly one solution for every input.
+gdpr_processor_contract_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    gdpr_processor_contract_input_problems(Profile, Problems),
+    what_if_for_problems(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+what_if_for_problems([Problem|Problems], _, _, _, input_problems([Problem|Problems])).
+what_if_for_problems([], Profile, OverriddenKey, NewValue, NewStatus) :-
+    hypothetical_profile(Profile, OverriddenKey, NewValue, Hypothesis),
+    processor_contract_status(Hypothesis, NewStatus).
+
+hypothetical_profile(Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|Remainder]) :-
+    without_attribute(OverriddenKey, Profile, Remainder).
+
+% Keys are compared by identity, so an unbound key is never bound here.
+without_attribute(_, [], []).
+without_attribute(RemovedKey, [attribute(AttributeKey, _)|Attributes], Remainder) :-
+    AttributeKey == RemovedKey,
+    without_attribute(RemovedKey, Attributes, Remainder).
+without_attribute(RemovedKey, [attribute(AttributeKey, Value)|Attributes], [attribute(AttributeKey, Value)|Remainder]) :-
+    AttributeKey \== RemovedKey,
+    without_attribute(RemovedKey, Attributes, Remainder).
+
+% ---- tests ----------------------------------------------------------------
+test(what_if_turns_a_gate_on) :-
+    findall(
+        Status,
+        gdpr_processor_contract_what_if([attribute(processing_on_behalf_of_controller, false)], processing_on_behalf_of_controller, true, Status),
+        Statuses
+    ),
+    Statuses == [indeterminate([processor_determines_purposes_and_means])].
+
+test(what_if_keeps_the_original_answer_when_unchanged) :-
+    gdpr_processor_contract_what_if([attribute(processing_on_behalf_of_controller, false)], processing_on_behalf_of_controller, false, not_applicable).
+
+test(what_if_on_a_bad_profile_gives_its_problems) :-
+    gdpr_processor_contract_what_if([attribute(colour, red)], processing_on_behalf_of_controller, true, input_problems([unknown_key(colour)])).
+
+test(what_if_on_a_bad_profile_gives_no_status, fail) :-
+    gdpr_processor_contract_what_if([attribute(colour, red)], processing_on_behalf_of_controller, true, not_applicable).
+
+test(what_if_with_a_bad_new_value_gives_its_problem) :-
+    gdpr_processor_contract_what_if([attribute(processing_on_behalf_of_controller, false)], processing_on_behalf_of_controller, maybe, input_problems([wrong_type(processing_on_behalf_of_controller)])).
+
+test(the_schema_has_thirty_four_keys) :-
+    gdpr_processor_contract_profile_keys(ProfileKeys),
+    length(ProfileKeys, 34).
 
 :- end_module(queries).

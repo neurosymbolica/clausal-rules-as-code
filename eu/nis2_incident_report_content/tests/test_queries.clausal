@@ -1,0 +1,111 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_queries.clausal -- tests for the query layer and every predicate
+% registered in manifest.yaml query_interface (#1, #3, #7, #14, #16).
+% Run: python -m clausal.testing eu/nis2_incident_report_content/tests/test_queries.clausal
+% =====================================================================
+:- module(test_queries, []).
+:- use_module(eu/nis2_incident_report_content/queries, [
+    nis2_incident_report_content_profile_keys/1,
+    nis2_incident_report_content_input_problems/2,
+    nis2_incident_report_content_what_if/4
+]).
+:- use_module(eu/nis2_incident_report_content/nis2_incident_report_content, [
+    report_content_requirement/4,
+    report_content_items/3,
+    report_recipient/3,
+    nis2_incident_report_content_checklist/2
+]).
+:- use_module(eu/nis2_incident_report_content/fixtures, [
+    nis2_incident_report_content_profile_for/2,
+    nis2_incident_report_content_assess/2
+]).
+
+test(profile_keys_are_the_contract_keys) :-
+    nis2_incident_report_content_profile_keys(ProfileKeys),
+    ProfileKeys == [member_state_provides_notification_to_competent_authority, significant_incident_cross_border_or_cross_sectoral].
+
+test(input_problems_is_served_by_the_query_layer) :-
+    nis2_incident_report_content_input_problems([attribute(reporting_member_state, deu)], Problems),
+    Problems == [unknown_key(reporting_member_state)].
+
+% ---- #16 what-if -----------------------------------------------------------
+test(what_if_replaces_a_present_key) :-
+    nis2_incident_report_content_profile_for(both_duties, Profile),
+    findall(NewStatus,
+            nis2_incident_report_content_what_if(Profile, significant_incident_cross_border_or_cross_sectoral, false, NewStatus),
+            NewStatuses),
+    NewStatuses == [duties([competent_authority_forwards_notification_to_csirt])].
+
+test(what_if_adds_an_absent_key) :-
+    nis2_incident_report_content_profile_for(missing_judgement, Profile),
+    findall(NewStatus,
+            nis2_incident_report_content_what_if(Profile, significant_incident_cross_border_or_cross_sectoral, true, NewStatus),
+            NewStatuses),
+    NewStatuses == [duties([competent_authority_forwards_notification_to_csirt,
+                            single_point_of_contact_provided_with_relevant_information])].
+
+test(what_if_to_unsure_refers) :-
+    nis2_incident_report_content_profile_for(no_duty, Profile),
+    nis2_incident_report_content_what_if(Profile, significant_incident_cross_border_or_cross_sectoral, unsure, NewStatus),
+    NewStatus == needs_legal_review(open_textured(significant_incident_cross_border_or_cross_sectoral, cite(eu_dir_2022_2555_art_23_1)),
+                                    [inputs_relied_on([member_state_provides_notification_to_competent_authority-false,
+                                                       significant_incident_cross_border_or_cross_sectoral-unsure])]).
+
+test(what_if_out_of_type_value_is_an_input_problem) :-
+    nis2_incident_report_content_profile_for(both_duties, Profile),
+    nis2_incident_report_content_what_if(Profile, member_state_provides_notification_to_competent_authority, unsure, NewStatus),
+    NewStatus == input_problems([wrong_type(member_state_provides_notification_to_competent_authority)]).
+
+test(what_if_can_repair_a_missing_choice) :-
+    nis2_incident_report_content_profile_for(missing_member_state_choice, Profile),
+    nis2_incident_report_content_what_if(Profile, member_state_provides_notification_to_competent_authority, false, NewStatus),
+    NewStatus = needs_legal_review(_, _).
+
+test(what_if_on_a_non_attribute_list) :-
+    nis2_incident_report_content_profile_for(not_attribute_list, Profile),
+    findall(NewStatus,
+            nis2_incident_report_content_what_if(Profile, significant_incident_cross_border_or_cross_sectoral, true, NewStatus),
+            NewStatuses),
+    NewStatuses == [input_problems([wrong_type(profile)])].
+
+test(what_if_leaves_the_original_answer_alone) :-
+    nis2_incident_report_content_assess(both_duties, nis2_incident_report_content_verdict(Status, _)),
+    Status == duties([competent_authority_forwards_notification_to_csirt,
+                      single_point_of_contact_provided_with_relevant_information]).
+
+% ---- #1 factual lookup -------------------------------------------------------
+test(factual_lookup_cell) :-
+    findall(Result, report_content_requirement(final_report, type_of_threat_or_root_cause, Result, _), Results),
+    Results == [required].
+
+% ---- #3 status determination ---------------------------------------------------
+test(status_determination_recipient) :-
+    nis2_incident_report_content_profile_for(csirt_cross_border, Profile),
+    findall(Result, report_recipient(Profile, Result, _), Results),
+    Results == [csirt].
+
+% ---- #14 obligation surfacing ------------------------------------------------
+test(obligation_surfacing_items) :-
+    report_content_items(early_warning, items(Items), _),
+    Items == [item(suspected_unlawful_or_malicious_acts, required_where_applicable),
+              item(possible_cross_border_impact, required_where_applicable),
+              item(information_enabling_determination_of_cross_border_impact, required)].
+
+% ---- #7 justification: every checklist row carries its citations ------------
+test(justification_rows_carry_citations) :-
+    nis2_incident_report_content_profile_for(both_duties, Profile),
+    nis2_incident_report_content_checklist(Profile, Rows),
+    Rows == [item(report_recipient, competent_authority, [cite(eu_dir_2022_2555_art_23_1), cite(eu_dir_2022_2555_art_23_4)]),
+             item(onward_transmission_duties,
+                  duties([competent_authority_forwards_notification_to_csirt,
+                          single_point_of_contact_provided_with_relevant_information]),
+                  [cite(eu_dir_2022_2555_art_23_1)])].
+
+test(justification_status_rows_carry_no_citation) :-
+    nis2_incident_report_content_profile_for(missing_member_state_choice, Profile),
+    nis2_incident_report_content_checklist(Profile, Rows),
+    Rows == [item(report_recipient, indeterminate([member_state_provides_notification_to_competent_authority]), []),
+             item(onward_transmission_duties, indeterminate([member_state_provides_notification_to_competent_authority]), [])].
+
+:- end_module(test_queries).

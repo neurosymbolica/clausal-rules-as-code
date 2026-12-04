@@ -1,105 +1,110 @@
 # SPDX-License-Identifier: EUPL-1.2
 id: eu/nis2_incident_report_deadlines
 shape_family: temporal
-kit_version: '0.1.0'
-# The .clausal file set of the domain, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
-  - 'kernel'
-  - 'citations'
-  - 'parameters'
-  - 'nis2_incident_report_deadlines'
-  - 'queries'
-  - 'fixtures'
-# public_interface: name/arity PREDICATES only, grouped per submodule. It is kept
-# in sync with the :- module(...) export lists that the package facade re-exports.
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "nis2_incident_report_deadlines"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal.
 public_interface:
-  # -- kernel.clausal (re-exported by queries.clausal) --
-  - 'nis2_incident_report_deadlines_input_problems/2'
+  # -- kernel.clausal --
+  # (nis2_incident_report_deadlines_input_problems/2 is re-exported by queries)
   # -- citations.clausal --
-  - 'citation/2'
+  - "citation/2"
   # -- nis2_incident_report_deadlines.clausal --
-  - 'decide_nis2_incident_report_deadlines/2'
-  - 'nis2_incident_report_deadlines_status/2'
-  - 'nis2_incident_report_deadlines_checklist/2'
-  - 'nis2_incident_report_deadlines_decision_resolvable/1'
-  - 'nis2_incident_report_deadlines_status_values/1'
-  - 'report_period_end/6'
-  - 'report_deadline_met/8'
+  - "report_period_end/6"
+  - "report_deadline_met/8"
+  - "notification_period_end_other_reading/7"
+  - "decide_nis2_incident_report_deadlines/2"
+  - "nis2_incident_report_deadlines_status/2"
+  - "nis2_incident_report_deadlines_checklist/2"
+  - "nis2_incident_report_deadlines_decision_resolvable/1"
+  - "nis2_incident_report_deadlines_status_values/1"
   # -- queries.clausal --
-  - 'nis2_incident_report_deadlines_profile_keys/1'
-  - 'nis2_incident_report_deadlines_what_if/4'
-  - 'met/0'
-  - 'not_met/0'
-  - 'ends/1'
-  - 'period_end/2'
-  - 'indeterminate/1'
-  - 'input_problems/1'
-  - 'unknown_key/1'
-  - 'wrong_type/1'
-  - 'duplicate_key/1'
+  - "nis2_incident_report_deadlines_profile_keys/1"
+  - "nis2_incident_report_deadlines_input_problems/2"
+  - "nis2_incident_report_deadlines_what_if/4"
+  - "met/0"
+  - "not_met/0"
+  - "end_of_hour/0"
+  - "ends/1"
+  - "period_end/2"
+  - "indeterminate/1"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  - "contradictory_inputs/1"
   # -- fixtures.clausal --
-  - 'nis2_incident_report_deadlines_subject/1'
-  - 'nis2_incident_report_deadlines_profile_for/2'
-  - 'nis2_incident_report_deadlines_assess/2'
+  - "nis2_incident_report_deadlines_subject/1"
+  - "nis2_incident_report_deadlines_profile_for/2"
+  - "nis2_incident_report_deadlines_assess/2"
 
-# Bare atoms the test cases read as package-root attributes. Atoms are never in a
-# :- module export list; the package facade carries them from this list (met and
-# not_met are also served as met/0 and not_met/0 by queries.clausal).
-root_atoms:
-  - trust_service_provider_incident_affects_trust_services
-  - public_holidays
-  - met
-  - not_met
-  - early_warning
-  - incident_notification
-  - final_report
-  - progress_report
-  - final_report_after_handling
-
+# root_exports: bare atoms the scorer reads as package-root module attributes.
+# Each is a 0-arity fact exported by queries.clausal. Order: the two profile
+# keys (input_contract order), the three result atoms, the five STEP atoms.
 root_exports:
-  - trust_service_provider_incident_affects_trust_services
-  - public_holidays
-  - met
-  - not_met
-  - early_warning
-  - incident_notification
-  - final_report
-  - progress_report
-  - final_report_after_handling
+  - "trust_service_provider_incident_affects_trust_services"
+  - "public_holidays"
+  - "met"
+  - "not_met"
+  - "end_of_hour"
+  - "early_warning"
+  - "incident_notification"
+  - "final_report"
+  - "progress_report"
+  - "final_report_after_handling"
 
-# Independence classification: no external scorer yet.
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages this domain imports: none (only the kit's formalize_lib).
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. None: the package imports only the kit (formalize_lib) and
+# library(reif) / library(clpz).
 uses: []
 
 scope: >-
-  For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2),
-  this order gives the date and hour at which the period for each reporting step
-  ends, and whether a report submitted at a given date and hour was within that
-  end. The steps are the early warning (24 hours from becoming aware, Art 23(4)(a)),
-  the incident notification (72 hours, or 24 hours for a trust service provider
-  whose trust services are affected, Art 23(4)(b) and the last sentence of Art
-  23(4)), the final report (one month after the incident notification, Art
-  23(4)(d)), and, for an ongoing incident, the progress report and the final report
-  one month after the handling of the incident (Art 23(4)(e)). The months are
-  counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3, with a move off
-  a Saturday, Sunday or public holiday listed by the caller, as the drafter's
-  reading. Out of scope, for the lawyer or a sibling domain: whether the entity is
-  essential or important, whether the incident is significant, whether a report
-  was made without undue delay, what a report must contain, the intermediate report
-  on request, time zones, and what national transposing law adds. This is not
-  legal advice and has not been reviewed by a lawyer.
+  For a significant incident to which Article 23(4) of Directive (EU) 2022/2555
+  (NIS 2) applies, the date and hour at which the period for each reporting
+  step ends: the early warning (24 hours from becoming aware, point (a)), the
+  incident notification (72 hours, point (b), or 24 hours for a trust service
+  provider whose trust services are affected, last sentence of Art 23(4)), the
+  final report (one month after the incident notification, point (d)) and, for
+  an ongoing incident, the progress report and the final report one month after
+  handling (point (e)); and whether a submission made at a given date and hour
+  was within that end (met / not_met). A submission recorded before the moment
+  its period runs from is refused as contradictory input. The one-month limits
+  are counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3 (drafter's
+  reading), with a move off a Saturday, Sunday or caller-listed public holiday.
+  A labelled second reading gives the end counted from the end of the hour of
+  becoming aware (Regulation 1182/71 Art 3(1) first subparagraph and Art 3(2)(a));
+  it is not the order's own legal end. Out of scope: whether the incident is
+  significant, whether the entity is essential or important, whether a report
+  was made without undue delay, the content of a report, the intermediate report
+  on request, and national transposing law. Times are on one clock the caller
+  chooses. Not legal advice; not reviewed by a lawyer.
 
 sources:
-  - 'Directive (EU) 2022/2555 of the European Parliament and of the Council (NIS 2 Directive), OJ L 333, 27.12.2022, Art 23(4) lead-in, points (a), (b), (d), (e) and last sentence'
-  - 'Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971 determining the rules applicable to periods, dates and time limits, OJ L 124, 8.6.1971, Art 1, Art 2(1) and (2), Art 3(1) to (5)'
+  - "Directive (EU) 2022/2555 of the European Parliament and of the Council (NIS 2 Directive), OJ L 333, 27.12.2022, Art 23(4) lead-in, points (a), (b), (d), (e) and last sentence"
+  - "Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971 determining the rules applicable to periods, dates and time limits, OJ L 124, 8.6.1971, Arts 2(1), 2(2) and 3(1) to 3(5)"
 
 query_interface:
-  2: 'nis2_incident_report_deadlines_status/2'
-  15: 'report_period_end/6'
-  16: 'nis2_incident_report_deadlines_what_if/4'
+  2: "nis2_incident_report_deadlines_status/2"      # status verdict of a case
+  15: "report_period_end/6"                         # deadline: when the period of a step ends
+  16: "nis2_incident_report_deadlines_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings
@@ -127,22 +132,6 @@ deferred_set:
   declaration: answered_with_caveat
   debt: true
   open: a lawyer's question (Q1); no text in the pinned units settles it.
-- what: hour_rules_of_the_periods_regulation
-  units:
-  - 31971R1182#parag_003.001
-  - 31971R1182#point_003.002_a
-  partial: true
-  reason: Art 3(2)(a) (a period in hours starts at the beginning of the first hour
-    and ends with the expiry of its last hour), read with Art 3(1) first subparagraph
-    (the hour of the event is not counted), would end each hour limit one hour later
-    than this order's plain addition. The order does not apply them to the hour limits
-    of Art 23(4) (reading (5), Q2). Art 3(1) is cited for its second subparagraph
-    only; its first subparagraph is deferred here (partial).
-  consequence: An hour END is the anchor hour plus N hours; under the Regulation's
-    hour rules it would be one hour later. The caller who applies them adds one hour.
-  declaration: answered_with_caveat
-  debt: true
-  open: a lawyer's question (Q2); formalisable as a switch once decided.
 - what: periods_in_days_and_parts_of_months
   units:
   - 31971R1182#point_003.002_b

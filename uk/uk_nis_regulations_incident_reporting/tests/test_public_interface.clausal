@@ -1,9 +1,7 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
-% through the generated package facade (what an external caller sees).
-% Every fixture subject resolves to its EXPECTED status, steps and
-% timeliness, each exactly once; near-miss controls get the other answer.
+% through the package facade (what an external caller sees), on the fixtures.
 % Run: python -m clausal.testing uk/uk_nis_regulations_incident_reporting/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
@@ -19,209 +17,256 @@
     incident_significance/3,
     incident_reporting_steps/2,
     reporting_step_timeliness/4,
+    incident_notification_content_check/3,
+    incident_notification_period_end/3,
+    notification_period_end_other_reading/4,
     uk_nis_regulations_incident_reporting_input_problems/2
 ]).
+:- use_module(uk/uk_nis_regulations_incident_reporting/queries, [
+    uk_nis_regulations_incident_reporting_what_if/4,
+    uk_nis_regulations_incident_reporting_deadline/4
+]).
 
-% ---- expected status of incident_significance/3, per subject ----------
-expected_status(operator_significant, significant).
-expected_status(operator_not_significant, not_significant).
+% ---- expected facade status per fixture subject ----------------------
+expected_status(operator_significant_incident, notification_due).
+expected_status(operator_insignificant_incident, notification_not_due).
 expected_status(operator_impact_unsure, needs_legal_review(open_textured(significant_impact_on_continuity_of_essential_service, cite(uk_si_2018_506_reg_11_1)), [inputs_relied_on([significant_impact_on_continuity_of_essential_service-unsure])])).
 expected_status(operator_impact_absent, indeterminate([significant_impact_on_continuity_of_essential_service])).
-expected_status(provider_substantial_with_information, significant).
-expected_status(provider_substantial_without_information, significant).
-expected_status(provider_not_substantial, not_significant).
-expected_status(provider_unsure_information_absent, needs_legal_review(open_textured(substantial_impact_on_provision_of_digital_service, cite(uk_si_2018_506_reg_12_3)), [inputs_relied_on([substantial_impact_on_provision_of_digital_service-unsure])])).
+expected_status(provider_substantial_with_information, notification_due).
+expected_status(provider_without_information, notification_not_due).
 expected_status(provider_unsure_with_information, needs_legal_review(open_textured(substantial_impact_on_provision_of_digital_service, cite(uk_si_2018_506_reg_12_3)), [inputs_relied_on([substantial_impact_on_provision_of_digital_service-unsure])])).
-expected_status(class_absent_no_duty, indeterminate([entity_class])).
-expected_status(class_absent_duty_possible, indeterminate([entity_class])).
-expected_status(class_absent_delay_agreeing, indeterminate([entity_class])).
-expected_status(duplicate_key_profile, input_problems([duplicate_key(entity_class)])).
-expected_status(wrong_type_profile, input_problems([wrong_type(digital_service_provider_has_information_to_assess_impact)])).
-expected_status(unknown_key_profile, input_problems([unknown_key(colour)])).
+expected_status(provider_unsure_information_absent, indeterminate([digital_service_provider_has_information_to_assess_impact])).
+expected_status(class_absent_needs_class, indeterminate([entity_class])).
+expected_status(class_absent_nothing_due, notification_not_due).
+expected_status(notification_complete_operator, notification_due).
+expected_status(notification_missing_writing_operator, notification_due).
+expected_status(operator_delayed_notification, notification_due).
+expected_status(notification_complete_provider, notification_due).
+expected_status(notification_missing_items_provider, notification_due).
+expected_status(malformed_profile, input_problems([unknown_key(unknown_flag)])).
 
-% ---- expected STEPS of incident_reporting_steps/2, per subject ---------
-expected_steps(operator_significant, [step_due(incident_notification, designated_competent_authority, hours_after_awareness(72), cite(uk_si_2018_506_reg_11_3_b_i))]).
-expected_steps(operator_not_significant, []).
-expected_steps(operator_impact_unsure, needs_legal_review(open_textured(significant_impact_on_continuity_of_essential_service, cite(uk_si_2018_506_reg_11_1)), [inputs_relied_on([significant_impact_on_continuity_of_essential_service-unsure])])).
-expected_steps(operator_impact_absent, indeterminate([significant_impact_on_continuity_of_essential_service])).
-expected_steps(provider_substantial_with_information, [step_due(incident_notification, information_commission, hours_after_awareness(72), cite(uk_si_2018_506_reg_12_6_a))]).
-expected_steps(provider_substantial_without_information, []).
-expected_steps(provider_not_substantial, []).
-expected_steps(provider_unsure_information_absent, indeterminate([digital_service_provider_has_information_to_assess_impact])).
-expected_steps(provider_unsure_with_information, needs_legal_review(open_textured(substantial_impact_on_provision_of_digital_service, cite(uk_si_2018_506_reg_12_3)), [inputs_relied_on([substantial_impact_on_provision_of_digital_service-unsure])])).
-expected_steps(class_absent_no_duty, []).
-expected_steps(class_absent_duty_possible, indeterminate([entity_class])).
-expected_steps(class_absent_delay_agreeing, indeterminate([entity_class])).
-expected_steps(duplicate_key_profile, input_problems([duplicate_key(entity_class)])).
-expected_steps(wrong_type_profile, input_problems([wrong_type(digital_service_provider_has_information_to_assess_impact)])).
-expected_steps(unknown_key_profile, input_problems([unknown_key(colour)])).
+subject_status(Subject, Status) :-
+    uk_nis_regulations_incident_reporting_subject(Subject),
+    uk_nis_regulations_incident_reporting_assess(Subject, uk_nis_regulations_incident_reporting_verdict(Status, _Citations)).
 
-% ---- expected timeliness: subject, hours elapsed, result ---------------
-expected_timeliness(operator_significant, 0, on_time).
-expected_timeliness(operator_significant, 72, on_time).
-expected_timeliness(operator_significant, 73, late(hour_limit)).
-expected_timeliness(provider_substantial_with_information, 72, on_time).
-expected_timeliness(provider_substantial_with_information, 73, late(hour_limit)).
-expected_timeliness(provider_substantial_without_information, 1, late(without_undue_delay)).
-expected_timeliness(provider_unsure_information_absent, 1, needs_legal_review(open_textured(provider_notification_without_undue_delay, cite(uk_si_2018_506_reg_12_6_a)), [inputs_relied_on([provider_notification_without_undue_delay-unsure])])).
-expected_timeliness(operator_impact_absent, 10, indeterminate([operator_notification_without_undue_delay])).
-expected_timeliness(class_absent_delay_agreeing, 72, on_time).
-expected_timeliness(class_absent_delay_agreeing, 73, late(hour_limit)).
-expected_timeliness(class_absent_duty_possible, 10, indeterminate([entity_class])).
-expected_timeliness(duplicate_key_profile, 10, input_problems([duplicate_key(entity_class)])).
+profile_of(Subject, Profile) :-
+    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile).
 
-% ---- helpers (plumbing, no statutory content) ---------------------------
-subject_status_is_expected(Subject) :-
-    expected_status(Subject, Expected),
-    findall(Verdict, uk_nis_regulations_incident_reporting_assess(Subject, Verdict), Verdicts),
-    Verdicts = [uk_nis_regulations_incident_reporting_verdict(Status, _Citations)],
-    Status == Expected.
+% The optional, unscored tail of a referral CONTEXT: nothing, or one
+% provenance(Clause, Citations) element (THE RESULT FORM (5)).
+unscored_provenance([]).
+unscored_provenance([provenance(_Clause, _Citations)]).
 
-subject_steps_are_expected(Subject) :-
-    expected_steps(Subject, Expected),
-    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
-    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
-    Answers == [Expected].
+% ---- facade: every subject, its expected status, exactly once -------
+test(every_subject_resolves_to_its_expected_status) :-
+    findall(Subject-Status, subject_status(Subject, Status), Pairs),
+    findall(Subject-Status, expected_status(Subject, Status), ExpectedPairs),
+    msort(Pairs, SortedPairs),
+    msort(ExpectedPairs, SortedExpectedPairs),
+    SortedPairs == SortedExpectedPairs.
+test(every_subject_has_one_verdict_and_a_checklist) :-
+    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
+    maplist(one_verdict_with_checklist, Subjects).
 
-timeliness_row_holds(Subject-HoursElapsed-Expected) :-
-    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
-    findall(Result, reporting_step_timeliness(Profile, incident_notification, HoursElapsed, Result), Answers),
-    Answers == [Expected].
-
-subject_is_resolvable_with_a_checklist(Subject) :-
-    uk_nis_regulations_incident_reporting_profile_for(Subject, Profile),
+one_verdict_with_checklist(Subject) :-
+    profile_of(Subject, Profile),
+    findall(Verdict, decide_uk_nis_regulations_incident_reporting(Profile, Verdict), Verdicts),
+    length(Verdicts, 1),
     uk_nis_regulations_incident_reporting_decision_resolvable(Profile),
     uk_nis_regulations_incident_reporting_checklist(Profile, [_FirstItem|_OtherItems]).
 
-% ---- registry coverage ---------------------------------------------------
-test(every_subject_has_an_expected_status_and_steps) :-
-    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
-    findall(Subject, expected_status(Subject, _), StatusSubjects),
-    findall(Subject, expected_steps(Subject, _), StepsSubjects),
-    msort(Subjects, Sorted),
-    msort(StatusSubjects, SortedStatus),
-    msort(StepsSubjects, SortedSteps),
-    Sorted == SortedStatus,
-    Sorted == SortedSteps.
+test(final_statuses_are_in_the_status_vocabulary) :-
+    uk_nis_regulations_incident_reporting_status_values(StatusValues),
+    subject_status(operator_significant_incident, DueStatus),
+    subject_status(operator_insignificant_incident, NotDueStatus),
+    member(DueStatus, StatusValues),
+    member(NotDueStatus, StatusValues).
 
-% ---- incident_significance/3 through the facade --------------------------
-test(every_subject_resolves_to_its_expected_status_once) :-
-    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
-    maplist(subject_status_is_expected, Subjects).
-test(operator_significant_is_significant_with_both_citations) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
+% ---- operator: significant / not significant (near-miss pair) --------
+test(operator_significant_is_due) :-
+    uk_nis_regulations_incident_reporting_assess(operator_significant_incident, Verdict),
+    Verdict == uk_nis_regulations_incident_reporting_verdict(notification_due, [cite(uk_si_2018_506_reg_11_3_b_i)]).
+test(operator_insignificant_is_not_due) :-
+    profile_of(operator_insignificant_incident, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, notification_not_due).
+test(operator_insignificant_is_never_due, fail) :-
+    profile_of(operator_insignificant_incident, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, notification_due).
+test(operator_significance_cites_both_paragraphs) :-
+    profile_of(operator_significant_incident, Profile),
     findall(Status-Citations, incident_significance(Profile, Status, Citations), Answers),
     Answers == [significant-[cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_2)]].
-test(operator_near_miss_is_not_significant) :-
-    uk_nis_regulations_incident_reporting_assess(operator_not_significant, uk_nis_regulations_incident_reporting_verdict(not_significant, [cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_2)])).
-test(operator_near_miss_is_not_significant_status, fail) :-
-    uk_nis_regulations_incident_reporting_assess(operator_not_significant, uk_nis_regulations_incident_reporting_verdict(significant, _)).
-test(operator_significant_is_not_not_significant, fail) :-
-    uk_nis_regulations_incident_reporting_assess(operator_significant, uk_nis_regulations_incident_reporting_verdict(not_significant, _)).
-test(provider_substantial_cites_regulation_twelve) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
-    incident_significance(Profile, significant, Citations),
-    Citations == [cite(uk_si_2018_506_reg_12_3), cite(uk_si_2018_506_reg_12_7)].
-test(provider_near_miss_is_not_significant) :-
-    uk_nis_regulations_incident_reporting_status([attribute(entity_class, relevant_digital_service_provider), attribute(substantial_impact_on_provision_of_digital_service, false)], not_significant).
-test(provider_near_miss_is_not_significant_status, fail) :-
-    uk_nis_regulations_incident_reporting_assess(provider_not_substantial, uk_nis_regulations_incident_reporting_verdict(significant, _)).
-test(a_non_final_status_has_no_citations) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_impact_unsure, Profile),
-    incident_significance(Profile, _Status, Citations),
-    Citations == [].
-test(an_input_problem_has_no_citations) :-
-    uk_nis_regulations_incident_reporting_profile_for(unknown_key_profile, Profile),
-    incident_significance(Profile, input_problems([unknown_key(colour)]), Citations),
-    Citations == [].
-test(the_final_statuses_are_the_status_values) :-
-    uk_nis_regulations_incident_reporting_status_values(Values),
-    Values == [significant, not_significant].
-
-% ---- incident_reporting_steps/2 ------------------------------------------
-test(every_subject_resolves_to_its_expected_steps_once) :-
-    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
-    maplist(subject_steps_are_expected, Subjects).
-test(the_provider_with_information_owes_the_information_commission) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
-    incident_reporting_steps(Profile, [step_due(incident_notification, information_commission, hours_after_awareness(72), cite(uk_si_2018_506_reg_12_6_a))]).
-test(the_provider_without_information_owes_nothing) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_without_information, Profile),
-    incident_reporting_steps(Profile, []).
-test(the_provider_without_information_owes_no_step, fail) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_without_information, Profile),
-    incident_reporting_steps(Profile, [_|_]).
-test(the_operator_notifies_the_designated_competent_authority) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    incident_reporting_steps(Profile, [step_due(incident_notification, designated_competent_authority, hours_after_awareness(72), cite(uk_si_2018_506_reg_11_3_b_i))]).
-test(the_operator_does_not_notify_the_information_commission, fail) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    incident_reporting_steps(Profile, [step_due(_, information_commission, _, _)]).
-test(class_absent_no_duty_is_empty_and_its_near_miss_asks_for_the_class) :-
-    uk_nis_regulations_incident_reporting_profile_for(class_absent_no_duty, NoDutyProfile),
-    uk_nis_regulations_incident_reporting_profile_for(class_absent_duty_possible, PossibleProfile),
-    incident_reporting_steps(NoDutyProfile, []),
-    incident_reporting_steps(PossibleProfile, indeterminate([entity_class])).
-
-% ---- reporting_step_timeliness/4: the 72-hour flip point ------------------
-test(every_timeliness_row_holds_once) :-
-    findall(Subject-HoursElapsed-Expected, expected_timeliness(Subject, HoursElapsed, Expected), Rows),
-    maplist(timeliness_row_holds, Rows).
-test(seventy_two_hours_is_on_time) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    reporting_step_timeliness(Profile, incident_notification, 72, on_time).
-test(seventy_three_hours_is_late_by_the_hour_limit) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    reporting_step_timeliness(Profile, incident_notification, 73, late(hour_limit)).
-test(seventy_three_hours_is_not_on_time, fail) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    reporting_step_timeliness(Profile, incident_notification, 73, on_time).
-test(seventy_two_hours_is_not_late, fail) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    reporting_step_timeliness(Profile, incident_notification, 72, late(_)).
-test(a_wrong_step_is_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    findall(Result, reporting_step_timeliness(Profile, incident_report, 10, Result), Answers),
-    Answers == [input_problems([wrong_type(step)])].
-test(a_negative_hour_count_is_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    findall(Result, reporting_step_timeliness(Profile, incident_notification, -1, Result), Answers),
-    Answers == [input_problems([wrong_type(hours_elapsed)])].
-
-% ---- input check ----------------------------------------------------------
-test(a_clean_fixture_has_no_input_problem) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, Profile),
-    findall(Problems, uk_nis_regulations_incident_reporting_input_problems(Profile, Problems), Answers),
+test(operator_insignificance_is_not_significant) :-
+    profile_of(operator_insignificant_incident, Profile),
+    incident_significance(Profile, not_significant, [cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_2)]).
+test(operator_insignificance_is_never_significant, fail) :-
+    profile_of(operator_insignificant_incident, Profile),
+    incident_significance(Profile, significant, _).
+test(operator_steps_name_the_competent_authority) :-
+    profile_of(operator_significant_incident, Profile),
+    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
+    Answers == [[step_due(incident_notification, designated_competent_authority, hours_after_awareness(72), cite(uk_si_2018_506_reg_11_3_b_i))]].
+test(operator_insignificant_owes_no_step) :-
+    profile_of(operator_insignificant_incident, Profile),
+    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
     Answers == [[]].
-test(the_wrong_type_fixture_names_the_crisp_key) :-
-    uk_nis_regulations_incident_reporting_profile_for(wrong_type_profile, Profile),
-    uk_nis_regulations_incident_reporting_input_problems(Profile, [wrong_type(digital_service_provider_has_information_to_assess_impact)]).
-test(the_duplicate_fixture_names_the_duplicate_key) :-
-    uk_nis_regulations_incident_reporting_profile_for(duplicate_key_profile, Profile),
-    uk_nis_regulations_incident_reporting_input_problems(Profile, [duplicate_key(entity_class)]).
-test(a_non_list_profile_is_a_wrong_type) :-
-    uk_nis_regulations_incident_reporting_input_problems(not_a_profile, [wrong_type(profile)]).
 
-% ---- result constructor provenance/2 (the optional, unscored context item) --
-% A constructor is data: it is built and destructured, never called.
-test(provenance_is_data_in_a_referral_context) :-
+% ---- referral context: scored pairs, optional unscored provenance ----
+test(a_referral_context_holds_its_pairs_and_at_most_a_provenance) :-
+    profile_of(operator_impact_unsure, Profile),
+    incident_significance(Profile, needs_legal_review(Reason, [inputs_relied_on(Pairs)|OptionalTail]), []),
+    Reason == open_textured(significant_impact_on_continuity_of_essential_service, cite(uk_si_2018_506_reg_11_1)),
+    Pairs == [significant_impact_on_continuity_of_essential_service-unsure],
+    unscored_provenance(OptionalTail).
+test(a_provenance_element_carries_its_clause_and_citations) :-
     Context = [inputs_relied_on([substantial_impact_on_provision_of_digital_service-unsure]), provenance(provider_steps, [cite(uk_si_2018_506_reg_12_3)])],
-    Context = [_Pairs, provenance(Clause, Citations)],
+    Context = [inputs_relied_on(Pairs)|OptionalTail],
+    unscored_provenance(OptionalTail),
+    OptionalTail = [provenance(Clause, Citations)],
     Clause == provider_steps,
-    Citations == [cite(uk_si_2018_506_reg_12_3)].
+    Citations == [cite(uk_si_2018_506_reg_12_3)],
+    Pairs == [substantial_impact_on_provision_of_digital_service-unsure].
+test(a_provenance_tail_is_never_two_elements, fail) :-
+    unscored_provenance([provenance(first_clause, []), provenance(second_clause, [])]).
 
-% ---- facade: checklist, resolvable, verdict --------------------------------
-test(every_subject_is_resolvable_with_a_non_empty_checklist) :-
-    findall(Subject, uk_nis_regulations_incident_reporting_subject(Subject), Subjects),
-    maplist(subject_is_resolvable_with_a_checklist, Subjects).
-test(the_checklist_carries_the_impact_test_and_the_step) :-
-    uk_nis_regulations_incident_reporting_profile_for(operator_significant, Profile),
-    uk_nis_regulations_incident_reporting_checklist(Profile, Items),
-    Items == [item(impact_test, significant, [cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_2)]), item(notification_step, [step_due(incident_notification, designated_competent_authority, hours_after_awareness(72), cite(uk_si_2018_506_reg_11_3_b_i))], [])].
-test(the_verdict_matches_the_status_projection) :-
-    uk_nis_regulations_incident_reporting_profile_for(provider_not_substantial, Profile),
-    decide_uk_nis_regulations_incident_reporting(Profile, uk_nis_regulations_incident_reporting_verdict(Status, _Citations)),
-    uk_nis_regulations_incident_reporting_status(Profile, Projected),
-    Status == Projected.
+% ---- provider: information condition (near-miss pair) ---------------
+test(provider_with_information_notifies_the_information_commission) :-
+    profile_of(provider_substantial_with_information, Profile),
+    incident_reporting_steps(Profile, Steps),
+    Steps == [step_due(incident_notification, information_commission, hours_after_awareness(72), cite(uk_si_2018_506_reg_12_6_a))].
+test(provider_without_information_owes_nothing) :-
+    profile_of(provider_without_information, Profile),
+    incident_reporting_steps(Profile, []),
+    uk_nis_regulations_incident_reporting_status(Profile, notification_not_due).
+test(provider_without_information_is_never_due, fail) :-
+    profile_of(provider_without_information, Profile),
+    uk_nis_regulations_incident_reporting_status(Profile, notification_due).
+test(provider_significance_cites_regulation_12) :-
+    profile_of(provider_substantial_with_information, Profile),
+    incident_significance(Profile, significant, Citations),
+    msort(Citations, SortedCitations),
+    SortedCitations == [cite(uk_si_2018_506_reg_12_3), cite(uk_si_2018_506_reg_12_7)].
+test(provider_unsure_with_information_refers) :-
+    profile_of(provider_unsure_with_information, Profile),
+    incident_reporting_steps(Profile, Steps),
+    Steps == needs_legal_review(open_textured(substantial_impact_on_provision_of_digital_service, cite(uk_si_2018_506_reg_12_3)), [inputs_relied_on([substantial_impact_on_provision_of_digital_service-unsure])]).
+test(provider_unsure_information_absent_names_the_information_key) :-
+    profile_of(provider_unsure_information_absent, Profile),
+    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
+    Answers == [indeterminate([digital_service_provider_has_information_to_assess_impact])].
+
+% ---- class absent (near-miss pair) ----------------------------------
+test(class_absent_needs_the_class) :-
+    profile_of(class_absent_needs_class, Profile),
+    incident_reporting_steps(Profile, indeterminate([entity_class])).
+test(class_absent_nothing_due_for_either_class) :-
+    profile_of(class_absent_nothing_due, Profile),
+    findall(Steps, incident_reporting_steps(Profile, Steps), Answers),
+    Answers == [[]].
+test(class_absent_significance_names_the_class) :-
+    profile_of(class_absent_nothing_due, Profile),
+    incident_significance(Profile, indeterminate([entity_class]), []).
+
+% ---- timeliness: the 72-hour boundary (72 on time / 73 late) --------
+test(at_seventy_two_hours_on_time) :-
+    profile_of(notification_complete_operator, Profile),
+    findall(Result, reporting_step_timeliness(Profile, incident_notification, 72, Result), Answers),
+    Answers == [on_time].
+test(at_seventy_three_hours_late) :-
+    profile_of(notification_complete_operator, Profile),
+    findall(Result, reporting_step_timeliness(Profile, incident_notification, 73, Result), Answers),
+    Answers == [late(hour_limit)].
+test(at_seventy_two_hours_never_hour_limit_late, fail) :-
+    profile_of(notification_complete_operator, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 72, late(hour_limit)).
+test(delayed_operator_within_the_limit_is_late) :-
+    profile_of(operator_delayed_notification, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 72, late(without_undue_delay)).
+test(delayed_operator_is_never_on_time, fail) :-
+    profile_of(operator_delayed_notification, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 10, on_time).
+test(provider_prompt_notification_on_time) :-
+    profile_of(notification_complete_provider, Profile),
+    reporting_step_timeliness(Profile, incident_notification, 0, on_time).
+test(timeliness_argument_problems) :-
+    profile_of(notification_complete_provider, Profile),
+    reporting_step_timeliness(Profile, other_step, -1, Result),
+    Result == input_problems([wrong_type(step), wrong_type(hours_elapsed)]).
+
+% ---- content check (complete / missing pairs) -----------------------
+test(operator_complete_notification_meets_requirements) :-
+    profile_of(notification_complete_operator, Profile),
+    findall(Result-Citations, incident_notification_content_check(Profile, Result, Citations), [all_requirements_met-Citations]),
+    msort(Citations, SortedCitations),
+    SortedCitations == [cite(uk_si_2018_506_reg_11_1), cite(uk_si_2018_506_reg_11_3_a), cite(uk_si_2018_506_reg_11_3_b_ii), cite(uk_si_2018_506_reg_11_4)].
+test(operator_missing_writing_is_named) :-
+    profile_of(notification_missing_writing_operator, Profile),
+    incident_notification_content_check(Profile, Result, [_FirstCitation|_OtherCitations]),
+    Result == requirements_not_met([in_writing]).
+test(operator_missing_writing_does_not_meet_requirements, fail) :-
+    profile_of(notification_missing_writing_operator, Profile),
+    incident_notification_content_check(Profile, all_requirements_met, _).
+test(provider_complete_notification_meets_requirements) :-
+    profile_of(notification_complete_provider, Profile),
+    incident_notification_content_check(Profile, all_requirements_met, Citations),
+    msort(Citations, SortedCitations),
+    SortedCitations == [cite(uk_si_2018_506_reg_12_3), cite(uk_si_2018_506_reg_12_5), cite(uk_si_2018_506_reg_12_6_b)].
+test(provider_missing_items_in_list_order) :-
+    profile_of(notification_missing_items_provider, Profile),
+    incident_notification_content_check(Profile, Result, _),
+    Result == requirements_not_met([in_writing, duration_of_incident]).
+
+% ---- period ends -----------------------------------------------------
+test(own_end_is_three_days_on_at_the_next_hour) :-
+    findall(PeriodEnd, incident_notification_period_end(date(2026, 12, 1), 10, PeriodEnd), Answers),
+    Answers = [period_end(date(2026, 12, 4), 11)].
+test(own_end_at_hour_twenty_three_is_end_of_day) :-
+    incident_notification_period_end(date(2026, 12, 30), 23, period_end(date(2027, 1, 2), 24)).
+test(own_end_last_accepted_day) :-
+    incident_notification_period_end(date(9999, 12, 28), 23, period_end(date(9999, 12, 31), 24)).
+test(own_end_first_refused_day) :-
+    incident_notification_period_end(date(9999, 12, 29), 0, PeriodEnd),
+    PeriodEnd == input_problems([wrong_type(awareness_date)]).
+test(own_end_hour_twenty_four_refused) :-
+    incident_notification_period_end(date(2026, 12, 1), 24, PeriodEnd),
+    PeriodEnd == input_problems([wrong_type(awareness_hour)]).
+test(other_reading_one_hour_earlier) :-
+    findall(Reading-PeriodEnd, notification_period_end_other_reading(date(2026, 12, 1), 10, Reading, PeriodEnd), Answers),
+    Answers = [drafters_reading(start_of_hour)-period_end(date(2026, 12, 4), 10)].
+test(other_reading_hour_zero_ends_the_second_day) :-
+    notification_period_end_other_reading(date(2026, 12, 1), 0, drafters_reading(start_of_hour), period_end(date(2026, 12, 3), 24)).
+test(other_reading_keeps_its_label_on_bad_input) :-
+    notification_period_end_other_reading(date(9999, 12, 30), 5, Reading, PeriodEnd),
+    Reading == drafters_reading(start_of_hour),
+    PeriodEnd == input_problems([wrong_type(awareness_date)]).
+
+% ---- input check -----------------------------------------------------
+test(fixture_profiles_are_well_formed) :-
+    profile_of(notification_complete_provider, Profile),
+    uk_nis_regulations_incident_reporting_input_problems(Profile, []).
+test(malformed_fixture_has_an_unknown_key) :-
+    profile_of(malformed_profile, Profile),
+    uk_nis_regulations_incident_reporting_input_problems(Profile, [unknown_key(unknown_flag)]).
+test(a_wrong_class_value_is_wrong_type) :-
+    uk_nis_regulations_incident_reporting_input_problems([attribute(entity_class, other)], [wrong_type(entity_class)]).
+
+% ---- what-if and deadline (query layer) -----------------------------
+test(what_if_significance_true_makes_the_operator_due) :-
+    profile_of(operator_insignificant_incident, Profile),
+    findall(Status, uk_nis_regulations_incident_reporting_what_if(Profile, significant_impact_on_continuity_of_essential_service, true, Status), Statuses),
+    Statuses == [notification_due].
+test(what_if_information_false_makes_the_provider_not_due) :-
+    profile_of(provider_substantial_with_information, Profile),
+    uk_nis_regulations_incident_reporting_what_if(Profile, digital_service_provider_has_information_to_assess_impact, false, notification_not_due).
+test(deadline_for_a_due_provider) :-
+    profile_of(provider_substantial_with_information, Profile),
+    findall(Deadline, uk_nis_regulations_incident_reporting_deadline(Profile, date(2026, 12, 1), 10, Deadline), Answers),
+    Answers == [notification_deadline(incident_notification, information_commission, period_end(date(2026, 12, 4), 11), if_missed(late(hour_limit)), cite(uk_si_2018_506_reg_12_6_a))].
+test(deadline_none_when_not_due) :-
+    profile_of(provider_without_information, Profile),
+    uk_nis_regulations_incident_reporting_deadline(Profile, date(2026, 12, 1), 10, no_notification_due).
+test(deadline_passes_a_missing_key_through) :-
+    profile_of(class_absent_needs_class, Profile),
+    uk_nis_regulations_incident_reporting_deadline(Profile, date(2026, 12, 1), 10, indeterminate([entity_class])).
 
 :- end_module(test_public_interface).

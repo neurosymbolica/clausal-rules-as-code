@@ -4,7 +4,7 @@
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR) Art 5(2), 24(1) and (2), 25(1) and (2), 26(1) and (2), 32(1), (2) and (4): for the caller (controller or processor, as given), whether each of seven accountability and security duties is met, read from one attested outside statement per duty (Art 25(2) also from five optional keys that can only give not_met); whether joint controllers need and have an arrangement (Art 26(1)); whether the arrangement meets its content requirements (Art 26(2)); and the fixed lists of non-binding items of Art 5(1)(a)-(f) and Art 32(1)(a)-(d). The order never decides 'appropriate' or 'jointly determine': those judgements are handed to the user (attested statements, the unsure value) or to a lawyer. Out of scope: roles (sibling order on definitions and roles), lawfulness and the other Art 5(1) principles (sibling orders), codes of conduct and certification (Art 24(3), 25(3), 32(3), deferred), the data subject's rights against each joint controller (Art 26(3), deferred), liability allocation.
+GDPR accountability, controller measures, data protection by design and by default, joint-controller arrangements and security of processing (Regulation (EU) 2016/679 Art 5(2), 24(1)-(2), 25(1)-(2), 26(1)-(2), 32(1), 32(2) and 32(4)). For each of seven duties the order reads one attested outside statement (true or false) and gives the answer it gives, copying it into BASIS; it never judges what is 'appropriate', and an absent statement is referred as an unresolved cross-reference. Art 25(2) adds five optional cut-only keys whose false value gives not_met (rulings <<DNUM>>). Art 26(1) asks only whether an arrangement between joint controllers exists, 'jointly determine' being a tri-state judgement whose unsure value goes to a lawyer; Art 26(2) asks whether the arrangement duly reflects roles (outside fact) and its essence is made available (crisp). The Art 5(1) principles and the Art 32(1)(a)-(d) examples are reported as fixed non-binding lists, never decided. Out of scope: who is controller or processor (sibling roles order), lawfulness of processing (sibling Art 6 order), codes of conduct and certification (Art 24(3), 25(3), 32(3)), and the data subject's rights against each ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Regulation (EU) 2016/679 (GDPR) Art 5(2), 24(1) and (2), 25(1) and (2), 26(1) an
 
 ## What was checked
 
-- 199 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 214 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

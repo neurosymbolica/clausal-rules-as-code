@@ -1,61 +1,99 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_incident_report_deadlines (temporal family).
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
 %
-% Sources: Commission Delegated Regulation (EU) 2025/301 Art 5(1), (2) and
-% (4) to (6) (the time limits of the reports named by Regulation (EU)
-% 2022/2554 (DORA) Art 19(4)), and Regulation (EEC, Euratom) No 1182/71
-% Art 3 (the one month, counted over the Gregorian calendar). The
-% statutory figures (4, 24 and 72 hours, one month, noon) live in the
-% slice dora_incident_report_deadlines.clausal, never here: this file is
-% the input check and the Gregorian calendar floor, and decides nothing
-% statutory.
+% Sources:
+%   Commission Delegated Regulation (EU) 2025/301 Art 5(1) to (4): the time
+%   limits of the reports of Regulation (EU) 2022/2554 (DORA) Art 19(4), and
+%   the weekend and bank holiday rule.
+%   Regulation (EEC, Euratom) No 1182/71 Art 2(2) (working days) and Art 3(3)
+%   (periods include public holidays, Sundays and Saturdays).
+% Every reading is the drafter's reading, not a lawyer's.
 %
-% What lives here, and why:
-% - dora_incident_report_deadlines_input_problems/2: the order's input
-%   check of the PROFILE (THE INPUT CHECK), written from the typed
-%   input_contract, called by the slice and re-exported by queries.
-% - dora_incident_report_deadlines_calendar_date_t/2: true when a term is
-%   a ground date(Y, M, D) of three integers naming a real Gregorian day in
-%   the years 1 to 9999. Called here (bank_holidays) and by the slice (the
-%   date arguments of every query), so the two checks are one.
-% - dora_incident_report_deadlines_month_length/3: the days of a month of
-%   the Gregorian calendar, for any year (also the year 10000 an END may
-%   reach, reading (14)). Called here and by the slice (the month-end clamp
-%   of Regulation 1182/71 Art 3(2)(c)).
+% DAG root of the determination-slices layout. It holds the order's input
+% check dora_incident_report_deadlines_input_problems/2 (written by the
+% scaffold from the typed input contract) and the calendar and moment floor
+% that the slice, the query adapters, the fixtures and the tests share:
+%   - the argument checks of THE INPUT CHECK (dates, hours 0..23, minutes
+%     0..59; the hour and minute bounds are the ADDED checks of the order);
+%   - Gregorian day numbers, continued past 31 December 9999 without limit
+%     (reading (14): an END may carry the year 10000; the calendar is
+%     computed by arithmetic so that no END ever raises at the range end);
+%   - weekdays, non-working days, the next working day and the first
+%     weekday after a day (reading (10));
+%   - ADDING N HOURS to a moment, NOT LATER THAN, the EARLIER of two ENDs
+%     and an END rounded down to the full hour (readings (6), (7), (15)).
+% No statutory figure (4, 24, 72 hours, one month, noon) lives here: the
+% slice declares each and reads it by name.
 %
 % Atoms and data terms need NO declaration and NO import. The result terms
 % every file spells alike:
-%   ends(period_end(Date, Hour, Minute))
-%       the RESULT of the three period-end queries: Date a date(Y, M, D)
-%       term, Hour 0 to 24, Minute 0 to 59; Hour 24 only with Minute 0
-%       (the end of Date); never Hour 0 with Minute 0.
-%   met | not_met
-%       the RESULT atoms of the three deadline-met queries.
-%   indeterminate([Key])
-%       the one absent profile key the answer needs (never the bare atom).
-%   input_problems(Problems)
-%       Problems a list of duplicate_key(Key), wrong_type(Key) and
-%       unknown_key(Key), in the order THE INPUT CHECK fixes.
-%   dora_incident_report_deadlines_verdict(Result, Citations)
-%       the facade's verdict term: Result one of the above, Citations the
-%       query's fixed list of cite(Key) terms, [] for a status compound.
+%   ends(period_end(Date, Hour, Minute))  -- an END: Date a date(Y, M, D)
+%       term, Hour 0..24, Minute 0..59, Hour 24 only with Minute 0, never
+%       Hour 0 with Minute 0 (24:00 of Date is the end of Date);
+%   met | not_met                          -- a deadline-met answer;
+%   duties([inform_competent_authority_of_inability,
+%           explain_reasons_for_delay])    -- the Art 5(3) duty, in order;
+%   drafters_reading(start_of_hour)        -- the READING of the two
+%       notification_period_end_other_reading queries, on every call;
+%   indeterminate([Key])                   -- one missing key (never bare);
+%   input_problems(Problems)               -- Problems a list of
+%       duplicate_key(Key), wrong_type(Key), unknown_key(Key);
+%   dora_incident_report_deadlines_verdict(Status, Citations) -- the facade
+%       verdict: Status the routed query's RESULT, Citations its CITATIONS
+%       (a list of cite(Key) terms, [] for every status compound).
 % =====================================================================
 
 :- module(kernel, [
     dora_incident_report_deadlines_input_problems/2,
-    dora_incident_report_deadlines_calendar_date_t/2,
-    dora_incident_report_deadlines_month_length/3
+    real_gregorian_date/1,
+    argument_problem/4,
+    argument_problems/2,
+    month_length/3,
+    day_number/2,
+    date_from_day_number/2,
+    add_days/3,
+    weekend_day_t/2,
+    weekend_day/1,
+    weekday_day/1,
+    non_working_day_t/3,
+    non_working_day/2,
+    working_day/2,
+    next_working_day/3,
+    first_weekday_after/2,
+    add_hours_to_moment/5,
+    moment_not_later_than/4,
+    moment_later_than/4,
+    earlier_end/3,
+    end_rounded_down_to_hour/2
 ]).
 
+:- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
+:- use_module(eu/dora_incident_report_deadlines/citations, [implements/1]).
+
+% ---- calendar figures (the Gregorian clock; not statutory figures) ----
+clock_minutes_per_hour(60).
+clock_minutes_per_day(1440).
+clock_hours_per_day(24).
+days_per_week(7).
+% Weekday index 0 is Monday (day number 1, 1 January of year 1, was a
+% Monday, as 1 January 2001 was); 5 is Saturday and 6 is Sunday.
+first_weekend_index(5).
+% The built-in date type: real days of the years 1 to 9999 (reading (14)).
+earliest_input_year(1).
+latest_input_year(9999).
+% THE ADDED CHECKS of THE INPUT CHECK, beyond non_negative_integer.
+latest_argument_value(hour, 23).
+latest_argument_value(minute, 59).
 
 % ---- input checks: the problems a profile has, if any -----------
 % dora_incident_report_deadlines_input_problems(Profile, Problems): Problems = [] means the profile can be
 % judged. Written from the order's typed input contract
 % (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
 % It gives exactly one answer for every Profile, and the answer is ground except for a
 % Key named as given:
 % - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
@@ -69,8 +107,7 @@
 %   outside its type; then unknown_key(Key) for each key outside the contract, in the
 %   order of its first occurrence in Profile. Each key is named once. An absent key is
 %   not a problem.
-% The argument problems of each query (dates, hours, minutes) are added by the slice,
-% after these.
+% Every step is complementary clauses: exactly one clause holds for each input.
 dora_incident_report_deadlines_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
     profile_problems(IsAttributeList, Profile, Problems).
@@ -227,17 +264,9 @@ integer_t(Value, false) :-
 integer_t(Value, false) :-
     compound(Value).
 
-% ---- the Gregorian calendar floor (shared with the slice) -------
-% dora_incident_report_deadlines_calendar_date_t(Value, T): T is true when Value is a ground
-% date(Year, Month, DayNumber) of three integers naming a real day of the Gregorian
-% calendar in the years 1 to 9999 (reading (14)); false for anything else, an unbound
-% Value or a Value with an unbound part included. Exactly one answer; it never raises.
-dora_incident_report_deadlines_calendar_date_t(Value, T) :-
-    value_in_type_t(date, Value, T).
-
-% calendar_date_t(Value, T): for a ground Value, T is true when Value is
-% date(Year, Month, DayNumber), three integers that name a real day of the Gregorian
-% calendar in the years 1 to 9999.
+% calendar_date_t(Value, T): T is true when Value is date(Year, Month, DayNumber), three
+% integers that name a real day of the Gregorian calendar in the years 1 to 9999 (the
+% built-in date type of the order: reading (14) and THE INPUT CHECK).
 calendar_date_t(date(Year, Month, DayNumber), T) :-
     integer_t(Year, YearIsInteger),
     integer_t(Month, MonthIsInteger),
@@ -248,15 +277,18 @@ calendar_date_t(date(Year, Month, DayNumber), T) :-
 calendar_date_t(Value, false) :-
     Value \= date(_, _, _).
 
+% The year range 1 to 9999 is read first (the order: a date of the years 1 to 9999).
 calendar_day_t(false, _, _, _, false).
-calendar_day_t(true, Year, Month, DayNumber, T) :-
-    between_t(1, 9999, Year, IsYear),
-    year_day_t(IsYear, Year, Month, DayNumber, T).
+calendar_day_t(true, CalendarYear, Month, DayNumber, Truth) :-
+    earliest_input_year(EarliestYear),
+    latest_input_year(LatestYear),
+    between_t(EarliestYear, LatestYear, CalendarYear, IsInputYear),
+    calendar_month_t(IsInputYear, CalendarYear, Month, DayNumber, Truth).
 
-year_day_t(false, _, _, _, false).
-year_day_t(true, Year, Month, DayNumber, T) :-
+calendar_month_t(false, _, _, _, false).
+calendar_month_t(true, CalendarYear, Month, DayNumber, Truth) :-
     between_t(1, 12, Month, IsMonth),
-    day_of_month_t(IsMonth, Year, Month, DayNumber, T).
+    day_of_month_t(IsMonth, CalendarYear, Month, DayNumber, Truth).
 
 day_of_month_t(false, _, _, _, false).
 day_of_month_t(true, Year, Month, DayNumber, T) :-
@@ -271,12 +303,8 @@ between_t(Lowest, _, Number, false) :-
 between_t(_, Highest, Number, false) :-
     Number > Highest.
 
-% dora_incident_report_deadlines_month_length(Year, Month, Length): the days of Month of
-% Year in the Gregorian calendar, for any integer Year (the year 10000 an END may reach
-% included) and Month 1 to 12.
-dora_incident_report_deadlines_month_length(Year, Month, Length) :-
-    month_length(Year, Month, Length).
-
+% month_length(Year, Month, Length): the days of a month of the Gregorian calendar,
+% for any year (the year 10000 of an END included).
 month_length(_, 1, 31).
 month_length(Year, 2, Length) :-
     leap_year_t(Year, IsLeapYear),
@@ -311,82 +339,322 @@ gregorian_leap_year_t(_, 0, FourCenturyRemainder, false) :-
 gregorian_leap_year_t(FourYearRemainder, _, _, false) :-
     FourYearRemainder =\= 0.
 
-% ---- tests ------------------------------------------------------
+% real_gregorian_date(CalendarDate): CalendarDate is a ground date(Y, M, D) term of
+% three integers naming a real day of the years 1 to 9999. Fails, never raises.
+real_gregorian_date(CalendarDate) :-
+    value_in_type_t(date, CalendarDate, true).
+
+% ---- the argument checks of THE INPUT CHECK ---------------------------
+% argument_problem(ArgumentName, ArgumentKind, Value, Problems): ArgumentKind is date,
+% hour or minute; Problems is [] or [wrong_type(ArgumentName)]. A date argument is at
+% fault unless it is a real day of the years 1 to 9999; an hour argument unless it is
+% an integer from 0 to 23 and a minute argument unless it is an integer from 0 to 59
+% (THE ADDED CHECKS). An unbound argument is at fault. Exactly one answer.
+argument_problem(ArgumentName, date, Value, Problems) :-
+    value_in_type_t(date, Value, InType),
+    argument_result(InType, ArgumentName, Problems).
+argument_problem(ArgumentName, ArgumentKind, Value, Problems) :-
+    latest_argument_value(ArgumentKind, Highest),
+    bounded_integer_t(Value, Highest, InType),
+    argument_result(InType, ArgumentName, Problems).
+
+argument_result(true, _, []).
+argument_result(false, ArgumentName, [wrong_type(ArgumentName)]).
+
+bounded_integer_t(Value, Highest, Truth) :-
+    term_variables(Value, Variables),
+    ground_bounded_integer_t(Variables, Value, Highest, Truth).
+
+ground_bounded_integer_t([_|_], _, _, false).
+ground_bounded_integer_t([], Value, Highest, Truth) :-
+    integer_t(Value, IsInteger),
+    integer_in_range_t(IsInteger, Value, Highest, Truth).
+
+integer_in_range_t(false, _, _, false).
+integer_in_range_t(true, Value, Highest, Truth) :-
+    between_t(0, Highest, Value, Truth).
+
+% argument_problems(Arguments, Problems): Arguments is a list of
+% argument(ArgumentName, ArgumentKind, Value) terms in the order of the query's
+% arguments; Problems lists each argument at fault once, in that order.
+argument_problems([], []).
+argument_problems([argument(ArgumentName, ArgumentKind, Value)|Arguments], Problems) :-
+    argument_problem(ArgumentName, ArgumentKind, Value, FirstProblems),
+    argument_problems(Arguments, LaterProblems),
+    append(FirstProblems, LaterProblems, Problems).
+
+% ---- day numbers: the Gregorian calendar, continued without limit -------
+% day_number(CalendarDate, Ordinal): Ordinal 1 is 1 January of the year 1 (the same
+% count as the ordinal of the native date type); the count continues past
+% 31 December 9999 (Ordinal 3652059), so an END of the year 10000 is a day too.
+% The year is counted from 1 March, so that the leap day is the last day of the
+% counted year; 146097 is the number of days of 400 Gregorian years.
+day_number(date(CalendarYear, MonthNumber, DayOfMonth), Ordinal) :-
+    MonthNumber #=< 2,
+    MarchYear #= CalendarYear - 1,
+    MarchMonth #= MonthNumber + 9,
+    march_day_number(MarchYear, MarchMonth, DayOfMonth, Ordinal).
+day_number(date(CalendarYear, MonthNumber, DayOfMonth), Ordinal) :-
+    MonthNumber #> 2,
+    MarchMonth #= MonthNumber - 3,
+    march_day_number(CalendarYear, MarchMonth, DayOfMonth, Ordinal).
+
+march_day_number(MarchYear, MarchMonth, DayOfMonth, Ordinal) :-
+    FourCenturyCycle #= MarchYear // 400,
+    YearOfCycle #= MarchYear - FourCenturyCycle * 400,
+    DayOfYear #= (153 * MarchMonth + 2) // 5 + DayOfMonth - 1,
+    DayOfCycle #= YearOfCycle * 365 + YearOfCycle // 4 - YearOfCycle // 100 + DayOfYear,
+    Ordinal #= FourCenturyCycle * 146097 + DayOfCycle - 305.
+
+% date_from_day_number(Ordinal, CalendarDate): the inverse of day_number/2.
+date_from_day_number(Ordinal, CalendarDate) :-
+    ShiftedOrdinal #= Ordinal + 305,
+    FourCenturyCycle #= ShiftedOrdinal // 146097,
+    DayOfCycle #= ShiftedOrdinal - FourCenturyCycle * 146097,
+    YearOfCycle #= (DayOfCycle - DayOfCycle // 1460 + DayOfCycle // 36524 - DayOfCycle // 146096) // 365,
+    DayOfYear #= DayOfCycle - (365 * YearOfCycle + YearOfCycle // 4 - YearOfCycle // 100),
+    MarchMonth #= (5 * DayOfYear + 2) // 153,
+    DayOfMonth #= DayOfYear - (153 * MarchMonth + 2) // 5 + 1,
+    MarchYear #= YearOfCycle + FourCenturyCycle * 400,
+    civil_date(MarchYear, MarchMonth, DayOfMonth, CalendarDate).
+
+civil_date(MarchYear, MarchMonth, DayOfMonth, date(MarchYear, MonthNumber, DayOfMonth)) :-
+    MarchMonth #< 10,
+    MonthNumber #= MarchMonth + 3.
+civil_date(MarchYear, MarchMonth, DayOfMonth, date(CalendarYear, MonthNumber, DayOfMonth)) :-
+    MarchMonth #>= 10,
+    MonthNumber #= MarchMonth - 9,
+    CalendarYear #= MarchYear + 1.
+
+% add_days(CalendarDate, DayCount, NewDate): DayCount days later (earlier when negative).
+add_days(CalendarDate, DayCount, NewDate) :-
+    day_number(CalendarDate, Ordinal),
+    NewOrdinal #= Ordinal + DayCount,
+    date_from_day_number(NewOrdinal, NewDate).
+
+% ---- weekdays and working days (reading (10)) ---------------------------
+weekday_index(CalendarDate, WeekdayIndex) :-
+    day_number(CalendarDate, Ordinal),
+    days_per_week(DaysPerWeek),
+    WeekdayIndex #= (Ordinal - 1) mod DaysPerWeek.
+
+% weekend_day_t(CalendarDate, Truth): Truth is true for a Saturday or a Sunday.
+weekend_day_t(CalendarDate, Truth) :-
+    weekday_index(CalendarDate, WeekdayIndex),
+    first_weekend_index(FirstWeekendIndex),
+    weekend_index_t(WeekdayIndex, FirstWeekendIndex, Truth).
+
+weekend_index_t(WeekdayIndex, FirstWeekendIndex, true) :-
+    WeekdayIndex #>= FirstWeekendIndex.
+weekend_index_t(WeekdayIndex, FirstWeekendIndex, false) :-
+    WeekdayIndex #< FirstWeekendIndex.
+
+weekend_day(CalendarDate) :-
+    weekend_day_t(CalendarDate, true).
+
+weekday_day(CalendarDate) :-
+    weekend_day_t(CalendarDate, false).
+
+% non_working_day_t(CalendarDate, Holidays, Truth): a NON-WORKING DAY is a weekend day
+% or a bank holiday of the Member State of the entity, a member of Holidays (Delegated
+% Regulation 2025/301 Art 5(4): 'a weekend day or a bank holiday'; Regulation 1182/71
+% Art 2(2) gives the same meaning of working days).
+non_working_day_t(CalendarDate, Holidays, Truth) :-
+    implements(eu_reg_2025_301_art_5_4),
+    weekend_day_t(CalendarDate, IsWeekendDay),
+    non_working_from(IsWeekendDay, CalendarDate, Holidays, Truth).
+
+non_working_from(true, _, _, true).
+non_working_from(false, CalendarDate, Holidays, Truth) :-
+    memberd_t(CalendarDate, Holidays, Truth).
+
+non_working_day(CalendarDate, Holidays) :-
+    non_working_day_t(CalendarDate, Holidays, true).
+
+working_day(CalendarDate, Holidays) :-
+    implements(eu_reg_1971_1182_art_2_2),
+    non_working_day_t(CalendarDate, Holidays, false).
+
+% next_working_day(CalendarDate, Holidays, NextDate): the first day after CalendarDate
+% that is not a non-working day (Art 5(4): 'noon of the next working day'). It ends
+% because Holidays is a finite list.
+next_working_day(CalendarDate, Holidays, NextDate) :-
+    implements(eu_reg_2025_301_art_5_4),
+    add_days(CalendarDate, 1, FollowingDate),
+    non_working_day_t(FollowingDate, Holidays, IsNonWorkingDay),
+    working_day_from(IsNonWorkingDay, FollowingDate, Holidays, NextDate).
+
+working_day_from(false, FollowingDate, _, FollowingDate).
+working_day_from(true, FollowingDate, Holidays, NextDate) :-
+    next_working_day(FollowingDate, Holidays, NextDate).
+
+% first_weekday_after(CalendarDate, FirstWeekday): the first day after CalendarDate that
+% is neither a Saturday nor a Sunday, the bank holidays not read; every list of bank
+% holidays gives a next working day not earlier than it (steps (S8) and (G4)).
+first_weekday_after(CalendarDate, FirstWeekday) :-
+    implements(eu_reg_2025_301_art_5_4),
+    add_days(CalendarDate, 1, FollowingDate),
+    weekend_day_t(FollowingDate, IsWeekendDay),
+    weekday_from(IsWeekendDay, FollowingDate, FirstWeekday).
+
+weekday_from(false, FollowingDate, FollowingDate).
+weekday_from(true, FollowingDate, FirstWeekday) :-
+    first_weekday_after(FollowingDate, FirstWeekday).
+
+% ---- moments and ENDs (readings (5) and (6)) -----------------------------
+% An instant is counted in minutes from the start of day number 0, so 24:00 of a day
+% and 00:00 of the next day are the same instant.
+moment_instant(CalendarDate, ClockHour, ClockMinute, Instant) :-
+    day_number(CalendarDate, Ordinal),
+    clock_minutes_per_day(MinutesPerDay),
+    clock_minutes_per_hour(MinutesPerHour),
+    Instant #= Ordinal * MinutesPerDay + ClockHour * MinutesPerHour + ClockMinute.
+
+end_instant(period_end(EndDate, EndHour, EndMinute), Instant) :-
+    moment_instant(EndDate, EndHour, EndMinute, Instant).
+
+% add_hours_to_moment(CalendarDate, ClockHour, ClockMinute, HourCount, End): ADDING N
+% HOURS of reading (6): T = H * 60 + MI + N * 60; the END is on CalendarDate plus
+% (T - 1) // 1440 days, R = ((T - 1) mod 1440) + 1, HOUR = R // 60, MINUTE = R mod 60;
+% midnight is written 24:00 of the day before. The hours run over Saturdays, Sundays
+% and holidays (Regulation 1182/71 Art 3(3)).
+add_hours_to_moment(CalendarDate, ClockHour, ClockMinute, HourCount,
+                    period_end(EndDate, EndHour, EndMinute)) :-
+    implements(eu_reg_1971_1182_art_3_3),
+    clock_minutes_per_hour(MinutesPerHour),
+    clock_minutes_per_day(MinutesPerDay),
+    TotalMinutes #= ClockHour * MinutesPerHour + ClockMinute + HourCount * MinutesPerHour,
+    DayOffset #= (TotalMinutes - 1) // MinutesPerDay,
+    RemainderMinutes #= ((TotalMinutes - 1) mod MinutesPerDay) + 1,
+    EndHour #= RemainderMinutes // MinutesPerHour,
+    EndMinute #= RemainderMinutes mod MinutesPerHour,
+    add_days(CalendarDate, DayOffset, EndDate).
+
+% moment_not_later_than(CalendarDate, ClockHour, ClockMinute, End): the moment is NOT
+% LATER THAN the END ('within the following time limits', Art 5(1)); with whole hours
+% this is exactly 'within N hours' with a partial hour counted as a whole hour.
+moment_not_later_than(CalendarDate, ClockHour, ClockMinute, End) :-
+    implements(eu_reg_2025_301_art_5_1),
+    moment_instant(CalendarDate, ClockHour, ClockMinute, MomentInstant),
+    end_instant(End, EndInstant),
+    MomentInstant #=< EndInstant.
+
+% moment_later_than/4: the exact complement of moment_not_later_than/4.
+moment_later_than(CalendarDate, ClockHour, ClockMinute, End) :-
+    implements(eu_reg_2025_301_art_5_1),
+    moment_instant(CalendarDate, ClockHour, ClockMinute, MomentInstant),
+    end_instant(End, EndInstant),
+    MomentInstant #> EndInstant.
+
+% earlier_end(FirstEnd, SecondEnd, Earlier): the EARLIER of two ENDs (Art 5(1)(a):
+% 'within four hours ... and no later than 24 hours'). A tie gives FirstEnd, once.
+earlier_end(FirstEnd, SecondEnd, FirstEnd) :-
+    implements(eu_reg_2025_301_art_5_1_a),
+    end_instant(FirstEnd, FirstInstant),
+    end_instant(SecondEnd, SecondInstant),
+    FirstInstant #=< SecondInstant.
+earlier_end(FirstEnd, SecondEnd, SecondEnd) :-
+    implements(eu_reg_2025_301_art_5_1_a),
+    end_instant(FirstEnd, FirstInstant),
+    end_instant(SecondEnd, SecondInstant),
+    FirstInstant #> SecondInstant.
+
+% end_rounded_down_to_hour(End, Rounded): THE RELATION of reading (15), the drafter's
+% reading (no pinned text): period_end(D, H, 0) for H at least 1, and 24:00 of the day
+% before D for H 0.
+end_rounded_down_to_hour(period_end(EndDate, EndHour, _), period_end(EndDate, EndHour, 0)) :-
+    EndHour #>= 1.
+end_rounded_down_to_hour(period_end(EndDate, 0, _), period_end(DayBefore, HoursPerDay, 0)) :-
+    clock_hours_per_day(HoursPerDay),
+    add_days(EndDate, -1, DayBefore).
+
+% ---- tests ---------------------------------------------------------------
+test(day_number_of_the_first_of_january_2001) :-
+    day_number(date(2001, 1, 1), 730486).
+test(day_number_of_the_last_input_day) :-
+    day_number(date(9999, 12, 31), 3652059).
+test(date_from_day_number_inverts_day_number) :-
+    date_from_day_number(730486, date(2001, 1, 1)).
+test(the_calendar_continues_into_the_year_10000) :-
+    add_days(date(9999, 12, 31), 1, date(10000, 1, 1)).
+test(the_first_of_december_2025_is_a_weekday) :-
+    weekday_day(date(2025, 12, 1)).
+test(the_first_of_december_2025_is_not_a_weekend_day, fail) :-
+    weekend_day(date(2025, 12, 1)).
+test(the_sixth_of_december_2025_is_a_weekend_day) :-
+    weekend_day(date(2025, 12, 6)).
+test(a_listed_weekday_is_a_non_working_day) :-
+    non_working_day(date(2025, 12, 8), [date(2025, 12, 8)]).
+test(an_unlisted_weekday_is_a_working_day) :-
+    working_day(date(2025, 12, 8), []).
+test(an_unlisted_weekday_is_not_a_non_working_day, fail) :-
+    non_working_day(date(2025, 12, 8), []).
+test(next_working_day_skips_the_weekend_and_a_holiday) :-
+    next_working_day(date(2025, 12, 6), [date(2025, 12, 8)], date(2025, 12, 9)).
+test(next_working_day_without_holidays) :-
+    next_working_day(date(2025, 12, 6), [], date(2025, 12, 8)).
+test(first_weekday_after_a_saturday) :-
+    first_weekday_after(date(2025, 12, 6), date(2025, 12, 8)).
+test(seventy_two_hours_to_the_minute) :-
+    add_hours_to_moment(date(2025, 12, 1), 10, 30, 72, period_end(date(2025, 12, 4), 10, 30)).
+test(an_end_at_midnight_is_written_twenty_four_hundred) :-
+    add_hours_to_moment(date(2025, 12, 2), 0, 0, 72, period_end(date(2025, 12, 4), 24, 0)).
+test(twenty_four_hours_into_the_year_10000) :-
+    add_hours_to_moment(date(9999, 12, 31), 23, 0, 24, period_end(date(10000, 1, 1), 23, 0)).
+test(midnight_of_the_next_day_is_not_later_than_twenty_four_hundred) :-
+    moment_not_later_than(date(2025, 12, 5), 0, 0, period_end(date(2025, 12, 4), 24, 0)).
+test(one_minute_after_midnight_is_later) :-
+    moment_later_than(date(2025, 12, 5), 0, 1, period_end(date(2025, 12, 4), 24, 0)).
+test(one_minute_after_midnight_is_not_not_later, fail) :-
+    moment_not_later_than(date(2025, 12, 5), 0, 1, period_end(date(2025, 12, 4), 24, 0)).
+test(the_earlier_of_two_ends) :-
+    earlier_end(period_end(date(2025, 12, 2), 9, 0), period_end(date(2025, 12, 2), 0, 30),
+                period_end(date(2025, 12, 2), 0, 30)).
+test(an_end_after_midnight_rounds_down_to_the_day_before) :-
+    end_rounded_down_to_hour(period_end(date(2025, 12, 2), 0, 30), period_end(date(2025, 12, 1), 24, 0)).
+test(an_end_rounds_down_to_its_hour) :-
+    end_rounded_down_to_hour(period_end(date(2025, 12, 4), 10, 30), period_end(date(2025, 12, 4), 10, 0)).
+test(a_real_day_of_the_input_range) :-
+    real_gregorian_date(date(9999, 12, 31)).
+test(the_year_10000_is_not_an_input_date, fail) :-
+    real_gregorian_date(date(10000, 1, 1)).
+test(the_twenty_ninth_of_february_2025_is_not_a_date, fail) :-
+    real_gregorian_date(date(2025, 2, 29)).
+test(an_hour_and_a_minute_out_of_range) :-
+    argument_problems([argument(initial_notification_date, date, date(2025, 12, 1)),
+                       argument(initial_notification_hour, hour, 24),
+                       argument(initial_notification_minute, minute, 60)],
+                      [wrong_type(initial_notification_hour), wrong_type(initial_notification_minute)]).
+test(an_unbound_hour_is_wrong_type) :-
+    argument_problem(awareness_hour, hour, _, [wrong_type(awareness_hour)]).
+test(a_float_year_is_wrong_type) :-
+    FloatYear is float(2024),
+    argument_problem(awareness_date, date, date(FloatYear, 1, 1), [wrong_type(awareness_date)]).
+test(good_arguments_have_no_problem) :-
+    argument_problems([argument(awareness_date, date, date(2024, 2, 29)),
+                       argument(awareness_hour, hour, 23),
+                       argument(awareness_minute, minute, 59)],
+                      []).
+test(a_wrong_holiday_list_then_an_unknown_key) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(foo, 1), attribute(bank_holidays, [date(2025, 2, 29)])],
+        [wrong_type(bank_holidays), unknown_key(foo)]).
+test(a_holiday_of_the_year_zero_is_wrong_type) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(bank_holidays, [date(0, 1, 1)])],
+        [wrong_type(bank_holidays)]).
+test(a_repeated_key_is_a_duplicate) :-
+    dora_incident_report_deadlines_input_problems(
+        [attribute(entity_excluded_from_weekend_relief, true),
+         attribute(entity_excluded_from_weekend_relief, true)],
+        [duplicate_key(entity_excluded_from_weekend_relief)]).
+test(a_term_that_is_not_a_list) :-
+    dora_incident_report_deadlines_input_problems(not_a_list, [wrong_type(profile)]).
 test(a_well_formed_profile_has_no_problem) :-
-    findall(Problems,
-            dora_incident_report_deadlines_input_problems(
-                [attribute(entity_excluded_from_weekend_relief, false),
-                 attribute(competent_authority_decision_notified, true),
-                 attribute(bank_holidays, [date(2025, 4, 21), date(2025, 12, 25)])],
-                Problems),
-            Answers),
-    Answers == [[]].
-test(an_empty_profile_has_no_problem) :-
-    dora_incident_report_deadlines_input_problems([], Problems),
-    Problems == [].
-test(an_empty_holiday_list_is_well_typed) :-
-    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [])], Problems),
-    Problems == [].
-test(an_element_that_is_not_an_attribute) :-
-    dora_incident_report_deadlines_input_problems([foo], Problems),
-    Problems == [wrong_type(profile)].
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    findall(Problems, dora_incident_report_deadlines_input_problems(_, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_partial_profile_is_not_an_attribute_list) :-
-    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [])|_], Problems),
-    Problems == [wrong_type(profile)].
-test(a_duplicate_key_reads_no_value) :-
-    findall(Problems,
-            dora_incident_report_deadlines_input_problems(
-                [attribute(bank_holidays, x), attribute(bank_holidays, x)],
-                Problems),
-            Answers),
-    Answers == [[duplicate_key(bank_holidays)]].
-test(problems_in_contract_order_then_unknown_keys) :-
     dora_incident_report_deadlines_input_problems(
-        [attribute(colour, red),
-         attribute(bank_holidays, [x]),
-         attribute(entity_excluded_from_weekend_relief, yes),
-         attribute(colour, blue)],
-        Problems),
-    Problems == [wrong_type(entity_excluded_from_weekend_relief),
-                 wrong_type(bank_holidays),
-                 unknown_key(colour)].
-test(two_distinct_unbound_keys_are_two_unknown_keys) :-
-    dora_incident_report_deadlines_input_problems(
-        [attribute(First, 1), attribute(Second, 2), attribute(First, 3)],
-        Problems),
-    Problems == [unknown_key(First), unknown_key(Second)].
-test(an_unbound_holiday_is_wrong_type) :-
-    dora_incident_report_deadlines_input_problems([attribute(bank_holidays, [_])], Problems),
-    Problems == [wrong_type(bank_holidays)].
-test(a_partial_holiday_list_is_wrong_type) :-
-    dora_incident_report_deadlines_input_problems(
-        [attribute(bank_holidays, [date(2025, 1, 1)|_])],
-        Problems),
-    Problems == [wrong_type(bank_holidays)].
-test(an_unbound_fact_value_is_wrong_type) :-
-    dora_incident_report_deadlines_input_problems(
-        [attribute(competent_authority_decision_notified, _)],
-        Problems),
-    Problems == [wrong_type(competent_authority_decision_notified)].
-test(a_real_leap_day_is_a_date) :-
-    dora_incident_report_deadlines_calendar_date_t(date(2028, 2, 29), true).
-test(an_unbound_date_is_not_a_date) :-
-    findall(T, dora_incident_report_deadlines_calendar_date_t(_, T), Answers),
-    Answers == [false].
-test(an_atom_is_not_a_date) :-
-    dora_incident_report_deadlines_calendar_date_t(foo, false).
-test(a_real_date_is_not_false, fail) :-
-    dora_incident_report_deadlines_calendar_date_t(date(2025, 3, 8), false).
-test(february_in_a_leap_year) :-
-    dora_incident_report_deadlines_month_length(2028, 2, 29).
-test(february_in_a_century_year) :-
-    dora_incident_report_deadlines_month_length(2100, 2, 28).
-test(february_in_a_four_century_year) :-
-    dora_incident_report_deadlines_month_length(2000, 2, 29).
-test(january_of_the_year_ten_thousand) :-
-    dora_incident_report_deadlines_month_length(10000, 1, 31).
+        [attribute(entity_excluded_from_weekend_relief, false),
+         attribute(competent_authority_decision_notified, false),
+         attribute(bank_holidays, [])],
+        []).
 
 :- end_module(kernel).

@@ -1,734 +1,530 @@
 % SPDX-License-Identifier: EUPL-1.2
-:- module(m__eu_dora_incident_report_deadlines_dora_incident_report_deadlines, [initial_notification_period_end/9, initial_notification_deadline_met/12, intermediate_report_period_end/6, intermediate_report_deadline_met/9, final_report_period_end/4, final_report_deadline_met/7, met/0, not_met/0, ends/1, indeterminate/1, input_problems/1, decide_dora_incident_report_deadlines/2, dora_incident_report_deadlines_status/2, dora_incident_report_deadlines_checklist/2, dora_incident_report_deadlines_decision_resolvable/1, dora_incident_report_deadlines_status_values/1]).
+:- module(m__eu_dora_incident_report_deadlines_dora_incident_report_deadlines, [decide_dora_incident_report_deadlines/2, dora_incident_report_deadlines_status/2, dora_incident_report_deadlines_checklist/2, dora_incident_report_deadlines_decision_resolvable/1, dora_incident_report_deadlines_status_values/1, initial_notification_period_end/9, initial_notification_deadline_met/12, intermediate_report_period_end/6, intermediate_report_deadline_met/9, final_report_period_end/4, final_report_deadline_met/7, notification_period_end_other_reading/10, notification_period_end_other_reading/7, initial_notification_delay_notice_period_end/9, initial_notification_delay_notice_deadline_met/12, intermediate_report_delay_notice_period_end/6, intermediate_report_delay_notice_deadline_met/9, final_report_delay_notice_period_end/4, final_report_delay_notice_deadline_met/7, delay_notice_duty_content/3, met/0, not_met/0, start_of_hour/0, inform_competent_authority_of_inability/0, explain_reasons_for_delay/0, ends/1, drafters_reading/1, duties/1]).
 :- use_module(library(lists)).
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(library(clpz)).
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(m__eu_dora_incident_report_deadlines_kernel, [dora_incident_report_deadlines_input_problems/2, dora_incident_report_deadlines_calendar_date_t/2, dora_incident_report_deadlines_month_length/3]).
 :- use_module(m__eu_dora_incident_report_deadlines_citations, [implements/1]).
-
-report_citations(initial_notification, [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)]).
-report_citations(intermediate_report, [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]).
-report_citations(final_report, [cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4)]).
-
-dora_incident_report_deadlines_status_values([met, not_met, ends, indeterminate, input_problems]).
+:- use_module(m__eu_dora_incident_report_deadlines_kernel, [dora_incident_report_deadlines_input_problems/2, argument_problems/2, month_length/3, weekend_day_t/2, non_working_day_t/3, next_working_day/3, first_weekday_after/2, add_hours_to_moment/5, moment_not_later_than/4, moment_later_than/4, earlier_end/3]).
 
 met.
 
 not_met.
 
-ends(period_end(_, _, _)).
+start_of_hour.
 
-indeterminate([_]).
+inform_competent_authority_of_inability.
 
-input_problems([_|_]).
+explain_reasons_for_delay.
+
+ends(period_end(_EndDate, _EndHour, _EndMinute)).
+
+drafters_reading(start_of_hour).
+
+duties([inform_competent_authority_of_inability, explain_reasons_for_delay]).
+
+report_hour_limit(initial_notification_from_classification, 4, cite(eu_reg_2025_301_art_5_1_a)).
+report_hour_limit(initial_notification_from_awareness, 24, cite(eu_reg_2025_301_art_5_1_a)).
+report_hour_limit(initial_notification_after_late_classification, 4, cite(eu_reg_2025_301_art_5_2)).
+report_hour_limit(intermediate_report_from_initial_notification, 72, cite(eu_reg_2025_301_art_5_1_b)).
+
+final_report_period_months(1, cite(eu_reg_2025_301_art_5_1_c)).
+
+period_day_expiry(24, 0, cite(eu_reg_1971_1182_art_3_2_c)).
+
+weekend_relief_deadline_time(12, 0, cite(eu_reg_2025_301_art_5_4)).
+
+delay_notice_duty(1, inform_competent_authority_of_inability, cite(eu_reg_2025_301_art_5_3)).
+delay_notice_duty(2, explain_reasons_for_delay, cite(eu_reg_2025_301_art_5_3)).
+
+report_citations(initial_notification, [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)]).
+report_citations(intermediate_report, [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]).
+report_citations(final_report, [cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4)]).
+
+delay_notice_citations(initial_notification, [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4), cite(eu_reg_2025_301_art_5_3)]).
+delay_notice_citations(intermediate_report, [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4), cite(eu_reg_2025_301_art_5_3)]).
+delay_notice_citations(final_report, [cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4), cite(eu_reg_2025_301_art_5_3)]).
+
+dora_incident_report_deadlines_status_values([met, not_met, ends, duties, indeterminate, input_problems]).
 
 initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations) :-
-    request_problems(Profile, [argument(awareness_date, date, AwarenessDate), argument(awareness_hour, hour, AwarenessHour), argument(awareness_minute, minute, AwarenessMinute), argument(classification_date, date, ClassificationDate), argument(classification_hour, hour, ClassificationHour), argument(classification_minute, minute, ClassificationMinute)], Problems),
-    initial_period_answer(Problems, Profile, moment(AwarenessDate, AwarenessHour, AwarenessMinute), moment(ClassificationDate, ClassificationHour, ClassificationMinute), Result, Citations).
+    implements(eu_reg_2022_2554_art_19_4_a),
+    report_citations(initial_notification, ReportCitations),
+    report_period_end(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Profile, ReportCitations, Result, Citations).
 
-initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations) :-
-    request_problems(Profile, [argument(awareness_date, date, AwarenessDate), argument(awareness_hour, hour, AwarenessHour), argument(awareness_minute, minute, AwarenessMinute), argument(classification_date, date, ClassificationDate), argument(classification_hour, hour, ClassificationHour), argument(classification_minute, minute, ClassificationMinute), argument(initial_notification_date, date, InitialNotificationDate), argument(initial_notification_hour, hour, InitialNotificationHour), argument(initial_notification_minute, minute, InitialNotificationMinute)], Problems),
-    initial_deadline_answer(Problems, Profile, moment(AwarenessDate, AwarenessHour, AwarenessMinute), moment(ClassificationDate, ClassificationHour, ClassificationMinute), moment(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Result, Citations).
+initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4_a),
+    report_citations(initial_notification, ReportCitations),
+    report_deadline_met(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), submission(initial_notification_date, initial_notification_hour, initial_notification_minute, SubmissionDate, SubmissionHour, SubmissionMinute), Profile, ReportCitations, Result, Citations).
 
 intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations) :-
-    request_problems(Profile, [argument(initial_notification_date, date, InitialNotificationDate), argument(initial_notification_hour, hour, InitialNotificationHour), argument(initial_notification_minute, minute, InitialNotificationMinute)], Problems),
-    intermediate_period_answer(Problems, Profile, moment(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Result, Citations).
+    implements(eu_reg_2022_2554_art_19_4_b),
+    report_citations(intermediate_report, ReportCitations),
+    report_period_end(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Profile, ReportCitations, Result, Citations).
 
-intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute, Result, Citations) :-
-    request_problems(Profile, [argument(initial_notification_date, date, InitialNotificationDate), argument(initial_notification_hour, hour, InitialNotificationHour), argument(initial_notification_minute, minute, InitialNotificationMinute), argument(intermediate_report_date, date, IntermediateReportDate), argument(intermediate_report_hour, hour, IntermediateReportHour), argument(intermediate_report_minute, minute, IntermediateReportMinute)], Problems),
-    intermediate_deadline_answer(Problems, Profile, moment(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), moment(IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute), Result, Citations).
+intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4_b),
+    report_citations(intermediate_report, ReportCitations),
+    report_deadline_met(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), submission(intermediate_report_date, intermediate_report_hour, intermediate_report_minute, SubmissionDate, SubmissionHour, SubmissionMinute), Profile, ReportCitations, Result, Citations).
 
 final_report_period_end(Profile, LatestIntermediateReportDate, Result, Citations) :-
-    request_problems(Profile, [argument(latest_intermediate_report_date, date, LatestIntermediateReportDate)], Problems),
-    final_period_answer(Problems, Profile, LatestIntermediateReportDate, Result, Citations).
+    implements(eu_reg_2022_2554_art_19_4_c),
+    report_citations(final_report, ReportCitations),
+    report_period_end(final_report(LatestIntermediateReportDate), Profile, ReportCitations, Result, Citations).
 
-final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute, Result, Citations) :-
-    request_problems(Profile, [argument(latest_intermediate_report_date, date, LatestIntermediateReportDate), argument(final_report_date, date, FinalReportDate), argument(final_report_hour, hour, FinalReportHour), argument(final_report_minute, minute, FinalReportMinute)], Problems),
-    final_deadline_answer(Problems, Profile, LatestIntermediateReportDate, moment(FinalReportDate, FinalReportHour, FinalReportMinute), Result, Citations).
+final_report_deadline_met(Profile, LatestIntermediateReportDate, SubmissionDate, SubmissionHour, SubmissionMinute, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4_c),
+    report_citations(final_report, ReportCitations),
+    report_deadline_met(final_report(LatestIntermediateReportDate), submission(final_report_date, final_report_hour, final_report_minute, SubmissionDate, SubmissionHour, SubmissionMinute), Profile, ReportCitations, Result, Citations).
 
-request_problems(Profile, Arguments, Problems) :-
+notification_period_end_other_reading(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, drafters_reading(start_of_hour), Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_1_a),
+    report_citations(initial_notification, ReportCitations),
+    other_reading_period_end(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Profile, ReportCitations, Result, Citations).
+
+notification_period_end_other_reading(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, drafters_reading(start_of_hour), Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_1_b),
+    report_citations(intermediate_report, ReportCitations),
+    other_reading_period_end(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Profile, ReportCitations, Result, Citations).
+
+initial_notification_delay_notice_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(initial_notification, NoticeCitations),
+    report_period_end(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Profile, NoticeCitations, Result, Citations).
+
+initial_notification_delay_notice_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, NoticeDate, NoticeHour, NoticeMinute, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(initial_notification, NoticeCitations),
+    report_deadline_met(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), submission(delay_notice_date, delay_notice_hour, delay_notice_minute, NoticeDate, NoticeHour, NoticeMinute), Profile, NoticeCitations, Result, Citations).
+
+intermediate_report_delay_notice_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(intermediate_report, NoticeCitations),
+    report_period_end(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Profile, NoticeCitations, Result, Citations).
+
+intermediate_report_delay_notice_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, NoticeDate, NoticeHour, NoticeMinute, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(intermediate_report, NoticeCitations),
+    report_deadline_met(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), submission(delay_notice_date, delay_notice_hour, delay_notice_minute, NoticeDate, NoticeHour, NoticeMinute), Profile, NoticeCitations, Result, Citations).
+
+final_report_delay_notice_period_end(Profile, LatestIntermediateReportDate, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(final_report, NoticeCitations),
+    report_period_end(final_report(LatestIntermediateReportDate), Profile, NoticeCitations, Result, Citations).
+
+final_report_delay_notice_deadline_met(Profile, LatestIntermediateReportDate, NoticeDate, NoticeHour, NoticeMinute, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    delay_notice_citations(final_report, NoticeCitations),
+    report_deadline_met(final_report(LatestIntermediateReportDate), submission(delay_notice_date, delay_notice_hour, delay_notice_minute, NoticeDate, NoticeHour, NoticeMinute), Profile, NoticeCitations, Result, Citations).
+
+delay_notice_duty_content(Profile, Result, Citations) :-
+    implements(eu_reg_2025_301_art_5_3),
+    query_problems(Profile, [], Problems),
+    duty_content_answer(Problems, Result, Citations).
+
+duty_content_answer([Problem|LaterProblems], input_problems([Problem|LaterProblems]), []).
+duty_content_answer([], duties(Duties), [cite(eu_reg_2025_301_art_5_3)]) :-
+    implements(eu_reg_2025_301_art_5_3),
+    findall(Duty, delay_notice_duty(_Position, Duty, _Citation), Duties).
+
+query_problems(Profile, Arguments, Problems) :-
     dora_incident_report_deadlines_input_problems(Profile, ProfileProblems),
     argument_problems(Arguments, ArgumentProblems),
     append(ProfileProblems, ArgumentProblems, Problems).
 
-argument_problems([], []).
-argument_problems([argument(ArgumentName, Kind, Value)|Arguments], Problems) :-
-    argument_in_type_t(Kind, Value, Truth),
-    argument_problems(Arguments, LaterProblems),
-    add_argument_problem(Truth, ArgumentName, LaterProblems, Problems).
+report_arguments(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), [argument(awareness_date, date, AwarenessDate), argument(awareness_hour, hour, AwarenessHour), argument(awareness_minute, minute, AwarenessMinute), argument(classification_date, date, ClassificationDate), argument(classification_hour, hour, ClassificationHour), argument(classification_minute, minute, ClassificationMinute)]).
+report_arguments(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), [argument(initial_notification_date, date, InitialNotificationDate), argument(initial_notification_hour, hour, InitialNotificationHour), argument(initial_notification_minute, minute, InitialNotificationMinute)]).
+report_arguments(final_report(LatestIntermediateReportDate), [argument(latest_intermediate_report_date, date, LatestIntermediateReportDate)]).
 
-add_argument_problem(true, _, Problems, Problems).
-add_argument_problem(false, ArgumentName, Problems, [wrong_type(ArgumentName)|Problems]).
+submission_arguments(submission(DateName, HourName, MinuteName, SubmissionDate, SubmissionHour, SubmissionMinute), [argument(DateName, date, SubmissionDate), argument(HourName, hour, SubmissionHour), argument(MinuteName, minute, SubmissionMinute)], moment(SubmissionDate, SubmissionHour, SubmissionMinute)).
 
-argument_in_type_t(date, Value, Truth) :-
-    dora_incident_report_deadlines_calendar_date_t(Value, Truth).
-argument_in_type_t(hour, Value, Truth) :-
-    bounded_integer_t(Value, 0, 23, Truth).
-argument_in_type_t(minute, Value, Truth) :-
-    bounded_integer_t(Value, 0, 59, Truth).
+report_period_end(Report, Profile, ReportCitations, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4),
+    report_arguments(Report, Arguments),
+    query_problems(Profile, Arguments, Problems),
+    period_end_answer(Problems, Report, Profile, ReportCitations, Result, Citations).
 
-bounded_integer_t(Value, _, _, false) :-
-    var(Value).
-bounded_integer_t(Value, Lowest, Highest, Truth) :-
-    integer(Value),
-    range_t(Lowest, Highest, Value, Truth).
-bounded_integer_t(Value, _, _, false) :-
-    float(Value).
-bounded_integer_t(Value, _, _, false) :-
-    atom(Value).
-bounded_integer_t(Value, _, _, false) :-
-    compound(Value).
+period_end_answer([Problem|LaterProblems], _, _, _, input_problems([Problem|LaterProblems]), []).
+period_end_answer([], Report, Profile, ReportCitations, Result, Citations) :-
+    own_end_before_relief(Report, EndBeforeRelief),
+    relief_outcome_for(Report, Profile, EndBeforeRelief, Outcome),
+    period_end_result(Outcome, EndBeforeRelief, ReportCitations, Result, Citations).
 
-range_t(Lowest, Highest, Value, true) :-
-    Value >= Lowest,
-    Value =< Highest.
-range_t(Lowest, _, Value, false) :-
-    Value < Lowest.
-range_t(_, Highest, Value, false) :-
-    Value > Highest.
+other_reading_period_end(Report, Profile, ReportCitations, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4),
+    report_arguments(Report, Arguments),
+    query_problems(Profile, Arguments, Problems),
+    other_period_end_answer(Problems, Report, Profile, ReportCitations, Result, Citations).
 
-initial_period_answer([Problem|Problems], _, _, _, input_problems([Problem|Problems]), []).
-initial_period_answer([], Profile, Awareness, Classification, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_a),
-    moment_minutes(Awareness, AwarenessMinutes),
-    moment_minutes(Classification, ClassificationMinutes),
-    initial_end_before_relief(AwarenessMinutes, ClassificationMinutes, EndMinutes),
-    relieved_period_answer(Profile, EndMinutes, initial_notification, Result, Citations).
+other_period_end_answer([Problem|LaterProblems], _, _, _, input_problems([Problem|LaterProblems]), []).
+other_period_end_answer([], Report, Profile, ReportCitations, Result, Citations) :-
+    own_end_before_relief(Report, EndBeforeRelief),
+    other_end_before_relief(Report, OtherEndBeforeRelief),
+    relief_outcome_for(Report, Profile, EndBeforeRelief, Outcome),
+    period_end_result(Outcome, OtherEndBeforeRelief, ReportCitations, Result, Citations).
 
-initial_deadline_answer([Problem|Problems], _, _, _, _, input_problems([Problem|Problems]), []).
-initial_deadline_answer([], Profile, Awareness, Classification, Submission, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_a),
-    moment_minutes(Awareness, AwarenessMinutes),
-    moment_minutes(Classification, ClassificationMinutes),
-    moment_minutes(Submission, SubmissionMinutes),
-    initial_end_before_relief(AwarenessMinutes, ClassificationMinutes, EndMinutes),
-    relieved_deadline_answer(Profile, EndMinutes, SubmissionMinutes, initial_notification, Result, Citations).
+period_end_result(no_relief, EndBeforeRelief, ReportCitations, ends(EndBeforeRelief), ReportCitations).
+period_end_result(relief(NextWorkingDay), _, ReportCitations, ends(NoonEnd), ReportCitations) :-
+    implements(eu_reg_2025_301_art_5_4),
+    noon_end(NextWorkingDay, NoonEnd).
+period_end_result(missing(ProfileKey), _, _, indeterminate([ProfileKey]), []).
 
-intermediate_period_answer([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
-intermediate_period_answer([], Profile, InitialNotification, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_b),
-    moment_minutes(InitialNotification, InitialNotificationMinutes),
-    intermediate_end_before_relief(InitialNotificationMinutes, EndMinutes),
-    relieved_period_answer(Profile, EndMinutes, intermediate_report, Result, Citations).
+report_deadline_met(Report, Submission, Profile, ReportCitations, Result, Citations) :-
+    implements(eu_reg_2022_2554_art_19_4),
+    report_arguments(Report, ReportArguments),
+    submission_arguments(Submission, SubmissionArguments, Moment),
+    append(ReportArguments, SubmissionArguments, Arguments),
+    query_problems(Profile, Arguments, Problems),
+    deadline_answer(Problems, Report, Moment, Profile, ReportCitations, Result, Citations).
 
-intermediate_deadline_answer([Problem|Problems], _, _, _, input_problems([Problem|Problems]), []).
-intermediate_deadline_answer([], Profile, InitialNotification, Submission, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_b),
-    moment_minutes(InitialNotification, InitialNotificationMinutes),
-    moment_minutes(Submission, SubmissionMinutes),
-    intermediate_end_before_relief(InitialNotificationMinutes, EndMinutes),
-    relieved_deadline_answer(Profile, EndMinutes, SubmissionMinutes, intermediate_report, Result, Citations).
+deadline_answer([Problem|LaterProblems], _, _, _, _, input_problems([Problem|LaterProblems]), []).
+deadline_answer([], Report, Moment, Profile, ReportCitations, Result, Citations) :-
+    own_end_before_relief(Report, EndBeforeRelief),
+    moment_position(Moment, EndBeforeRelief, Position),
+    deadline_from_position(Position, Report, Moment, Profile, EndBeforeRelief, Outcome),
+    deadline_result(Outcome, ReportCitations, Result, Citations).
 
-final_period_answer([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
-final_period_answer([], Profile, LatestDate, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_c),
-    final_end_before_relief(LatestDate, EndMinutes),
-    holiday_state(Profile, HolidayState),
-    holiday_view(HolidayState, EndMinutes, DayView),
-    final_period_outcome(DayView, EndMinutes, Outcome),
-    period_result(Outcome, final_report, Result, Citations).
+deadline_from_position(not_later, _, _, _, _, met) :-
+    implements(eu_reg_2025_301_art_5_1).
+deadline_from_position(later, Report, Moment, Profile, EndBeforeRelief, Outcome) :-
+    implements(eu_reg_2025_301_art_5_4),
+    report_fact_key_states(Report, Profile, ExcludedState, DecisionState),
+    key_state(Profile, bank_holidays, HolidayState),
+    end_day(EndBeforeRelief, LimitDay),
+    holiday_standing(HolidayState, LimitDay, Moment, Standing),
+    deadline_route(ExcludedState, DecisionState, Standing, LimitDay, Moment, Outcome).
 
-final_deadline_answer([Problem|Problems], _, _, _, input_problems([Problem|Problems]), []).
-final_deadline_answer([], Profile, LatestDate, Submission, Result, Citations) :-
-    implements(eu_reg_2022_2554_art_19_4_c),
-    final_end_before_relief(LatestDate, EndMinutes),
-    moment_minutes(Submission, SubmissionMinutes),
-    holiday_state(Profile, HolidayState),
-    final_submission_outcome(SubmissionMinutes, EndMinutes, HolidayState, Outcome),
-    deadline_result(Outcome, final_report, Result, Citations).
+deadline_result(met, ReportCitations, met, ReportCitations).
+deadline_result(not_met, ReportCitations, not_met, ReportCitations).
+deadline_result(missing(ProfileKey), _, indeterminate([ProfileKey]), []).
 
-relieved_period_answer(Profile, EndMinutes, Report, Result, Citations) :-
-    fact_view(Profile, entity_excluded_from_weekend_relief, Exclusion),
-    fact_view(Profile, competent_authority_decision_notified, Decision),
-    holiday_state(Profile, HolidayState),
-    holiday_view(HolidayState, EndMinutes, DayView),
-    relief_outcome(Exclusion, Decision, DayView, EndMinutes, Outcome),
-    period_result(Outcome, Report, Result, Citations).
-
-relieved_deadline_answer(Profile, EndMinutes, SubmissionMinutes, Report, Result, Citations) :-
-    fact_view(Profile, entity_excluded_from_weekend_relief, Exclusion),
-    fact_view(Profile, competent_authority_decision_notified, Decision),
-    holiday_state(Profile, HolidayState),
-    relieved_submission_outcome(SubmissionMinutes, EndMinutes, Exclusion, Decision, HolidayState, Outcome),
-    deadline_result(Outcome, Report, Result, Citations).
-
-period_result(end(EndMinutes), Report, ends(PeriodEnd), Citations) :-
-    period_end_of(EndMinutes, PeriodEnd),
-    report_citations(Report, Citations).
-period_result(missing(KeyName), _, indeterminate([KeyName]), []).
-
-deadline_result(answer(Answer), Report, Answer, Citations) :-
-    report_citations(Report, Citations).
-deadline_result(missing(KeyName), _, indeterminate([KeyName]), []).
-
-fact_view(Profile, KeyName, absent) :-
-    profile_lacks(Profile, KeyName).
-fact_view(Profile, KeyName, Value) :-
-    profile_get(Profile, KeyName, Value).
-
-holiday_state(Profile, unknown) :-
-    profile_lacks(Profile, bank_holidays).
-holiday_state(Profile, given(HolidayOrdinals)) :-
-    profile_get(Profile, bank_holidays, Holidays),
-    maplist(date_ordinal, Holidays, HolidayOrdinals).
-
-not_true(absent).
-not_true(false).
-
-initial_end_before_relief(AwarenessMinutes, ClassificationMinutes, FourHourEnd) :-
-    implements(eu_reg_2025_301_art_5_2),
-    FourHourEnd #= ClassificationMinutes + 4 * 60,
-    DayLimitEnd #= AwarenessMinutes + 24 * 60,
-    ClassificationMinutes #> DayLimitEnd.
-initial_end_before_relief(AwarenessMinutes, ClassificationMinutes, EndMinutes) :-
+own_end_before_relief(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), EndBeforeRelief) :-
     implements(eu_reg_2025_301_art_5_1_a),
-    FourHourEnd #= ClassificationMinutes + 4 * 60,
-    DayLimitEnd #= AwarenessMinutes + 24 * 60,
-    ClassificationMinutes #=< DayLimitEnd,
-    earlier_end(FourHourEnd, DayLimitEnd, EndMinutes).
-
-earlier_end(FirstEnd, SecondEnd, FirstEnd) :-
-    FirstEnd #=< SecondEnd.
-earlier_end(FirstEnd, SecondEnd, SecondEnd) :-
-    FirstEnd #> SecondEnd.
-
-intermediate_end_before_relief(InitialNotificationMinutes, EndMinutes) :-
+    report_hour_limit(initial_notification_from_classification, ClassificationHours, _ClassificationCitation),
+    report_hour_limit(initial_notification_from_awareness, AwarenessHours, _AwarenessCitation),
+    add_hours_to_moment(ClassificationDate, ClassificationHour, ClassificationMinute, ClassificationHours, FourHourEnd),
+    add_hours_to_moment(AwarenessDate, AwarenessHour, AwarenessMinute, AwarenessHours, DayLimitEnd),
+    moment_position(moment(ClassificationDate, ClassificationHour, ClassificationMinute), DayLimitEnd, Position),
+    classification_end_choice(Position, FourHourEnd, DayLimitEnd, EndBeforeRelief).
+own_end_before_relief(intermediate_report(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), EndBeforeRelief) :-
     implements(eu_reg_2025_301_art_5_1_b),
-    implements(eu_reg_2025_301_art_5_1_lead_words),
-    implements(eu_reg_1971_1182_art_3_3),
-    EndMinutes #= InitialNotificationMinutes + 72 * 60.
-
-final_end_before_relief(date(CalendarYear, MonthNumber, DayNumber), EndMinutes) :-
+    report_hour_limit(intermediate_report_from_initial_notification, ReportHours, _ReportCitation),
+    add_hours_to_moment(InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, ReportHours, EndBeforeRelief).
+own_end_before_relief(final_report(LatestIntermediateReportDate), EndBeforeRelief) :-
     implements(eu_reg_2025_301_art_5_1_c),
-    implements(eu_reg_1971_1182_art_3_2),
-    MonthIndex #= CalendarYear * 12 + MonthNumber - 1 + 1,
-    ExpiryYear #= MonthIndex // 12,
-    ExpiryMonth #= MonthIndex mod 12 + 1,
-    expiry_day(ExpiryYear, ExpiryMonth, DayNumber, ExpiryDay),
-    days_from_civil(ExpiryYear, ExpiryMonth, ExpiryDay, ExpiryOrdinal),
-    end_of_day_minutes(ExpiryOrdinal, EndMinutes).
+    final_end_before_relief(LatestIntermediateReportDate, EndBeforeRelief).
 
-expiry_day(ExpiryYear, ExpiryMonth, DayNumber, DayNumber) :-
-    implements(eu_reg_1971_1182_art_3_2_c),
-    dora_incident_report_deadlines_month_length(ExpiryYear, ExpiryMonth, MonthLength),
-    DayNumber #=< MonthLength.
-expiry_day(ExpiryYear, ExpiryMonth, DayNumber, MonthLength) :-
-    implements(eu_reg_1971_1182_art_3_2_c),
-    dora_incident_report_deadlines_month_length(ExpiryYear, ExpiryMonth, MonthLength),
-    DayNumber #> MonthLength.
+classification_end_choice(later, FourHourEnd, _, FourHourEnd) :-
+    implements(eu_reg_2025_301_art_5_2),
+    report_hour_limit(initial_notification_after_late_classification, _LateHours, _LateCitation).
+classification_end_choice(not_later, FourHourEnd, DayLimitEnd, EndBeforeRelief) :-
+    implements(eu_reg_2025_301_art_5_1_a),
+    earlier_end(FourHourEnd, DayLimitEnd, EndBeforeRelief).
 
-end_of_day_minutes(DayOrdinal, EndMinutes) :-
+other_end_before_relief(initial_notification(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), OtherEndBeforeRelief) :-
+    implements(eu_reg_2025_301_art_5_1_a),
+    report_hour_limit(initial_notification_from_classification, ClassificationHours, _ClassificationCitation),
+    report_hour_limit(initial_notification_from_awareness, AwarenessHours, _AwarenessCitation),
+    add_hours_to_moment(ClassificationDate, ClassificationHour, 0, ClassificationHours, FourHourStartEnd),
+    add_hours_to_moment(AwarenessDate, AwarenessHour, 0, AwarenessHours, DayLimitStartEnd),
+    add_hours_to_moment(AwarenessDate, AwarenessHour, AwarenessMinute, AwarenessHours, DayLimitEnd),
+    moment_position(moment(ClassificationDate, ClassificationHour, ClassificationMinute), DayLimitEnd, Position),
+    classification_end_choice(Position, FourHourStartEnd, DayLimitStartEnd, OtherEndBeforeRelief).
+other_end_before_relief(intermediate_report(InitialNotificationDate, InitialNotificationHour, _InitialNotificationMinute), OtherEndBeforeRelief) :-
+    implements(eu_reg_2025_301_art_5_1_b),
+    report_hour_limit(intermediate_report_from_initial_notification, ReportHours, _ReportCitation),
+    add_hours_to_moment(InitialNotificationDate, InitialNotificationHour, 0, ReportHours, OtherEndBeforeRelief).
+
+final_end_before_relief(date(StartYear, StartMonth, StartDay), period_end(date(EndYear, EndMonth, EndDay), ExpiryHour, ExpiryMinute)) :-
+    implements(eu_reg_1971_1182_art_3_2_c),
     implements(eu_reg_1971_1182_art_3_1),
-    EndMinutes #= DayOrdinal * 1440 + 1440.
-
-end_day(EndMinutes, DayOrdinal) :-
-    implements(eu_reg_2025_301_art_5_4),
-    DayOrdinal #= (EndMinutes - 1) // 1440.
-
-noon_minutes(DayOrdinal, NoonMinutes) :-
-    implements(eu_reg_2025_301_art_5_4),
-    NoonMinutes #= DayOrdinal * 1440 + 720.
-
-weekend_t(DayOrdinal, Truth) :-
-    implements(eu_reg_2025_301_art_5_4),
-    WeekdayIndex #= (DayOrdinal - 1) mod 7,
-    weekday_index_weekend(WeekdayIndex, Truth).
-
-weekday_index_weekend(0, false).
-weekday_index_weekend(1, false).
-weekday_index_weekend(2, false).
-weekday_index_weekend(3, false).
-weekday_index_weekend(4, false).
-weekday_index_weekend(5, true).
-weekday_index_weekend(6, true).
-
-non_working_day_t(DayOrdinal, HolidayOrdinals, Truth) :-
-    implements(eu_reg_1971_1182_art_2_2),
-    weekend_t(DayOrdinal, WeekendTruth),
-    memberd_t(DayOrdinal, HolidayOrdinals, HolidayTruth),
-    truth_or(WeekendTruth, HolidayTruth, Truth).
-
-truth_or(true, _, true).
-truth_or(false, Truth, Truth).
-
-next_working_day(DayOrdinal, HolidayOrdinals, NextOrdinal) :-
-    implements(eu_reg_2025_301_art_5_4),
-    Candidate #= DayOrdinal + 1,
-    working_day_from(Candidate, HolidayOrdinals, NextOrdinal).
-
-working_day_from(Candidate, HolidayOrdinals, NextOrdinal) :-
-    non_working_day_t(Candidate, HolidayOrdinals, Truth),
-    working_day_step(Truth, Candidate, HolidayOrdinals, NextOrdinal).
-
-working_day_step(false, Candidate, _, Candidate).
-working_day_step(true, Candidate, HolidayOrdinals, NextOrdinal) :-
-    Following #= Candidate + 1,
-    working_day_from(Following, HolidayOrdinals, NextOrdinal).
-
-first_weekday_after(DayOrdinal, FirstOrdinal) :-
-    next_working_day(DayOrdinal, [], FirstOrdinal).
-
-holiday_view(unknown, _, unknown).
-holiday_view(given(HolidayOrdinals), EndMinutes, DayView) :-
-    end_day(EndMinutes, DayOrdinal),
-    non_working_day_t(DayOrdinal, HolidayOrdinals, Truth),
-    day_view(Truth, DayOrdinal, HolidayOrdinals, DayView).
-
-day_view(false, _, _, working).
-day_view(true, DayOrdinal, HolidayOrdinals, non_working(NextOrdinal)) :-
-    next_working_day(DayOrdinal, HolidayOrdinals, NextOrdinal).
-
-open_day_view(unknown).
-open_day_view(non_working(_)).
-
-relief_outcome(true, _, _, EndMinutes, end(EndMinutes)) :-
-    implements(eu_reg_2025_301_art_5_5).
-relief_outcome(Exclusion, true, _, EndMinutes, end(EndMinutes)) :-
-    implements(eu_reg_2025_301_art_5_6),
-    not_true(Exclusion).
-relief_outcome(Exclusion, Decision, working, EndMinutes, end(EndMinutes)) :-
-    implements(eu_reg_2025_301_art_5_4),
-    not_true(Exclusion),
-    not_true(Decision).
-relief_outcome(absent, Decision, DayView, _, missing(entity_excluded_from_weekend_relief)) :-
-    implements(eu_reg_2025_301_art_5_5),
-    not_true(Decision),
-    open_day_view(DayView).
-relief_outcome(false, absent, DayView, _, missing(competent_authority_decision_notified)) :-
-    implements(eu_reg_2025_301_art_5_6),
-    open_day_view(DayView).
-relief_outcome(false, false, unknown, _, missing(bank_holidays)) :-
-    implements(eu_reg_2025_301_art_5_4).
-relief_outcome(false, false, non_working(NextOrdinal), _, end(NoonMinutes)) :-
-    implements(eu_reg_2025_301_art_5_4),
-    noon_minutes(NextOrdinal, NoonMinutes).
-
-late_view(unknown, _, _, unknown).
-late_view(given(HolidayOrdinals), EndMinutes, SubmissionMinutes, LateView) :-
-    end_day(EndMinutes, DayOrdinal),
-    non_working_day_t(DayOrdinal, HolidayOrdinals, Truth),
-    late_day_view(Truth, DayOrdinal, HolidayOrdinals, SubmissionMinutes, LateView).
-
-late_day_view(false, _, _, _, working).
-late_day_view(true, DayOrdinal, HolidayOrdinals, SubmissionMinutes, LateView) :-
-    next_working_day(DayOrdinal, HolidayOrdinals, NextOrdinal),
-    noon_minutes(NextOrdinal, NoonMinutes),
-    noon_view(SubmissionMinutes, NoonMinutes, LateView).
-
-noon_view(SubmissionMinutes, NoonMinutes, in_relief) :-
-    SubmissionMinutes #=< NoonMinutes.
-noon_view(SubmissionMinutes, NoonMinutes, late) :-
-    SubmissionMinutes #> NoonMinutes.
-
-open_late_view(unknown).
-open_late_view(in_relief).
-
-weekend_fallback(EndMinutes, SubmissionMinutes, Fallback) :-
-    implements(eu_reg_2025_301_art_5_4),
-    end_day(EndMinutes, DayOrdinal),
-    weekend_t(DayOrdinal, WeekendTruth),
-    weekend_fallback_view(WeekendTruth, DayOrdinal, SubmissionMinutes, Fallback).
-
-weekend_fallback_view(false, _, _, missing(bank_holidays)).
-weekend_fallback_view(true, DayOrdinal, SubmissionMinutes, Fallback) :-
-    first_weekday_after(DayOrdinal, FirstOrdinal),
-    noon_minutes(FirstOrdinal, NoonMinutes),
-    fallback_noon(SubmissionMinutes, NoonMinutes, Fallback).
-
-fallback_noon(SubmissionMinutes, NoonMinutes, answer(met)) :-
-    SubmissionMinutes #=< NoonMinutes.
-fallback_noon(SubmissionMinutes, NoonMinutes, missing(bank_holidays)) :-
-    SubmissionMinutes #> NoonMinutes.
-
-relieved_submission_outcome(SubmissionMinutes, EndMinutes, _, _, _, answer(met)) :-
-    implements(eu_reg_2022_2554_art_19_4),
-    SubmissionMinutes #=< EndMinutes.
-relieved_submission_outcome(SubmissionMinutes, EndMinutes, Exclusion, Decision, HolidayState, Outcome) :-
-    implements(eu_reg_2025_301_art_5_4),
-    SubmissionMinutes #> EndMinutes,
-    late_view(HolidayState, EndMinutes, SubmissionMinutes, LateView),
-    weekend_fallback(EndMinutes, SubmissionMinutes, Fallback),
-    relief_deadline_outcome(Exclusion, Decision, LateView, Fallback, Outcome).
-
-relief_deadline_outcome(true, _, _, _, answer(not_met)) :-
-    implements(eu_reg_2025_301_art_5_5).
-relief_deadline_outcome(Exclusion, true, _, _, answer(not_met)) :-
-    implements(eu_reg_2025_301_art_5_6),
-    not_true(Exclusion).
-relief_deadline_outcome(Exclusion, Decision, working, _, answer(not_met)) :-
-    implements(eu_reg_2025_301_art_5_4),
-    not_true(Exclusion),
-    not_true(Decision).
-relief_deadline_outcome(Exclusion, Decision, late, _, answer(not_met)) :-
-    implements(eu_reg_2025_301_art_5_4),
-    not_true(Exclusion),
-    not_true(Decision).
-relief_deadline_outcome(absent, Decision, LateView, _, missing(entity_excluded_from_weekend_relief)) :-
-    implements(eu_reg_2025_301_art_5_5),
-    not_true(Decision),
-    open_late_view(LateView).
-relief_deadline_outcome(false, absent, LateView, _, missing(competent_authority_decision_notified)) :-
-    implements(eu_reg_2025_301_art_5_6),
-    open_late_view(LateView).
-relief_deadline_outcome(false, false, unknown, Fallback, Fallback) :-
-    implements(eu_reg_2025_301_art_5_4).
-relief_deadline_outcome(false, false, in_relief, _, answer(met)) :-
-    implements(eu_reg_2025_301_art_5_4).
-
-final_period_outcome(working, EndMinutes, end(EndMinutes)) :-
-    implements(eu_reg_2025_301_art_5_4).
-final_period_outcome(unknown, _, missing(bank_holidays)) :-
-    implements(eu_reg_2025_301_art_5_4).
-final_period_outcome(non_working(NextOrdinal), _, end(NoonMinutes)) :-
     implements(eu_reg_1971_1182_art_1),
+    implements(eu_reg_1971_1182_art_3_2),
     implements(eu_reg_1971_1182_art_3_4),
-    noon_minutes(NextOrdinal, NoonMinutes).
+    final_report_period_months(PeriodMonths, _PeriodCitation),
+    period_day_expiry(ExpiryHour, ExpiryMinute, _ExpiryCitation),
+    MonthIndex #= StartYear * 12 + StartMonth - 1 + PeriodMonths,
+    EndYear #= MonthIndex // 12,
+    EndMonth #= MonthIndex mod 12 + 1,
+    month_length(EndYear, EndMonth, MonthDays),
+    day_in_last_month(StartDay, MonthDays, EndDay).
 
-final_submission_outcome(SubmissionMinutes, EndMinutes, _, answer(met)) :-
-    implements(eu_reg_2025_301_art_5_1_c),
-    SubmissionMinutes #=< EndMinutes.
-final_submission_outcome(SubmissionMinutes, EndMinutes, HolidayState, Outcome) :-
+day_in_last_month(StartDay, MonthDays, StartDay) :-
+    implements(eu_reg_1971_1182_art_3_2_c),
+    StartDay #=< MonthDays.
+day_in_last_month(StartDay, MonthDays, MonthDays) :-
+    implements(eu_reg_1971_1182_art_3_2_c),
+    StartDay #> MonthDays.
+
+moment_position(moment(MomentDate, MomentHour, MomentMinute), PeriodEnd, not_later) :-
+    implements(eu_reg_2025_301_art_5_1),
+    moment_not_later_than(MomentDate, MomentHour, MomentMinute, PeriodEnd).
+moment_position(moment(MomentDate, MomentHour, MomentMinute), PeriodEnd, later) :-
+    implements(eu_reg_2025_301_art_5_1),
+    moment_later_than(MomentDate, MomentHour, MomentMinute, PeriodEnd).
+
+end_day(period_end(LimitDay, _EndHour, _EndMinute), LimitDay).
+
+noon_end(WorkingDay, period_end(WorkingDay, NoonHour, NoonMinute)) :-
     implements(eu_reg_2025_301_art_5_4),
-    SubmissionMinutes #> EndMinutes,
-    late_view(HolidayState, EndMinutes, SubmissionMinutes, LateView),
-    weekend_fallback(EndMinutes, SubmissionMinutes, Fallback),
-    final_late_outcome(LateView, Fallback, Outcome).
+    weekend_relief_deadline_time(NoonHour, NoonMinute, _NoonCitation).
 
-final_late_outcome(working, _, answer(not_met)) :-
+key_state(Profile, ProfileKey, absent) :-
+    profile_lacks(Profile, ProfileKey).
+key_state(Profile, ProfileKey, present(Value)) :-
+    profile_get(Profile, ProfileKey, Value).
+
+report_fact_key_states(initial_notification(_, _, _, _, _, _), Profile, ExcludedState, DecisionState) :-
+    implements(eu_reg_2025_301_art_5_5),
+    implements(eu_reg_2025_301_art_5_6),
+    key_state(Profile, entity_excluded_from_weekend_relief, ExcludedState),
+    key_state(Profile, competent_authority_decision_notified, DecisionState).
+report_fact_key_states(intermediate_report(_, _, _), Profile, ExcludedState, DecisionState) :-
+    implements(eu_reg_2025_301_art_5_5),
+    implements(eu_reg_2025_301_art_5_6),
+    key_state(Profile, entity_excluded_from_weekend_relief, ExcludedState),
+    key_state(Profile, competent_authority_decision_notified, DecisionState).
+report_fact_key_states(final_report(_), _, not_engaged, not_engaged) :-
     implements(eu_reg_2025_301_art_5_4).
-final_late_outcome(late, _, answer(not_met)) :-
-    implements(eu_reg_2025_301_art_5_4).
-final_late_outcome(in_relief, _, answer(met)) :-
-    implements(eu_reg_2025_301_art_5_4).
-final_late_outcome(unknown, Fallback, Fallback) :-
-    implements(eu_reg_2025_301_art_5_4).
 
-moment_minutes(moment(date(CalendarYear, MonthNumber, DayNumber), HourOfDay, MinuteOfHour), Minutes) :-
-    days_from_civil(CalendarYear, MonthNumber, DayNumber, DayOrdinal),
-    Minutes #= DayOrdinal * 1440 + HourOfDay * 60 + MinuteOfHour.
+not_true_state(absent).
+not_true_state(present(false)).
+not_true_state(not_engaged).
 
-period_end_of(EndMinutes, period_end(date(CalendarYear, MonthNumber, DayNumber), HourOfDay, MinuteOfHour)) :-
-    implements(eu_reg_2022_2554_art_19_4),
-    DayOrdinal #= (EndMinutes - 1) // 1440,
-    MinuteOfDay #= (EndMinutes - 1) mod 1440 + 1,
-    HourOfDay #= MinuteOfDay // 60,
-    MinuteOfHour #= MinuteOfDay mod 60,
-    civil_from_days(DayOrdinal, CalendarYear, MonthNumber, DayNumber).
+relief_open_state(present(false)).
+relief_open_state(not_engaged).
 
-date_ordinal(date(CalendarYear, MonthNumber, DayNumber), DayOrdinal) :-
-    days_from_civil(CalendarYear, MonthNumber, DayNumber, DayOrdinal).
+relief_outcome_for(Report, Profile, EndBeforeRelief, Outcome) :-
+    report_fact_key_states(Report, Profile, ExcludedState, DecisionState),
+    key_state(Profile, bank_holidays, HolidayState),
+    end_day(EndBeforeRelief, LimitDay),
+    day_status(HolidayState, LimitDay, DayStatus),
+    relief_route(ExcludedState, DecisionState, DayStatus, Outcome).
 
-days_from_civil(CalendarYear, MonthNumber, DayNumber, DayOrdinal) :-
-    march_year(CalendarYear, MonthNumber, MarchYear, MarchMonth),
-    EraIndex #= MarchYear // 400,
-    YearOfEra #= MarchYear - EraIndex * 400,
-    DayOfYear #= (153 * MarchMonth + 2) // 5 + DayNumber - 1,
-    DayOfEra #= YearOfEra * 365 + YearOfEra // 4 - YearOfEra // 100 + DayOfYear,
-    DayOrdinal #= EraIndex * 146097 + DayOfEra - 305.
+day_status(absent, _, unknown).
+day_status(present(Holidays), LimitDay, DayStatus) :-
+    implements(eu_reg_2025_301_art_5_4),
+    non_working_day_t(LimitDay, Holidays, IsNonWorkingDay),
+    day_status_from(IsNonWorkingDay, LimitDay, Holidays, DayStatus).
 
-march_year(CalendarYear, MonthNumber, CalendarYear, MarchMonth) :-
-    MonthNumber #> 2,
-    MarchMonth #= MonthNumber - 3.
-march_year(CalendarYear, MonthNumber, MarchYear, MarchMonth) :-
-    MonthNumber #< 3,
-    MarchYear #= CalendarYear - 1,
-    MarchMonth #= MonthNumber + 9.
+day_status_from(false, _, _, working).
+day_status_from(true, LimitDay, Holidays, non_working(NextWorkingDay)) :-
+    implements(eu_reg_2025_301_art_5_4),
+    next_working_day(LimitDay, Holidays, NextWorkingDay).
 
-civil_from_days(DayOrdinal, CalendarYear, MonthNumber, DayNumber) :-
-    ShiftedDays #= DayOrdinal + 305,
-    EraIndex #= ShiftedDays // 146097,
-    DayOfEra #= ShiftedDays - EraIndex * 146097,
-    YearOfEra #= (DayOfEra - DayOfEra // 1460 + DayOfEra // 36524 - DayOfEra // 146096) // 365,
-    DayOfYear #= DayOfEra - (365 * YearOfEra + YearOfEra // 4 - YearOfEra // 100),
-    MarchMonth #= (5 * DayOfYear + 2) // 153,
-    DayNumber #= DayOfYear - (153 * MarchMonth + 2) // 5 + 1,
-    MarchYear #= YearOfEra + EraIndex * 400,
-    calendar_month(MarchYear, MarchMonth, CalendarYear, MonthNumber).
+unsettled_day(unknown).
+unsettled_day(non_working(_NextWorkingDay)).
 
-calendar_month(MarchYear, MarchMonth, MarchYear, MonthNumber) :-
-    MarchMonth #< 10,
-    MonthNumber #= MarchMonth + 3.
-calendar_month(MarchYear, MarchMonth, CalendarYear, MonthNumber) :-
-    MarchMonth #>= 10,
-    MonthNumber #= MarchMonth - 9,
-    CalendarYear #= MarchYear + 1.
+relief_route(present(true), _, _, no_relief) :-
+    implements(eu_reg_2025_301_art_5_5).
+relief_route(ExcludedState, present(true), _, no_relief) :-
+    implements(eu_reg_2025_301_art_5_6),
+    not_true_state(ExcludedState).
+relief_route(ExcludedState, DecisionState, working, no_relief) :-
+    implements(eu_reg_2025_301_art_5_4),
+    not_true_state(ExcludedState),
+    not_true_state(DecisionState).
+relief_route(absent, DecisionState, DayStatus, missing(entity_excluded_from_weekend_relief)) :-
+    implements(eu_reg_2025_301_art_5_5),
+    not_true_state(DecisionState),
+    unsettled_day(DayStatus).
+relief_route(ExcludedState, absent, DayStatus, missing(competent_authority_decision_notified)) :-
+    implements(eu_reg_2025_301_art_5_6),
+    relief_open_state(ExcludedState),
+    unsettled_day(DayStatus).
+relief_route(ExcludedState, DecisionState, unknown, missing(bank_holidays)) :-
+    implements(eu_reg_2025_301_art_5_4),
+    relief_open_state(ExcludedState),
+    relief_open_state(DecisionState).
+relief_route(ExcludedState, DecisionState, non_working(NextWorkingDay), relief(NextWorkingDay)) :-
+    implements(eu_reg_2025_301_art_5_4),
+    relief_open_state(ExcludedState),
+    relief_open_state(DecisionState).
 
-decide_dora_incident_report_deadlines(initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations).
-decide_dora_incident_report_deadlines(initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations).
-decide_dora_incident_report_deadlines(intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations).
-decide_dora_incident_report_deadlines(intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute, Result, Citations).
-decide_dora_incident_report_deadlines(final_report_period_end(Profile, LatestIntermediateReportDate), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    final_report_period_end(Profile, LatestIntermediateReportDate, Result, Citations).
-decide_dora_incident_report_deadlines(final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute), dora_incident_report_deadlines_verdict(Result, Citations)) :-
-    final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute, Result, Citations).
+holiday_standing(absent, _, _, unknown).
+holiday_standing(present(Holidays), LimitDay, Moment, Standing) :-
+    implements(eu_reg_2025_301_art_5_4),
+    day_status(present(Holidays), LimitDay, DayStatus),
+    standing_from_day(DayStatus, Moment, Standing).
+
+standing_from_day(working, _, settled_late).
+standing_from_day(non_working(NextWorkingDay), Moment, Standing) :-
+    implements(eu_reg_2025_301_art_5_4),
+    noon_end(NextWorkingDay, NoonEnd),
+    moment_position(Moment, NoonEnd, Position),
+    standing_from_position(Position, Standing).
+
+standing_from_position(not_later, in_time).
+standing_from_position(later, settled_late).
+
+unsettled_standing(unknown).
+unsettled_standing(in_time).
+
+deadline_route(present(true), _, _, _, _, not_met) :-
+    implements(eu_reg_2025_301_art_5_5).
+deadline_route(ExcludedState, present(true), _, _, _, not_met) :-
+    implements(eu_reg_2025_301_art_5_6),
+    not_true_state(ExcludedState).
+deadline_route(ExcludedState, DecisionState, settled_late, _, _, not_met) :-
+    implements(eu_reg_2025_301_art_5_4),
+    not_true_state(ExcludedState),
+    not_true_state(DecisionState).
+deadline_route(absent, DecisionState, Standing, _, _, missing(entity_excluded_from_weekend_relief)) :-
+    implements(eu_reg_2025_301_art_5_5),
+    not_true_state(DecisionState),
+    unsettled_standing(Standing).
+deadline_route(ExcludedState, absent, Standing, _, _, missing(competent_authority_decision_notified)) :-
+    implements(eu_reg_2025_301_art_5_6),
+    relief_open_state(ExcludedState),
+    unsettled_standing(Standing).
+deadline_route(ExcludedState, DecisionState, unknown, LimitDay, Moment, Outcome) :-
+    implements(eu_reg_2025_301_art_5_4),
+    relief_open_state(ExcludedState),
+    relief_open_state(DecisionState),
+    weekend_fallback(LimitDay, Moment, Outcome).
+deadline_route(ExcludedState, DecisionState, in_time, _, _, met) :-
+    implements(eu_reg_2025_301_art_5_4),
+    relief_open_state(ExcludedState),
+    relief_open_state(DecisionState).
+
+weekend_fallback(LimitDay, Moment, Outcome) :-
+    implements(eu_reg_2025_301_art_5_4),
+    weekend_day_t(LimitDay, IsWeekendDay),
+    weekend_fallback_from(IsWeekendDay, LimitDay, Moment, Outcome).
+
+weekend_fallback_from(false, _, _, missing(bank_holidays)).
+weekend_fallback_from(true, LimitDay, Moment, Outcome) :-
+    implements(eu_reg_2025_301_art_5_4),
+    first_weekday_after(LimitDay, FirstWeekday),
+    noon_end(FirstWeekday, NoonEnd),
+    moment_position(Moment, NoonEnd, Position),
+    fallback_from_position(Position, Outcome).
+
+fallback_from_position(not_later, met).
+fallback_from_position(later, missing(bank_holidays)).
+
+decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, Citations)) :-
+    request_answer(Request, Status, Citations).
+
+request_answer(initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Status, Citations) :-
+    initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Status, Citations).
+request_answer(initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute), Status, Citations) :-
+    initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute, Status, Citations).
+request_answer(intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Status, Citations) :-
+    intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Status, Citations).
+request_answer(intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute), Status, Citations) :-
+    intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, SubmissionDate, SubmissionHour, SubmissionMinute, Status, Citations).
+request_answer(final_report_period_end(Profile, LatestIntermediateReportDate), Status, Citations) :-
+    final_report_period_end(Profile, LatestIntermediateReportDate, Status, Citations).
+request_answer(final_report_deadline_met(Profile, LatestIntermediateReportDate, SubmissionDate, SubmissionHour, SubmissionMinute), Status, Citations) :-
+    final_report_deadline_met(Profile, LatestIntermediateReportDate, SubmissionDate, SubmissionHour, SubmissionMinute, Status, Citations).
+request_answer(notification_period_end_other_reading(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Status, Citations) :-
+    notification_period_end_other_reading(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, _Reading, Status, Citations).
+request_answer(notification_period_end_other_reading(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Status, Citations) :-
+    notification_period_end_other_reading(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, _Reading, Status, Citations).
+request_answer(initial_notification_delay_notice_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute), Status, Citations) :-
+    initial_notification_delay_notice_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Status, Citations).
+request_answer(initial_notification_delay_notice_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, NoticeDate, NoticeHour, NoticeMinute), Status, Citations) :-
+    initial_notification_delay_notice_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, NoticeDate, NoticeHour, NoticeMinute, Status, Citations).
+request_answer(intermediate_report_delay_notice_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute), Status, Citations) :-
+    intermediate_report_delay_notice_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Status, Citations).
+request_answer(intermediate_report_delay_notice_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, NoticeDate, NoticeHour, NoticeMinute), Status, Citations) :-
+    intermediate_report_delay_notice_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, NoticeDate, NoticeHour, NoticeMinute, Status, Citations).
+request_answer(final_report_delay_notice_period_end(Profile, LatestIntermediateReportDate), Status, Citations) :-
+    final_report_delay_notice_period_end(Profile, LatestIntermediateReportDate, Status, Citations).
+request_answer(final_report_delay_notice_deadline_met(Profile, LatestIntermediateReportDate, NoticeDate, NoticeHour, NoticeMinute), Status, Citations) :-
+    final_report_delay_notice_deadline_met(Profile, LatestIntermediateReportDate, NoticeDate, NoticeHour, NoticeMinute, Status, Citations).
+request_answer(delay_notice_duty_content(Profile), Status, Citations) :-
+    delay_notice_duty_content(Profile, Status, Citations).
 
 dora_incident_report_deadlines_status(Request, Status) :-
-    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Result, _Citations)),
-    result_status(Result, Status).
+    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, _Citations)).
 
-result_status(met, met).
-result_status(not_met, not_met).
-result_status(ends(_), ends).
-result_status(indeterminate(_), indeterminate).
-result_status(input_problems(_), input_problems).
-
-dora_incident_report_deadlines_checklist(Request, [item(Step, Result, Citations)]) :-
-    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Result, Citations)),
-    functor(Request, Step, _).
+dora_incident_report_deadlines_checklist(Request, [item(QueryName, Status, Citations)]) :-
+    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, Citations)),
+    functor(Request, QueryName, _InputCount).
 
 dora_incident_report_deadlines_decision_resolvable(Request) :-
-    dora_incident_report_deadlines_status(Request, Status),
+    decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, _Citations)),
     final_status(Status).
 
+final_status(ends(_PeriodEnd)).
 final_status(met).
 final_status(not_met).
-final_status(ends).
+final_status(duties(_DutyList)).
 
-sample_profile(no_exclusion, [attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])]).
-sample_profile(excluded_entity, [attribute(entity_excluded_from_weekend_relief, true), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])]).
-sample_profile(exclusion_unknown, [attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])]).
-sample_profile(decision_unknown, [attribute(entity_excluded_from_weekend_relief, false), attribute(bank_holidays, [])]).
-sample_profile(holidays_unknown, [attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false)]).
-sample_profile(decision_notified, [attribute(competent_authority_decision_notified, true), attribute(bank_holidays, [])]).
-sample_profile(monday_holiday, [attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [date(2025, 3, 10)])]).
-sample_profile(new_year_holiday, [attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [date(2026, 1, 1)])]).
-sample_profile(holidays_only, [attribute(bank_holidays, [])]).
-sample_profile(excluded_with_holidays, [attribute(entity_excluded_from_weekend_relief, true), attribute(bank_holidays, [])]).
+test(intermediate_report_end_to_the_minute) :-
+    findall(Result - Citations, intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 10, 30, Result, Citations), Answers),
+    Answers == [ends(period_end(date(2025, 12, 4), 10, 30)) - [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]].
+test(intermediate_report_other_reading_from_the_start_of_the_hour) :-
+    findall(Reading - Result, notification_period_end_other_reading([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 10, 30, Reading, Result, _Citations), Answers),
+    Answers == [drafters_reading(start_of_hour) - ends(period_end(date(2025, 12, 4), 10, 0))].
+test(other_reading_just_after_midnight_is_the_day_before) :-
+    notification_period_end_other_reading([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 2), 0, 30, drafters_reading(start_of_hour), ends(period_end(date(2025, 12, 4), 24, 0)), _Citations).
+test(a_weekday_end_with_an_empty_profile_names_the_exclusion) :-
+    intermediate_report_period_end([], date(2025, 12, 1), 10, 30, indeterminate([entity_excluded_from_weekend_relief]), []).
+test(a_saturday_end_moves_to_noon_of_monday) :-
+    intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 3), 9, 15, ends(period_end(date(2025, 12, 8), 12, 0)), _Citations).
+test(an_excluded_entity_keeps_the_saturday_end) :-
+    intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, true)], date(2025, 12, 3), 9, 15, ends(period_end(date(2025, 12, 6), 9, 15)), _Citations).
+test(a_saturday_end_without_holidays_names_the_list) :-
+    intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false)], date(2025, 12, 3), 9, 15, indeterminate([bank_holidays]), []).
+test(by_noon_of_the_first_weekday_is_met_whatever_the_holidays) :-
+    intermediate_report_deadline_met([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false)], date(2025, 12, 3), 9, 15, date(2025, 12, 8), 11, 0, met, _Citations).
+test(after_noon_of_the_next_working_day_is_not_met) :-
+    intermediate_report_deadline_met([attribute(bank_holidays, [])], date(2025, 12, 3), 9, 15, date(2025, 12, 8), 12, 1, not_met, _Citations).
+test(after_noon_of_the_next_working_day_is_not_met_alone) :-
+    findall(Result, intermediate_report_deadline_met([attribute(bank_holidays, [])], date(2025, 12, 3), 9, 15, date(2025, 12, 8), 12, 1, Result, _Citations), Results),
+    Results == [not_met].
+test(initial_notification_four_hours_from_classification) :-
+    initial_notification_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 1), 10, 20, ends(period_end(date(2025, 12, 1), 14, 20)), [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)]).
+test(initial_notification_other_reading_four_hours) :-
+    notification_period_end_other_reading([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 1), 10, 20, drafters_reading(start_of_hour), ends(period_end(date(2025, 12, 1), 14, 0)), _Citations).
+test(a_late_classification_keeps_only_four_hours) :-
+    initial_notification_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 2), 9, 0, ends(period_end(date(2025, 12, 2), 13, 0)), _Citations).
+test(the_twenty_four_hours_cut_the_four_hours_short) :-
+    initial_notification_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 2), 7, 0, ends(period_end(date(2025, 12, 2), 8, 0)), _Citations).
+test(twenty_four_hours_and_one_minute_is_not_met) :-
+    initial_notification_deadline_met([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 2), 7, 0, date(2025, 12, 2), 8, 1, not_met, _Citations).
+test(twenty_three_hours_fifty_minutes_is_met) :-
+    initial_notification_deadline_met([], date(2025, 12, 1), 8, 0, date(2025, 12, 2), 7, 0, date(2025, 12, 2), 7, 50, met, _Citations).
+test(final_report_month_ends_on_the_last_day_of_february) :-
+    final_report_period_end([attribute(bank_holidays, [])], date(2025, 1, 31), ends(period_end(date(2025, 2, 28), 24, 0)), [cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4)]).
+test(final_report_ignores_the_fact_keys) :-
+    final_report_period_end([attribute(entity_excluded_from_weekend_relief, true), attribute(bank_holidays, [date(2025, 4, 15)])], date(2025, 3, 15), ends(period_end(date(2025, 4, 16), 12, 0)), _Citations).
+test(final_report_without_holidays_names_the_list) :-
+    final_report_period_end([], date(2025, 1, 31), indeterminate([bank_holidays]), []).
+test(final_report_at_midnight_is_met) :-
+    final_report_deadline_met([], date(2025, 1, 31), date(2025, 3, 1), 0, 0, met, _Citations).
+test(final_report_one_minute_later_is_not_met) :-
+    final_report_deadline_met([attribute(bank_holidays, [])], date(2025, 1, 31), date(2025, 3, 1), 0, 1, not_met, _Citations).
+test(final_report_month_reaches_the_year_10000) :-
+    final_end_before_relief(date(9999, 12, 31), period_end(date(10000, 1, 31), 24, 0)).
+test(final_report_month_in_a_leap_year) :-
+    final_end_before_relief(date(2028, 1, 31), period_end(date(2028, 2, 29), 24, 0)).
+test(delay_notice_end_is_the_report_end_with_article_5_3) :-
+    initial_notification_delay_notice_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 1), 8, 0, date(2025, 12, 1), 10, 20, ends(period_end(date(2025, 12, 1), 14, 20)), [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4), cite(eu_reg_2025_301_art_5_3)]).
+test(delay_notice_by_noon_of_the_next_working_day_is_met) :-
+    intermediate_report_delay_notice_deadline_met([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 3), 9, 15, date(2025, 12, 8), 12, 0, met, _Citations).
+test(delay_notice_duty_content_in_order) :-
+    findall(Result - Citations, delay_notice_duty_content([], Result, Citations), Answers),
+    Answers == [duties([inform_competent_authority_of_inability, explain_reasons_for_delay]) - [cite(eu_reg_2025_301_art_5_3)]].
+test(argument_problems_follow_in_order) :-
+    intermediate_report_period_end([], date(2025, 2, 29), 24, 5, input_problems([wrong_type(initial_notification_date), wrong_type(initial_notification_hour)]), []).
+test(a_profile_that_is_not_a_list_keeps_the_reading) :-
+    notification_period_end_other_reading(not_a_list, date(2025, 12, 1), 10, 30, drafters_reading(start_of_hour), input_problems([wrong_type(profile)]), []).
+test(the_facade_routes_a_request) :-
+    decide_dora_incident_report_deadlines(final_report_period_end([attribute(bank_holidays, [])], date(2025, 1, 31)), dora_incident_report_deadlines_verdict(ends(period_end(date(2025, 2, 28), 24, 0)), _Citations)).
+test(the_result_constructors_hold_their_pinned_shapes) :-
+    ends(period_end(date(2025, 2, 28), 24, 0)),
+    drafters_reading(start_of_hour),
+    duties([inform_competent_authority_of_inability, explain_reasons_for_delay]).
 
-test(day_numbers_agree_with_native_datetime) :-
-    days_from_civil(2025, 3, 7, OwnOrdinal),
-    OwnOrdinal =:= 739317.
-test(the_first_day_is_ordinal_one) :-
-    days_from_civil(1, 1, 1, DayOrdinal),
-    DayOrdinal =:= 1.
-test(day_numbers_round_trip_over_a_leap_day) :-
-    days_from_civil(2028, 2, 29, DayOrdinal),
-    civil_from_days(DayOrdinal, CalendarYear, MonthNumber, DayNumber),
-    CalendarYear == 2028,
-    MonthNumber == 2,
-    DayNumber == 29.
-test(the_eighth_of_march_2025_is_a_saturday) :-
-    days_from_civil(2025, 3, 8, DayOrdinal),
-    weekend_t(DayOrdinal, true).
-test(the_seventh_of_march_2025_is_not_a_weekend_day) :-
-    days_from_civil(2025, 3, 7, DayOrdinal),
-    weekend_t(DayOrdinal, false).
-test(initial_notification_cut_short_by_the_day_limit) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 4), 8, 0, Result, Citations),
-    Result == ends(period_end(date(2025, 3, 4), 10, 0)),
-    sort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)].
-test(initial_notification_late_classification_keeps_four_hours) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 5), 9, 0, Result, _),
-    Result == ends(period_end(date(2025, 3, 5), 13, 0)).
-test(initial_notification_weekend_end_moves_to_monday_noon) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == ends(period_end(date(2025, 3, 10), 12, 0)).
-test(initial_notification_excluded_entity_keeps_the_saturday_end) :-
-    sample_profile(excluded_entity, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == ends(period_end(date(2025, 3, 8), 0, 30)).
-test(initial_notification_authority_decision_settles_before_the_exclusion) :-
-    sample_profile(decision_notified, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == ends(period_end(date(2025, 3, 8), 0, 30)).
-test(initial_notification_names_the_absent_exclusion) :-
-    sample_profile(exclusion_unknown, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, Citations),
-    Result == indeterminate([entity_excluded_from_weekend_relief]),
-    Citations == [].
-test(initial_notification_names_the_absent_decision) :-
-    sample_profile(decision_unknown, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == indeterminate([competent_authority_decision_notified]).
-test(initial_notification_names_the_absent_holidays) :-
-    sample_profile(holidays_unknown, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == indeterminate([bank_holidays]).
-test(initial_notification_working_day_needs_no_fact_key) :-
-    sample_profile(holidays_only, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 10, 0, Result, _),
-    Result == ends(period_end(date(2025, 3, 3), 14, 0)).
-test(initial_notification_monday_holiday_moves_to_tuesday_noon) :-
-    sample_profile(monday_holiday, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, Result, _),
-    Result == ends(period_end(date(2025, 3, 11), 12, 0)).
-test(initial_notification_midnight_end_is_written_as_twenty_four_hundred) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 0, 0, date(2025, 3, 7), 20, 0, Result, _),
-    Result == ends(period_end(date(2025, 3, 7), 24, 0)).
-test(initial_notification_end_may_reach_the_year_ten_thousand) :-
-    sample_profile(excluded_entity, Profile),
-    initial_notification_period_end(Profile, date(9999, 12, 31), 23, 0, date(9999, 12, 31), 23, 0, ends(period_end(EndDate, HourOfDay, MinuteOfHour)), _),
-    EndDate = date(CalendarYear, MonthNumber, DayNumber),
-    CalendarYear =:= 10000,
-    MonthNumber =:= 1,
-    DayNumber =:= 1,
-    HourOfDay =:= 3,
-    MinuteOfHour =:= 0.
-test(initial_notification_on_the_end_is_met) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 14, 0, Result, Citations),
-    Result == met,
-    sort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)].
-test(initial_notification_one_minute_late_is_not_met) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 14, 1, Result, _),
-    Result == not_met.
-test(initial_notification_by_monday_noon_is_met) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 11, 59, Result, _),
-    Result == met.
-test(initial_notification_after_monday_noon_is_not_met) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 12, 1, Result, _),
-    Result == not_met.
-test(initial_notification_excluded_entity_on_saturday_is_not_met) :-
-    sample_profile(excluded_entity, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 8), 1, 0, Result, _),
-    Result == not_met.
-test(initial_notification_by_first_weekday_noon_needs_no_holidays) :-
-    sample_profile(holidays_unknown, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 11, 0, Result, _),
-    Result == met.
-test(initial_notification_after_first_weekday_noon_names_the_holidays) :-
-    sample_profile(holidays_unknown, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 13, 0, Result, Citations),
-    Result == indeterminate([bank_holidays]),
-    Citations == [].
-test(initial_notification_late_on_the_holidays_given_settles_before_the_exclusion) :-
-    sample_profile(exclusion_unknown, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 13, 0, Result, _),
-    Result == not_met.
-test(initial_notification_in_relief_names_the_exclusion) :-
-    sample_profile(exclusion_unknown, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 11, 0, Result, _),
-    Result == indeterminate([entity_excluded_from_weekend_relief]).
-test(initial_notification_deadline_has_exactly_one_answer) :-
-    sample_profile(exclusion_unknown, Profile),
-    findall(Result - Citations, initial_notification_deadline_met(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, date(2025, 3, 10), 11, 0, Result, Citations), Answers),
-    length(Answers, 1).
-test(intermediate_report_crosses_the_year_end) :-
-    sample_profile(no_exclusion, Profile),
-    intermediate_report_period_end(Profile, date(2025, 12, 29), 23, 0, Result, Citations),
-    Result == ends(period_end(date(2026, 1, 1), 23, 0)),
-    sort(Citations, Sorted),
-    Sorted == [cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)].
-test(intermediate_report_new_year_holiday_moves_to_friday_noon) :-
-    sample_profile(new_year_holiday, Profile),
-    intermediate_report_period_end(Profile, date(2025, 12, 29), 23, 0, Result, _),
-    Result == ends(period_end(date(2026, 1, 2), 12, 0)).
-test(intermediate_report_by_friday_noon_is_met) :-
-    sample_profile(new_year_holiday, Profile),
-    intermediate_report_deadline_met(Profile, date(2025, 12, 29), 23, 0, date(2026, 1, 2), 12, 0, Result, _),
-    Result == met.
-test(intermediate_report_after_friday_noon_is_not_met) :-
-    sample_profile(new_year_holiday, Profile),
-    intermediate_report_deadline_met(Profile, date(2025, 12, 29), 23, 0, date(2026, 1, 2), 12, 1, Result, _),
-    Result == not_met.
-test(final_report_end_of_february) :-
-    sample_profile(holidays_only, Profile),
-    final_report_period_end(Profile, date(2025, 1, 31), Result, Citations),
-    Result == ends(period_end(date(2025, 2, 28), 24, 0)),
-    sort(Citations, Sorted),
-    Sorted == [cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_2025_301_art_5_4)].
-test(final_report_leap_february) :-
-    sample_profile(holidays_only, Profile),
-    final_report_period_end(Profile, date(2028, 1, 31), Result, _),
-    Result == ends(period_end(date(2028, 2, 29), 24, 0)).
-test(final_report_same_day_number) :-
-    sample_profile(holidays_only, Profile),
-    final_report_period_end(Profile, date(2025, 3, 15), Result, _),
-    Result == ends(period_end(date(2025, 4, 15), 24, 0)).
-test(final_report_sunday_end_moves_to_monday_noon) :-
-    sample_profile(holidays_only, Profile),
-    final_report_period_end(Profile, date(2025, 5, 1), Result, _),
-    Result == ends(period_end(date(2025, 6, 2), 12, 0)).
-test(final_report_never_reads_the_fact_keys) :-
-    sample_profile(excluded_with_holidays, Profile),
-    final_report_period_end(Profile, date(2025, 5, 1), Result, _),
-    Result == ends(period_end(date(2025, 6, 2), 12, 0)).
-test(final_report_december_rolls_into_january) :-
-    sample_profile(holidays_only, Profile),
-    final_report_period_end(Profile, date(2025, 12, 31), Result, _),
-    Result == ends(period_end(date(2026, 2, 2), 12, 0)).
-test(final_report_without_holidays_is_indeterminate) :-
-    final_report_period_end([], date(2025, 3, 15), Result, Citations),
-    Result == indeterminate([bank_holidays]),
-    Citations == [].
-test(final_report_on_the_end_instant_is_met) :-
-    sample_profile(holidays_only, Profile),
-    final_report_deadline_met(Profile, date(2025, 5, 1), date(2025, 6, 2), 0, 0, Result, _),
-    Result == met.
-test(final_report_after_monday_noon_is_not_met) :-
-    sample_profile(holidays_only, Profile),
-    final_report_deadline_met(Profile, date(2025, 5, 1), date(2025, 6, 2), 13, 0, Result, _),
-    Result == not_met.
-test(final_report_by_monday_noon_needs_no_holidays) :-
-    final_report_deadline_met([], date(2025, 5, 1), date(2025, 6, 2), 11, 0, Result, _),
-    Result == met.
-test(final_report_after_monday_noon_without_holidays_names_them) :-
-    final_report_deadline_met([], date(2025, 5, 1), date(2025, 6, 2), 13, 0, Result, _),
-    Result == indeterminate([bank_holidays]).
-test(an_hour_of_twenty_four_is_an_input_problem) :-
-    initial_notification_period_end([], date(2025, 3, 3), 24, 0, date(2025, 3, 3), 10, 0, Result, Citations),
-    Result == input_problems([wrong_type(awareness_hour)]),
-    Citations == [].
-test(a_non_integer_hour_is_an_input_problem) :-
-    initial_notification_period_end([], date(2025, 3, 3), 10, 0, date(2025, 3, 3), true, 0, Result, _),
-    Result == input_problems([wrong_type(classification_hour)]).
-test(profile_problems_come_before_argument_problems) :-
-    initial_notification_period_end([foo], date(2025, 2, 29), 10, 0, date(2025, 3, 3), 10, 0, Result, _),
-    Result == input_problems([wrong_type(profile), wrong_type(awareness_date)]).
-test(an_unknown_key_and_a_bad_date) :-
-    findall(Result, final_report_period_end([attribute(colour, red)], date(2025, 2, 29), Result, _), Answers),
-    Answers == [input_problems([unknown_key(colour), wrong_type(latest_intermediate_report_date)])].
-test(an_unbound_minute_is_an_input_problem) :-
-    final_report_deadline_met([], date(2025, 1, 31), date(2025, 2, 1), 10, _, Result, _),
-    Result == input_problems([wrong_type(final_report_minute)]).
-test(a_minute_of_sixty_is_an_input_problem) :-
-    intermediate_report_period_end([], date(2025, 3, 3), 10, 60, Result, _),
-    Result == input_problems([wrong_type(initial_notification_minute)]).
-test(facade_gives_the_final_report_end) :-
-    sample_profile(holidays_only, Profile),
-    decide_dora_incident_report_deadlines(final_report_period_end(Profile, date(2025, 3, 15)), dora_incident_report_deadlines_verdict(Result, _)),
-    Result == ends(period_end(date(2025, 4, 15), 24, 0)).
-test(status_projects_the_functor) :-
-    sample_profile(holidays_only, Profile),
-    dora_incident_report_deadlines_status(final_report_period_end(Profile, date(2025, 3, 15)), Status),
-    Status == ends.
-test(checklist_has_one_row) :-
-    dora_incident_report_deadlines_checklist(final_report_period_end([], date(2025, 3, 15)), Items),
-    Items == [item(final_report_period_end, indeterminate([bank_holidays]), [])].
-test(a_final_request_is_resolvable) :-
-    sample_profile(holidays_only, Profile),
-    dora_incident_report_deadlines_decision_resolvable(final_report_period_end(Profile, date(2025, 3, 15))).
-
-test(the_seventh_of_march_2025_is_not_a_weekend_day_positive_pair, fail) :-
-    days_from_civil(2025, 3, 7, DayOrdinal),
-    weekend_t(DayOrdinal, true).
-test(initial_notification_excluded_entity_gets_no_relief, fail) :-
-    sample_profile(excluded_entity, Profile),
-    initial_notification_period_end(Profile, date(2025, 3, 7), 20, 0, date(2025, 3, 7), 20, 30, ends(period_end(date(2025, 3, 10), 12, 0)), _).
-test(initial_notification_one_minute_late_is_not_met_pair, fail) :-
-    sample_profile(no_exclusion, Profile),
-    initial_notification_deadline_met(Profile, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 10, 0, date(2025, 3, 3), 14, 1, met, _).
-test(intermediate_report_after_friday_noon_is_not_met_pair, fail) :-
-    sample_profile(new_year_holiday, Profile),
-    intermediate_report_deadline_met(Profile, date(2025, 12, 29), 23, 0, date(2026, 1, 2), 12, 1, met, _).
-test(final_report_after_monday_noon_without_holidays_is_not_met, fail) :-
-    final_report_deadline_met([], date(2025, 5, 1), date(2025, 6, 2), 13, 0, not_met, _).
-test(an_indeterminate_request_is_not_resolvable, fail) :-
-    dora_incident_report_deadlines_decision_resolvable(final_report_period_end([], date(2025, 3, 15))).
+test(a_saturday_end_does_not_stay_on_saturday_with_relief, fail) :-
+    intermediate_report_period_end([attribute(entity_excluded_from_weekend_relief, false), attribute(competent_authority_decision_notified, false), attribute(bank_holidays, [])], date(2025, 12, 3), 9, 15, ends(period_end(date(2025, 12, 6), 9, 15)), _Citations).
+test(twenty_three_hours_fifty_minutes_is_not_not_met, fail) :-
+    initial_notification_deadline_met([], date(2025, 12, 1), 8, 0, date(2025, 12, 2), 7, 0, date(2025, 12, 2), 7, 50, not_met, _Citations).
+test(the_reading_constructor_holds_no_other_reading, fail) :-
+    drafters_reading(end_of_hour).

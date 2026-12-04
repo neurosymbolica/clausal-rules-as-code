@@ -4,67 +4,41 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Query types this domain serves (the order's CALLED CONTRACT, re-exported
-% here from the slice, unchanged):
-%   #14 obligation surfacing -- what must the controller / processor do:
-%       swiss_controller_report_to_commissioner/3       (DSG Art 24(1))
-%       swiss_processor_report_to_controller/3          (DSG Art 24(3))
-%       swiss_information_of_data_subject/3             (DSG Art 24(4), (5))
-%       eu_controller_notification_to_supervisory_authority/3 (GDPR Art 33(1))
-%   #5 comparison -- the two authority duties side by side on one profile:
-%       compare_swiss_eu_authority_notification/5
-%   #7 justification -- the slice's checklist carries cite(...) per item
-%       (swiss_fadp_art24_breach_notification_checklist/2, exported by the
-%       slice and the facade).
-%   #16 what-if -- override one key, re-evaluate:
-%       swiss_fadp_art24_breach_notification_what_if/4
-%   The input check (THE INPUT CHECK), re-exported from the kernel:
-%       swiss_fadp_art24_breach_notification_input_problems/2
-%   The profile key schema:
-%       swiss_fadp_art24_breach_notification_profile_keys/1
+% Query types this layer serves, beside the slice's own contract queries:
+% swiss_fadp_art24_breach_notification_profile_keys/1: the top-level profile key schema,
+%   the twenty-one keys of the typed input contract in root_exports order
+% swiss_fadp_art24_breach_notification_input_problems/2: the problems a profile has
+%   ([] = none), re-exported from the kernel as the scaffold wrote it
+% swiss_fadp_art24_breach_notification_what_if/4 (#16 what-if): set one key to a
+%   value and re-evaluate the headline verdict (DSG Art 24(1))
+% swiss_fadp_art24_breach_notification_obligations/2 (#14 obligation surfacing):
+%   what the controller and the processor must do, one obligation(Duty, Result,
+%   Citations) term per duty, each copied from its own contract query
 %
-% It also SERVES the order's answer atoms and the root_exports (the nine
-% profile key atoms and the judgement value unsure) as exported names, so
-% the package root carries each one. The result constructors are exported
-% as data: a constructor has no clauses. They decide nothing statutory: no
-% implements/1 marker.
+% The comparison (#5) is compare_swiss_eu_authority_notification/5 and the
+% justification (#7) is swiss_fadp_art24_breach_notification_checklist/2, both
+% owned by the determination slice and exported unchanged by the facade.
 %
-% The what-if override is attribute-list native: kit override_key/4 works
-% on dicts, and the order's PROFILE is an attribute list, so every
-% attribute(Key, _) entry is dropped and ONE attribute(Key, Value) entry
-% is added. The override is profile plumbing and decides nothing
-% statutory, so it carries no implements/1 marker.
-% Every predicate here yields exactly ONE solution per input.
+% The two content checks answer all_requirements_met or the final compound
+% requirements_not_met(ITEMS); content_items_listed/2 (internal) reads the
+% ITEMS list out of either final answer, and content_result_for_items/2
+% (internal) binds the final RESULT for a list of items not held.
+%
+% ROOT EXPORTS: the twenty-one profile key atoms and the judgement value
+% unsure are read by the scorer as package-root attributes, so this module
+% declares each as a fact of arity 0 and exports it. They decide nothing.
+%
+% The what-if override is written here for attribute lists: the kit's
+% override_key/4 works on dicts, and this order types its profile as an
+% attribute list [attribute(Key, Value), ...]. Keys are compared with ==, so
+% an unbound key in the profile is never bound by the override.
 % =====================================================================
 
 :- module(queries, [
     swiss_fadp_art24_breach_notification_profile_keys/1,
     swiss_fadp_art24_breach_notification_input_problems/2,
     swiss_fadp_art24_breach_notification_what_if/4,
-    swiss_controller_report_to_commissioner/3,
-    swiss_processor_report_to_controller/3,
-    swiss_information_of_data_subject/3,
-    eu_controller_notification_to_supervisory_authority/3,
-    compare_swiss_eu_authority_notification/5,
-    authority_notification_required/0,
-    authority_notification_not_required/0,
-    report_to_controller_required/0,
-    report_to_controller_not_required/0,
-    information_of_data_subject_required/0,
-    information_of_data_subject_not_required/0,
-    information_of_data_subject_may_be_restricted_deferred_or_omitted/0,
-    same/0,
-    differs/0,
-    not_comparable/0,
-    indeterminate/1,
-    needs_legal_review/2,
-    open_textured/2,
-    inputs_relied_on/1,
-    provenance/2,
-    input_problems/1,
-    unknown_key/1,
-    wrong_type/1,
-    duplicate_key/1,
+    swiss_fadp_art24_breach_notification_obligations/2,
     breach_of_data_security/0,
     breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights/0,
     information_necessary_for_protection_of_data_subject/0,
@@ -74,47 +48,36 @@
     information_ensured_comparably_by_public_announcement/0,
     personal_data_breach/0,
     breach_unlikely_to_result_in_risk/0,
+    report_states_nature_of_breach/0,
+    report_states_time_and_duration_so_far_as_possible/0,
+    report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible/0,
+    report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible/0,
+    report_states_consequences_including_risks/0,
+    report_states_measures_taken_or_planned/0,
+    report_states_contact_person/0,
+    data_subject_information_states_nature_of_breach/0,
+    data_subject_information_states_consequences_including_risks/0,
+    data_subject_information_states_measures_taken_or_planned/0,
+    data_subject_information_states_contact_person/0,
+    data_subject_information_in_simple_and_understandable_language/0,
     unsure/0
 ]).
 
 :- use_module(ch/swiss_fadp_art24_breach_notification/kernel, [swiss_fadp_art24_breach_notification_input_problems/2]).
 :- use_module(ch/swiss_fadp_art24_breach_notification/swiss_fadp_art24_breach_notification, [
+    swiss_fadp_art24_breach_notification_status/2,
     swiss_controller_report_to_commissioner/3,
     swiss_processor_report_to_controller/3,
     swiss_information_of_data_subject/3,
     eu_controller_notification_to_supervisory_authority/3,
-    compare_swiss_eu_authority_notification/5,
-    swiss_fadp_art24_breach_notification_status/2
-]).
-
-% ---- the result constructors (exported as data, no clauses) -------------
-:- constructors([
-    indeterminate(missing_keys),
-    needs_legal_review(reason, context),
-    open_textured(input, citation),
-    inputs_relied_on(pairs),
-    input_problems(problems),
-    unknown_key(key),
-    wrong_type(key),
-    duplicate_key(key)
+    breach_report_content_check/3,
+    data_subject_information_content_check/3
 ]).
 
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
-swiss_fadp_art24_breach_notification_profile_keys([breach_of_data_security, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, information_necessary_for_protection_of_data_subject, commissioner_requested_information_of_data_subject, article_26_ground_or_statutory_secrecy_obligation_applies, information_impossible_or_requires_disproportionate_effort, information_ensured_comparably_by_public_announcement, personal_data_breach, breach_unlikely_to_result_in_risk]).
+swiss_fadp_art24_breach_notification_profile_keys([breach_of_data_security, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, information_necessary_for_protection_of_data_subject, commissioner_requested_information_of_data_subject, article_26_ground_or_statutory_secrecy_obligation_applies, information_impossible_or_requires_disproportionate_effort, information_ensured_comparably_by_public_announcement, personal_data_breach, breach_unlikely_to_result_in_risk, report_states_nature_of_breach, report_states_time_and_duration_so_far_as_possible, report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, report_states_consequences_including_risks, report_states_measures_taken_or_planned, report_states_contact_person, data_subject_information_states_nature_of_breach, data_subject_information_states_consequences_including_risks, data_subject_information_states_measures_taken_or_planned, data_subject_information_states_contact_person, data_subject_information_in_simple_and_understandable_language]).
 
-% ---- the answer atoms of THE ANSWER FORM (arity 0) ----------------------
-authority_notification_required.
-authority_notification_not_required.
-report_to_controller_required.
-report_to_controller_not_required.
-information_of_data_subject_required.
-information_of_data_subject_not_required.
-information_of_data_subject_may_be_restricted_deferred_or_omitted.
-same.
-differs.
-not_comparable.
-
-% ---- root_exports: the nine profile key atoms and the value unsure -----
+% ---- root exports: the profile key atoms and the judgement value -------
 breach_of_data_security.
 breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights.
 information_necessary_for_protection_of_data_subject.
@@ -124,61 +87,164 @@ information_impossible_or_requires_disproportionate_effort.
 information_ensured_comparably_by_public_announcement.
 personal_data_breach.
 breach_unlikely_to_result_in_risk.
+report_states_nature_of_breach.
+report_states_time_and_duration_so_far_as_possible.
+report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible.
+report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible.
+report_states_consequences_including_risks.
+report_states_measures_taken_or_planned.
+report_states_contact_person.
+data_subject_information_states_nature_of_breach.
+data_subject_information_states_consequences_including_risks.
+data_subject_information_states_measures_taken_or_planned.
+data_subject_information_states_contact_person.
+data_subject_information_in_simple_and_understandable_language.
 unsure.
 
-% #16 what-if: re-evaluate the facade status with one key hypothetically overridden
+% ---- #16 what-if: re-evaluate with one key hypothetically set ---------
+% A term that is not an attribute list cannot be overridden: it keeps its
+% input problem. Any other profile gets the key set (every earlier
+% occurrence of the key replaced by one attribute at the end), and the
+% hypothesis is judged afresh, its own input check included.
 swiss_fadp_art24_breach_notification_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
+    what_if_by_problems(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+what_if_by_problems([wrong_type(profile)], _, _, _, input_problems([wrong_type(profile)])).
+what_if_by_problems(Problems, Profile, OverriddenKey, NewValue, NewStatus) :-
+    dif(Problems, [wrong_type(profile)]),
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     swiss_fadp_art24_breach_notification_status(Hypothesis, NewStatus).
 
-% attribute_override(Profile, OverriddenKey, NewValue, Hypothesis): every
-% attribute(OverriddenKey, _) entry dropped, attribute(OverriddenKey, NewValue)
-% added at the end. A term that is not a proper list is passed on unchanged,
-% so the input check still names it. Complementary clauses: one answer.
-attribute_override(Profile, _, _, Profile) :-
-    var(Profile).
-attribute_override(Profile, OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]) :-
-    Profile == [].
-attribute_override(Profile, OverriddenKey, NewValue, Hypothesis) :-
-    nonvar(Profile),
-    Profile = [Element|Elements],
-    attribute_override(Elements, OverriddenKey, NewValue, LaterElements),
-    keep_element(Element, OverriddenKey, LaterElements, Hypothesis).
-attribute_override(Profile, _, _, Profile) :-
-    nonvar(Profile),
-    Profile \== [],
-    Profile \= [_|_].
+override_attribute([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+override_attribute([attribute(ElementKey, _)|Elements], OverriddenKey, NewValue, Hypothesis) :-
+    ElementKey == OverriddenKey,
+    override_attribute(Elements, OverriddenKey, NewValue, Hypothesis).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], OverriddenKey, NewValue, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== OverriddenKey,
+    override_attribute(Elements, OverriddenKey, NewValue, Hypothesis).
 
-keep_element(Element, _, LaterElements, [Element|LaterElements]) :-
-    var(Element).
-keep_element(Element, OverriddenKey, LaterElements, LaterElements) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey == OverriddenKey.
-keep_element(Element, OverriddenKey, LaterElements, [Element|LaterElements]) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey \== OverriddenKey.
-keep_element(Element, _, LaterElements, [Element|LaterElements]) :-
-    nonvar(Element),
-    Element \= attribute(_, _).
+% ---- #14 obligation surfacing: what must be done ---------------------
+% Four duties in a fixed order, each Result and Citations copied unchanged
+% from its own contract query (each yields exactly one solution, so this
+% predicate yields exactly one).
+swiss_fadp_art24_breach_notification_obligations(Profile, [
+    obligation(controller_report_to_commissioner, ControllerResult, ControllerCitations),
+    obligation(processor_report_to_controller, ProcessorResult, ProcessorCitations),
+    obligation(controller_information_of_data_subject, InformationResult, InformationCitations),
+    obligation(controller_notification_to_supervisory_authority, UnionResult, UnionCitations)
+]) :-
+    swiss_controller_report_to_commissioner(Profile, ControllerResult, ControllerCitations),
+    swiss_processor_report_to_controller(Profile, ProcessorResult, ProcessorCitations),
+    swiss_information_of_data_subject(Profile, InformationResult, InformationCitations),
+    eu_controller_notification_to_supervisory_authority(Profile, UnionResult, UnionCitations).
 
-% ---- tests --------------------------------------------------------------
-test(what_if_turns_a_false_high_risk_into_a_required_report) :-
-    findall(Status, swiss_fadp_art24_breach_notification_what_if([attribute(breach_of_data_security, true), attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)], breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true, Status), Statuses),
-    Statuses == [authority_notification_required].
-test(what_if_adds_an_absent_key) :-
-    findall(Status, swiss_fadp_art24_breach_notification_what_if([attribute(breach_of_data_security, true)], breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false, Status), Statuses),
-    Statuses == [authority_notification_not_required].
-test(what_if_override_is_not_the_old_answer, fail) :-
-    swiss_fadp_art24_breach_notification_what_if([attribute(breach_of_data_security, true), attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)], breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true, authority_notification_not_required).
-test(the_profile_schema_has_nine_keys) :-
+% ---- content checks: the items a final content answer lists -----------
+% The pinned RESULT vocabulary of breach_report_content_check/3 and
+% data_subject_information_content_check/3, as the order states it.
+content_check_result_vocabulary(all_requirements_met, 'all_requirements_met').
+content_check_result_vocabulary(requirements_not_met, 'requirements_not_met(ITEMS) (a compound of arity 1, never written bare; ITEMS as in INTERFACE - THE ANSWER FORM (g))').
+
+% content_result_for_items(ItemAtoms, Result): the final RESULT of a content
+% check for the items not held. Complementary clauses: one answer each.
+content_result_for_items([], all_requirements_met).
+content_result_for_items([ItemAtom|LaterItems], requirements_not_met([ItemAtom|LaterItems])).
+
+% all_requirements_met lists no item; requirements_not_met(ItemAtoms) lists
+% its ItemAtoms in the order of the letters. Complementary clauses: one
+% answer per final content result.
+content_items_listed(all_requirements_met, []).
+content_items_listed(requirements_not_met([ItemAtom|LaterItems]), [ItemAtom|LaterItems]).
+
+% ---- tests -------------------------------------------------------------
+test(profile_keys_lists_the_twenty_one_contract_keys) :-
     swiss_fadp_art24_breach_notification_profile_keys(ProfileKeys),
-    length(ProfileKeys, 9).
-test(the_answer_atoms_are_served) :-
-    authority_notification_required,
-    information_of_data_subject_may_be_restricted_deferred_or_omitted,
-    not_comparable,
+    length(ProfileKeys, 21).
+test(root_export_atoms_are_served) :-
+    swiss_fadp_art24_breach_notification_profile_keys(ProfileKeys),
+    maplist(call, ProfileKeys),
     unsure.
+test(what_if_lowering_the_risk_removes_the_report) :-
+    swiss_fadp_art24_breach_notification_what_if(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)],
+        breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights,
+        false,
+        NewStatus),
+    NewStatus == authority_notification_not_required.
+test(what_if_lowering_the_risk_is_not_required, fail) :-
+    swiss_fadp_art24_breach_notification_what_if(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)],
+        breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights,
+        false,
+        authority_notification_required).
+test(what_if_adds_an_absent_key) :-
+    swiss_fadp_art24_breach_notification_what_if(
+        [attribute(breach_of_data_security, true)],
+        breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights,
+        true,
+        authority_notification_required).
+test(what_if_gives_exactly_one_solution) :-
+    findall(NewStatus, swiss_fadp_art24_breach_notification_what_if([], breach_of_data_security, false, NewStatus), Statuses),
+    Statuses == [authority_notification_not_required].
+test(what_if_on_a_non_list_keeps_its_problem) :-
+    swiss_fadp_art24_breach_notification_what_if(foo, breach_of_data_security, true, NewStatus),
+    NewStatus == input_problems([wrong_type(profile)]).
+test(what_if_with_a_bad_value_is_an_input_problem) :-
+    swiss_fadp_art24_breach_notification_what_if([], breach_of_data_security, maybe, NewStatus),
+    NewStatus == input_problems([wrong_type(breach_of_data_security)]).
+test(obligations_list_four_duties_once) :-
+    findall(Obligations, swiss_fadp_art24_breach_notification_obligations([attribute(breach_of_data_security, false)], Obligations), Answers),
+    Answers = [OnlyObligations],
+    OnlyObligations == [
+        obligation(controller_report_to_commissioner, authority_notification_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]),
+        obligation(processor_report_to_controller, report_to_controller_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]),
+        obligation(controller_information_of_data_subject, information_of_data_subject_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4)]),
+        obligation(controller_notification_to_supervisory_authority, indeterminate([personal_data_breach]), [])
+    ].
+test(content_items_listed_from_a_report_lacking_the_contact_person) :-
+    breach_report_content_check(
+        [attribute(report_states_nature_of_breach, true),
+         attribute(report_states_time_and_duration_so_far_as_possible, true),
+         attribute(report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, true),
+         attribute(report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, true),
+         attribute(report_states_consequences_including_risks, true),
+         attribute(report_states_measures_taken_or_planned, true),
+         attribute(report_states_contact_person, false)],
+        Result,
+        _),
+    content_items_listed(Result, ItemAtoms),
+    ItemAtoms == [contact_person].
+test(content_items_listed_from_a_complete_information) :-
+    data_subject_information_content_check(
+        [attribute(data_subject_information_states_nature_of_breach, true),
+         attribute(data_subject_information_states_consequences_including_risks, true),
+         attribute(data_subject_information_states_measures_taken_or_planned, true),
+         attribute(data_subject_information_states_contact_person, true),
+         attribute(data_subject_information_in_simple_and_understandable_language, true)],
+        Result,
+        _),
+    content_items_listed(Result, ItemAtoms),
+    ItemAtoms == [].
+test(content_items_listed_never_from_an_empty_compound, fail) :-
+    content_items_listed(requirements_not_met([]), _).
+test(content_result_for_items_matches_the_check) :-
+    data_subject_information_content_check(
+        [attribute(data_subject_information_states_nature_of_breach, true),
+         attribute(data_subject_information_states_consequences_including_risks, true),
+         attribute(data_subject_information_states_measures_taken_or_planned, true),
+         attribute(data_subject_information_states_contact_person, true),
+         attribute(data_subject_information_in_simple_and_understandable_language, false)],
+        Result,
+        _),
+    content_result_for_items([simple_and_understandable_language], Expected),
+    Result == Expected.
+test(content_result_for_no_items_is_all_met) :-
+    content_result_for_items([], Result),
+    Result == all_requirements_met.
+test(content_check_result_vocabulary_has_two_forms) :-
+    findall(Form, content_check_result_vocabulary(Form, _), Forms),
+    Forms == [all_requirements_met, requirements_not_met].
 
 :- end_module(queries).

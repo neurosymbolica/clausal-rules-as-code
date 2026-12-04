@@ -15,25 +15,25 @@ modules:
   - "gdpr_accountability_security"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES only, grouped per submodule -- kept in
-# sync with the :- module(...) export lists re-exported via the package facade
-# __init__.clausal. The order's root_exports (profile keys, duty atoms, topic
-# atoms, unsure) and its result atoms/constructors are exported by queries.clausal
-# as constructor facts so the package root carries each of them.
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. The /0 entries under queries are the root exports
+# the scorer reads as package-root attributes (profile keys, duty atoms,
+# topic atoms, unsure) and the bare result atoms of the contract.
 public_interface:
   # -- kernel.clausal --
   # -- citations.clausal --
   - "citation/2"
   # -- gdpr_accountability_security.clausal --
-  - "duty_status/5"
-  - "non_binding_items/3"
-  - "joint_controller_arrangement/3"
-  - "joint_controller_arrangement_content/4"
   - "decide_gdpr_accountability_security/2"
   - "gdpr_accountability_security_status/2"
   - "gdpr_accountability_security_checklist/2"
   - "gdpr_accountability_security_decision_resolvable/1"
   - "gdpr_accountability_security_status_values/1"
+  - "duty_status/5"
+  - "non_binding_items/3"
+  - "joint_controller_arrangement/3"
+  - "joint_controller_arrangement_content/4"
   # -- queries.clausal --
   - "gdpr_accountability_security_profile_keys/1"
   - "gdpr_accountability_security_input_problems/2"
@@ -99,32 +99,38 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. It imports only the kit (formalize_lib, library(reif)), no
-# shared domain backbone.
+# Shared backbone packages this domain imports: none (only the kit's
+# formalize_lib and library(reif), which are not domain packages).
 uses: []
 
-scope: "Regulation (EU) 2016/679 (GDPR) Art 5(2), 24(1) and (2), 25(1) and (2), 26(1)
-  and (2), 32(1), (2) and (4): for the caller (controller or processor, as given),
-  whether each of seven accountability and security duties is met, read from one
-  attested outside statement per duty (Art 25(2) also from five optional keys that
-  can only give not_met); whether joint controllers need and have an arrangement
-  (Art 26(1)); whether the arrangement meets its content requirements (Art 26(2));
-  and the fixed lists of non-binding items of Art 5(1)(a)-(f) and Art 32(1)(a)-(d).
-  The order never decides 'appropriate' or 'jointly determine': those judgements are
-  handed to the user (attested statements, the unsure value) or to a lawyer. Out of
-  scope: roles (sibling order on definitions and roles), lawfulness and the other
-  Art 5(1) principles (sibling orders), codes of conduct and certification (Art
-  24(3), 25(3), 32(3), deferred), the data subject's rights against each joint
-  controller (Art 26(3), deferred), liability allocation."
+scope: "GDPR accountability, controller measures, data protection by design and
+  by default, joint-controller arrangements and security of processing
+  (Regulation (EU) 2016/679 Art 5(2), 24(1)-(2), 25(1)-(2), 26(1)-(2), 32(1),
+  32(2) and 32(4)). For each of seven duties the order reads one attested
+  outside statement (true or false) and gives the answer it gives, copying it
+  into BASIS; it never judges what is 'appropriate', and an
+  absent statement is referred as an unresolved cross-reference. Art 25(2)
+  adds five optional cut-only keys whose false value gives not_met (rulings
+  <<DNUM>>). Art 26(1) asks only whether an arrangement between joint
+  controllers exists, 'jointly determine' being a tri-state judgement whose
+  unsure value goes to a lawyer; Art 26(2) asks whether the arrangement duly
+  reflects roles (outside fact) and its essence is made available (crisp).
+  The Art 5(1) principles and the Art 32(1)(a)-(d) examples are reported as
+  fixed non-binding lists, never decided. Out of scope: who is controller or
+  processor (sibling roles order), lawfulness of processing (sibling Art 6
+  order), codes of conduct and certification (Art 24(3), 25(3), 32(3)), and
+  the data subject's rights against each joint controller (Art 26(3))."
 
 sources:
-  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of 27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016, p. 1; consolidated text 02016R0679-20160504 (pinned 2026-11-11): Art 5(1)(a)-(f) and 5(2), Art 24(1) and (2), Art 25(1) and (2), Art 26(1) and (2), Art 32(1)(a)-(d), (2) and (4)"
+  - "Regulation (EU) 2016/679 of the European Parliament and of the Council of
+    27 April 2016 (General Data Protection Regulation), OJ L 119, 4.5.2016,
+    p. 1; consolidated text 02016R0679-20160504: Art 5(1)(a)-(f), 5(2),
+    24(1), 24(2), 25(1), 25(2), 26(1), 26(2), 32(1)(a)-(d), 32(2), 32(4)."
 
 query_interface:
-  2: "gdpr_accountability_security_status/2"       # eligibility: compliant | review_required | not_compliant | input_problems(_)
-  7: "gdpr_accountability_security_checklist/2"    # justification: one cited item(Duty, Status, cite(Key)) per duty
-  16: "gdpr_accountability_security_what_if/4"     # what_if: re-evaluate under an overridden key
+  2: "decide_gdpr_accountability_security/2"      # eligibility verdict over the seven duties
+  7: "gdpr_accountability_security_checklist/2"   # justification: one cited item per duty
+  16: "gdpr_accountability_security_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: article_headings
@@ -193,9 +199,10 @@ excluded_set:
   - 02016R0679-20160504#art_006
   - 02016R0679-20160504#art_009
   - 02016R0679-20160504#art_089
-  reason: Whether processing is lawful, minimised, accurate or limited in storage
-    is for the sibling orders (Art 6, Art 9, Art 89) or for a lawyer; the principles
-    of Art 5(1) are reported as non-binding items, never applied.
+  reason: Whether processing is lawful is for the sibling orders (Art 6, Art 9, Art
+    89) or for a lawyer; whether it is minimised, accurate or limited in storage is
+    not formalised by this order (accuracy and storage, reading (2)) and is for a
+    lawyer; the principles of Art 5(1) are reported as non-binding items, never applied.
   consequence: The answers never say whether a principle of Art 5(1) is breached.
 - what: codes_of_conduct_and_certification
   instrument: Regulation (EU) 2016/679 Arts 40 and 42

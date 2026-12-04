@@ -123,7 +123,6 @@ No shortened citation atom is ever invented.
   - Crisp keys use `check_true/4`, or `check_false/4` for WD.
   - Judgements use `check_tri/4`.
   - An unsure judgement gives the item status unknown.
-- **Precedence.** The checklist explains the answer; it does not decide it. Where the checklist decision differs from the query RESULT, the RESULT governs. This happens because the first-failure ladders apply <<DNUM>> precedence and the checklist does not.
 
 ## Planned reuse (manifest `uses:`)
 
@@ -309,7 +308,6 @@ Each test is paired positive and negative, and each collects all answers with `f
 3. **Boundary.** The dates listed under fixtures, plus the Gregorian edge cases.
 4. **Missing-key precedence.**
    - An earlier absent key beats a later failing value.
-   - <<DNUM>> look-ahead: an absent key is named before a referral.
    - Absent keys after a failing value are not named.
 5. **Input check.**
    - Duplicates with equal values and with unequal values.

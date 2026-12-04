@@ -4,50 +4,41 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(library(error), [must_be/2]).
-:- use_module(clausal_hof, [exclude/3]).
-:- use_module(library(reif), [memberd_t/3]).
 :- use_module(m__eu_ai_act_conformity_marking_registration_kernel, [conformity_marking_registration_input_problems/2]).
 :- use_module(m__eu_ai_act_conformity_marking_registration_conformity_marking_registration, [conformity_marking_registration_status/2]).
 
 conformity_marking_registration_profile_keys([annex_iii_point, provider_concluded_under_article_6_3_that_the_system_is_not_high_risk, covered_by_union_harmonisation_legislation_listed_in_section_a_of_annex_i, component_of_an_annex_x_large_scale_it_system_placed_on_the_market_or_put_into_service_before_2_august_2027, placed_on_the_market_or_put_into_service_before_the_application_day, significant_changes_in_design_from_the_application_day, intended_to_be_used_by_public_authorities, harmonised_standards_or_common_specifications_applied_in_full, applied_harmonised_standard_published_with_a_restriction, harmonisation_legislation_offers_an_option_without_third_party_conformity_assessment, intended_to_be_put_into_service_by_law_enforcement_immigration_or_asylum_authorities_or_union_institutions_bodies_offices_or_agencies, already_subject_to_a_conformity_assessment_procedure, change_pre_determined_for_a_system_that_continues_to_learn, substantial_modification, other_union_harmonisation_legislation_requires_an_eu_declaration_of_conformity, provided_digitally, affixing_to_the_system_possible_and_warranted, notified_body_involved_in_the_conformity_assessment, other_union_law_provides_for_affixing_the_ce_marking, deployer_is_a_public_authority_or_union_institution_body_office_or_agency_or_acts_on_their_behalf]).
 
-conformity_marking_registration_what_if(AssessmentCase, OverriddenKey, NewValue, NewStatus) :-
-    assessment_case_t(AssessmentCase, IsAssessment),
-    what_if_case(IsAssessment, AssessmentCase, OverriddenKey, NewValue, NewStatus).
+conformity_marking_registration_what_if(Request, OverriddenKey, NewValue, NewStatus) :-
+    hypothetical_request(Request, OverriddenKey, NewValue, Hypothesis),
+    conformity_marking_registration_status(Hypothesis, NewStatus).
 
-what_if_case(true, assessment(Profile, AssessmentDate), OverriddenKey, NewValue, NewStatus) :-
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
-    conformity_marking_registration_status(assessment(Hypothesis, AssessmentDate), NewStatus).
-what_if_case(false, AssessmentCase, _, _, NewStatus) :-
-    conformity_marking_registration_status(AssessmentCase, NewStatus).
+hypothetical_request(conformity_assessment_procedure(Profile, AssessmentDate), OverriddenKey, NewValue, conformity_assessment_procedure(NewProfile, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(annex_vii_notified_body(Profile, AssessmentDate), OverriddenKey, NewValue, annex_vii_notified_body(NewProfile, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(new_conformity_assessment_status(Profile, AssessmentDate), OverriddenKey, NewValue, new_conformity_assessment_status(NewProfile, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(declaration_of_conformity_status(Profile, AssessmentDate), OverriddenKey, NewValue, declaration_of_conformity_status(NewProfile, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(ce_marking_status(Profile, Element, AssessmentDate), OverriddenKey, NewValue, ce_marking_status(NewProfile, Element, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(registration_status(Profile, Registrant, AssessmentDate), OverriddenKey, NewValue, registration_status(NewProfile, Registrant, AssessmentDate)) :-
+    profile_with_value(Profile, OverriddenKey, NewValue, NewProfile).
+hypothetical_request(declaration_keeping_status(PlacingDate, AssessmentDate), _, _, declaration_keeping_status(PlacingDate, AssessmentDate)).
+hypothetical_request(listed_items(ItemList), _, _, listed_items(ItemList)).
 
-assessment_case_t(AssessmentCase, false) :-
-    var(AssessmentCase).
-assessment_case_t(AssessmentCase, Truth) :-
-    nonvar(AssessmentCase),
-    functor(AssessmentCase, Functor, Arity),
-    memberd_t(Functor/Arity, [assessment/2], Truth).
+profile_with_value(Profile, OverriddenKey, NewValue, NewProfile) :-
+    entries_without(Profile, OverriddenKey, OtherEntries),
+    append(OtherEntries, [attribute(OverriddenKey, NewValue)], NewProfile).
 
-override_attribute(Profile, OverriddenKey, NewValue, Hypothesis) :-
-    proper_list_t(Profile, IsList),
-    override_in(IsList, Profile, OverriddenKey, NewValue, Hypothesis).
-
-override_in(false, Profile, _, _, Profile).
-override_in(true, Profile, OverriddenKey, NewValue, Hypothesis) :-
-    exclude(same_key(OverriddenKey), Profile, KeptElements),
-    append(KeptElements, [attribute(OverriddenKey, NewValue)], Hypothesis).
-
-same_key(OverriddenKey, Element) :-
-    nonvar(Element),
-    Element = attribute(ElementKey, _),
-    ElementKey == OverriddenKey.
-
-proper_list_t(Term, Truth) :-
-    catch(list_check(Term, Truth), error(_, _), Truth = false).
-
-list_check(Term, true) :-
-    must_be(list, Term).
+entries_without([], _, []).
+entries_without([attribute(EntryKey, _)|Entries], OverriddenKey, KeptEntries) :-
+    EntryKey == OverriddenKey,
+    entries_without(Entries, OverriddenKey, KeptEntries).
+entries_without([attribute(EntryKey, EntryValue)|Entries], OverriddenKey, [attribute(EntryKey, EntryValue)|KeptEntries]) :-
+    EntryKey \== OverriddenKey,
+    entries_without(Entries, OverriddenKey, KeptEntries).
 
 not_applicable_on_date.
 
@@ -177,43 +168,34 @@ summary_of_the_main_characteristics_of_the_testing_plan.
 
 information_on_suspension_or_termination_of_the_testing.
 
-example_profile([attribute(annex_iii_point, annex_iii_point_3), attribute(provider_concluded_under_article_6_3_that_the_system_is_not_high_risk, false), attribute(covered_by_union_harmonisation_legislation_listed_in_section_a_of_annex_i, false), attribute(component_of_an_annex_x_large_scale_it_system_placed_on_the_market_or_put_into_service_before_2_august_2027, false), attribute(placed_on_the_market_or_put_into_service_before_the_application_day, false), attribute(harmonised_standards_or_common_specifications_applied_in_full, true), attribute(applied_harmonised_standard_published_with_a_restriction, false)]).
+point_two_registration_profile([attribute(annex_iii_point, annex_iii_point_2), attribute(provider_concluded_under_article_6_3_that_the_system_is_not_high_risk, false), attribute(component_of_an_annex_x_large_scale_it_system_placed_on_the_market_or_put_into_service_before_2_august_2027, false), attribute(placed_on_the_market_or_put_into_service_before_the_application_day, false), attribute(significant_changes_in_design_from_the_application_day, false), attribute(intended_to_be_used_by_public_authorities, false), attribute(deployer_is_a_public_authority_or_union_institution_body_office_or_agency_or_acts_on_their_behalf, false)]).
 
-test(the_example_profile_has_high_risk_obligations) :-
-    example_profile(Profile),
-    conformity_marking_registration_status(assessment(Profile, date(2029, 1, 1)), high_risk_obligations_apply).
-test(what_if_listed_under_point_one_keeps_high_risk_obligations) :-
-    example_profile(Profile),
-    conformity_marking_registration_what_if(assessment(Profile, date(2029, 1, 1)), annex_iii_point, annex_iii_point_1, high_risk_obligations_apply).
-test(what_if_the_provider_concludes_not_high_risk) :-
-    example_profile(Profile),
-    conformity_marking_registration_what_if(assessment(Profile, date(2029, 1, 1)), provider_concluded_under_article_6_3_that_the_system_is_not_high_risk, true, NewStatus),
-    NewStatus == not_high_risk_under_annex_iii_or_section_a_of_annex_i.
-test(the_override_replaces_the_key_without_a_duplicate) :-
-    example_profile(Profile),
-    override_attribute(Profile, annex_iii_point, annex_iii_point_1, Hypothesis),
-    conformity_marking_registration_input_problems(Hypothesis, []).
-test(what_if_has_one_answer) :-
-    example_profile(Profile),
-    findall(NewStatus, conformity_marking_registration_what_if(assessment(Profile, date(2029, 1, 1)), annex_iii_point, annex_iii_point_2, NewStatus), Answers),
-    Answers == [high_risk_obligations_apply].
-test(a_case_that_is_not_an_assessment_is_an_input_problem) :-
-    conformity_marking_registration_what_if(colour, annex_iii_point, annex_iii_point_1, NewStatus),
-    NewStatus == input_problems([wrong_type(case)]).
+test(the_unchanged_point_two_profile_registers_at_national_level) :-
+    point_two_registration_profile(Profile),
+    conformity_marking_registration_status(registration_status(Profile, provider, date(2031, 1, 1)), registration_at_national_level).
+test(a_what_if_on_the_point_moves_the_registration_to_the_eu_database) :-
+    point_two_registration_profile(Profile),
+    conformity_marking_registration_what_if(registration_status(Profile, provider, date(2031, 1, 1)), annex_iii_point, annex_iii_point_3, registration_in_the_eu_database).
+test(a_what_if_gives_exactly_one_answer) :-
+    point_two_registration_profile(Profile),
+    findall(Status, conformity_marking_registration_what_if(registration_status(Profile, provider, date(2031, 1, 1)), annex_iii_point, annex_iii_point_6, Status), Statuses),
+    Statuses == [registration_in_the_secure_non_public_section_of_the_eu_database].
+test(a_what_if_supplies_an_absent_key) :-
+    point_two_registration_profile([_|Profile]),
+    conformity_marking_registration_status(registration_status(Profile, provider, date(2031, 1, 1)), indeterminate([annex_iii_point])),
+    conformity_marking_registration_what_if(registration_status(Profile, provider, date(2031, 1, 1)), annex_iii_point, annex_iii_point_2, registration_at_national_level).
+test(a_what_if_on_a_keeping_request_keeps_its_answer) :-
+    conformity_marking_registration_what_if(declaration_keeping_status(date(2028, 2, 29), date(2038, 2, 28)), provided_digitally, true, declaration_to_be_kept).
 test(the_schema_has_twenty_keys) :-
-    conformity_marking_registration_profile_keys(Keys),
-    length(Keys, 20).
-test(the_result_atoms_are_served) :-
+    conformity_marking_registration_profile_keys(ProfileKeys),
+    length(ProfileKeys, 20).
+test(the_reexported_input_check_accepts_an_empty_profile) :-
+    conformity_marking_registration_input_problems([], []).
+test(the_result_vocabulary_is_declared) :-
     not_applicable_on_date,
-    internal_control_under_annex_vi,
-    registration_at_national_level.
-test(the_constructors_build_data_terms) :-
-    Missing = indeterminate([annex_iii_point]),
-    functor(Missing, indeterminate, 1),
-    Problems = input_problems([unknown_key(colour)]),
-    Problems = input_problems([FirstProblem]),
-    FirstProblem == unknown_key(colour).
+    registration_at_national_level,
+    status_of_the_ai_system.
 
-test(what_if_the_provider_concludes_not_high_risk_is_not_high_risk_obligations, fail) :-
-    example_profile(Profile),
-    conformity_marking_registration_what_if(assessment(Profile, date(2029, 1, 1)), provider_concluded_under_article_6_3_that_the_system_is_not_high_risk, true, high_risk_obligations_apply).
+test(the_what_if_is_no_longer_national, fail) :-
+    point_two_registration_profile(Profile),
+    conformity_marking_registration_what_if(registration_status(Profile, provider, date(2031, 1, 1)), annex_iii_point, annex_iii_point_3, registration_at_national_level).

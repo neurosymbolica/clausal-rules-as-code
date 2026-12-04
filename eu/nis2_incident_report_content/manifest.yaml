@@ -1,0 +1,260 @@
+# SPDX-License-Identifier: EUPL-1.2
+id: eu/nis2_incident_report_content
+shape_family: deontic
+kit_version: "0.1.0"
+# The domain's .clausal file set, in import-DAG order (determination slices
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
+modules:
+  - "kernel"
+  - "citations"
+  - "parameters"
+  - "nis2_incident_report_content"
+  - "queries"
+  - "fixtures"
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. The result atoms and result constructors of the
+# order are defined and exported by the determination slice so that they are
+# package-root attributes.
+public_interface:
+  # -- kernel.clausal --
+  # (nis2_incident_report_content_input_problems/2 is re-exported by queries.clausal)
+  # -- citations.clausal --
+  - "citation/2"
+  # -- nis2_incident_report_content.clausal --
+  - "report_content_requirement/4"
+  - "report_content_items/3"
+  - "report_recipient/3"
+  - "onward_transmission_duties/3"
+  - "decide_nis2_incident_report_content/2"
+  - "nis2_incident_report_content_status/2"
+  - "nis2_incident_report_content_checklist/2"
+  - "nis2_incident_report_content_decision_resolvable/1"
+  - "nis2_incident_report_content_status_values/1"
+  - "required/0"
+  - "required_where_applicable/0"
+  - "required_where_available/0"
+  - "not_named_for_this_step/0"
+  - "csirt/0"
+  - "competent_authority/0"
+  - "competent_authority_forwards_notification_to_csirt/0"
+  - "single_point_of_contact_provided_with_relevant_information/0"
+  - "no_onward_transmission_duty/0"
+  - "items/1"
+  - "item/2"
+  - "duties/1"
+  - "indeterminate/1"
+  - "needs_legal_review/2"
+  - "open_textured/2"
+  - "inputs_relied_on/1"
+  - "provenance/2"
+  - "input_problems/1"
+  - "unknown_key/1"
+  - "wrong_type/1"
+  - "duplicate_key/1"
+  # -- queries.clausal --
+  - "nis2_incident_report_content_profile_keys/1"
+  - "nis2_incident_report_content_input_problems/2"
+  - "nis2_incident_report_content_what_if/4"
+  # -- fixtures.clausal --
+  - "nis2_incident_report_content_subject/1"
+  - "nis2_incident_report_content_profile_for/2"
+  - "nis2_incident_report_content_assess/2"
+
+# Independence classification: no external scorer yet -- the only check is a
+# same-author differential one. Upgrade when an external anchor lands.
+independence: no_external_scorer
+
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. The kit library formalize_lib is used; no shared domain
+# backbone package is imported.
+uses: []
+
+scope: >-
+  What each reporting step of Article 23(4) of Directive (EU) 2022/2555 (NIS 2)
+  must contain and to whom the steps go, read from the pinned text of Article 23
+  (32022L2555, original OJ text). Four questions are answered for one significant
+  incident of one essential or important entity: report_content_requirement (whether
+  and how Art 23 names a content item for a step: required, required where applicable,
+  required where available, or not named), report_content_items (every item named
+  for a step, in a fixed order), report_recipient (the CSIRT or, where the Member
+  State so provides, the competent authority, as a role only) and
+  onward_transmission_duties (the duties the Member State ensures under the fifth
+  and sixth sentences of Art 23(1); an unsure cross-border or cross-sectoral
+  judgement is referred to a lawyer). Out of scope and handed to the caller or a
+  sibling domain: any clock or time limit of a step, whether the incident is
+  significant (Art 23(3)), whether the entity is essential or important, which
+  Member State or body is meant, whether a report as written gives the information
+  right, Art 23(2), Art 23(5) to (10), implementing acts under Art 23(11) and
+  national transposing law.
+
+sources:
+  - "Directive (EU) 2022/2555 of the European Parliament and of the Council of 14 December 2022 (NIS 2 Directive), OJ L 333, 27.12.2022, CELEX 32022L2555, Article 23(1) (first, third, fifth and sixth sentences)"
+  - "Directive (EU) 2022/2555 (NIS 2 Directive), OJ L 333, 27.12.2022, CELEX 32022L2555, Article 23(4), first subparagraph lead words, points (a) to (e) with points (d)(i) to (iv), and second subparagraph"
+
+query_interface:
+  1: "report_content_requirement/4"                 # factual_lookup: what Art 23 names for a step and item
+  3: "report_recipient/3"                           # status_determination: the recipient role
+  7: "nis2_incident_report_content_checklist/2"     # justification: every row carries its cite(...) list
+  14: "report_content_items/3"                      # obligation_surfacing: what the entity must put in a step
+  16: "nis2_incident_report_content_what_if/4"      # what_if: re-evaluate under an overridden key
+
+deferred_set:
+- what: article_heading
+  units:
+  - 32022L2555#art_023
+  reason: 'The title of Article 23 ("Reporting obligations") names the Article and
+    carries no rule: document structure. Deferred so every unit of the pinned extract
+    is accounted for.'
+  consequence: 'None for a caller: the title carries no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: duty_to_notify_recipients_of_services_and_liability
+  partial: true
+  units:
+  - 32022L2555#parag_023.001
+  reason: Art 23(1) is cited for its first, third, fifth and sixth sentences (readings
+    (10), (14) and (15)). Its second sentence (where appropriate, entities notify
+    the recipients of their services of significant incidents likely to adversely
+    affect the provision of those services) is not formalised, and its fourth sentence
+    (the mere act of notification does not subject the notifying entity to increased
+    liability) is read by no limb (reading (12)). The duty of the first sentence to
+    notify at all is presupposed (reading (1)).
+  consequence: The answers do not say whether the entity must inform the recipients
+    of its services, nor anything about liability.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: recipient_and_threat_communication
+  units:
+  - 32022L2555#parag_023.002
+  reason: Art 23(2) (communicate to the recipients of services potentially affected
+    by a significant cyber threat the measures or remedies they can take, and where
+    appropriate the threat itself) concerns a significant cyber threat and the recipients
+    of services, not a step of Art 23(4); no limb of this order reads it.
+  consequence: The answers do not say what the entity must communicate to the recipients
+    of its services; the caller checks Art 23(2) itself.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; to be formalised in a later change to the orders, not in this
+    order's rules; the deferral stands for this run.
+- what: significance_of_the_incident
+  units:
+  - 32022L2555#parag_023.003
+  - 32022L2555#point_023.003_a
+  - 32022L2555#point_023.003_b
+  reason: Art 23(3) with points (a) and (b) says when an incident is significant.
+    This order presupposes a significant incident (reading (1)); the significance
+    test is not formalised in this order and is not read here.
+  consequence: The answers presuppose a significant incident; the caller establishes
+    significance first.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; outside the scope of a content order; the deferral stands for
+    this run.
+- what: time_limits_of_the_steps
+  partial: true
+  units:
+  - 32022L2555#parag_023.004
+  - 32022L2555#point_023.004_a
+  - 32022L2555#point_023.004_b
+  - 32022L2555#point_023.004_c
+  - 32022L2555#point_023.004_d
+  - 32022L2555#point_023.004_e
+  reason: 'These units are cited for the content of the steps and the recipient. Their
+    time words (24 hours, 72 hours, upon request, one month after the incident notification,
+    at that time, one month after the handling, and the trust service provider''s
+    24 hours in the second subparagraph of Art 23(4)) are quoted and not formalised
+    in this order (reading (12)): no time is computed or checked here.'
+  consequence: No answer says whether or when a step is due or whether it was made
+    in time.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable; outside the scope of a content order; the deferral stands for
+    this run.
+- what: authority_side_of_reporting
+  units:
+  - 32022L2555#parag_023.005
+  - 32022L2555#parag_023.006
+  - 32022L2555#parag_023.007
+  - 32022L2555#parag_023.008
+  - 32022L2555#parag_023.009
+  - 32022L2555#parag_023.010
+  reason: Art 23(5) to (10) bind the CSIRT, the competent authority, the single point
+    of contact and ENISA (a response to the notifying entity, information to other
+    affected Member States and ENISA, informing the public, forwarding notifications
+    to other single points of contact, summary reports, information to the authorities
+    under Directive (EU) 2022/2557); none changes what a step must contain or to whom
+    the entity submits it.
+  consequence: 'None for an entity caller: these paragraphs bind the authorities.'
+  declaration: not_an_exception
+  not_formalized_because: institutional
+- what: implementing_acts
+  units:
+  - 32022L2555#parag_023.011
+  reason: Art 23(11) empowers the Commission to adopt implementing acts further specifying
+    the type of information, the format and the procedure of a notification, and implementing
+    acts on the cases in which an incident is significant. No implementing act is
+    pinned in this domain and none is read; Implementing Regulation (EU) 2024/2690
+    is not pinned here and is not read (reading (13), open question (Q12)).
+  consequence: The answers give the content named by Art 23 alone; an entity to which
+    an implementing act applies checks that act itself.
+  declaration: answered_with_caveat
+  debt: true
+  open: formalisable once an implementing act on the type of information is pinned.
+
+excluded_set:
+- what: entity_class
+  instrument: Directive (EU) 2022/2555 Arts 2 and 3 and Annexes I and II
+  cites:
+  - 32022L2555#art_002
+  - 32022L2555#art_003
+  reason: Not pinned in this domain. Whether the entity is an essential or important
+    entity is not decided here; the order takes it as given (reading (1)).
+  consequence: The caller establishes the entity class first.
+- what: competent_csirt_or_authority_and_single_point_of_contact
+  instrument: Directive (EU) 2022/2555 Arts 8 and 10
+  cites:
+  - 32022L2555#art_008
+  - 32022L2555#art_010
+  reason: 'Not pinned in this domain and not read. The order gives the recipient as
+    a role only and names no body: which body is a Member State''s CSIRT, competent
+    authority or single point of contact is not answered (reading (14)).'
+  consequence: The caller identifies the body; the order gives no name, address or
+    directory.
+- what: jurisdiction
+  instrument: Directive (EU) 2022/2555 Art 26
+  cites:
+  - 32022L2555#art_026
+  reason: Not pinned in this domain and not read. The order takes as given the Member
+    State whose CSIRT or competent authority the entity notifies (reading (14)).
+  consequence: The caller establishes the Member State first.
+- what: definition_of_incident
+  instrument: Directive (EU) 2022/2555 Art 6
+  cites:
+  - 32022L2555#art_006
+  reason: Not pinned in this domain; the order takes it as given that an incident
+    occurred (reading (1)).
+  consequence: The caller first checks that the event is an incident.
+- what: sector_specific_acts
+  instrument: Directive (EU) 2022/2555 Art 4
+  cites:
+  - 32022L2555#art_004
+  reason: Not pinned in this domain and not read. Whether a sector-specific Union
+    act applies to the entity instead of Art 23 is not modelled.
+  consequence: The answers apply only where Art 23 applies; the caller establishes
+    that first.
+- what: national_transposing_law
+  instrument: the national measures transposing Directive (EU) 2022/2555 (Art 41)
+  cites:
+  - 32022L2555#art_041
+  reason: Not pinned and not read. The order states only what Art 23 names; whether
+    national law adds content to a step, requires a contact person or names the recipient
+    is not read (readings (4), (11) and (14)).
+  consequence: The caller checks the national law of the Member State concerned; the
+    order does not say that it adds nothing.

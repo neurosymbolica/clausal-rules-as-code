@@ -4,93 +4,103 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_gdpr_competence_and_lead_authority, [lead_authority_check/3, case_handling_check/3, interlocutor_check/3]).
+:- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_gdpr_competence_and_lead_authority, [gdpr_competence_and_lead_authority_status/2, gdpr_competence_and_lead_authority_status_values/1, lead_authority_check/3, case_handling_check/3, interlocutor_check/3]).
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_fixtures, [gdpr_competence_and_lead_authority_profile_for/2]).
 
-outcome_of(Query, Subject, Outcome) :-
+answer(Query, Subject, Result, Citations) :-
     gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
-    call(Query, Profile, competence_result(Outcome, _), _).
+    call(Query, Profile, Result, Citations).
 
-result_of(Query, Subject, Result) :-
-    gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
-    call(Query, Profile, Result, _).
-
+test(the_status_table_has_a_near_miss_atom) :-
+    gdpr_competence_and_lead_authority_status_values(StatusValues),
+    StatusValues = [_, _|_].
+test(the_near_miss_atoms_are_status_table_atoms) :-
+    gdpr_competence_and_lead_authority_status_values(StatusValues),
+    member(no_lead_processing_not_cross_border, StatusValues),
+    member(lead_authority_of_the_main_or_single_establishment, StatusValues),
+    member(gdpr_does_not_apply, StatusValues),
+    member(article_55_2_applies, StatusValues),
+    member(no_lead_main_or_single_establishment_not_identified, StatusValues).
+test(the_baseline_profile_yields_exactly_one_status) :-
+    gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
+    findall(Status, gdpr_competence_and_lead_authority_status(Profile, Status), [_]).
+test(lead_route_positive) :-
+    answer(lead_authority_check, lead_in_ireland, competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
+test(lead_near_miss_not_cross_border_gets_no_lead) :-
+    answer(lead_authority_check, lead_near_miss_not_cross_border, competence_result(no_lead_processing_not_cross_border, no_authority_named), _).
+test(article_55_2_route_positive) :-
+    answer(case_handling_check, public_task_processing, competence_result(article_55_2_applies, supervisory_authority_of(france)), [cite(eu_reg_2016_679_art_55_2)]).
+test(article_55_2_near_miss_private_basis_reads_on) :-
+    answer(case_handling_check, public_task_near_miss_private_basis, indeterminate([seized_authority_member_state]), []).
 test(scope_route_positive) :-
-    outcome_of(lead_authority_check, lead_scope_does_not_apply, gdpr_does_not_apply).
-test(article_55_2_lead_positive) :-
-    outcome_of(lead_authority_check, lead_article_55_2_body, article_55_2_applies).
-test(article_55_2_case_positive) :-
-    result_of(case_handling_check, case_article_55_2_member_state_concerned, competence_result(article_55_2_applies, supervisory_authority_of(spain))).
-test(not_cross_border_positive) :-
-    outcome_of(lead_authority_check, lead_not_cross_border, no_lead_processing_not_cross_border).
-test(no_establishment_positive) :-
-    outcome_of(lead_authority_check, lead_no_establishment_identified, no_lead_main_or_single_establishment_not_identified).
-test(lead_named_positive) :-
-    outcome_of(lead_authority_check, lead_in_ireland, lead_authority_of_the_main_or_single_establishment).
-test(seized_is_the_lead_positive) :-
-    outcome_of(case_handling_check, case_seized_authority_is_the_lead, seized_authority_is_the_lead).
-test(not_local_positive) :-
-    outcome_of(case_handling_check, case_not_a_local_case, not_a_local_case_lead_authority_handles).
-test(lead_handles_positive) :-
-    outcome_of(case_handling_check, case_local_handled_by_the_lead, local_case_handled_by_the_lead_under_article_60).
-test(informing_handles_positive) :-
-    outcome_of(case_handling_check, case_local_handled_by_the_informing_authority, local_case_handled_by_the_informing_authority).
-test(informing_authority_is_the_seized_one) :-
-    result_of(case_handling_check, case_local_handled_by_the_informing_authority, competence_result(_, supervisory_authority_of(france))).
-test(awaiting_positive) :-
-    result_of(case_handling_check, case_local_awaiting_the_lead_decision, competence_result(local_case_awaiting_the_lead_decision, no_authority_named)).
-test(referral_positive) :-
-    result_of(case_handling_check, case_unsure_judgement_referred, needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), _)).
-test(missing_before_referral_positive) :-
-    result_of(case_handling_check, case_unsure_judgement_missing_decision, indeterminate([lead_authority_decision])).
-test(sole_interlocutor_positive) :-
-    outcome_of(interlocutor_check, interlocutor_is_the_lead, is_the_sole_interlocutor).
-test(not_sole_interlocutor_positive) :-
-    outcome_of(interlocutor_check, interlocutor_is_another_authority, is_not_the_sole_interlocutor).
-test(missing_interlocutor_positive) :-
-    result_of(interlocutor_check, interlocutor_member_state_missing, indeterminate([interlocutor_member_state])).
-test(input_problems_positive) :-
-    result_of(lead_authority_check, unknown_key_profile, input_problems([unknown_key(colour)])).
+    answer(interlocutor_check, scope_not_met, competence_result(gdpr_does_not_apply, no_authority_named), []).
+test(scope_near_miss_missing_names_the_key) :-
+    answer(interlocutor_check, scope_near_miss_missing, indeterminate([gdpr_applies]), []).
+test(no_establishment_route_positive) :-
+    answer(lead_authority_check, no_main_establishment, competence_result(no_lead_main_or_single_establishment_not_identified, no_authority_named), [cite(eu_reg_2016_679_art_56_1)]).
+test(seized_lead_route_positive) :-
+    answer(case_handling_check, seized_is_lead, competence_result(seized_authority_is_the_lead, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
+test(seized_lead_near_miss_another_authority_is_read_on) :-
+    answer(case_handling_check, not_local_case, competence_result(not_a_local_case_lead_authority_handles, supervisory_authority_of(ireland)), _).
+test(not_local_route_positive) :-
+    answer(case_handling_check, not_local_case, competence_result(not_a_local_case_lead_authority_handles, supervisory_authority_of(ireland)), _).
+test(not_local_near_miss_local_case_goes_to_the_decision) :-
+    answer(case_handling_check, local_lead_handles, competence_result(local_case_handled_by_the_lead_under_article_60, supervisory_authority_of(ireland)), _).
+test(lead_handles_route_positive) :-
+    answer(case_handling_check, local_lead_handles, competence_result(local_case_handled_by_the_lead_under_article_60, supervisory_authority_of(ireland)), _).
+test(lead_handles_near_miss_goes_to_the_informing_authority) :-
+    answer(case_handling_check, local_informing_handles, competence_result(local_case_handled_by_the_informing_authority, supervisory_authority_of(france)), _).
+test(informing_route_positive) :-
+    answer(case_handling_check, local_informing_handles, competence_result(local_case_handled_by_the_informing_authority, _), _).
+test(informing_near_miss_awaits_the_decision) :-
+    answer(case_handling_check, local_awaiting, competence_result(local_case_awaiting_the_lead_decision, no_authority_named), _).
+test(sole_interlocutor_route_positive) :-
+    answer(interlocutor_check, sole_interlocutor_yes, competence_result(is_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
+test(sole_interlocutor_near_miss_is_not_the_sole_interlocutor) :-
+    answer(interlocutor_check, sole_interlocutor_no, competence_result(is_not_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
+test(referral_route_positive) :-
+    answer(case_handling_check, judgement_unsure, needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on(_)]), []).
+test(referral_near_miss_decision_missing_names_the_decision) :-
+    answer(case_handling_check, judgement_unsure_near_miss_decision_missing, indeterminate([lead_authority_decision]), []).
+test(input_problems_route_positive) :-
+    answer(lead_authority_check, malformed, input_problems(_), []).
 
-test(scope_route_near_miss, fail) :-
-    outcome_of(lead_authority_check, lead_in_ireland, gdpr_does_not_apply).
-test(article_55_2_lead_near_miss, fail) :-
-    outcome_of(lead_authority_check, lead_in_ireland, article_55_2_applies).
-test(article_55_2_case_near_miss, fail) :-
-    result_of(case_handling_check, case_article_55_2_member_state_concerned_missing, competence_result(article_55_2_applies, _)).
-test(not_cross_border_near_miss, fail) :-
-    outcome_of(lead_authority_check, lead_in_ireland, no_lead_processing_not_cross_border).
-test(no_establishment_near_miss, fail) :-
-    outcome_of(lead_authority_check, lead_in_ireland, no_lead_main_or_single_establishment_not_identified).
-test(lead_named_near_miss, fail) :-
-    outcome_of(lead_authority_check, lead_not_cross_border, lead_authority_of_the_main_or_single_establishment).
-test(seized_is_the_lead_near_miss, fail) :-
-    outcome_of(case_handling_check, case_seized_authority_is_another, seized_authority_is_the_lead).
-test(not_local_near_miss, fail) :-
-    outcome_of(case_handling_check, case_local_handled_by_the_lead, not_a_local_case_lead_authority_handles).
-test(lead_handles_near_miss, fail) :-
-    outcome_of(case_handling_check, case_local_awaiting_the_lead_decision, local_case_handled_by_the_lead_under_article_60).
-test(informing_handles_near_miss, fail) :-
-    outcome_of(case_handling_check, case_not_a_local_case, local_case_handled_by_the_informing_authority).
-test(informing_authority_is_not_the_lead, fail) :-
-    result_of(case_handling_check, case_local_handled_by_the_informing_authority, competence_result(_, supervisory_authority_of(ireland))).
-test(awaiting_near_miss, fail) :-
-    outcome_of(case_handling_check, case_local_handled_by_the_lead, local_case_awaiting_the_lead_decision).
-test(referral_near_miss, fail) :-
-    result_of(case_handling_check, case_not_a_local_case, needs_legal_review(_, _)).
-test(missing_before_referral_near_miss, fail) :-
-    result_of(case_handling_check, case_unsure_judgement_referred, indeterminate(_)).
-test(sole_interlocutor_near_miss, fail) :-
-    outcome_of(interlocutor_check, interlocutor_is_another_authority, is_the_sole_interlocutor).
-test(not_sole_interlocutor_near_miss, fail) :-
-    outcome_of(interlocutor_check, interlocutor_is_the_lead, is_not_the_sole_interlocutor).
-test(missing_interlocutor_near_miss, fail) :-
-    result_of(interlocutor_check, interlocutor_is_the_lead, indeterminate(_)).
-test(input_problems_near_miss, fail) :-
-    result_of(lead_authority_check, lead_in_ireland, input_problems(_)).
+test(the_baseline_profile_yields_no_other_table_status, fail) :-
+    gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
+    findall(Status, gdpr_competence_and_lead_authority_status(Profile, Status), [BaselineStatus]),
+    gdpr_competence_and_lead_authority_status_values(StatusValues),
+    member(Other, StatusValues),
+    dif(Other, BaselineStatus),
+    gdpr_competence_and_lead_authority_status(Profile, Other).
+test(lead_near_miss_not_cross_border_names_no_lead, fail) :-
+    answer(lead_authority_check, lead_near_miss_not_cross_border, competence_result(lead_authority_of_the_main_or_single_establishment, _), _).
+test(article_55_2_near_miss_private_basis_is_not_article_55_2, fail) :-
+    answer(case_handling_check, public_task_near_miss_private_basis, competence_result(article_55_2_applies, _), _).
+test(scope_near_miss_missing_is_never_read_as_does_not_apply, fail) :-
+    answer(interlocutor_check, scope_near_miss_missing, competence_result(gdpr_does_not_apply, _), _).
+test(no_establishment_near_miss_names_a_lead, fail) :-
+    answer(lead_authority_check, lead_in_ireland, competence_result(no_lead_main_or_single_establishment_not_identified, _), _).
+test(seized_lead_near_miss_is_not_the_lead, fail) :-
+    answer(case_handling_check, not_local_case, competence_result(seized_authority_is_the_lead, _), _).
+test(not_local_near_miss_is_a_local_case, fail) :-
+    answer(case_handling_check, local_lead_handles, competence_result(not_a_local_case_lead_authority_handles, _), _).
+test(lead_handles_near_miss_is_not_handled_by_the_lead, fail) :-
+    answer(case_handling_check, local_informing_handles, competence_result(local_case_handled_by_the_lead_under_article_60, _), _).
+test(the_informing_authority_is_never_the_lead, fail) :-
+    answer(case_handling_check, local_informing_handles, competence_result(_, supervisory_authority_of(ireland)), _).
+test(informing_near_miss_names_no_authority, fail) :-
+    answer(case_handling_check, local_awaiting, competence_result(_, supervisory_authority_of(_)), _).
+test(sole_interlocutor_near_miss_is_never_the_sole_interlocutor, fail) :-
+    answer(interlocutor_check, sole_interlocutor_no, competence_result(is_the_sole_interlocutor, _), _).
+test(referral_near_miss_decision_missing_does_not_refer, fail) :-
+    answer(case_handling_check, judgement_unsure_near_miss_decision_missing, needs_legal_review(_, _), _).
+test(an_unsure_judgement_never_gives_a_final_answer, fail) :-
+    answer(case_handling_check, judgement_unsure, competence_result(_, _), _).
+test(input_problems_near_miss_well_formed_is_not_refused, fail) :-
+    answer(lead_authority_check, lead_in_ireland, input_problems(_), _).
 
-cp_test_names([scope_route_positive, article_55_2_lead_positive, article_55_2_case_positive, not_cross_border_positive, no_establishment_positive, lead_named_positive, seized_is_the_lead_positive, not_local_positive, lead_handles_positive, informing_handles_positive, informing_authority_is_the_seized_one, awaiting_positive, referral_positive, missing_before_referral_positive, sole_interlocutor_positive, not_sole_interlocutor_positive, missing_interlocutor_positive, input_problems_positive]).
-cp_test_fail_names([scope_route_near_miss, article_55_2_lead_near_miss, article_55_2_case_near_miss, not_cross_border_near_miss, no_establishment_near_miss, lead_named_near_miss, seized_is_the_lead_near_miss, not_local_near_miss, lead_handles_near_miss, informing_handles_near_miss, informing_authority_is_not_the_lead, awaiting_near_miss, referral_near_miss, missing_before_referral_near_miss, sole_interlocutor_near_miss, not_sole_interlocutor_near_miss, missing_interlocutor_near_miss, input_problems_near_miss]).
+cp_test_names([the_status_table_has_a_near_miss_atom, the_near_miss_atoms_are_status_table_atoms, the_baseline_profile_yields_exactly_one_status, lead_route_positive, lead_near_miss_not_cross_border_gets_no_lead, article_55_2_route_positive, article_55_2_near_miss_private_basis_reads_on, scope_route_positive, scope_near_miss_missing_names_the_key, no_establishment_route_positive, seized_lead_route_positive, seized_lead_near_miss_another_authority_is_read_on, not_local_route_positive, not_local_near_miss_local_case_goes_to_the_decision, lead_handles_route_positive, lead_handles_near_miss_goes_to_the_informing_authority, informing_route_positive, informing_near_miss_awaits_the_decision, sole_interlocutor_route_positive, sole_interlocutor_near_miss_is_not_the_sole_interlocutor, referral_route_positive, referral_near_miss_decision_missing_names_the_decision, input_problems_route_positive]).
+cp_test_fail_names([the_baseline_profile_yields_no_other_table_status, lead_near_miss_not_cross_border_names_no_lead, article_55_2_near_miss_private_basis_is_not_article_55_2, scope_near_miss_missing_is_never_read_as_does_not_apply, no_establishment_near_miss_names_a_lead, seized_lead_near_miss_is_not_the_lead, not_local_near_miss_is_a_local_case, lead_handles_near_miss_is_not_handled_by_the_lead, the_informing_authority_is_never_the_lead, informing_near_miss_names_no_authority, sole_interlocutor_near_miss_is_never_the_sole_interlocutor, referral_near_miss_decision_missing_does_not_refer, an_unsure_judgement_never_gives_a_final_answer, input_problems_near_miss_well_formed_is_not_refused]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

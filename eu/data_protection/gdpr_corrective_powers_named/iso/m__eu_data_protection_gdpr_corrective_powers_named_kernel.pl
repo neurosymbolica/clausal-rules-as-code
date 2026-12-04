@@ -134,3 +134,40 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    gdpr_corrective_powers_named_input_problems([], Problems),
+    Problems == [].
+test(a_well_typed_profile_has_no_problem) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, unsure), attribute(personal_data_breach_occurred, true)], Problems),
+    Problems == [].
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    gdpr_corrective_powers_named_input_problems([attribute(personal_data_breach_occurred, unsure)], Problems),
+    Problems == [wrong_type(personal_data_breach_occurred)].
+test(an_attested_value_is_wrong_type) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, attested(finding))], Problems),
+    Problems == [wrong_type(processing_has_infringed)].
+test(a_repeated_key_is_a_duplicate_only) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, true), attribute(processing_has_infringed, bogus)], Problems),
+    Problems == [duplicate_key(processing_has_infringed)].
+test(an_unbound_profile_is_not_an_attribute_list) :-
+    gdpr_corrective_powers_named_input_problems(_, Problems),
+    Problems == [wrong_type(profile)].
+test(a_partial_list_is_not_an_attribute_list) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, true)|_], Problems),
+    Problems == [wrong_type(profile)].
+test(a_stray_element_is_not_an_attribute_list) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, true), stray], Problems),
+    Problems == [wrong_type(profile)].
+test(variable_keys_are_unknown_as_given) :-
+    gdpr_corrective_powers_named_input_problems([attribute(First, true), attribute(Second, true), attribute(First, false)], Problems),
+    Problems == [unknown_key(First), unknown_key(Second)].
+test(contract_problems_come_before_unknown_keys) :-
+    gdpr_corrective_powers_named_input_problems([attribute(stranger, true), attribute(processing_has_infringed, maybe)], Problems),
+    Problems == [wrong_type(processing_has_infringed), unknown_key(stranger)].
+test(the_check_has_exactly_one_answer) :-
+    findall(Problems, gdpr_corrective_powers_named_input_problems([attribute(stranger, true), attribute(stranger, false)], Problems), Answers),
+    Answers == [[unknown_key(stranger)]].
+
+test(a_well_typed_profile_is_not_refused, fail) :-
+    gdpr_corrective_powers_named_input_problems([attribute(processing_has_infringed, unsure)], [_|_]).

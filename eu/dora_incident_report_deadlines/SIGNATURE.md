@@ -1,365 +1,475 @@
 # SIGNATURE — eu/dora_incident_report_deadlines
 
-The package layout is kept as scaffolded:
+## Public query surface
 
-`kernel -> citations -> parameters -> dora_incident_report_deadlines -> queries -> fixtures -> package facade`
+The CALLED CONTRACT is sixteen predicates: fifteen queries, under fourteen names, plus the input check. They answer the END of the DORA Art 19(4) reports and whether a submission or a delay notice met it. Delegated Reg 2025/301 Art 5 and Reg 1182/71 Art 3 apply.
 
-The predicate prefix is `dora_incident_report_deadlines_`. There is one determination slice, `dora_incident_report_deadlines.clausal`.
+The scaffold facade is kept:
 
-Determinism is required. Every public predicate yields EXACTLY ONE solution for every input. This is achieved by disjoint clause guards: no cut, no `->`, no `*->`, no `once/1`. Ground verdicts are folded into clause heads, with one clause per disjoint route (C17).
+- `decide_dora_incident_report_deadlines/2`
+- `dora_incident_report_deadlines_status/2`
+- `dora_incident_report_deadlines_checklist/2`
+- `dora_incident_report_deadlines_what_if/4`
+- `dora_incident_report_deadlines_fixture/3`
 
-## 1. Verdict / status atoms (replace placeholder `satisfied` / `not_satisfied`)
+The facade takes a REQUEST term `request(Profile, Question)` in its first argument, because every determination needs moments as well as the profile. Question is the called query's name with its input arguments. Example: `final_report_deadline_met(date(2025, 11, 6), date(2025, 12, 8), 11, 0)`.
 
-- **Deadline-met result atoms:** `met`, `not_met`. `met` is also a formalize_lib vocabulary atom.
-- **Period-end result:** `ends(period_end(DATE, HOUR, MINUTE))`. `ends/1` and `period_end/3` are result constructors.
-- **Status compounds** (never bare atoms):
-  - `indeterminate([KEY])`, a list of exactly one bare key atom;
-  - `input_problems(PROBLEMS)`.
-- **Problem terms:** `duplicate_key(KEY)`, `wrong_type(KEY)`, `unknown_key(KEY)`.
-- **Never used:** `needs_legal_review`, `unsure`, the bare `indeterminate`. `true` / `false` are never pinned in `verdict_vocabulary` or `root_exports`.
-- **verdict_vocabulary:** `met`, `not_met`, `ends/1`, `period_end/3`, `indeterminate/1`, `input_problems/1`.
+**Determinism.** Every predicate is total and yields EXACTLY ONE solution for any input, including:
 
-## 2. Profile keys (in `root_exports` / `input_contract` order)
+- unbound or ill-typed arguments;
+- unbound or ill-typed profiles;
+- years up to 10000 in ENDs.
 
-1. `entity_excluded_from_weekend_relief` — fact, typed `boolean` (the atoms `true` / `false`). Delegated Regulation 2025/301 Art 5(5).
-2. `competent_authority_decision_notified` — fact, typed `boolean` (the atoms `true` / `false`). Art 5(6). True means the decision was notified AND the incident was reported after the notification date.
-3. `bank_holidays` — `holiday_list` = `list(date)`. A proper list of ground `date(Y, M, D)` terms, each a real Gregorian day in years 1-9999. `[]` is allowed; order and repeats are not read.
+Rules for achieving this:
 
-No attested wrapper is used (RULINGS ruling 2 not engaged). There are no numeric keys, so no unit suffix is needed.
+- No `!`, `->` or `*->`.
+- Routing is by mutually exclusive guard clauses, with ground verdicts folded into heads (C17).
+- List membership uses deterministic `memberd/2` and `not_member/2`.
+- `profile_get/3` is only reached after the input check has excluded duplicate keys.
 
-The moments are query ARGUMENTS, not keys:
+No statutory figure is imported from another domain. All figures are declared in the slice.
 
-- **Date arguments** (built-in `date` type):
-  - `awareness_date`
-  - `classification_date`
-  - `initial_notification_date`
-  - `intermediate_report_date`
-  - `latest_intermediate_report_date`
-  - `final_report_date`
-- **Hour arguments** (`non_negative_integer`, ADDED CHECK `=< 23`):
-  - `awareness_hour`
-  - `classification_hour`
-  - `initial_notification_hour`
-  - `intermediate_report_hour`
-  - `final_report_hour`
-- **Minute arguments** (`non_negative_integer`, ADDED CHECK `=< 59`):
-  - `awareness_minute`
-  - `classification_minute`
-  - `initial_notification_minute`
-  - `intermediate_report_minute`
-  - `final_report_minute`
+## Verdict STATUS atoms (replace placeholder satisfied / not_satisfied)
 
-## 3. Citation-key atoms (canonical lexicon scheme, `citations.clausal`)
+**Final answers**
 
-- `eu_reg_2025_301_art_5_1_a` — initial notification limits (4h / 24h).
-- `eu_reg_2025_301_art_5_1_b` — intermediate report, 72h.
-- `eu_reg_2025_301_art_5_1_c` — final report, one month.
-- `eu_reg_2025_301_art_5_2` — late classification: 4h only.
-- `eu_reg_2025_301_art_5_4` — weekend / bank holiday relief, with its exclusions 5(5) and (6) read under it.
-- `eu_reg_1971_1182_art_3_1` — day of the event not counted.
-- `eu_reg_1971_1182_art_3_2_c` — end of a period in months.
+- `met`: the submission or notice moment is NOT LATER THAN the END.
+- `not_met`: the submission or notice moment is LATER than the END.
+- `ends(period_end(Date, Hour, Minute))`: the END of a period.
+- `duties([inform_competent_authority_of_inability, explain_reasons_for_delay])`: the content of the Art 5(3) duty.
 
-CITATIONS are fixed per query:
+**Status compounds** (their CITATIONS are always `[]`)
 
-| Query | CITATIONS |
+- `indeterminate([Key])`: exactly one bare key atom. The bare atom `indeterminate` is never written.
+- `input_problems(Problems)`: Problems are `duplicate_key(K)`, `wrong_type(K)` and `unknown_key(K)`, in the scored order.
+
+**READING constant of the two other-reading queries**
+
+- `drafters_reading(start_of_hour)`, on every call.
+
+**Result constructors** (exported, never queried)
+
+`ends/1`, `period_end/3`, `drafters_reading/1`, `duties/1`, `indeterminate/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
+
+**Never emitted**
+
+- `needs_legal_review`
+- `unsure`
+- `true` and `false` as verdicts
+
+## Profile keys (in root_exports and input_contract order)
+
+1. `entity_excluded_from_weekend_relief`
+   - Type: fact, the atom `true` or `false` (typed `boolean`).
+   - Source: Delegated Reg 2025/301 Art 5(5).
+   - Read for the initial notification and the intermediate report only.
+2. `competent_authority_decision_notified`
+   - Type: fact, the atom `true` or `false` (typed `boolean`).
+   - Source: Delegated Reg 2025/301 Art 5(6).
+   - Meaning: the decision was notified AND the incident was reported after that notification.
+   - Read for the initial notification and the intermediate report only.
+3. `bank_holidays`
+   - Type: `holiday_list` = `list(date)`, a proper list of ground `date(Year, Month, Day)` terms of real days in years 1..9999.
+   - `[]` is allowed, and order and repeats are not read.
+   - Source: Art 5(4), the bank holidays of the entity's Member State.
+
+**Query arguments** (not profile keys)
+
+| Argument | Typed as | Bound |
+|---|---|---|
+| Dates: `awareness_date`, `classification_date`, `initial_notification_date`, `intermediate_report_date`, `latest_intermediate_report_date`, `final_report_date`, `delay_notice_date` | built-in `date` | real Gregorian day, years 1..9999 |
+| Hours: `awareness_hour`, `classification_hour`, `initial_notification_hour`, `intermediate_report_hour`, `final_report_hour`, `delay_notice_hour` | `non_negative_integer` | ADDED check: at most 23 |
+| Minutes: `awareness_minute`, `classification_minute`, `initial_notification_minute`, `intermediate_report_minute`, `final_report_minute`, `delay_notice_minute` | `non_negative_integer` | ADDED check: at most 59 |
+
+## Citation-key atoms (canonical lexicon, verbatim, never shortened further)
+
+| Atom | Provision |
 |---|---|
-| initial notification (both queries) | `[cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)]` |
-| intermediate report (both queries) | `[cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]` |
-| final report (both queries) | `[cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4)]` |
-| every status compound | `[]` |
+| `eu_reg_2025_301_art_5_1_a` | Delegated Reg 2025/301 Art 5(1)(a), initial notification: 4 h and 24 h |
+| `eu_reg_2025_301_art_5_1_b` | Art 5(1)(b), intermediate report: 72 h |
+| `eu_reg_2025_301_art_5_1_c` | Art 5(1)(c), final report: one month |
+| `eu_reg_2025_301_art_5_2` | Art 5(2), classification later than 24 h: 4 h only |
+| `eu_reg_2025_301_art_5_3` | Art 5(3), notice of a delay |
+| `eu_reg_2025_301_art_5_4` | Art 5(4), weekend and bank holiday relief (with 5(5) and 5(6) read through the keys) |
+| `eu_reg_1971_1182_art_3_1` | Reg 1182/71 Art 3(1), day of the event not counted |
+| `eu_reg_1971_1182_art_3_2_c` | Reg 1182/71 Art 3(2)(c), end of a month period |
 
-## 4. Public predicates (one line each)
+**Fixed CITATIONS sets.** Order is not scored, and each atom appears once.
 
-The contract queries are exported by `queries.clausal` and re-exported by the facade.
+| Name | Citations |
+|---|---|
+| INITIAL | `[cite(eu_reg_2025_301_art_5_1_a), cite(eu_reg_2025_301_art_5_2), cite(eu_reg_2025_301_art_5_4)]` |
+| INTERMEDIATE | `[cite(eu_reg_2025_301_art_5_1_b), cite(eu_reg_2025_301_art_5_4)]` |
+| FINAL | `[cite(eu_reg_2025_301_art_5_1_c), cite(eu_reg_1971_1182_art_3_1), cite(eu_reg_1971_1182_art_3_2_c), cite(eu_reg_2025_301_art_5_4)]` |
+| DELAY add-on | `cite(eu_reg_2025_301_art_5_3)`, appended to the report's set |
+| DUTY | `[cite(eu_reg_2025_301_art_5_3)]` |
 
-- `initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations)`: END of the initial notification limit, steps (0), (1), (R1)-(R7). Query #15. Cites art_5_1_a, art_5_2, art_5_4.
-- `initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations)`: `met` / `not_met` for the submission, steps (0), (1), (S1)-(S9). Query #13. Same citations.
-- `intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations)`: END0 = initial notification + 72h, then (R1)-(R7). Query #15. Cites art_5_1_b, art_5_4.
-- `intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute, Result, Citations)`: steps (S1)-(S9) on that END0. Query #13. Cites art_5_1_b, art_5_4.
-- `final_report_period_end(Profile, LatestIntermediateReportDate, Result, Citations)`: same-date-next-month 24:00, then (F1)-(F3). The fact keys are never read. Query #15. Cites art_5_1_c, 1182 art_3_1, 1182 art_3_2_c, art_5_4.
-- `final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute, Result, Citations)`: steps (G1)-(G4), with no rounding. Query #13. Same citations.
-- `dora_incident_report_deadlines_input_problems(Profile, Problems)`: profile-only typed check (THE INPUT CHECK). It never fails or raises. Cites none.
-- `decide_dora_incident_report_deadlines(Case, dora_incident_report_deadlines_verdict(Result, Citations))`: facade.
-  - `Case` is one of the six query terms without its two outputs, for example `initial_notification_period_end(Profile, AwarenessDate, ..., ClassificationMinute)`, `final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute)`, and so on.
-  - It dispatches by head, with one clause per query functor, so the result is deterministic.
-  - A `Case` that is not one of the six gives `dora_incident_report_deadlines_verdict(input_problems([wrong_type(case)]), [])`.
-  - Citations are those of the query.
-- `dora_incident_report_deadlines_status(Case, Result)`: the Result alone of `decide_…/2`.
-- `dora_incident_report_deadlines_checklist(Case, Checklist)`: the trace of the deciding step as formalize_lib `item(StepId, Status, Citation)` rows. For example, `item(end_before_relief, value(period_end(...)), cite(...))`, then `item(weekend_relief, met | unmet(...) | unknown([Key]), cite(eu_reg_2025_301_art_5_4))`. It gives exactly one list, and the decision is never re-derived from it.
-- `dora_incident_report_deadlines_what_if(Case, Key, Value, Verdict)`: replaces (or adds) `attribute(Key, Value)` in the Case's profile via formalize_lib `profile_set/3`, then calls `decide_…/2`. The kit `what_if/5` is not used, because its `override_key/4` works on dicts and the profile is an attribute list.
-- **Fixtures** (`fixtures.clausal`): `dora_incident_report_deadlines_fixture(Name, Case, ExpectedResult, ExpectedCitations)`, as listed in §6.
+## Public predicates (the called contract)
 
-## 5. Planned reuse (manifest `uses:`)
+All moments are (Date, Hour, Minute). Every status compound has CITATIONS `[]`.
 
-- **formalize_lib:** `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`, `profile_keys/2`, `memberd/2`, `not_member/2`, `item/3`, `value/1`, `unmet/1`, `unknown/1`, `attribute/2`. Keys are read by presence first (`profile_has` / `profile_lacks`), then by value (`profile_get`).
-- **library(datetime):**
-  - `date_add/3` and `timedelta/3` (adding K days, in range);
-  - `weekday/2` (Monday = 0, pinned by a test on 1 Jan 2001);
-  - `days_between/3` (test cross-checks only).
-  
-  Native datetime is used for all in-range date logic (the required idiom).
-- **kit/deadline_lib:**
-  - `next_day/2` (day stepping, in range);
-  - `month_last_day/3` (calendar validity and month-end clamp);
-  - `date_on_or_before/2` (date comparison of input-range dates).
-  
-  `deadline_months_after/3` is NOT used; it has the wrong rule (see NOTES S1 gaps).
-- **validate_props:** `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_boundary_coverage/2`, `prop_missing_key_coverage/3`, used in the property test mode.
-- **Not used, with reason:**
-  - `kit/compliance_lib`: its modality lattice adds nothing. The compliance answer (#13) is a crisp `not later than` test, so the three `*_deadline_met` queries ARE the #13 predicates.
-  - `kit/query_combinators`: dict-based.
-  - `rolling_window`: not relevant.
-  - `currency_vocab`, `vat_category`, `country`: no money and no country key; the Member State is implicit in `bank_holidays`.
+### Period-end queries (#15 deadline)
 
-## 6. kernel.clausal — the shared floor (calendar, moments, input types)
+- `initial_notification_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations)`
+  - (A) Own END of the initial notification.
+  - Rule: END0 per Art 5(1)(a) and 5(2), then relief steps R1 to R7.
+  - Cites INITIAL.
+- `intermediate_report_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations)`
+  - (C) Own END: initial notification + 72 h, then steps R1 to R7.
+  - Cites INTERMEDIATE.
+- `final_report_period_end(Profile, LatestIntermediateReportDate, Result, Citations)`
+  - (E) One month under Reg 1182/71 Art 3(1) and 3(2)(c), then steps F1 to F3. The fact keys are never read.
+  - Cites FINAL.
+- `notification_period_end_other_reading(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Reading, Result, Citations)`
+  - (G, arity 10) start_of_hour END of the initial notification.
+  - Equals (A) with ends(E) rounded down to the full hour.
+  - Reading is `drafters_reading(start_of_hour)`.
+  - Cites INITIAL.
+- `notification_period_end_other_reading(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Reading, Result, Citations)`
+  - (H, arity 7) start_of_hour END of the intermediate report.
+  - Equals (C) rounded down to the full hour.
+  - Cites INTERMEDIATE.
 
-The kernel holds no statutory figure. It holds the calendar and type floor that the slice and the input check share.
+### Deadline-met queries (#13 compliance check)
 
-**Validity and stepping**
+- `initial_notification_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations)`
+  - (B) Result is `met` or `not_met`, by steps S1 to S9.
+  - Cites INITIAL.
+- `intermediate_report_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, IntermediateReportDate, IntermediateReportHour, IntermediateReportMinute, Result, Citations)`
+  - (D) Steps S1 to S9 on END0 = initial notification + 72 h.
+  - Cites INTERMEDIATE.
+- `final_report_deadline_met(Profile, LatestIntermediateReportDate, FinalReportDate, FinalReportHour, FinalReportMinute, Result, Citations)`
+  - (F) Steps G1 to G4, with no rounding.
+  - Cites FINAL.
 
-- `dora_incident_report_deadlines_real_date(Date)`:
-  - ground `date(Y, M, D)` with bare integers;
-  - `1 =< Y =< 9999`, `1 =< M =< 12`, `1 =< D =< LastDay` from `month_last_day/3`.
-  
-  Floats, unbound terms and `date(2025, 2, 29)` fail. The check is semidet, with no raise (it guards with `integer/1` before arithmetic).
-- `dora_incident_report_deadlines_day_after(Date, NextDate)`:
-  - in years 1-9999 except 31 Dec 9999, `next_day/2` (native);
-  - from `date(9999, 12, 31)` to `date(10000, 1, 1)`;
-  - inside year 10000, a local Gregorian successor. Year 10000 is a leap year by the 400 rule; only January can be reached.
-- `dora_incident_report_deadlines_add_days(Date, Count, Result)`: Count `>= 0`, stepping `day_after` Count times. Count is at most a few days. Disjoint clauses: `Count =:= 0` / `Count > 0`.
+### Delay-notice queries (#15 deadline and #13 compliance check)
 
-**Day of the week**
+- `initial_notification_delay_notice_period_end(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, Result, Citations)`
+  - (I) Result of (A) copied.
+  - Cites INITIAL + DELAY.
+- `initial_notification_delay_notice_deadline_met(Profile, AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, DelayNoticeDate, DelayNoticeHour, DelayNoticeMinute, Result, Citations)`
+  - (J) Steps S1 to S9 with the notice moment.
+  - Cites INITIAL + DELAY.
+- `intermediate_report_delay_notice_period_end(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, Result, Citations)`
+  - (K) Result of (C) copied.
+  - Cites INTERMEDIATE + DELAY.
+- `intermediate_report_delay_notice_deadline_met(Profile, InitialNotificationDate, InitialNotificationHour, InitialNotificationMinute, DelayNoticeDate, DelayNoticeHour, DelayNoticeMinute, Result, Citations)`
+  - (L) Steps S1 to S9 with the notice moment.
+  - Cites INTERMEDIATE + DELAY.
+- `final_report_delay_notice_period_end(Profile, LatestIntermediateReportDate, Result, Citations)`
+  - (M) Result of (E) copied.
+  - Cites FINAL + DELAY.
+- `final_report_delay_notice_deadline_met(Profile, LatestIntermediateReportDate, DelayNoticeDate, DelayNoticeHour, DelayNoticeMinute, Result, Citations)`
+  - (N) Steps G1 to G4 with the notice moment.
+  - Cites FINAL + DELAY.
 
-- `dora_incident_report_deadlines_day_of_week(Date, Weekday)`: Monday = 0 … Sunday = 6.
-  - Native `weekday/2` for years 1-9999.
-  - For year 10000, `(4 + days after 9999-12-31) mod 7`, since 31 Dec 9999 was a Friday.
-- `dora_incident_report_deadlines_weekend_day(Date)`: Weekday 5 or 6.
-- `dora_incident_report_deadlines_weekday(Date)`: Weekday 0-4.
+### Obligation query (#14 obligation surfacing)
 
-**Order of dates**
+- `delay_notice_duty_content(Profile, Result, Citations)`
+  - (O) Result is `duties([inform_competent_authority_of_inability, explain_reasons_for_delay])`.
+  - Only profile problems are checked. It never gives `indeterminate`.
+  - Cites DUTY.
 
-- `dora_incident_report_deadlines_date_earlier(DateA, DateB)` and `…_date_same_or_earlier/2`: lexicographic comparison of the integer fields (Y, then M, then D), with three disjoint clauses.
-- This is chosen over `@<` because of the date_time module's warning that compound `date` terms may sort by string. It works the same for year 10000.
-- A kernel test pins `date(2025, 1, 2)` before `date(2025, 1, 15)`.
+### Input check
 
-**Argument types**
+- `dora_incident_report_deadlines_input_problems(Profile, Problems)`
+  - (P) The input check on the profile alone. It never fails or raises.
+  - Problems are, in this order:
+    1. per contract key: `duplicate_key` / `wrong_type`;
+    2. `unknown_key`, in order of first occurrence;
+    3. `[wrong_type(profile)]` instead of the above for a non-attribute list.
 
-- `dora_incident_report_deadlines_valid_hour(Hour)`: `integer(Hour)`, `0 =< Hour =< 23`.
-- `dora_incident_report_deadlines_valid_minute(Minute)`: `integer(Minute)`, `0 =< Minute =< 59`.
-- `dora_incident_report_deadlines_holiday_list(Value)`: a proper list (checked without binding a partial tail; `is_list/1` first), every element ground and passing `real_date`.
-- `dora_incident_report_deadlines_boolean_fact(Value)`: `Value == true` or `Value == false`.
+### Facade (scaffold names, kept)
 
-**THE INPUT CHECK** (deterministic, built with findall over the contract key order):
+- `decide_dora_incident_report_deadlines(Request, dora_incident_report_deadlines_verdict(Status, Citations))`
+  - Request is `request(Profile, Question)`.
+  - Dispatches Question to the matching called query. Status is that query's Result, and Citations is its Citations.
+  - For the other-reading questions, Status is `reading(drafters_reading(start_of_hour), Result)`.
+  - Cites as the routed query.
+- `dora_incident_report_deadlines_status(Request, Status)`
+  - Status projection of decide.
+- `dora_incident_report_deadlines_checklist(Request, Checklist)`
+  - Checklist is a list of `item(RequirementId, Status, cite(Key))` built with `formalize_lib:eval_requirements/4`, using the slice's `requirement/4`.
+  - Each item has status `met`, `unmet(Reason)` or `unknown([Key])`.
+  - Requirement ids:
+    - `end_before_relief_computed`, cite 5(1)(a), 5(1)(b) or 5(1)(c) by report;
+    - `relief_not_excluded_by_statute`, cite `eu_reg_2025_301_art_5_4`;
+    - `relief_not_excluded_by_authority`, cite `eu_reg_2025_301_art_5_4`;
+    - `limit_falls_on_non_working_day`, cite `eu_reg_2025_301_art_5_4`;
+    - `submission_not_later_than_end`, cite by report.
+  - Informational only. The verdict comes from the called query, never from assess.
+- `dora_incident_report_deadlines_what_if(Request, Key, Value, Verdict)`
+  - Re-decides with the profile key overridden, via `query_combinators:what_if/5` with the closure `decide_on_profile(Question)`.
+- `dora_incident_report_deadlines_fixture(Name, Request, ExpectedStatus)`
+  - The worked examples below.
 
-- `dora_incident_report_deadlines_profile_problems(Profile, Problems)`.
-- `dora_incident_report_deadlines_argument_problems(ArgumentNamesAndValues, Problems)`. Its input is a list of `argument(Name, Kind, Value)` with Kind `date` / `hour` / `minute`, in query argument order. It emits `wrong_type(Name)` for each failing argument.
+## Planned reuse (manifest `uses:`)
 
-**Profile problems, in order**
+**`formalize_lib`**
 
-1. **Not an attribute list.** The profile is not a proper list, is unbound, is a partial list, has an unbound element, or has an element that is not `attribute(_, _)`. The result is `[wrong_type(profile)]` alone, followed by the argument problems.
-2. **Contract keys.** For each contract key in order (entity_excluded_from_weekend_relief, competent_authority_decision_notified, bank_holidays):
-   - occurrences counted with `==` on the key: 2 or more gives `duplicate_key(K)`, and no value is read;
-   - exactly 1 with its value outside its type gives `wrong_type(K)`;
-   - 0 gives nothing.
-3. **Unknown keys.** Each distinct non-contract key (identity `==`, unbound variables included as themselves, non-atoms as given), in order of first occurrence, gives `unknown_key(K)` once. Its value is never checked.
+- `profile_get/3`: the ONLY way a key is read, by presence then by value.
+- `profile_lacks/2`: guards for the absent-key steps.
+- `profile_set/3`: what-if.
+- `memberd/2` and `not_member/2`: bank-holiday membership and the input check.
+- `eval_requirements/4`, `item/3`, `unmet/1`, `unknown/1`: the checklist.
+- `int_min/3`: clamp of the month day.
 
-**Final result:** `Problems = ProfileProblems ++ ArgumentProblems`.
+**`library(datetime)`** (native datetime, the required idiom)
 
-**Moments and ENDs** (shared by every report; the arithmetic floor, no statutory figure):
+- `ordinal/2`: date to day number, years 1..9999.
+- `date_add/3` and `timedelta/3`: day addition within range.
+- `weekday/2`: weekday within range (0 = Monday).
+- Dates are constructed through the date/4 form until date/3 lands.
 
-- `dora_incident_report_deadlines_add_hours(Date, Hour, Minute, Hours, End)`: ADDING N HOURS. Using `#minutes_per_hour` / `#minutes_per_day` from the slice would invert the layering, so the kernel declares its own clock constants:
-  - `:- constant_value(minutes_per_hour, 60).`
-  - `:- constant_value(minutes_per_day, 1440).`
-  
-  These are clock facts, not statutory figures.
-- `dora_incident_report_deadlines_moment_not_later(Date, Hour, Minute, period_end(EndDate, EndHour, EndMinute))`. Three disjoint success routes:
-  - Date earlier than EndDate, but not the day after under the 24:00 rule (the 24:00 route is separate and covers d = day after; the first route is d strictly earlier than EndDate);
-  - Date = EndDate and `H*60+MI =< EH*60+EM`;
-  - EndHour 24, Date = day after EndDate, H 0, MI 0.
-- `dora_incident_report_deadlines_moment_later(Date, Hour, Minute, End)`: the exact complement, written as its own disjoint clauses (no `\+` over an impure goal).
-- `dora_incident_report_deadlines_earlier_end(EndA, EndB, Earlier)`: earlier date, or same date with the smaller `HOUR*60+MINUTE`. EndA is chosen on a tie (equal ENDs are identical), with disjoint clauses.
+**`kit/deadline_lib`**
 
-**Relief floor**
+- `month_last_day/3`: the real-day check and the month-end clamp of Reg 1182/71 Art 3(2)(c).
+- `deadline_months_after/3` is deliberately NOT used: it means the last day of the month.
 
-- `dora_incident_report_deadlines_nonworking_day(Date, BankHolidays)`: a weekend day, or a weekday that is `memberd` of BankHolidays. Disjoint clauses so a Saturday in the list answers once.
-- `dora_incident_report_deadlines_working_day(Date, BankHolidays)`: a weekday and `not_member` of BankHolidays.
-- `dora_incident_report_deadlines_next_working_day(Date, BankHolidays, Next)`: step `day_after`; stop at the first working day. It terminates because the list is finite.
-- `dora_incident_report_deadlines_first_weekday_after(Date, First)`: step until the day is a weekday.
+**`kit/query_combinators`**
 
-## 7. Slice — dora_incident_report_deadlines.clausal
+- `what_if/5`: the facade what-if.
 
-### 7.1 Statutory VALUE facts owned by this slice
+**`validate_props`**
 
-- `:- constant_value(initial_notification_classification_hours, 4).` — Art 5(1)(a), Art 5(2).
-- `:- constant_value(initial_notification_awareness_hours, 24).` — Art 5(1)(a); the trigger of Art 5(2).
-- `:- constant_value(intermediate_report_hours, 72).` — Art 5(1)(b).
-- `:- constant_value(final_report_months, 1).` — Art 5(1)(c). Only the value 1 is implemented; a test pins it.
-- `:- constant_value(relief_noon_hour, 12).` — Art 5(4) 'noon'.
-- `:- constant_value(relief_noon_minute, 0).` — Art 5(4) 'noon'.
+- `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_citation_complete/3`, `prop_boundary_coverage/2`, `prop_missing_key_coverage/3`: in the tests.
 
-Every figure is read with `#Name`. None is inlined.
+**Not used**
 
-### 7.2 Rules / requirements (the derived arithmetic)
+- `kit/compliance_lib`: the #13 answer is a crisp met / not_met on one deadline, with no modality lattice.
+- `rolling_window`, `currency_vocab`, `vat_category`, `country`.
 
-**END BEFORE RELIEF predicates**
+## kernel.clausal (the shared floor; only predicates the slice and the query or facade layers share)
 
-- `dora_incident_report_deadlines_initial_end_before_relief(AwarenessDate, AwarenessHour, AwarenessMinute, ClassificationDate, ClassificationHour, ClassificationMinute, EndBeforeRelief)`:
-  - FOUR = classification + `#initial_notification_classification_hours`;
-  - DayLimit = awareness + `#initial_notification_awareness_hours`;
-  - clause A: classification `moment_later` than DayLimit gives FOUR (Art 5(2));
-  - clause B: classification `moment_not_later` than DayLimit gives `earlier_end(FOUR, DayLimit)` (Art 5(1)(a); Q2).
-- `dora_incident_report_deadlines_intermediate_end_before_relief(Date, Hour, Minute, EndBeforeRelief)`: `add_hours` with `#intermediate_report_hours`.
-- `dora_incident_report_deadlines_final_end_before_relief(date(Y, M, D), period_end(date(NextYear, NextMonth, EndDay), 24, 0))`:
-  - month step, two disjoint clauses:
-    - `M < 12` gives (Y, M+1);
-    - `M =:= 12` gives (Y+1, 1);
-  - clamp to the month end, two disjoint clauses:
-    - `D =< LastDay` gives D;
-    - `D > LastDay` gives LastDay.
-  
-  LastDay comes from `month_last_day/3` in range; January of year 10000 is 31.
+No statutory figure lives here. It holds calendar and moment primitives, and the argument checks.
 
-**Relief routes for the initial and intermediate report**
+**Validation**
 
-`dora_incident_report_deadlines_relief_period_end(Profile, EndBeforeRelief, Result)` has one clause per route (R1)-(R7). The guards are mutually exclusive. Write X for `entity_excluded_from_weekend_relief`, C for `competent_authority_decision_notified`, B for `bank_holidays`, and 'D working' for B present and `working_day(D, B)`:
+- `real_gregorian_date(Date)`
+  - Ground `date(Y, M, D)`, integers, `1 =< Y =< 9999`, `1 =< M =< 12`, `1 =< D =< month_last_day`.
+  - Fails, never raises, otherwise. Guarded by `ground/1` and `integer/1` before arithmetic.
+- `argument_problem(ArgumentName, Kind, Value, Problems)`
+  - Kind is `date`, `hour` or `minute`.
+  - Gives `[]` or `[wrong_type(ArgumentName)]`, with two exclusive clauses each.
+- `argument_problems(Pairs, Problems)`
+  - Folds the problems in argument order.
 
-| Route | Guard | Result |
+**Day numbers**
+
+- `day_number(Date, Number)`
+  - Native `ordinal/2` for years 1..9999.
+  - For year 10000 (output side only): 3652059 + day of year, 10000 being a leap year.
+- `date_from_day_number(Number, Date)`
+  - Native up to 3652059 (31 Dec 9999).
+  - Beyond that, the year 10000 month table.
+  - Never raises.
+- `add_days(Date, Days, NewDate)`
+- `weekend_day(Date)`
+  - `(Number - 1) mod 7` is 5 or 6. Ordinal 1 is a Monday, consistent with 1 Jan 2001 being a Monday.
+- `weekday_day(Date)`: the complement of `weekend_day`.
+
+**Moments and ENDs**
+
+- `add_hours_to_moment(Date, Hour, Minute, Hours, period_end(EndDate, EndHour, EndMinute))`
+  - Reading (6), with T, R, `//` and `mod` as defined there.
+- `moment_not_later_than(Date, Hour, Minute, period_end(EndDate, EndHour, EndMinute))`
+  - Compare day numbers, then `H*60+MI`.
+  - Also covers the 24:00 equals next day 00:00 clause.
+- `moment_later_than/4`: the exact complement, written as disjoint clauses.
+- `earlier_end(EndOne, EndTwo, Earlier)`
+  - Day number, then `Hour*60+Minute`.
+  - Ties give one solution: the guards are `=<` and `>`.
+- `end_rounded_down_to_hour(End, Rounded)`
+  - Used only by the tests checking THE RELATION, not by the queries.
+
+**Working days**
+
+- `non_working_day(Date, Holidays)`
+  - Two exclusive clauses: a weekend day; or a weekday that is a `memberd` of Holidays.
+- `working_day(Date, Holidays)`
+  - A weekday that is a `not_member` of Holidays.
+- `next_working_day(Date, Holidays, Next)`
+  - Walks day by day. It terminates because the holidays list is finite.
+- `first_weekday_after(Date, First)`
+
+## SLICE — dora_incident_report_deadlines.clausal
+
+This slice is self-contained for the whole determination. It holds the public contract, the input check, the steps, the checklist requirements and the per-rule tests in `tests/`.
+
+### Statutory VALUE facts owned here (`:- constant_value`, read with `#Name`)
+
+| Constant | Value | Source |
 |---|---|---|
-| R1 | X = true | `ends(END0)` |
-| R2 | X absent or false; C = true | `ends(END0)` |
-| R3 | X, C each absent or false; D working | `ends(END0)` |
-| R4 | X absent; C absent or false; not D working (B absent, or D nonworking) | `indeterminate([entity_excluded_from_weekend_relief])` |
-| R5 | X false; C absent; not D working | `indeterminate([competent_authority_decision_notified])` |
-| R6 | X false; C false; B absent | `indeterminate([bank_holidays])` |
-| R7 | X false; C false; B present; D nonworking | `ends(period_end(NEXT, #relief_noon_hour, #relief_noon_minute))` |
+| `initial_notification_hours_after_classification` | 4 | Art 5(1)(a) and 5(2) |
+| `initial_notification_hours_after_awareness` | 24 | Art 5(1)(a); also the 5(2) test |
+| `intermediate_report_hours_after_initial_notification` | 72 | Art 5(1)(b) |
+| `final_report_months_after_intermediate_report` | 1 | Art 5(1)(c) |
+| `relief_noon_hour` | 12 | Art 5(4) |
+| `relief_noon_minute` | 0 | Art 5(4) |
+| `end_of_day_hour` | 24 | Reg 1182/71 Art 3(2)(c), expiry of the last hour |
+| `minutes_per_hour` | 60 | calendar constant |
+| `minutes_per_day` | 1440 | calendar constant |
 
-**Deadline routes for the initial and intermediate report**
+The contract key order and fact types are NOT here. They are in `parameters.clausal`.
 
-`dora_incident_report_deadlines_relief_deadline_met(Profile, EndBeforeRelief, SubmissionDate, SubmissionHour, SubmissionMinute, Result)` has routes (S1)-(S9). Abbreviations: S1 is `moment_not_later(submission, END0)`; L is its complement (`moment_later`); NOON = noon of NEXT; FIRSTNOON = noon of the first weekday after D.
+Plus ground facts:
 
-| Route | Guard | Result |
-|---|---|---|
-| S1 | submission not later than END0 | `met` |
-| S2 | L; X true | `not_met` |
-| S3 | L; X not true; C true | `not_met` |
-| S4 | L; X, C not true; D working | `not_met` |
-| S5 | L; X, C not true; B present; D nonworking; later than NOON | `not_met` |
-| S6 | L; X absent; C not true; not (S4/S5 bank condition) | `indeterminate([entity_excluded_from_weekend_relief])` |
-| S7 | L; X false; C absent; same bank condition | `indeterminate([competent_authority_decision_notified])` |
-| S8a | L; X, C false; B absent; D weekend; not later than FIRSTNOON | `met` |
-| S8b | L; X, C false; B absent; (D weekday, or later than FIRSTNOON) | `indeterminate([bank_holidays])` |
-| S9 | L; X, C false; B present; D nonworking; not later than NOON | `met` |
+- `profile_contract_key(Position, Key, Type)`, for the three keys in order.
+- `report_citations(Report, CitationList)`, for `initial_notification`, `intermediate_report` and `final_report`.
+- `delay_notice_citation(cite(eu_reg_2025_301_art_5_3))`.
+- `delay_notice_duty(1, inform_competent_authority_of_inability)` and `delay_notice_duty(2, explain_reasons_for_delay)`.
 
-**Routes for the final report** (`final_relief_period_end/3` and `final_relief_deadline_met/6`; only B is read)
+### Rules and requirements (each a separate predicate with exclusive clauses)
 
-Period end:
+1. **Input check: `dora_incident_report_deadlines_input_problems/2`**
+   - Two top-level shape clauses:
+     - an attribute list, tested by a proper-list walk where each element is nonvar and `attribute(_, _)`;
+     - not an attribute list, giving `[wrong_type(profile)]`.
+   - Then a per-contract-key clause triple:
+     - a duplicate, counted with `==`;
+     - a single occurrence with an ill-typed value (fact type is the atom `true` or `false`; `holiday_list` is a proper list of `real_gregorian_date` items);
+     - fine, or absent.
+   - Then unknown keys, from first occurrences with `==` dedup, keeping variables as given.
+   - Query-level `query_input_problems(Profile, ArgumentPairs, Problems)` appends the argument problems.
+2. **`initial_notification_end_before_relief(AwarenessMoment, ClassificationMoment, EndZero)`**
+   - FOUR and DAY_LIMIT via `add_hours_to_moment`.
+   - Clause 1: the classification is LATER than DAY_LIMIT, giving FOUR.
+   - Clause 2: otherwise `earlier_end(FOUR, DAY_LIMIT)`.
+3. **`initial_notification_end_start_of_hour(AwarenessMoment, ClassificationMoment, EndStart)`**
+   - The same as rule 2 with minute 0 on the starts.
+   - The Art 5(2) guard still uses the exact moments and the exact DAY_LIMIT.
+4. **`intermediate_report_end_before_relief(InitialNotificationMoment, EndZero)`**: + 72 h.
+   - The start_of_hour twin is `intermediate_report_end_start_of_hour/2`.
+5. **`final_report_end_before_relief(LatestIntermediateReportDate, EndZero)`**
+   - Next month: `(Y, M+1)` with two clauses for `M < 12` and `M = 12`.
+   - The day is `int_min(D, month_last_day)`.
+   - The hour is 24 and the minute is 0.
+   - Year 10000 is allowed: `month_last_day` for year 10000 January is 31, served by the kernel table.
+6. **`relief_period_end(Profile, Day, EndBeforeRelief, Result)`**: steps R1 to R7 as seven guarded clauses.
+   - Each guard tests presence and value by `profile_get/3`, and absence by `profile_lacks/2`.
+   - Mutual exclusion is achieved by carrying the negations of the earlier steps into each later clause.
+   - EndBeforeRelief is END0 for the own queries, and END_S with Day still the own D for the other-reading queries.
+7. **`relief_deadline_met(Profile, EndZero, Day, Moment, Result)`**: steps S1 to S9.
+   - The S8 clause splits into a met branch (weekend D and moment not later than `period_end(FirstWeekday, 12, 0)`) and an indeterminate branch (its complement).
+8. **`final_relief_period_end/3`**: steps F1 to F3.
+9. **`final_relief_deadline_met/5`**: steps G1 to G4.
+   - G3 splits into a met clause and a not_met clause.
+   - G4 splits into a met clause and an indeterminate clause.
+10. **The fifteen query predicates.** Each query has:
+    - Step 0: an input_problems clause where Problems is non-empty, with CITATIONS `[]`.
+    - A Problems-empty clause that computes END0 and routes.
+    - Status results carry `[]`, through a `result_citations(Result, FixedCitations, Citations)` with two exclusive clauses: status compound or final.
+    - The delay-notice period-end queries call their own query's steps 1 and 2. The delay-notice deadline queries call `relief_deadline_met` or `final_relief_deadline_met` with the notice moment.
+11. **`requirement(RequirementId, Profile, Status, Citation)`**
+    - Head in this exact argument order, for the facade checklist.
+    - Three exclusive clauses per requirement: met, unmet or unknown.
 
-| Route | Guard | Result |
-|---|---|---|
-| F1 | B present; D working | `ends(END0)` |
-| F2 | B absent | `indeterminate([bank_holidays])` |
-| F3 | B present; D nonworking | `ends(period_end(NEXT, 12, 0))` |
+### Verdict atoms of this slice
 
-Deadline met:
+- `met` and `not_met`
+- `ends/1` with `period_end/3`
+- `duties/1`
+- `drafters_reading(start_of_hour)`
+- `indeterminate/1` and `input_problems/1`
+- Problem terms `duplicate_key/1`, `wrong_type/1` and `unknown_key/1`
 
-| Route | Guard | Result |
-|---|---|---|
-| G1 | submission not later than END0 | `met` |
-| G2 | L; D working | `not_met` |
-| G3a | L; B present; D nonworking; not later than NOON | `met` |
-| G3b | L; B present; D nonworking; later than NOON | `not_met` |
-| G4a | L; B absent; D weekend; not later than FIRSTNOON | `met` |
-| G4b | L; B absent; otherwise | `indeterminate([bank_holidays])` |
+### Predicates shared with another layer (live in kernel.clausal, not here)
 
-**Per-query determination predicates**
+`real_gregorian_date/1`, `argument_problem/4`, `argument_problems/2`, `day_number/2`, `date_from_day_number/2`, `add_days/3`, `weekend_day/1`, `weekday_day/1`, `add_hours_to_moment/5`, `moment_not_later_than/4`, `moment_later_than/4`, `earlier_end/3`, `end_rounded_down_to_hour/2`, `non_working_day/2`, `working_day/2`, `next_working_day/3`, `first_weekday_after/2`.
 
-The six `…_determination(…, Result, Citations)` predicates:
+There is only one determination slice. These are shared with `queries.clausal`, `fixtures.clausal` and the tests, which reuse the calendar floor.
 
-- step (0): `input_problems(P)` with `[]` when `P \== []`;
-- otherwise: the END0 rule, then the relief route, with the query's fixed CITATIONS in the clause head.
+## Other layers
 
-`queries.clausal` exports them under the contract names in §4.
+- **`citations.clausal`**
+  - `citation_vocabulary/1` holds the eight atoms above.
+  - `citation_text(Key, UnitId)` maps to the pinned units, for example `eu_reg_2025_301_art_5_1_a` to `32025R0301#point_005.001_a`.
+- **`parameters.clausal`**
+  - `input_contract` in key order: `entity_excluded_from_weekend_relief: boolean`, `competent_authority_decision_notified: boolean`, `bank_holidays: holiday_list`.
+  - Argument types, plus the added bounds 23 and 59.
+- **`queries.clausal`**
+  - Query-type adapters only, with no new logic:
+    - `dora_incident_report_deadlines_deadline/3` (#15) maps a Question to its period-end Result;
+    - `dora_incident_report_deadlines_compliance_check/3` (#13) maps to met or not_met;
+    - `dora_incident_report_deadlines_obligations/2` (#14) maps to `delay_notice_duty_content`.
+- **`fixtures.clausal`**: the worked examples below.
+- **Package facade**: the re-exports and the facade predicates listed above.
 
-### 7.3 Verdict atoms of this slice
-
-`met`, `not_met`, `ends/1`, `period_end/3`, `indeterminate/1`, `input_problems/1`.
-
-### 7.4 Predicates shared with the kernel
-
-The slice SHARES nothing with another slice; it is the only one. It consumes the kernel floor of §6. Nothing statutory lives in the kernel.
-
-### 7.5 Per-rule tests
-
-These tests live in the slice tests and also serve as fixtures. Weekdays: 3 Mar 2025 is a Monday, 7 Mar 2025 a Friday, 8 Mar 2025 a Saturday, 15 Apr 2025 a Tuesday, 28 Feb 2025 a Friday and 29 Feb 2028 a Tuesday. Abbreviations below: 'excl' is `entity_excluded_from_weekend_relief`, 'decision' is `competent_authority_decision_notified`, 'bank' is `bank_holidays`.
-
-**Initial notification, period end**
-
-- Awareness 3 Mar 2025 10:00, classification 3 Mar 12:30: `period_end(date(2025, 3, 3), 16, 30)`. With bank `[]`, this gives `ends` whatever the fact keys are (R3).
-- Classification exactly at +24h (4 Mar 10:00): `period_end(date(2025, 3, 4), 10, 0)`, the classification moment (Q2).
-- Classification 5 Mar 09:00, later than DayLimit: `period_end(date(2025, 3, 5), 13, 0)` (Art 5(2)).
-- Classification 7 Mar 2025 20:00: `period_end(date(2025, 3, 7), 24, 0)`, a Friday, so there is no relief (Q5).
-- Classification 7 Mar 2025 20:01: END0 `period_end(date(2025, 3, 8), 0, 1)`, a Saturday.
-  - Both fact keys false and bank `[]`: `ends(period_end(date(2025, 3, 10), 12, 0))`.
-  - excl true: `ends(END0)`.
-  - excl absent: `indeterminate([entity_excluded_from_weekend_relief])`.
-  - Both fact keys false and bank absent: `indeterminate([bank_holidays])`.
-
-**Initial notification, deadline met**
-
-- END0 4 Mar 10:00: a submission at 10:00 is `met`; at 10:01 with bank `[]` it is `not_met` (rounding: 24h 1min counts as 25).
-- Saturday END0 with both fact keys false and bank absent:
-  - submission Mon 10 Mar 11:59: `met` (S8a);
-  - submission 12:01: `indeterminate([bank_holidays])`.
-- Submission at 00:00 of the day after an END of 24:00: `met`.
-
-**Intermediate report**
-
-- Initial notification Wed 5 Mar 2025 14:00: END0 `period_end(date(2025, 3, 8), 14, 0)`.
-  - Both fact keys false and bank `[]`: `ends(period_end(date(2025, 3, 10), 12, 0))`.
-  - decision true: `ends(END0)`.
+## Fixtures (worked examples; dates checked: 1 Dec 2025 is a Monday)
 
 **Final report**
 
-- 31 Jan 2025: `period_end(date(2025, 2, 28), 24, 0)`.
-- 31 Jan 2028: `period_end(date(2028, 2, 29), 24, 0)`.
-- 15 Mar 2025 with bank `[]`: `ends(period_end(date(2025, 4, 15), 24, 0))`.
-- 15 Mar 2025 with bank `[date(2025, 4, 15)]`: `ends(period_end(date(2025, 4, 16), 12, 0))`.
-- Fact keys present or absent never change a final answer.
+| # | Profile | Question | Expected |
+|---|---|---|---|
+| 1 | `[attribute(bank_holidays, [])]` | `final_report_period_end(date(2025, 1, 31))` | `ends(period_end(date(2025, 2, 28), 24, 0))`, a Friday, cites FINAL |
+| 2 | same | `final_report_period_end(date(2028, 1, 31))` | `ends(period_end(date(2028, 2, 29), 24, 0))`, a Tuesday |
+| 3 | same | `final_report_period_end(date(2025, 3, 15))` | `ends(period_end(date(2025, 4, 15), 24, 0))` |
+| 4 | same | `final_report_period_end(date(2025, 11, 6))` | END0 6 Dec 2025 is a Saturday, giving `ends(period_end(date(2025, 12, 8), 12, 0))` |
+| 5 | `[attribute(bank_holidays, [date(2025, 12, 8)])]` | as #4 | `ends(period_end(date(2025, 12, 9), 12, 0))` |
+| 6 | `[]` | as #4 | `indeterminate([bank_holidays])`, citations `[]` |
+| 7 | `[]` | `final_report_deadline_met(date(2025, 11, 6), date(2025, 12, 8), 11, 0)` | `met` (step G4) |
 
-**Year range**
+**Initial notification**
 
-- Awareness and classification 31 Dec 9999 23:00: END0 `period_end(date(10000, 1, 1), 3, 0)`, a Saturday.
-  - Both fact keys false and bank `[]`: `ends(period_end(date(10000, 1, 3), 12, 0))`.
-- 24h end from awareness 31 Dec 9999 23:00: `period_end(date(10000, 1, 1), 23, 0)` (Q13).
+| # | Profile | Question | Expected |
+|---|---|---|---|
+| 8 | both fact keys false and `bank_holidays []` | `initial_notification_period_end(date(2025, 12, 1), 9, 0, date(2025, 12, 1), 20, 30)` | FOUR 2 Dec 00:30 and DAY_LIMIT 2 Dec 09:00, giving `ends(period_end(date(2025, 12, 2), 0, 30))` |
+| 9 | as #8 | other reading of the same moments | `drafters_reading(start_of_hour)` and `ends(period_end(date(2025, 12, 1), 24, 0))` |
+| 10 | as #8 | awareness 1 Dec 09:00, classification 3 Dec 10:15 | Art 5(2) applies: `ends(period_end(date(2025, 12, 3), 14, 15))` |
+| 11 | as #8 | awareness 1 Dec 09:00, classification 2 Dec 07:00 | `ends(period_end(date(2025, 12, 2), 9, 0))`; DAY_LIMIT is earlier |
+
+**Rounding** (awareness and classification both 1 Dec 2025 09:00; END0 is 1 Dec 13:00, a Monday)
+
+| # | Profile | Submission | Expected |
+|---|---|---|---|
+| 12 | `[]` | 13:00 | `met` (step S1) |
+| 13 | `[attribute(bank_holidays, [])]` | 13:01 | `not_met` (step S4, before the absent fact keys) |
+| 14 | `[]` | 13:01 | `indeterminate([entity_excluded_from_weekend_relief])` |
+
+**Intermediate report**
+
+| # | Profile | Question | Expected |
+|---|---|---|---|
+| 15 | as #8 | initial notification 1 Dec 2025 10:30 | `ends(period_end(date(2025, 12, 4), 10, 30))`; other reading `ends(period_end(date(2025, 12, 4), 10, 0))` |
+| 16 | as #8 | initial notification 2 Dec 2025 00:00 | `ends(period_end(date(2025, 12, 4), 24, 0))` |
+| 17 | as #8 | initial notification 3 Dec 2025 00:00 | `ends(period_end(date(2025, 12, 5), 24, 0))`; Friday midnight does not fall on the weekend (Q5) |
+| 18 | `[]` | initial notification 3 Dec 2025 10:00, END0 Sat 6 Dec 10:00 | `indeterminate([entity_excluded_from_weekend_relief])` |
+| 19 | both fact keys false, no list | as #18 | `indeterminate([bank_holidays])` |
+| 20 | both fact keys false and `bank_holidays []` | as #18 | `ends(period_end(date(2025, 12, 8), 12, 0))`; the other reading gives the same END |
+| 21 | `[attribute(entity_excluded_from_weekend_relief, true)]` | as #18 | `ends(period_end(date(2025, 12, 6), 10, 0))` |
+| 22 | both fact keys false, no list | as #18, submission Mon 8 Dec 11:00 | `met` (step S8) |
+| 23 | as #8 | initial notification 2 Dec 2025 00:30 | Own END Fri 5 Dec 00:30. Other reading `ends(period_end(date(2025, 12, 4), 24, 0))`, relief read on D = Fri 5 Dec (Q15) |
+
+**Delay notice and duty content**
+
+| # | Profile | Question | Expected |
+|---|---|---|---|
+| 24 | as #20 | `intermediate_report_delay_notice_period_end`, initial notification 3 Dec 2025 10:00 | `ends(period_end(date(2025, 12, 8), 12, 0))`, cites INTERMEDIATE + `eu_reg_2025_301_art_5_3` |
+| 25 | as #20 | the matching deadline-met query, notice 8 Dec 12:01 | `not_met` |
+| 26 | `[]` | `delay_notice_duty_content` | `duties([inform_competent_authority_of_inability, explain_reasons_for_delay])`, cites `[cite(eu_reg_2025_301_art_5_3)]` |
 
 **Input check**
 
-- `[attribute(bank_holidays, [date(2025, 2, 29)])]`: `[wrong_type(bank_holidays)]`.
-- A duplicated fact key with equal values: `[duplicate_key(K)]` only.
-- `[attribute(X, 1), attribute(Y, 2), attribute(X, 3)]` with X, Y unbound: `[unknown_key(X), unknown_key(Y)]`.
-- `[foo]`: `[wrong_type(profile)]`.
-- A query with hour 24 and minute 60: `input_problems([wrong_type(awareness_hour), wrong_type(awareness_minute)])`, CITATIONS `[]`.
-- `[wrong_type(profile)]` is followed by the argument problems.
+| # | Input | Expected |
+|---|---|---|
+| 27 | `[attribute(foo, 1), attribute(bank_holidays, [date(2025, 2, 29)])]` | `[wrong_type(bank_holidays), unknown_key(foo)]` |
+| 28 | `[attribute(entity_excluded_from_weekend_relief, true), attribute(entity_excluded_from_weekend_relief, true)]` | `[duplicate_key(entity_excluded_from_weekend_relief)]` |
+| 29 | `not_a_list` | `[wrong_type(profile)]` |
+| 30 | `intermediate_report_period_end([], date(2025, 12, 1), 24, 60)` | `input_problems([wrong_type(initial_notification_hour), wrong_type(initial_notification_minute)])`, citations `[]` |
+| 31 | other reading, arity 7, profile `not_a_list` | Reading `drafters_reading(start_of_hour)`, `input_problems([wrong_type(profile)])` |
 
-**Counting**
+**Year range**
 
-Every test of a query collects all solutions with findall and asserts `length(_, 1)`.
+| # | Profile | Question | Expected |
+|---|---|---|---|
+| 32 | `[attribute(entity_excluded_from_weekend_relief, true)]` | awareness 31 Dec 9999 23:00, classification 31 Dec 9999 23:00 | `ends(period_end(date(10000, 1, 1), 3, 0))`; the four hours are earlier, and there is no error |
 
-### 7.6 Checklist of this slice
+## Totality and determinism claims (tested with validate_props)
 
-The checklist items are `end_before_relief` and `weekend_relief`, and, for the deadline queries, `submission_not_later`. Each is an `item(Id, Status, cite(Key))` with formalize_lib statuses. Unknown items carry `unknown([Key])` for the one key the route names.
-
-## 8. Other files
-
-- `citations.clausal`: the seven `citation(Key, Instrument, Unit, PinFolder)` facts of §3. Unit ids are the pinned unit ids, and the pin folder is `eu/dora_incident_report_deadlines/sources/`.
-- `parameters.clausal`: `input_contract` and the key order of §2 (types `boolean`, `holiday_list`, `date`, `non_negative_integer` plus the added bounds). It holds no statutory figure; those live in the slice.
-- `queries.clausal`: the six contract queries and the input check of §4.
-- `fixtures.clausal`: the cases of §7.5.
-- Package facade: `decide_…/2`, `…_status/2`, `…_checklist/2`, `…_what_if/4`, fixtures re-export.
-- Manifest v2 `root_exports` order, after the queries:
-  1. the six queries;
-  2. the input check;
-  3. the facade predicates;
-  4. the result constructors `ends/1`, `period_end/3`, `indeterminate/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
-
-**Seven test modes:** load, unit (per rule, §7.5), fixtures, input-check, determinism / counting (exactly one solution), properties (validate_props: totality, determinism, citation completeness, missing-key coverage), and boundary (the midnight / 24:00 cases, month-end clamps, year 10000, rounding at +N h 0 min versus +N h 1 min).
+1. Every predicate yields exactly one solution, compared with `findall` + `length(Solutions, 1)`. This covers:
+   - all fixtures;
+   - the property generators: eight days D times seven END instants times 60 profile states, and eleven moments per END;
+   - malformed terms: unbound arguments, floats, `date(2024.0, 1, 1)`, partial lists, variable keys.
+2. Every final answer carries exactly its fixed CITATIONS set, and every status compound carries `[]`.
+3. THE RELATION: the other-reading Result equals the own Result rounded down to the full hour, and is never later.
+4. Each delay-notice period-end Result equals its own query's Result.

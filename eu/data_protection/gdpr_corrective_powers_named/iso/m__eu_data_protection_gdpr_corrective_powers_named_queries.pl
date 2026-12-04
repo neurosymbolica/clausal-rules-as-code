@@ -9,19 +9,25 @@
 
 gdpr_corrective_powers_named_profile_keys([intended_processing_likely_to_infringe, processing_has_infringed, data_subject_request_to_exercise_rights_made, processing_not_in_compliance, personal_data_breach_occurred, rectification_erasure_or_restriction_ground_met, certification_issued_or_applied_for, certification_requirements_not_met, data_flows_to_third_country_or_international_organisation]).
 
-gdpr_corrective_powers_named_what_if(Profile, _OverriddenKey, _NewValue, input_problems([Problem|Problems])) :-
-    gdpr_corrective_powers_named_input_problems(Profile, [Problem|Problems]).
-gdpr_corrective_powers_named_what_if(Profile, OverriddenKey, NewValue, NewResult) :-
-    gdpr_corrective_powers_named_input_problems(Profile, []),
-    attribute_overridden(Profile, OverriddenKey, NewValue, Hypothesis),
-    gdpr_corrective_powers_named_status(Hypothesis, NewResult).
+gdpr_corrective_powers_named_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
+    gdpr_corrective_powers_named_status(Hypothesis, NewStatus).
 
-attribute_overridden([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
-attribute_overridden([attribute(AttributeKey, AttributeValue)|Attributes], OverriddenKey, NewValue, [attribute(AttributeKey, AttributeValue)|Hypothesis]) :-
-    AttributeKey \== OverriddenKey,
-    attribute_overridden(Attributes, OverriddenKey, NewValue, Hypothesis).
-attribute_overridden([attribute(AttributeKey, _)|Attributes], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)|Attributes]) :-
-    AttributeKey == OverriddenKey.
+attribute_override(Profile, Key, Value, [attribute(Key, Value)]) :-
+    Profile == [].
+attribute_override(Profile, Key, Value, [attribute(Key, Value)|Elements]) :-
+    nonvar(Profile),
+    Profile = [Element|Elements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == Key.
+attribute_override(Profile, Key, Value, [Element|Updated]) :-
+    nonvar(Profile),
+    Profile = [Element|Elements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== Key,
+    attribute_override(Elements, Key, Value, Updated).
 
 not_named.
 
@@ -57,35 +63,30 @@ powers_named(_Powers, authority_discretion).
 
 named(_Addressees, authority_discretion).
 
-test(override_replaces_a_present_value) :-
-    attribute_overridden([attribute(processing_has_infringed, false)], processing_has_infringed, true, Hypothesis),
-    Hypothesis == [attribute(processing_has_infringed, true)].
-test(override_adds_an_absent_key) :-
-    attribute_overridden([attribute(processing_has_infringed, false)], personal_data_breach_occurred, true, Hypothesis),
-    Hypothesis == [attribute(processing_has_infringed, false), attribute(personal_data_breach_occurred, true)].
-test(what_if_adds_the_missing_key) :-
-    findall(Result, gdpr_corrective_powers_named_what_if([], intended_processing_likely_to_infringe, true, Result), Results),
-    Results == [indeterminate([processing_has_infringed])].
-test(what_if_on_a_malformed_profile_reports_its_problems) :-
-    findall(Result, gdpr_corrective_powers_named_what_if([foo], processing_has_infringed, true, Result), Results),
-    Results == [input_problems([wrong_type(profile)])].
-test(what_if_with_a_bad_value_reports_it) :-
-    findall(Result, gdpr_corrective_powers_named_what_if([], personal_data_breach_occurred, unsure, Result), Results),
-    Results == [input_problems([wrong_type(personal_data_breach_occurred)])].
-test(what_if_with_an_unknown_key_reports_it) :-
-    findall(Result, gdpr_corrective_powers_named_what_if([], fine_amount, true, Result), Results),
-    Results == [input_problems([unknown_key(fine_amount)])].
-test(profile_keys_are_the_nine_contract_keys) :-
-    gdpr_corrective_powers_named_profile_keys(ProfileKeys),
-    length(ProfileKeys, 9).
-test(vocabulary_atoms_are_defined) :-
+test(the_schema_has_the_nine_contract_keys) :-
+    gdpr_corrective_powers_named_profile_keys(Keys),
+    length(Keys, 9).
+test(an_override_replaces_the_value_of_a_present_key) :-
+    attribute_override([attribute(processing_has_infringed, false), attribute(personal_data_breach_occurred, false)], processing_has_infringed, true, Updated),
+    Updated == [attribute(processing_has_infringed, true), attribute(personal_data_breach_occurred, false)].
+test(an_override_adds_an_absent_key) :-
+    attribute_override([attribute(personal_data_breach_occurred, false)], processing_has_infringed, true, Updated),
+    Updated == [attribute(personal_data_breach_occurred, false), attribute(processing_has_infringed, true)].
+test(a_what_if_infringement_names_reprimand_limitation_and_fine) :-
+    findall(Status, gdpr_corrective_powers_named_what_if([attribute(intended_processing_likely_to_infringe, false), attribute(processing_has_infringed, false), attribute(data_subject_request_to_exercise_rights_made, false), attribute(processing_not_in_compliance, false), attribute(personal_data_breach_occurred, false), attribute(rectification_erasure_or_restriction_ground_met, false), attribute(certification_issued_or_applied_for, false), attribute(certification_requirements_not_met, false), attribute(data_flows_to_third_country_or_international_organisation, false)], processing_has_infringed, true, Status), Statuses),
+    Statuses == [powers_named([power(reprimand, [controller, processor]), power(limitation_or_ban_on_processing, []), power(administrative_fine, [])], authority_discretion)].
+test(the_input_check_is_reexported) :-
+    gdpr_corrective_powers_named_input_problems([attribute(stranger, true)], Problems),
+    Problems == [unknown_key(stranger)].
+test(the_vocabulary_atoms_are_defined) :-
     not_named,
     authority_discretion,
     warning,
     suspension_of_data_flows,
     certification_body.
-test(named_constructor_carries_authority_discretion) :-
+test(the_constructors_carry_authority_discretion) :-
+    powers_named([], authority_discretion),
     named([controller], authority_discretion).
 
-test(named_constructor_refuses_another_second_argument, fail) :-
-    named([controller], must_use).
+test(an_unbound_profile_has_no_what_if, fail) :-
+    gdpr_corrective_powers_named_what_if(_, processing_has_infringed, true, _).

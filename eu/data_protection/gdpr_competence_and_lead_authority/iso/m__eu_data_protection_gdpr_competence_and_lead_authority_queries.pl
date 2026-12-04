@@ -13,10 +13,39 @@ gdpr_competence_and_lead_authority_what_if(Profile, OverriddenKey, NewValue, New
     override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     gdpr_competence_and_lead_authority_status(Hypothesis, NewStatus).
 
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([attribute(ElementKey, _)|Elements], Key, Value, Overridden) :-
-    ElementKey == Key,
-    override_attribute(Elements, Key, Value, Overridden).
-override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Overridden]) :-
-    ElementKey \== Key,
-    override_attribute(Elements, Key, Value, Overridden).
+override_attribute(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    attributes_without_key(Profile, OverriddenKey, Kept),
+    append(Kept, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+attributes_without_key(Elements, _, []) :-
+    Elements == [].
+attributes_without_key(Elements, OverriddenKey, Kept) :-
+    nonvar(Elements),
+    Elements = [Element|LaterElements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == OverriddenKey,
+    attributes_without_key(LaterElements, OverriddenKey, Kept).
+attributes_without_key(Elements, OverriddenKey, [Element|Kept]) :-
+    nonvar(Elements),
+    Elements = [Element|LaterElements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== OverriddenKey,
+    attributes_without_key(LaterElements, OverriddenKey, Kept).
+
+test(the_profile_keys_are_the_ten_contract_keys) :-
+    gdpr_competence_and_lead_authority_profile_keys(ProfileKeys),
+    length(ProfileKeys, 10).
+test(what_if_the_regulation_does_not_apply) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, does_not_apply, gdpr_does_not_apply).
+test(what_if_adds_a_missing_key) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, applies, lead_authority_of_the_main_or_single_establishment).
+test(what_if_the_processing_is_not_cross_border) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], cross_border_processing, not_met, no_lead_processing_not_cross_border).
+test(what_if_yields_one_solution) :-
+    findall(Status, gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(gdpr_applies, applies)], gdpr_applies, does_not_apply, Status), Statuses),
+    Statuses == [gdpr_does_not_apply].
+
+test(what_if_the_regulation_does_not_apply_names_no_lead, fail) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, does_not_apply, lead_authority_of_the_main_or_single_establishment).

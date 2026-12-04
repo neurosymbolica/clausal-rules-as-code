@@ -1,28 +1,28 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% fixtures.clausal -- representative subjects for uk/uk_pecr_breach_notification.
-% A TOP-LAYER consumer: it imports the slice's PUBLIC predicate it calls.
+% fixtures.clausal -- representative profiles for uk/uk_pecr_breach_notification.
+% A TOP-LAYER consumer: imports only the slice's PUBLIC predicate it calls.
 %
-% uk_pecr_breach_notification_profile_for(Subject, case(Profile, HoursElapsed)):
-% the case term the facade decide_uk_pecr_breach_notification/2 reads, the
-% Profile an ATTRIBUTE LIST [attribute(Key, Value), ...] and HoursElapsed the
-% caller's whole hours since awareness (a partial hour rounded UP).
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). Each route has a positive subject and a one-unit near-miss
+% control (one key changed). The 72/73-hour boundary of reg 5A(2) and (3A) is
+% exercised on the same subjects by the tests (HOURS_ELAPSED is an argument,
+% not a profile key), as are the period-end vectors.
 %
-% Every route has a positive case and a one-unit near-miss control:
-%   72 / 73 hours          in_time_at_72_hours / late_at_73_hours_without_reasons
-%   undue delay            breach_confirmed_at_10_hours / in_time_unduly_delayed
-%   reasons justified      late_with_justified_reasons / late_with_unjustified_reasons
-%   reasons given          late_with_justified_reasons / contradictory_reasons_pair
-%   provider               breach_confirmed_at_10_hours / not_a_provider
-%   breach                 breach_confirmed_at_10_hours / provider_with_no_breach
-%   reg 5A(7)              commission_required_individual_notification /
-%                          no_adverse_effect_commission_only
-%   reg 5A(3) with 5A(6)   adverse_effect_without_protection /
-%                          adverse_effect_with_demonstrated_protection
-%   reg 5A(4) content      in_time_at_72_hours / authority_notification_missing_consequences
-%   reg 5A(5) content      in_time_at_72_hours / subscriber_notification_missing_contact_point
-%   statuses               missing_provider, unsure_breach, duplicate_breach_key,
-%                          negative_hours
+% Routes of the status query (decide_uk_pecr_breach_notification/2):
+%   likely_harm_unprotected        A.2 (likely, no protection)   -> both due
+%   likely_harm_protected          near miss: protection shown    -> authority only
+%   commission_required            A.2 (reg 5A(7))                -> both due
+%   no_commission_requirement      near miss: no requirement      -> authority only
+%   not_a_service_provider         A.1 (provider false)           -> not_applicable
+%   no_personal_data_breach        A.1 (breach false)             -> not_applicable
+%   late_without_reasons           V.3 reasons absent at 73 h; eligible at 72 h
+%   late_reasons_not_justified     V.3 where feasible at 73 h; eligible at 72 h
+%   unduly_delayed_in_time         V.2 undue delay at 72 h
+%   content_missing_consequences   N.1 near miss of the all-met content
+%   communication_late_without_contact  S.1 two items unmet
+%   status_incomplete              indeterminate (first missing key)
+%   provider_unsure                needs_legal_review (referral)
 % =====================================================================
 
 :- module(fixtures, [
@@ -34,177 +34,143 @@
 :- use_module(uk/uk_pecr_breach_notification/uk_pecr_breach_notification, [decide_uk_pecr_breach_notification/2]).
 
 % ---- Subject registry ------------------------------------------------
-uk_pecr_breach_notification_subject(not_a_provider).
-uk_pecr_breach_notification_subject(provider_with_no_breach).
-uk_pecr_breach_notification_subject(breach_confirmed_at_10_hours).
-uk_pecr_breach_notification_subject(in_time_unduly_delayed).
-uk_pecr_breach_notification_subject(in_time_at_72_hours).
-uk_pecr_breach_notification_subject(late_at_73_hours_without_reasons).
-uk_pecr_breach_notification_subject(late_with_justified_reasons).
-uk_pecr_breach_notification_subject(late_with_unjustified_reasons).
-uk_pecr_breach_notification_subject(commission_required_individual_notification).
-uk_pecr_breach_notification_subject(no_adverse_effect_commission_only).
-uk_pecr_breach_notification_subject(adverse_effect_without_protection).
-uk_pecr_breach_notification_subject(adverse_effect_with_demonstrated_protection).
-uk_pecr_breach_notification_subject(authority_notification_missing_consequences).
-uk_pecr_breach_notification_subject(subscriber_notification_missing_contact_point).
-uk_pecr_breach_notification_subject(contradictory_reasons_pair).
-uk_pecr_breach_notification_subject(duplicate_breach_key).
-uk_pecr_breach_notification_subject(missing_provider).
-uk_pecr_breach_notification_subject(unsure_breach).
-uk_pecr_breach_notification_subject(negative_hours).
+uk_pecr_breach_notification_subject(likely_harm_unprotected).
+uk_pecr_breach_notification_subject(likely_harm_protected).
+uk_pecr_breach_notification_subject(commission_required).
+uk_pecr_breach_notification_subject(no_commission_requirement).
+uk_pecr_breach_notification_subject(not_a_service_provider).
+uk_pecr_breach_notification_subject(no_personal_data_breach).
+uk_pecr_breach_notification_subject(late_without_reasons).
+uk_pecr_breach_notification_subject(late_reasons_not_justified).
+uk_pecr_breach_notification_subject(unduly_delayed_in_time).
+uk_pecr_breach_notification_subject(content_missing_consequences).
+uk_pecr_breach_notification_subject(communication_late_without_contact).
+uk_pecr_breach_notification_subject(status_incomplete).
+uk_pecr_breach_notification_subject(provider_unsure).
 
-% ---- Cases -----------------------------------------------------------
-uk_pecr_breach_notification_profile_for(not_a_provider, case([
-    attribute(breach_provider_of_public_electronic_communications_service, false)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(provider_with_no_breach, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, false)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(breach_confirmed_at_10_hours, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_made_without_undue_delay, true)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(in_time_unduly_delayed, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_made_without_undue_delay, false)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(in_time_at_72_hours, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_made_without_undue_delay, true),
-    attribute(notification_accompanied_by_reasons_for_delay, false),
-    attribute(notification_describes_nature_of_breach, true),
-    attribute(notification_describes_consequences_of_breach, true),
-    attribute(notification_describes_measures_taken_or_proposed, true),
-    attribute(communication_made_without_undue_delay, true),
-    attribute(communication_describes_nature_of_breach, true),
-    attribute(communication_gives_contact_point, true),
-    attribute(communication_recommends_mitigation_measures, true)
-], 72)).
-
-uk_pecr_breach_notification_profile_for(late_at_73_hours_without_reasons, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_made_without_undue_delay, true),
-    attribute(notification_accompanied_by_reasons_for_delay, false),
-    attribute(notification_describes_nature_of_breach, true),
-    attribute(notification_describes_consequences_of_breach, true),
-    attribute(notification_describes_measures_taken_or_proposed, true),
-    attribute(communication_made_without_undue_delay, true),
-    attribute(communication_describes_nature_of_breach, true),
-    attribute(communication_gives_contact_point, true),
-    attribute(communication_recommends_mitigation_measures, true)
-], 73)).
-
-uk_pecr_breach_notification_profile_for(late_with_justified_reasons, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_accompanied_by_reasons_for_delay, true),
-    attribute(delay_justified_by_reasons, true)
-], 80)).
-
-uk_pecr_breach_notification_profile_for(late_with_unjustified_reasons, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_accompanied_by_reasons_for_delay, true),
-    attribute(delay_justified_by_reasons, false)
-], 80)).
-
-uk_pecr_breach_notification_profile_for(commission_required_individual_notification, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(authority_required_individual_notification, true),
-    attribute(notification_made_without_undue_delay, true)
-], 24)).
-
-uk_pecr_breach_notification_profile_for(no_adverse_effect_commission_only, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(authority_required_individual_notification, false),
-    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
-    attribute(notification_made_without_undue_delay, true)
-], 24)).
-
-uk_pecr_breach_notification_profile_for(adverse_effect_without_protection, case([
+% ---- Profiles --------------------------------------------------------
+uk_pecr_breach_notification_profile_for(likely_harm_unprotected, [
     attribute(breach_provider_of_public_electronic_communications_service, true),
     attribute(personal_data_breach_occurred, true),
     attribute(authority_required_individual_notification, false),
     attribute(breach_likely_to_adversely_affect_subscriber_or_user, true),
     attribute(protection_measures_demonstrated_to_authority, false),
-    attribute(notification_made_without_undue_delay, true)
-], 24)).
-
-uk_pecr_breach_notification_profile_for(adverse_effect_with_demonstrated_protection, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(authority_required_individual_notification, false),
-    attribute(breach_likely_to_adversely_affect_subscriber_or_user, true),
-    attribute(protection_measures_demonstrated_to_authority, true),
-    attribute(notification_made_without_undue_delay, true)
-], 24)).
-
-uk_pecr_breach_notification_profile_for(authority_notification_missing_consequences, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
     attribute(notification_made_without_undue_delay, true),
-    attribute(notification_accompanied_by_reasons_for_delay, false),
-    attribute(notification_describes_nature_of_breach, true),
-    attribute(notification_describes_consequences_of_breach, false),
-    attribute(notification_describes_measures_taken_or_proposed, true),
-    attribute(communication_made_without_undue_delay, true),
-    attribute(communication_describes_nature_of_breach, true),
-    attribute(communication_gives_contact_point, true),
-    attribute(communication_recommends_mitigation_measures, true)
-], 72)).
-
-uk_pecr_breach_notification_profile_for(subscriber_notification_missing_contact_point, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_made_without_undue_delay, true),
-    attribute(notification_accompanied_by_reasons_for_delay, false),
+    attribute(notification_accompanied_by_reasons_for_delay, true),
+    attribute(delay_justified_by_reasons, true),
     attribute(notification_describes_nature_of_breach, true),
     attribute(notification_describes_consequences_of_breach, true),
     attribute(notification_describes_measures_taken_or_proposed, true),
     attribute(communication_made_without_undue_delay, true),
     attribute(communication_describes_nature_of_breach, true),
+    attribute(communication_gives_contact_point, true),
+    attribute(communication_recommends_mitigation_measures, true)
+]).
+uk_pecr_breach_notification_profile_for(likely_harm_protected, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, true),
+    attribute(protection_measures_demonstrated_to_authority, true),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_accompanied_by_reasons_for_delay, true),
+    attribute(delay_justified_by_reasons, true),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_describes_consequences_of_breach, true),
+    attribute(notification_describes_measures_taken_or_proposed, true),
+    attribute(communication_made_without_undue_delay, true),
+    attribute(communication_describes_nature_of_breach, true),
+    attribute(communication_gives_contact_point, true),
+    attribute(communication_recommends_mitigation_measures, true)
+]).
+uk_pecr_breach_notification_profile_for(commission_required, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, true),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
+    attribute(protection_measures_demonstrated_to_authority, true)
+]).
+uk_pecr_breach_notification_profile_for(no_commission_requirement, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
+    attribute(protection_measures_demonstrated_to_authority, true)
+]).
+uk_pecr_breach_notification_profile_for(not_a_service_provider, [
+    attribute(breach_provider_of_public_electronic_communications_service, false),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, true)
+]).
+uk_pecr_breach_notification_profile_for(no_personal_data_breach, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, false),
+    attribute(authority_required_individual_notification, true)
+]).
+uk_pecr_breach_notification_profile_for(late_without_reasons, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
+    attribute(protection_measures_demonstrated_to_authority, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_accompanied_by_reasons_for_delay, false),
+    attribute(delay_justified_by_reasons, false)
+]).
+uk_pecr_breach_notification_profile_for(late_reasons_not_justified, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
+    attribute(protection_measures_demonstrated_to_authority, false),
+    attribute(notification_made_without_undue_delay, true),
+    attribute(notification_accompanied_by_reasons_for_delay, true),
+    attribute(delay_justified_by_reasons, false)
+]).
+uk_pecr_breach_notification_profile_for(unduly_delayed_in_time, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, false),
+    attribute(protection_measures_demonstrated_to_authority, false),
+    attribute(notification_made_without_undue_delay, false),
+    attribute(notification_accompanied_by_reasons_for_delay, false),
+    attribute(delay_justified_by_reasons, false)
+]).
+uk_pecr_breach_notification_profile_for(content_missing_consequences, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, true),
+    attribute(protection_measures_demonstrated_to_authority, false),
+    attribute(notification_describes_nature_of_breach, true),
+    attribute(notification_describes_consequences_of_breach, false),
+    attribute(notification_describes_measures_taken_or_proposed, true)
+]).
+uk_pecr_breach_notification_profile_for(communication_late_without_contact, [
+    attribute(breach_provider_of_public_electronic_communications_service, true),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, false),
+    attribute(breach_likely_to_adversely_affect_subscriber_or_user, true),
+    attribute(protection_measures_demonstrated_to_authority, false),
+    attribute(communication_made_without_undue_delay, false),
+    attribute(communication_describes_nature_of_breach, true),
     attribute(communication_gives_contact_point, false),
     attribute(communication_recommends_mitigation_measures, true)
-], 72)).
-
-uk_pecr_breach_notification_profile_for(contradictory_reasons_pair, case([
+]).
+uk_pecr_breach_notification_profile_for(status_incomplete, [
     attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
-    attribute(notification_accompanied_by_reasons_for_delay, false),
-    attribute(delay_justified_by_reasons, true)
-], 80)).
-
-uk_pecr_breach_notification_profile_for(duplicate_breach_key, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, true),
     attribute(personal_data_breach_occurred, true)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(missing_provider, case([], 10)).
-
-uk_pecr_breach_notification_profile_for(unsure_breach, case([
-    attribute(breach_provider_of_public_electronic_communications_service, true),
-    attribute(personal_data_breach_occurred, unsure),
-    attribute(notification_made_without_undue_delay, true)
-], 10)).
-
-uk_pecr_breach_notification_profile_for(negative_hours, case([], -1)).
+]).
+uk_pecr_breach_notification_profile_for(provider_unsure, [
+    attribute(breach_provider_of_public_electronic_communications_service, unsure),
+    attribute(personal_data_breach_occurred, true),
+    attribute(authority_required_individual_notification, true)
+]).
 
 % ---- Convenience wrapper ---------------------------------------------
 uk_pecr_breach_notification_assess(Subject, Result) :-
-    uk_pecr_breach_notification_profile_for(Subject, Case),
-    decide_uk_pecr_breach_notification(Case, Result).
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    decide_uk_pecr_breach_notification(Profile, Result).
 
 :- end_module(fixtures).

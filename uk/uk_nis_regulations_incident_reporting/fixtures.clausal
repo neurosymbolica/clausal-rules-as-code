@@ -1,27 +1,20 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for uk/uk_nis_regulations_incident_reporting.
-% A TOP-LAYER consumer: it imports only the slice's PUBLIC predicate it
-% calls. Profile keys and subject ids are atoms and need no import.
+% A TOP-LAYER consumer: it imports the slice's PUBLIC predicate it calls.
 %
-% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). No profile key is a date or a number: the hour
-% count is the argument HoursElapsed of reporting_step_timeliness/4, and its
-% boundary pairs (0 / 72 on time, 73 late) are driven in the tests.
-%
-% Every route has a positive subject and a one-value near-miss control:
-%   operator_significant           <-> operator_not_significant (SO true/false)
-%   operator_impact_unsure         <-> operator_significant (SO unsure/true)
-%   operator_impact_absent         <-> operator_significant (SO absent/true)
-%   provider_substantial_with_information
-%                                  <-> provider_substantial_without_information (INF true/false)
-%                                  <-> provider_not_substantial (SR true/false)
-%   provider_unsure_with_information
-%                                  <-> provider_unsure_information_absent (INF true/absent)
-%   class_absent_no_duty           <-> class_absent_duty_possible (INF false/absent)
-%   class_absent_delay_agreeing    (timeliness with the class absent)
-%   duplicate_key_profile, wrong_type_profile, unknown_key_profile
-%                                  (input problems; each one key off a clean profile)
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). Every route of the eligibility facade (is a notification due) has a
+% positive subject and a one-unit near-miss control that differs in ONE key:
+%   operator_significant_incident      / operator_insignificant_incident      (SO true / false)
+%   operator_impact_unsure             / operator_impact_absent               (SO unsure / absent)
+%   provider_substantial_with_information / provider_without_information     (INF true / false)
+%   provider_unsure_with_information   / provider_unsure_information_absent   (INF true / absent)
+%   class_absent_needs_class           / class_absent_nothing_due             (SR true / false)
+%   notification_complete_operator     / notification_missing_writing_operator (writing true / false)
+%   notification_complete_operator     / operator_delayed_notification        (without undue delay)
+%   notification_complete_provider     / notification_missing_items_provider  (content items)
+%   malformed_profile                  (an unknown key: input problems)
 % Not lawyer-reviewed. Not legal advice.
 % =====================================================================
 
@@ -34,103 +27,130 @@
 :- use_module(uk/uk_nis_regulations_incident_reporting/uk_nis_regulations_incident_reporting, [decide_uk_nis_regulations_incident_reporting/2]).
 
 % ---- Subject registry ------------------------------------------------
-uk_nis_regulations_incident_reporting_subject(operator_significant).
-uk_nis_regulations_incident_reporting_subject(operator_not_significant).
+uk_nis_regulations_incident_reporting_subject(operator_significant_incident).
+uk_nis_regulations_incident_reporting_subject(operator_insignificant_incident).
 uk_nis_regulations_incident_reporting_subject(operator_impact_unsure).
 uk_nis_regulations_incident_reporting_subject(operator_impact_absent).
 uk_nis_regulations_incident_reporting_subject(provider_substantial_with_information).
-uk_nis_regulations_incident_reporting_subject(provider_substantial_without_information).
-uk_nis_regulations_incident_reporting_subject(provider_not_substantial).
-uk_nis_regulations_incident_reporting_subject(provider_unsure_information_absent).
+uk_nis_regulations_incident_reporting_subject(provider_without_information).
 uk_nis_regulations_incident_reporting_subject(provider_unsure_with_information).
-uk_nis_regulations_incident_reporting_subject(class_absent_no_duty).
-uk_nis_regulations_incident_reporting_subject(class_absent_duty_possible).
-uk_nis_regulations_incident_reporting_subject(class_absent_delay_agreeing).
-uk_nis_regulations_incident_reporting_subject(duplicate_key_profile).
-uk_nis_regulations_incident_reporting_subject(wrong_type_profile).
-uk_nis_regulations_incident_reporting_subject(unknown_key_profile).
+uk_nis_regulations_incident_reporting_subject(provider_unsure_information_absent).
+uk_nis_regulations_incident_reporting_subject(class_absent_needs_class).
+uk_nis_regulations_incident_reporting_subject(class_absent_nothing_due).
+uk_nis_regulations_incident_reporting_subject(notification_complete_operator).
+uk_nis_regulations_incident_reporting_subject(notification_missing_writing_operator).
+uk_nis_regulations_incident_reporting_subject(operator_delayed_notification).
+uk_nis_regulations_incident_reporting_subject(notification_complete_provider).
+uk_nis_regulations_incident_reporting_subject(notification_missing_items_provider).
+uk_nis_regulations_incident_reporting_subject(malformed_profile).
 
 % ---- Profiles --------------------------------------------------------
-% Reg 11(1): an operator whose incident has a significant impact.
-uk_nis_regulations_incident_reporting_profile_for(operator_significant, [
+uk_nis_regulations_incident_reporting_profile_for(operator_significant_incident, [
     attribute(entity_class, operator_of_essential_services),
-    attribute(significant_impact_on_continuity_of_essential_service, true),
-    attribute(operator_notification_without_undue_delay, true)
+    attribute(significant_impact_on_continuity_of_essential_service, true)
 ]).
-% Near miss: the same operator, impact judged not significant.
-uk_nis_regulations_incident_reporting_profile_for(operator_not_significant, [
+uk_nis_regulations_incident_reporting_profile_for(operator_insignificant_incident, [
     attribute(entity_class, operator_of_essential_services),
-    attribute(significant_impact_on_continuity_of_essential_service, false),
-    attribute(operator_notification_without_undue_delay, true)
+    attribute(significant_impact_on_continuity_of_essential_service, false)
 ]).
-% The impact judgement unsure: a referral.
 uk_nis_regulations_incident_reporting_profile_for(operator_impact_unsure, [
     attribute(entity_class, operator_of_essential_services),
     attribute(significant_impact_on_continuity_of_essential_service, unsure)
 ]).
-% The impact judgement absent: it is asked for.
 uk_nis_regulations_incident_reporting_profile_for(operator_impact_absent, [
     attribute(entity_class, operator_of_essential_services)
 ]).
-% Reg 12(3), (4), (6)(a): substantial impact, information condition met.
 uk_nis_regulations_incident_reporting_profile_for(provider_substantial_with_information, [
     attribute(entity_class, relevant_digital_service_provider),
     attribute(substantial_impact_on_provision_of_digital_service, true),
-    attribute(digital_service_provider_has_information_to_assess_impact, true),
-    attribute(provider_notification_without_undue_delay, true)
-]).
-% Near miss: reg 12(4) not met, so no notification is due.
-uk_nis_regulations_incident_reporting_profile_for(provider_substantial_without_information, [
-    attribute(entity_class, relevant_digital_service_provider),
-    attribute(substantial_impact_on_provision_of_digital_service, true),
-    attribute(digital_service_provider_has_information_to_assess_impact, false),
-    attribute(provider_notification_without_undue_delay, false)
-]).
-% Near miss: impact not substantial.
-uk_nis_regulations_incident_reporting_profile_for(provider_not_substantial, [
-    attribute(entity_class, relevant_digital_service_provider),
-    attribute(substantial_impact_on_provision_of_digital_service, false),
     attribute(digital_service_provider_has_information_to_assess_impact, true)
 ]).
-% Unsure impact, information condition absent: the condition is asked for.
-uk_nis_regulations_incident_reporting_profile_for(provider_unsure_information_absent, [
+uk_nis_regulations_incident_reporting_profile_for(provider_without_information, [
     attribute(entity_class, relevant_digital_service_provider),
-    attribute(substantial_impact_on_provision_of_digital_service, unsure),
-    attribute(provider_notification_without_undue_delay, unsure)
+    attribute(substantial_impact_on_provision_of_digital_service, true),
+    attribute(digital_service_provider_has_information_to_assess_impact, false)
 ]).
-% Unsure impact, information condition met: a referral.
 uk_nis_regulations_incident_reporting_profile_for(provider_unsure_with_information, [
     attribute(entity_class, relevant_digital_service_provider),
     attribute(substantial_impact_on_provision_of_digital_service, unsure),
     attribute(digital_service_provider_has_information_to_assess_impact, true)
 ]).
-% Class absent, no notification due for either class.
-uk_nis_regulations_incident_reporting_profile_for(class_absent_no_duty, [
-    attribute(significant_impact_on_continuity_of_essential_service, false),
-    attribute(digital_service_provider_has_information_to_assess_impact, false)
-]).
-% Near miss: the information condition absent, so the class is asked for.
-uk_nis_regulations_incident_reporting_profile_for(class_absent_duty_possible, [
-    attribute(significant_impact_on_continuity_of_essential_service, false)
-]).
-% Class absent, both without-undue-delay judgements true.
-uk_nis_regulations_incident_reporting_profile_for(class_absent_delay_agreeing, [
-    attribute(operator_notification_without_undue_delay, true),
-    attribute(provider_notification_without_undue_delay, true)
-]).
-% Input problems.
-uk_nis_regulations_incident_reporting_profile_for(duplicate_key_profile, [
-    attribute(entity_class, operator_of_essential_services),
-    attribute(entity_class, operator_of_essential_services)
-]).
-uk_nis_regulations_incident_reporting_profile_for(wrong_type_profile, [
+uk_nis_regulations_incident_reporting_profile_for(provider_unsure_information_absent, [
     attribute(entity_class, relevant_digital_service_provider),
-    attribute(digital_service_provider_has_information_to_assess_impact, unsure)
+    attribute(substantial_impact_on_provision_of_digital_service, unsure)
 ]).
-uk_nis_regulations_incident_reporting_profile_for(unknown_key_profile, [
+uk_nis_regulations_incident_reporting_profile_for(class_absent_needs_class, [
+    attribute(significant_impact_on_continuity_of_essential_service, false),
+    attribute(substantial_impact_on_provision_of_digital_service, true),
+    attribute(digital_service_provider_has_information_to_assess_impact, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(class_absent_nothing_due, [
+    attribute(significant_impact_on_continuity_of_essential_service, false),
+    attribute(substantial_impact_on_provision_of_digital_service, false),
+    attribute(digital_service_provider_has_information_to_assess_impact, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(notification_complete_operator, [
     attribute(entity_class, operator_of_essential_services),
     attribute(significant_impact_on_continuity_of_essential_service, true),
-    attribute(colour, red)
+    attribute(operator_notification_without_undue_delay, true),
+    attribute(notification_made_in_writing, true),
+    attribute(notification_gives_name_and_services, true),
+    attribute(notification_gives_time_incident_occurred, true),
+    attribute(notification_gives_duration_of_incident, true),
+    attribute(notification_gives_nature_and_impact_of_incident, true),
+    attribute(notification_gives_cross_border_impact_information, true),
+    attribute(notification_gives_other_helpful_information, true),
+    attribute(notification_in_form_and_manner_determined_by_competent_authority, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(notification_missing_writing_operator, [
+    attribute(entity_class, operator_of_essential_services),
+    attribute(significant_impact_on_continuity_of_essential_service, true),
+    attribute(operator_notification_without_undue_delay, true),
+    attribute(notification_made_in_writing, false),
+    attribute(notification_gives_name_and_services, true),
+    attribute(notification_gives_time_incident_occurred, true),
+    attribute(notification_gives_duration_of_incident, true),
+    attribute(notification_gives_nature_and_impact_of_incident, true),
+    attribute(notification_gives_cross_border_impact_information, true),
+    attribute(notification_gives_other_helpful_information, true),
+    attribute(notification_in_form_and_manner_determined_by_competent_authority, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(operator_delayed_notification, [
+    attribute(entity_class, operator_of_essential_services),
+    attribute(significant_impact_on_continuity_of_essential_service, true),
+    attribute(operator_notification_without_undue_delay, false)
+]).
+uk_nis_regulations_incident_reporting_profile_for(notification_complete_provider, [
+    attribute(entity_class, relevant_digital_service_provider),
+    attribute(substantial_impact_on_provision_of_digital_service, true),
+    attribute(digital_service_provider_has_information_to_assess_impact, true),
+    attribute(provider_notification_without_undue_delay, true),
+    attribute(notification_made_in_writing, true),
+    attribute(notification_gives_name_and_services, true),
+    attribute(notification_gives_time_incident_occurred, true),
+    attribute(notification_gives_duration_of_incident, true),
+    attribute(notification_gives_nature_and_impact_of_incident, true),
+    attribute(notification_gives_cross_border_impact_information, true),
+    attribute(notification_gives_other_helpful_information, true),
+    attribute(notification_sufficient_to_determine_cross_border_significance, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(notification_missing_items_provider, [
+    attribute(entity_class, relevant_digital_service_provider),
+    attribute(substantial_impact_on_provision_of_digital_service, true),
+    attribute(digital_service_provider_has_information_to_assess_impact, true),
+    attribute(provider_notification_without_undue_delay, true),
+    attribute(notification_made_in_writing, false),
+    attribute(notification_gives_name_and_services, true),
+    attribute(notification_gives_time_incident_occurred, true),
+    attribute(notification_gives_duration_of_incident, false),
+    attribute(notification_gives_nature_and_impact_of_incident, true),
+    attribute(notification_gives_cross_border_impact_information, true),
+    attribute(notification_gives_other_helpful_information, true),
+    attribute(notification_sufficient_to_determine_cross_border_significance, true)
+]).
+uk_nis_regulations_incident_reporting_profile_for(malformed_profile, [
+    attribute(entity_class, operator_of_essential_services),
+    attribute(unknown_flag, true)
 ]).
 
 % ---- Convenience wrapper ---------------------------------------------

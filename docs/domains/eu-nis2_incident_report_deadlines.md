@@ -1,4 +1,4 @@
-# For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2), this order gives the date and hour at which the period for each reporting step ends, and ...
+# For a significant incident to which Article 23(4) of Directive (EU) 2022/2555 (NIS 2) applies, the date and hour at which the period for each reporting step ends: the ...
 
 `eu/nis2_incident_report_deadlines`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 179/179 | none (no provision-tracking ledger) | pass | pass | pass |
+| 186/186 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2), this order gives the date and hour at which the period for each reporting step ends, and whether a report submitted at a given date and hour was within that end. The steps are the early warning (24 hours from becoming aware, Art 23(4)(a)), the incident notification (72 hours, or 24 hours for a trust service provider whose trust services are affected, Art 23(4)(b) and the last sentence of Art 23(4)), the final report (one month after the incident notification, Art 23(4)(d)), and, for an ongoing incident, the progress report and the final report one month after the handling of the incident (Art 23(4)(e)). The months are counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3, with a move off a Saturday, Sunday or public holiday listed by the caller, as the drafter's reading. Out of scope, for the lawyer or a sibling domain: whether the entity is essential or important, whether the incident is significant, whether a report was made without undue delay, what a report must contain, the intermediate report on request, time zones, and what national transposing law adds. This is not legal advice and ...
+For a significant incident to which Article 23(4) of Directive (EU) 2022/2555 (NIS 2) applies, the date and hour at which the period for each reporting step ends: the early warning (24 hours from becoming aware, point (a)), the incident notification (72 hours, point (b), or 24 hours for a trust service provider whose trust services are affected, last sentence of Art 23(4)), the final report (one month after the incident notification, point (d)) and, for an ongoing incident, the progress report and the final report one month after handling (point (e)); and whether a submission made at a given date and hour was within that end (met / not_met). A submission recorded before the moment its period runs from is refused as contradictory input. The one-month limits are counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3 (drafter's reading), with a move off a Saturday, Sunday or caller-listed public holiday. A labelled second reading gives the end counted from the end of the hour of becoming aware (Regulation 1182/71 Art 3(1) first subparagraph and Art 3(2)(a)); it is not the order's own legal end. Out of scope: whether the incident is significant, whether the entity is ...
 
 ## Pinned sources
 
@@ -31,12 +31,6 @@ For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2),
     **Why:** Art 1 of Regulation (EEC, Euratom) No 1182/71 says the Regulation applies, save as otherwise provided, to acts of the Council or Commission. No limb reads it: the order applies Arts 2 and 3 to every one-month limit it computes, as its own reading (reading (7)), and does not test whether Art 1 reaches the Directive or the national transposing law (Q1).
 
     **Consequence for a user:** The one-month ENDs are those of the Regulation; if the Regulation does not govern the limit, the caller must count the month under the rule that does.
-
-??? info "hour_rules_of_the_periods_regulation"
-
-    **Why:** Art 3(2)(a) (a period in hours starts at the beginning of the first hour and ends with the expiry of its last hour), read with Art 3(1) first subparagraph (the hour of the event is not counted), would end each hour limit one hour later than this order's plain addition. The order does not apply them to the hour limits of Art 23(4) (reading (5), Q2). Art 3(1) is cited for its second subparagraph only; its first subparagraph is deferred here (partial).
-
-    **Consequence for a user:** An hour END is the anchor hour plus N hours; under the Regulation's hour rules it would be one hour later. The caller who applies them adds one hour.
 
 ??? info "duty_to_notify_and_significance"
 

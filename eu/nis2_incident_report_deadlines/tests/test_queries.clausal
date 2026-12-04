@@ -1,7 +1,10 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_queries.clausal -- tests for the query layer: every predicate that
-% queries.clausal exports, and each query type of manifest query_interface.
+% test_queries.clausal -- tests for the query layer: the what-if
+% combinator (#16), the profile key schema, the re-exported input check,
+% the root atoms, and the deadline queries (#15) the query_interface
+% registers. The result constructors are data with no clauses and are
+% not called here.
 % Run: python -m clausal.testing eu/nis2_incident_report_deadlines/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
@@ -11,109 +14,75 @@
     nis2_incident_report_deadlines_what_if/4,
     met/0,
     not_met/0,
-    ends/1,
-    period_end/2,
-    indeterminate/1,
-    input_problems/1,
-    unknown_key/1,
-    wrong_type/1,
-    duplicate_key/1
+    end_of_hour/0,
+    trust_service_provider_incident_affects_trust_services/0,
+    public_holidays/0,
+    early_warning/0,
+    incident_notification/0,
+    final_report/0,
+    progress_report/0,
+    final_report_after_handling/0
 ]).
-:- use_module(eu/nis2_incident_report_deadlines/nis2_incident_report_deadlines, [
-    report_period_end/6,
-    report_deadline_met/8,
-    nis2_incident_report_deadlines_status/2
-]).
+:- use_module(eu/nis2_incident_report_deadlines/nis2_incident_report_deadlines, [report_period_end/6]).
 
-% #2 status, #15 deadline, #16 what-if.
 test(profile_keys_are_the_contract_keys) :-
     nis2_incident_report_deadlines_profile_keys(ProfileKeys),
     ProfileKeys == [trust_service_provider_incident_affects_trust_services, public_holidays].
-test(the_reexported_input_check_answers) :-
-    nis2_incident_report_deadlines_input_problems([attribute(colour, red)], Problems),
-    Problems == [unknown_key(colour)].
-test(the_status_query_answers) :-
-    nis2_incident_report_deadlines_status(period_end_case([], early_warning, date(2025, 3, 14), 10),
-                                          ends(period_end(date(2025, 3, 15), 10))).
-test(the_deadline_query_gives_the_end) :-
-    findall(Result,
-            report_period_end([attribute(public_holidays, [])], final_report, date(2025, 3, 12), 9, Result, _),
-            Results),
-    Results == [ends(period_end(date(2025, 4, 14), 24))].
-test(the_deadline_query_gives_the_consequence) :-
-    report_deadline_met([attribute(public_holidays, [])],
-                        final_report,
-                        date(2025, 3, 12),
-                        9,
-                        date(2025, 4, 15),
-                        0,
-                        not_met,
-                        _).
-test(what_if_a_trust_service_provider_between_the_limits) :-
+
+test(the_input_check_is_re_exported) :-
+    nis2_incident_report_deadlines_input_problems([attribute(extra_fact, 1)], [unknown_key(extra_fact)]).
+
+% #15 deadline.
+test(deadline_query_gives_the_end) :-
+    report_period_end([], early_warning, date(2026, 12, 1), 10, Result, _),
+    Result == ends(period_end(date(2026, 12, 2), 10)).
+
+% #16 what-if.
+test(what_if_a_trust_service_provider_is_not_met) :-
     nis2_incident_report_deadlines_what_if(
-        deadline_case([attribute(trust_service_provider_incident_affects_trust_services, false)],
-                      incident_notification,
-                      date(2025, 3, 14),
-                      10,
-                      date(2025, 3, 16),
-                      10),
-        trust_service_provider_incident_affects_trust_services,
-        true,
-        not_met).
-test(what_if_an_ordinary_entity_between_the_limits) :-
+        deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 3), 10),
+        trust_service_provider_incident_affects_trust_services, true, Status),
+    Status == not_met.
+test(what_if_another_entity_is_met) :-
     nis2_incident_report_deadlines_what_if(
-        deadline_case([],
-                      incident_notification,
-                      date(2025, 3, 14),
-                      10,
-                      date(2025, 3, 16),
-                      10),
-        trust_service_provider_incident_affects_trust_services,
-        false,
-        met).
-test(what_if_replaces_a_duplicate_key) :-
+        deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 3), 10),
+        trust_service_provider_incident_affects_trust_services, false, Status),
+    Status == met.
+test(what_if_replaces_a_present_key_without_a_duplicate) :-
     findall(Status,
             nis2_incident_report_deadlines_what_if(
-                period_end_case([attribute(trust_service_provider_incident_affects_trust_services, true),
-                                 attribute(trust_service_provider_incident_affects_trust_services, maybe)],
-                                incident_notification,
-                                date(2025, 3, 14),
-                                10),
-                trust_service_provider_incident_affects_trust_services,
-                false,
-                Status),
+                deadline_met_case([attribute(public_holidays, [])], final_report,
+                                  date(2026, 1, 31), 9, date(2026, 3, 3), 0),
+                public_holidays, [date(2026, 3, 2)], Status),
             Statuses),
-    Statuses == [ends(period_end(date(2025, 3, 17), 10))].
-test(what_if_supplies_missing_holidays) :-
+    Statuses == [met].
+test(what_if_on_a_period_end_case) :-
     nis2_incident_report_deadlines_what_if(
-        period_end_case([], final_report, date(2025, 3, 14), 10),
-        public_holidays,
-        [date(2025, 4, 14)],
-        ends(period_end(date(2025, 4, 15), 24))).
-test(what_if_an_unknown_key_is_an_input_problem) :-
+        period_end_case([], incident_notification, date(2026, 12, 1), 10),
+        trust_service_provider_incident_affects_trust_services, false, Status),
+    Status == ends(period_end(date(2026, 12, 4), 10)).
+test(what_if_on_an_other_reading_case) :-
     nis2_incident_report_deadlines_what_if(
-        period_end_case([], early_warning, date(2025, 3, 14), 10),
-        colour,
-        red,
-        input_problems([unknown_key(colour)])).
-test(what_if_does_not_change_an_unread_key_answer, fail) :-
+        other_reading_case([], final_report, date(2026, 1, 31), 9),
+        public_holidays, [], Status),
+    Status == ends(period_end(date(2026, 3, 2), 24)).
+test(what_if_does_not_give_the_old_status, fail) :-
     nis2_incident_report_deadlines_what_if(
-        period_end_case([], early_warning, date(2025, 3, 14), 10),
-        public_holidays,
-        [date(2025, 3, 15)],
-        ends(period_end(date(2025, 3, 16), 10))).
-test(the_result_constructors_are_served) :-
+        deadline_met_case([], incident_notification, date(2026, 12, 1), 10, date(2026, 12, 3), 10),
+        trust_service_provider_incident_affects_trust_services, false,
+        indeterminate([trust_service_provider_incident_affects_trust_services])).
+
+% Root atoms.
+test(the_root_atoms_are_served) :-
     met,
     not_met,
-    ends(period_end(date(2025, 3, 15), 10)),
-    period_end(date(2025, 4, 14), 24),
-    indeterminate([public_holidays]),
-    input_problems([wrong_type(step)]).
-test(the_problem_constructors_are_data_terms) :-
-    Problems = [unknown_key(colour), wrong_type(profile), duplicate_key(public_holidays)],
-    Problems = [unknown_key(Key), wrong_type(Argument), duplicate_key(RepeatedKey)],
-    Key == colour,
-    Argument == profile,
-    RepeatedKey == public_holidays.
+    end_of_hour,
+    trust_service_provider_incident_affects_trust_services,
+    public_holidays,
+    early_warning,
+    incident_notification,
+    final_report,
+    progress_report,
+    final_report_after_handling.
 
 :- end_module(test_queries).

@@ -1,0 +1,133 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% eu/data_protection/gdpr_representative_in_the_union loads (kernel and
+% citations), the result terms the order pins build and destructure, the
+% outcome and legal-action atoms are distinct, and the real citation
+% records resolve. Self-contained: the determination slice is not read.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      eu/data_protection/gdpr_representative_in_the_union/tests/test_load.clausal
+% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+% =====================================================================
+:- module(test_load, []).
+:- use_module(eu/data_protection/gdpr_representative_in_the_union/kernel, [gdpr_representative_in_the_union_input_problems/2]).
+:- use_module(eu/data_protection/gdpr_representative_in_the_union/citations, [citation/2, implements/1]).
+
+% ---- the kernel loads: its input check answers -----------------------
+
+test(the_kernel_input_check_answers_an_empty_profile) :-
+    gdpr_representative_in_the_union_input_problems([], []).
+
+test(the_kernel_input_check_answers_one_solution) :-
+    findall(Problems,
+            gdpr_representative_in_the_union_input_problems(
+                [attribute(representative_requirement, required),
+                 attribute(representative_designated, true)],
+                Problems),
+            Answers),
+    Answers == [[]].
+
+test(the_kernel_input_check_names_a_wrong_type) :-
+    gdpr_representative_in_the_union_input_problems(
+        [attribute(addresser, banana)],
+        [wrong_type(addresser)]).
+
+test(a_wrong_type_is_not_a_clean_profile, fail) :-
+    gdpr_representative_in_the_union_input_problems(
+        [attribute(addresser, banana)],
+        []).
+
+% ---- the result terms build and destructure --------------------------
+
+test(the_final_answer_term_carries_outcome_and_legal_action) :-
+    Result = representative_result(established_in_a_member_state_of_the_data_subjects, legal_action_not_barred),
+    Result = representative_result(Outcome, LegalAction),
+    Outcome == established_in_a_member_state_of_the_data_subjects,
+    LegalAction == legal_action_not_barred.
+
+test(the_early_answer_term_carries_article_27_5_not_reached) :-
+    Result = representative_result(scope_not_settled, article_27_5_not_reached),
+    Result = representative_result(Outcome, LegalAction),
+    Outcome == scope_not_settled,
+    LegalAction == article_27_5_not_reached.
+
+test(the_indeterminate_term_names_one_key) :-
+    Result = indeterminate([representative_designated]),
+    Result = indeterminate([MissingKey]),
+    MissingKey == representative_designated.
+
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(
+        open_textured(issue_related_to_processing, cite(eu_reg_2016_679_art_27_4)),
+        [inputs_relied_on([representative_requirement-required,
+                           representative_designated-true,
+                           issue_related_to_processing-unsure,
+                           addresser-data_subject])]),
+    Result = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
+    Key == issue_related_to_processing,
+    CitationKey == eu_reg_2016_679_art_27_4,
+    length(Pairs, 4).
+
+test(the_input_problems_term_destructures) :-
+    Result = input_problems([duplicate_key(addresser), unknown_key(colour)]),
+    Result = input_problems([First, Second]),
+    First == duplicate_key(addresser),
+    Second == unknown_key(colour).
+
+test(the_verdict_term_carries_status_and_citations) :-
+    Verdict = gdpr_representative_in_the_union_verdict(
+        representative_answers(
+            representative_result(no_representative_duty, article_27_5_not_reached),
+            representative_result(no_representative_duty, article_27_5_not_reached),
+            representative_result(no_representative_duty, article_27_5_not_reached)),
+        []),
+    Verdict = gdpr_representative_in_the_union_verdict(Status, Citations),
+    Status = representative_answers(EstablishmentResult, _, _),
+    EstablishmentResult == representative_result(no_representative_duty, article_27_5_not_reached),
+    Citations == [].
+
+% ---- the outcome and legal-action atoms are distinct -----------------
+
+test(the_shared_outcome_atoms_are_distinct) :-
+    dif(scope_not_settled, no_representative_duty),
+    dif(scope_not_settled, no_representative_designated),
+    dif(no_representative_duty, no_representative_designated).
+
+test(the_establishment_outcome_atoms_are_distinct) :-
+    dif(not_established_in_a_member_state, established_in_a_member_state_of_the_data_subjects),
+    dif(not_established_in_a_member_state, not_established_in_a_member_state_of_the_data_subjects),
+    dif(established_in_a_member_state_of_the_data_subjects, not_established_in_a_member_state_of_the_data_subjects).
+
+test(the_mandate_outcome_atoms_are_distinct) :-
+    dif(mandate_does_not_meet_article_27_4, mandate_meets_article_27_4).
+
+test(the_addresser_outcome_atoms_are_distinct) :-
+    dif(outside_article_27_4, named_in_article_27_4),
+    dif(outside_article_27_4, not_named_not_excluded),
+    dif(named_in_article_27_4, not_named_not_excluded).
+
+test(the_legal_action_atoms_are_distinct) :-
+    dif(legal_action_not_barred, article_27_5_not_reached).
+
+test(the_legal_action_atoms_do_not_unify, fail) :-
+    legal_action_not_barred = article_27_5_not_reached.
+
+% ---- the real citation records resolve -------------------------------
+
+test(the_establishment_citation_is_recorded) :-
+    citation(eu_reg_2016_679_art_27_3, _Record).
+
+test(the_mandate_citation_is_recorded) :-
+    citation(eu_reg_2016_679_art_27_4, _Record).
+
+test(the_legal_action_citation_is_recorded) :-
+    citation(eu_reg_2016_679_art_27_5, Record),
+    Record = [label-_, ref-_, verbatim-_].
+
+test(the_provenance_marker_holds_for_a_recorded_key) :-
+    implements(eu_reg_2016_679_art_27_1).
+
+test(a_shortened_citation_key_is_not_recorded, fail) :-
+    citation(gdpr_art_27_4, _).
+
+:- end_module(test_load).

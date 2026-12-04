@@ -4,7 +4,7 @@
 
 ## Scope
 
-For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2), this order gives the date and hour at which the period for each reporting step ends, and whether a report submitted at a given date and hour was within that end. The steps are the early warning (24 hours from becoming aware, Art 23(4)(a)), the incident notification (72 hours, or 24 hours for a trust service provider whose trust services are affected, Art 23(4)(b) and the last sentence of Art 23(4)), the final report (one month after the incident notification, Art 23(4)(d)), and, for an ongoing incident, the progress report and the final report one month after the handling of the incident (Art 23(4)(e)). The months are counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3, with a move off a Saturday, Sunday or public holiday listed by the caller, as the drafter's reading. Out of scope, for the lawyer or a sibling domain: whether the entity is essential or important, whether the incident is significant, whether a report was made without undue delay, what a report must contain, the intermediate report on request, time zones, and what national transposing law adds. This is not legal advice and ...
+For a significant incident to which Article 23(4) of Directive (EU) 2022/2555 (NIS 2) applies, the date and hour at which the period for each reporting step ends: the early warning (24 hours from becoming aware, point (a)), the incident notification (72 hours, point (b), or 24 hours for a trust service provider whose trust services are affected, last sentence of Art 23(4)), the final report (one month after the incident notification, point (d)) and, for an ongoing incident, the progress report and the final report one month after handling (point (e)); and whether a submission made at a given date and hour was within that end (met / not_met). A submission recorded before the moment its period runs from is refused as contradictory input. The one-month limits are counted under Regulation (EEC, Euratom) No 1182/71 Arts 2 and 3 (drafter's reading), with a move off a Saturday, Sunday or caller-listed public holiday. A labelled second reading gives the end counted from the end of the hour of becoming aware (Regulation 1182/71 Art 3(1) first subparagraph and Art 3(2)(a)); it is not the order's own legal end. Out of scope: whether the incident is significant, whether the entity is ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ For a significant incident under Article 23 of Directive (EU) 2022/2555 (NIS 2),
 
 ## What was checked
 
-- 179 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 186 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

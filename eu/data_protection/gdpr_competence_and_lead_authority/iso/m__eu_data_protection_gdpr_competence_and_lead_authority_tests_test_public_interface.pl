@@ -7,149 +7,185 @@
 :- use_module(clausal_lists_extra, [clausal_msort/2]).
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_gdpr_competence_and_lead_authority, [decide_gdpr_competence_and_lead_authority/2, gdpr_competence_and_lead_authority_status/2, gdpr_competence_and_lead_authority_checklist/2, gdpr_competence_and_lead_authority_decision_resolvable/1, gdpr_competence_and_lead_authority_status_values/1, lead_authority_check/3, case_handling_check/3, interlocutor_check/3]).
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_fixtures, [gdpr_competence_and_lead_authority_subject/1, gdpr_competence_and_lead_authority_profile_for/2, gdpr_competence_and_lead_authority_assess/2]).
-:- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_queries, [gdpr_competence_and_lead_authority_what_if/4]).
+:- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
 
-lead_answer(Subject, Result, SortedCitations) :-
-    gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
-    findall(Found - Citations, lead_authority_check(Profile, Found, Citations), [Result - Citations]),
-    clausal_msort(Citations, SortedCitations).
+expected_status(lead_in_ireland, lead_authority_of_the_main_or_single_establishment).
+expected_status(lead_near_miss_not_cross_border, no_lead_processing_not_cross_border).
+expected_status(public_task_processing, article_55_2_applies).
+expected_status(public_task_near_miss_private_basis, lead_authority_of_the_main_or_single_establishment).
+expected_status(scope_not_met, gdpr_does_not_apply).
+expected_status(scope_near_miss_missing, indeterminate([gdpr_applies])).
+expected_status(no_main_establishment, no_lead_main_or_single_establishment_not_identified).
+expected_status(seized_is_lead, lead_authority_of_the_main_or_single_establishment).
+expected_status(not_local_case, lead_authority_of_the_main_or_single_establishment).
+expected_status(local_lead_handles, lead_authority_of_the_main_or_single_establishment).
+expected_status(local_informing_handles, lead_authority_of_the_main_or_single_establishment).
+expected_status(local_awaiting, lead_authority_of_the_main_or_single_establishment).
+expected_status(sole_interlocutor_yes, lead_authority_of_the_main_or_single_establishment).
+expected_status(sole_interlocutor_no, lead_authority_of_the_main_or_single_establishment).
+expected_status(judgement_unsure, lead_authority_of_the_main_or_single_establishment).
+expected_status(judgement_unsure_near_miss_decision_missing, lead_authority_of_the_main_or_single_establishment).
+expected_status(malformed, input_problems([duplicate_key(gdpr_applies), unknown_key(colour)])).
+
+subject_resolves_as_expected(Subject) :-
+    expected_status(Subject, Expected),
+    gdpr_competence_and_lead_authority_assess(Subject, gdpr_competence_and_lead_authority_verdict(Status, _Citations)),
+    Status == Expected.
+
+subject_answers_once(Subject) :-
+    findall(Verdict, gdpr_competence_and_lead_authority_assess(Subject, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+item_has_citation(item(_, _, cite(_))).
 
 case_answer(Subject, Result, SortedCitations) :-
     gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
-    findall(Found - Citations, case_handling_check(Profile, Found, Citations), [Result - Citations]),
+    case_handling_check(Profile, Result, Citations),
     clausal_msort(Citations, SortedCitations).
 
 interlocutor_answer(Subject, Result, SortedCitations) :-
     gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
-    findall(Found - Citations, interlocutor_check(Profile, Found, Citations), [Result - Citations]),
+    interlocutor_check(Profile, Result, Citations),
     clausal_msort(Citations, SortedCitations).
 
-assessed_status(Subject, Status) :-
-    findall(Found, gdpr_competence_and_lead_authority_assess(Subject, gdpr_competence_and_lead_authority_verdict(Found, _)), [Status]).
+lead_answer(Subject, Result, SortedCitations) :-
+    gdpr_competence_and_lead_authority_profile_for(Subject, Profile),
+    lead_authority_check(Profile, Result, Citations),
+    clausal_msort(Citations, SortedCitations).
 
-test(every_subject_has_exactly_one_verdict) :-
+test(every_subject_has_an_expected_status) :-
     findall(Subject, gdpr_competence_and_lead_authority_subject(Subject), Subjects),
-    length(Subjects, 21),
-    maplist(assessed_status, Subjects, _Statuses).
-test(scope_does_not_apply_names_no_authority) :-
-    lead_answer(lead_scope_does_not_apply, competence_result(gdpr_does_not_apply, no_authority_named), []),
-    assessed_status(lead_scope_does_not_apply, gdpr_does_not_apply).
-test(article_55_2_body_has_no_lead) :-
-    lead_answer(lead_article_55_2_body, competence_result(article_55_2_applies, no_authority_named), [cite(eu_reg_2016_679_art_55_2)]),
-    assessed_status(lead_article_55_2_body, article_55_2_applies).
-test(processing_not_cross_border_has_no_lead) :-
-    lead_answer(lead_not_cross_border, competence_result(no_lead_processing_not_cross_border, no_authority_named), [cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_1)]),
-    assessed_status(lead_not_cross_border, no_lead_processing_not_cross_border).
-test(no_establishment_identified_has_no_lead) :-
-    lead_answer(lead_no_establishment_identified, competence_result(no_lead_main_or_single_establishment_not_identified, no_authority_named), [cite(eu_reg_2016_679_art_56_1)]),
-    assessed_status(lead_no_establishment_identified, no_lead_main_or_single_establishment_not_identified).
-test(the_lead_is_the_authority_of_the_main_establishment) :-
-    lead_answer(lead_in_ireland, competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]),
-    assessed_status(lead_in_ireland, lead_authority_of_the_main_or_single_establishment).
-test(article_55_2_names_the_member_state_concerned) :-
-    case_answer(case_article_55_2_member_state_concerned, competence_result(article_55_2_applies, supervisory_authority_of(spain)), [cite(eu_reg_2016_679_art_55_2)]).
-test(article_55_2_without_the_member_state_concerned_asks_for_it) :-
-    case_answer(case_article_55_2_member_state_concerned_missing, indeterminate([member_state_concerned]), []).
-test(the_seized_authority_that_is_the_lead_handles_the_case) :-
-    case_answer(case_seized_authority_is_the_lead, competence_result(seized_authority_is_the_lead, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
-test(another_seized_authority_needs_the_first_judgement) :-
-    case_answer(case_seized_authority_is_another, indeterminate([subject_matter_relates_only_to_establishment_in_seized_member_state]), []).
-test(not_a_local_case_goes_to_the_lead) :-
-    case_answer(case_not_a_local_case, competence_result(not_a_local_case_lead_authority_handles, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1), cite(eu_reg_2016_679_art_56_2)]).
-test(a_local_case_the_lead_takes_is_handled_under_article_60) :-
-    case_answer(case_local_handled_by_the_lead, competence_result(local_case_handled_by_the_lead_under_article_60, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_4)]).
-test(a_local_case_the_lead_declines_goes_to_the_informing_authority) :-
-    case_answer(case_local_handled_by_the_informing_authority, competence_result(local_case_handled_by_the_informing_authority, supervisory_authority_of(france)), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_5)]).
-test(a_local_case_awaiting_the_decision_names_no_authority) :-
-    case_answer(case_local_awaiting_the_lead_decision, competence_result(local_case_awaiting_the_lead_decision, no_authority_named), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3)]).
-test(an_unsure_judgement_that_decides_goes_to_a_lawyer) :-
-    case_answer(case_unsure_judgement_referred, Result, []),
-    Result == needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on([gdpr_applies - applies, processing_by_body_acting_on_article_6_1_c_or_e - false, cross_border_processing - met, main_or_single_establishment_member_state - ireland, seized_authority_member_state - france, subject_matter_relates_only_to_establishment_in_seized_member_state - unsure, substantially_affects_data_subjects_only_in_seized_member_state - false, lead_authority_decision - decided_to_handle])]).
-test(an_unsure_judgement_still_names_a_missing_decision) :-
-    case_answer(case_unsure_judgement_missing_decision, indeterminate([lead_authority_decision]), []).
-test(the_lead_is_the_sole_interlocutor) :-
-    interlocutor_answer(interlocutor_is_the_lead, competence_result(is_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
-test(another_authority_is_not_the_sole_interlocutor) :-
-    interlocutor_answer(interlocutor_is_another_authority, competence_result(is_not_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
-test(a_missing_interlocutor_key_is_named) :-
-    interlocutor_answer(interlocutor_member_state_missing, indeterminate([interlocutor_member_state]), []).
-test(an_interlocutor_question_without_a_lead_cites_article_56_6) :-
-    interlocutor_answer(lead_not_cross_border, competence_result(no_lead_processing_not_cross_border, no_authority_named), [cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_6)]),
-    interlocutor_answer(lead_no_establishment_identified, competence_result(no_lead_main_or_single_establishment_not_identified, no_authority_named), [cite(eu_reg_2016_679_art_56_6)]).
-test(an_empty_profile_names_the_scope_key) :-
-    assessed_status(empty_profile, indeterminate([gdpr_applies])),
-    lead_answer(empty_profile, indeterminate([gdpr_applies]), []).
-test(an_unknown_key_is_an_input_problem) :-
-    assessed_status(unknown_key_profile, input_problems([unknown_key(colour)])),
-    gdpr_competence_and_lead_authority_profile_for(unknown_key_profile, Profile),
-    gdpr_competence_and_lead_authority_input_problems(Profile, [unknown_key(colour)]).
-test(a_state_outside_the_union_is_wrong_type) :-
-    assessed_status(norway_establishment_profile, input_problems([wrong_type(main_or_single_establishment_member_state)])),
-    case_answer(norway_establishment_profile, input_problems([wrong_type(main_or_single_establishment_member_state)]), []).
-test(a_well_formed_fixture_has_no_input_problem) :-
-    gdpr_competence_and_lead_authority_profile_for(case_local_handled_by_the_lead, Profile),
-    gdpr_competence_and_lead_authority_input_problems(Profile, []).
-test(a_non_list_profile_is_wrong_type) :-
-    gdpr_competence_and_lead_authority_input_problems(not_a_profile, [wrong_type(profile)]).
-test(the_status_projects_the_lead_outcome) :-
-    gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
-    gdpr_competence_and_lead_authority_status(Profile, lead_authority_of_the_main_or_single_establishment),
+    clausal_msort(Subjects, SortedSubjects),
+    findall(Subject, expected_status(Subject, _), ExpectedSubjects),
+    clausal_msort(ExpectedSubjects, SortedSubjects).
+test(every_subject_resolves_to_its_expected_status) :-
+    findall(Subject, gdpr_competence_and_lead_authority_subject(Subject), Subjects),
+    maplist(subject_resolves_as_expected, Subjects).
+test(every_subject_answers_exactly_once) :-
+    findall(Subject, gdpr_competence_and_lead_authority_subject(Subject), Subjects),
+    maplist(subject_answers_once, Subjects).
+test(every_final_lead_status_is_a_status_value) :-
     gdpr_competence_and_lead_authority_status_values(StatusValues),
-    member(lead_authority_of_the_main_or_single_establishment, StatusValues).
-test(the_verdict_carries_the_lead_citations) :-
+    gdpr_competence_and_lead_authority_status(_, _) = gdpr_competence_and_lead_authority_status(_, _),
+    gdpr_competence_and_lead_authority_assess(lead_in_ireland, gdpr_competence_and_lead_authority_verdict(Status, _)),
+    member(Status, StatusValues).
+test(lead_in_ireland_names_the_irish_authority) :-
+    lead_answer(lead_in_ireland, competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
+test(lead_near_miss_not_cross_border_names_no_lead) :-
+    lead_answer(lead_near_miss_not_cross_border, competence_result(no_lead_processing_not_cross_border, no_authority_named), [cite(eu_reg_2016_679_art_55_1), cite(eu_reg_2016_679_art_56_1)]).
+test(public_task_processing_names_no_lead) :-
+    lead_answer(public_task_processing, competence_result(article_55_2_applies, no_authority_named), [cite(eu_reg_2016_679_art_55_2)]).
+test(public_task_processing_case_goes_to_the_member_state_concerned) :-
+    case_answer(public_task_processing, competence_result(article_55_2_applies, supervisory_authority_of(france)), [cite(eu_reg_2016_679_art_55_2)]).
+test(public_task_near_miss_private_basis_has_a_lead) :-
+    lead_answer(public_task_near_miss_private_basis, competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
+test(public_task_near_miss_private_basis_case_needs_the_seized_authority) :-
+    case_answer(public_task_near_miss_private_basis, indeterminate([seized_authority_member_state]), []).
+test(scope_not_met_names_no_authority_and_no_citation) :-
+    lead_answer(scope_not_met, competence_result(gdpr_does_not_apply, no_authority_named), []).
+test(scope_near_miss_missing_names_the_scope_key) :-
+    lead_answer(scope_near_miss_missing, indeterminate([gdpr_applies]), []).
+test(no_main_establishment_names_no_lead) :-
+    lead_answer(no_main_establishment, competence_result(no_lead_main_or_single_establishment_not_identified, no_authority_named), [cite(eu_reg_2016_679_art_56_1)]).
+test(seized_is_lead_case_stays_with_the_lead) :-
+    case_answer(seized_is_lead, competence_result(seized_authority_is_the_lead, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]).
+test(not_local_case_goes_to_the_lead) :-
+    case_answer(not_local_case, competence_result(not_a_local_case_lead_authority_handles, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1), cite(eu_reg_2016_679_art_56_2)]).
+test(local_lead_handles_under_article_60) :-
+    case_answer(local_lead_handles, competence_result(local_case_handled_by_the_lead_under_article_60, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_4)]).
+test(local_informing_handles_goes_to_france) :-
+    case_answer(local_informing_handles, competence_result(local_case_handled_by_the_informing_authority, supervisory_authority_of(france)), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3), cite(eu_reg_2016_679_art_56_5)]).
+test(local_awaiting_names_no_authority) :-
+    case_answer(local_awaiting, competence_result(local_case_awaiting_the_lead_decision, no_authority_named), [cite(eu_reg_2016_679_art_56_2), cite(eu_reg_2016_679_art_56_3)]).
+test(judgement_unsure_goes_to_a_lawyer) :-
+    case_answer(judgement_unsure, needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on([gdpr_applies - applies, processing_by_body_acting_on_article_6_1_c_or_e - false, cross_border_processing - met, main_or_single_establishment_member_state - ireland, seized_authority_member_state - france, subject_matter_relates_only_to_establishment_in_seized_member_state - unsure, substantially_affects_data_subjects_only_in_seized_member_state - false, lead_authority_decision - decided_to_handle])]), []).
+test(judgement_unsure_near_miss_names_the_decision) :-
+    case_answer(judgement_unsure_near_miss_decision_missing, indeterminate([lead_authority_decision]), []).
+test(sole_interlocutor_yes_is_the_lead) :-
+    interlocutor_answer(sole_interlocutor_yes, competence_result(is_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
+test(sole_interlocutor_no_is_not_the_lead) :-
+    interlocutor_answer(sole_interlocutor_no, competence_result(is_not_the_sole_interlocutor, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_6)]).
+test(no_main_establishment_names_no_interlocutor) :-
+    interlocutor_answer(no_main_establishment, competence_result(no_lead_main_or_single_establishment_not_identified, no_authority_named), [cite(eu_reg_2016_679_art_56_6)]).
+test(malformed_profile_gives_its_problems) :-
+    gdpr_competence_and_lead_authority_profile_for(malformed, Profile),
+    gdpr_competence_and_lead_authority_input_problems(Profile, Problems),
+    clausal_msort(Problems, [duplicate_key(gdpr_applies), unknown_key(colour)]).
+test(malformed_profile_is_refused_by_every_query) :-
+    gdpr_competence_and_lead_authority_profile_for(malformed, Profile),
+    case_handling_check(Profile, input_problems([_|_]), []),
+    interlocutor_check(Profile, input_problems([_|_]), []),
+    lead_authority_check(Profile, input_problems([_|_]), []).
+test(well_formed_profile_has_no_problem) :-
+    gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
+    gdpr_competence_and_lead_authority_input_problems(Profile, []).
+test(a_non_member_state_is_wrong_type) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(main_or_single_establishment_member_state, norway)], [wrong_type(main_or_single_establishment_member_state)]).
+test(lead_in_ireland_checklist_is_all_met_with_citations) :-
+    gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
+    gdpr_competence_and_lead_authority_checklist(Profile, [item(regulation_applies, met, cite(eu_reg_2016_679_art_55_1)), item(article_55_2_does_not_apply, met, cite(eu_reg_2016_679_art_55_2)), item(processing_is_cross_border, met, cite(eu_reg_2016_679_art_56_1)), item(main_or_single_establishment_in_a_member_state, met, cite(eu_reg_2016_679_art_56_1))]).
+test(lead_near_miss_checklist_marks_the_cross_border_row_unmet) :-
+    gdpr_competence_and_lead_authority_profile_for(lead_near_miss_not_cross_border, Profile),
+    gdpr_competence_and_lead_authority_checklist(Profile, Items),
+    member(item(processing_is_cross_border, unmet(not_met), cite(eu_reg_2016_679_art_56_1)), Items).
+test(every_checklist_row_carries_a_citation) :-
+    gdpr_competence_and_lead_authority_profile_for(scope_near_miss_missing, Profile),
+    gdpr_competence_and_lead_authority_checklist(Profile, [FirstItem|OtherItems]),
+    maplist(item_has_citation, [FirstItem|OtherItems]).
+test(checklist_and_resolvable_hold_on_a_fixture) :-
+    gdpr_competence_and_lead_authority_profile_for(local_lead_handles, Profile),
+    gdpr_competence_and_lead_authority_decision_resolvable(Profile),
+    gdpr_competence_and_lead_authority_checklist(Profile, [_FirstItem|_OtherItems]).
+test(the_facade_verdict_carries_the_lead_citations) :-
     gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
     decide_gdpr_competence_and_lead_authority(Profile, gdpr_competence_and_lead_authority_verdict(lead_authority_of_the_main_or_single_establishment, [cite(eu_reg_2016_679_art_56_1)])).
-test(the_checklist_has_one_cited_item_per_role) :-
-    gdpr_competence_and_lead_authority_profile_for(case_local_handled_by_the_lead, Profile),
-    gdpr_competence_and_lead_authority_decision_resolvable(Profile),
-    gdpr_competence_and_lead_authority_checklist(Profile, Items),
-    length(Items, 3),
-    member(item(lead_authority, competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)), [cite(eu_reg_2016_679_art_56_1)]), Items),
-    member(item(case_handling, competence_result(local_case_handled_by_the_lead_under_article_60, supervisory_authority_of(ireland)), [_|_]), Items),
-    member(item(sole_interlocutor, indeterminate([interlocutor_member_state]), []), Items).
-test(what_if_the_regulation_does_not_apply) :-
+test(the_status_projection_matches_the_verdict) :-
+    gdpr_competence_and_lead_authority_profile_for(no_main_establishment, Profile),
+    gdpr_competence_and_lead_authority_status(Profile, no_lead_main_or_single_establishment_not_identified).
+test(what_if_the_processing_is_not_cross_border) :-
     gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
-    gdpr_competence_and_lead_authority_what_if(Profile, gdpr_applies, does_not_apply, gdpr_does_not_apply).
+    gdpr_competence_and_lead_authority_what_if(Profile, cross_border_processing, not_met, no_lead_processing_not_cross_border).
+test(what_if_the_scope_key_is_supplied) :-
+    gdpr_competence_and_lead_authority_profile_for(scope_near_miss_missing, Profile),
+    gdpr_competence_and_lead_authority_what_if(Profile, gdpr_applies, applies, lead_authority_of_the_main_or_single_establishment).
+test(case_handling_check_yields_one_solution) :-
+    gdpr_competence_and_lead_authority_profile_for(local_informing_handles, Profile),
+    findall(Result - Citations, case_handling_check(Profile, Result, Citations), Answers),
+    length(Answers, 1).
+test(interlocutor_check_yields_one_solution) :-
+    gdpr_competence_and_lead_authority_profile_for(sole_interlocutor_no, Profile),
+    findall(Result - Citations, interlocutor_check(Profile, Result, Citations), Answers),
+    length(Answers, 1).
+test(the_referral_yields_one_solution) :-
+    gdpr_competence_and_lead_authority_profile_for(judgement_unsure, Profile),
+    findall(Result - Citations, case_handling_check(Profile, Result, Citations), Answers),
+    length(Answers, 1).
 
-test(scope_does_not_apply_is_not_a_lead, fail) :-
-    assessed_status(lead_scope_does_not_apply, lead_authority_of_the_main_or_single_establishment).
-test(article_55_2_body_is_not_a_lead, fail) :-
-    assessed_status(lead_article_55_2_body, lead_authority_of_the_main_or_single_establishment).
-test(processing_not_cross_border_is_not_a_lead, fail) :-
-    assessed_status(lead_not_cross_border, lead_authority_of_the_main_or_single_establishment).
-test(no_establishment_identified_is_not_a_lead, fail) :-
-    assessed_status(lead_no_establishment_identified, lead_authority_of_the_main_or_single_establishment).
-test(the_lead_control_is_not_out_of_scope, fail) :-
-    assessed_status(lead_in_ireland, gdpr_does_not_apply).
-test(article_55_2_without_the_member_state_concerned_names_no_authority, fail) :-
-    case_answer(case_article_55_2_member_state_concerned_missing, competence_result(_, _), _).
-test(another_seized_authority_is_not_the_lead, fail) :-
-    case_answer(case_seized_authority_is_another, competence_result(seized_authority_is_the_lead, _), _).
-test(not_a_local_case_is_not_handled_under_article_60, fail) :-
-    case_answer(case_not_a_local_case, competence_result(local_case_handled_by_the_lead_under_article_60, _), _).
-test(a_local_case_the_lead_takes_is_not_a_non_local_case, fail) :-
-    case_answer(case_local_handled_by_the_lead, competence_result(not_a_local_case_lead_authority_handles, _), _).
-test(a_declined_local_case_is_not_the_lead_s, fail) :-
-    case_answer(case_local_handled_by_the_informing_authority, competence_result(_, supervisory_authority_of(ireland)), _).
-test(a_local_case_awaiting_the_decision_is_not_handled_yet, fail) :-
-    case_answer(case_local_awaiting_the_lead_decision, competence_result(local_case_handled_by_the_lead_under_article_60, _), _).
-test(an_unsure_judgement_is_never_decided_crisply, fail) :-
-    case_answer(case_unsure_judgement_referred, competence_result(_, _), _).
-test(an_unsure_judgement_with_a_missing_decision_is_not_referred, fail) :-
-    case_answer(case_unsure_judgement_missing_decision, needs_legal_review(_, _), _).
-test(the_lead_is_never_not_the_sole_interlocutor, fail) :-
-    interlocutor_answer(interlocutor_is_the_lead, competence_result(is_not_the_sole_interlocutor, _), _).
-test(another_authority_is_never_the_sole_interlocutor, fail) :-
-    interlocutor_answer(interlocutor_is_another_authority, competence_result(is_the_sole_interlocutor, _), _).
-test(a_state_outside_the_union_names_no_lead, fail) :-
-    assessed_status(norway_establishment_profile, lead_authority_of_the_main_or_single_establishment).
-test(what_if_the_regulation_does_not_apply_is_not_a_lead, fail) :-
+test(lead_near_miss_not_cross_border_is_not_a_lead, fail) :-
+    lead_answer(lead_near_miss_not_cross_border, competence_result(lead_authority_of_the_main_or_single_establishment, _), _).
+test(public_task_near_miss_is_not_article_55_2, fail) :-
+    case_answer(public_task_near_miss_private_basis, competence_result(article_55_2_applies, _), _).
+test(scope_near_miss_missing_is_not_final, fail) :-
+    lead_answer(scope_near_miss_missing, competence_result(_, _), _).
+test(no_main_establishment_has_no_irish_lead, fail) :-
+    lead_answer(no_main_establishment, competence_result(_, supervisory_authority_of(ireland)), _).
+test(not_local_case_is_not_the_seized_lead, fail) :-
+    case_answer(not_local_case, competence_result(seized_authority_is_the_lead, _), _).
+test(local_lead_handles_is_a_local_case, fail) :-
+    case_answer(local_lead_handles, competence_result(not_a_local_case_lead_authority_handles, _), _).
+test(local_awaiting_is_not_handled_by_france, fail) :-
+    case_answer(local_awaiting, competence_result(_, supervisory_authority_of(france)), _).
+test(judgement_unsure_near_miss_is_not_referred, fail) :-
+    case_answer(judgement_unsure_near_miss_decision_missing, needs_legal_review(_, _), _).
+test(sole_interlocutor_no_is_never_the_sole_interlocutor, fail) :-
+    interlocutor_answer(sole_interlocutor_no, competence_result(is_the_sole_interlocutor, _), _).
+test(well_formed_profile_is_not_refused, fail) :-
     gdpr_competence_and_lead_authority_profile_for(lead_in_ireland, Profile),
-    gdpr_competence_and_lead_authority_what_if(Profile, gdpr_applies, does_not_apply, lead_authority_of_the_main_or_single_establishment).
+    lead_authority_check(Profile, input_problems(_), _).
 
-cp_test_names([every_subject_has_exactly_one_verdict, scope_does_not_apply_names_no_authority, article_55_2_body_has_no_lead, processing_not_cross_border_has_no_lead, no_establishment_identified_has_no_lead, the_lead_is_the_authority_of_the_main_establishment, article_55_2_names_the_member_state_concerned, article_55_2_without_the_member_state_concerned_asks_for_it, the_seized_authority_that_is_the_lead_handles_the_case, another_seized_authority_needs_the_first_judgement, not_a_local_case_goes_to_the_lead, a_local_case_the_lead_takes_is_handled_under_article_60, a_local_case_the_lead_declines_goes_to_the_informing_authority, a_local_case_awaiting_the_decision_names_no_authority, an_unsure_judgement_that_decides_goes_to_a_lawyer, an_unsure_judgement_still_names_a_missing_decision, the_lead_is_the_sole_interlocutor, another_authority_is_not_the_sole_interlocutor, a_missing_interlocutor_key_is_named, an_interlocutor_question_without_a_lead_cites_article_56_6, an_empty_profile_names_the_scope_key, an_unknown_key_is_an_input_problem, a_state_outside_the_union_is_wrong_type, a_well_formed_fixture_has_no_input_problem, a_non_list_profile_is_wrong_type, the_status_projects_the_lead_outcome, the_verdict_carries_the_lead_citations, the_checklist_has_one_cited_item_per_role, what_if_the_regulation_does_not_apply]).
-cp_test_fail_names([scope_does_not_apply_is_not_a_lead, article_55_2_body_is_not_a_lead, processing_not_cross_border_is_not_a_lead, no_establishment_identified_is_not_a_lead, the_lead_control_is_not_out_of_scope, article_55_2_without_the_member_state_concerned_names_no_authority, another_seized_authority_is_not_the_lead, not_a_local_case_is_not_handled_under_article_60, a_local_case_the_lead_takes_is_not_a_non_local_case, a_declined_local_case_is_not_the_lead_s, a_local_case_awaiting_the_decision_is_not_handled_yet, an_unsure_judgement_is_never_decided_crisply, an_unsure_judgement_with_a_missing_decision_is_not_referred, the_lead_is_never_not_the_sole_interlocutor, another_authority_is_never_the_sole_interlocutor, a_state_outside_the_union_names_no_lead, what_if_the_regulation_does_not_apply_is_not_a_lead]).
+cp_test_names([every_subject_has_an_expected_status, every_subject_resolves_to_its_expected_status, every_subject_answers_exactly_once, every_final_lead_status_is_a_status_value, lead_in_ireland_names_the_irish_authority, lead_near_miss_not_cross_border_names_no_lead, public_task_processing_names_no_lead, public_task_processing_case_goes_to_the_member_state_concerned, public_task_near_miss_private_basis_has_a_lead, public_task_near_miss_private_basis_case_needs_the_seized_authority, scope_not_met_names_no_authority_and_no_citation, scope_near_miss_missing_names_the_scope_key, no_main_establishment_names_no_lead, seized_is_lead_case_stays_with_the_lead, not_local_case_goes_to_the_lead, local_lead_handles_under_article_60, local_informing_handles_goes_to_france, local_awaiting_names_no_authority, judgement_unsure_goes_to_a_lawyer, judgement_unsure_near_miss_names_the_decision, sole_interlocutor_yes_is_the_lead, sole_interlocutor_no_is_not_the_lead, no_main_establishment_names_no_interlocutor, malformed_profile_gives_its_problems, malformed_profile_is_refused_by_every_query, well_formed_profile_has_no_problem, a_non_member_state_is_wrong_type, lead_in_ireland_checklist_is_all_met_with_citations, lead_near_miss_checklist_marks_the_cross_border_row_unmet, every_checklist_row_carries_a_citation, checklist_and_resolvable_hold_on_a_fixture, the_facade_verdict_carries_the_lead_citations, the_status_projection_matches_the_verdict, what_if_the_processing_is_not_cross_border, what_if_the_scope_key_is_supplied, case_handling_check_yields_one_solution, interlocutor_check_yields_one_solution, the_referral_yields_one_solution]).
+cp_test_fail_names([lead_near_miss_not_cross_border_is_not_a_lead, public_task_near_miss_is_not_article_55_2, scope_near_miss_missing_is_not_final, no_main_establishment_has_no_irish_lead, not_local_case_is_not_the_seized_lead, local_lead_handles_is_a_local_case, local_awaiting_is_not_handled_by_france, judgement_unsure_near_miss_is_not_referred, sole_interlocutor_no_is_never_the_sole_interlocutor, well_formed_profile_is_not_refused]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

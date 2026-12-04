@@ -1,4 +1,4 @@
-# Regulation (EU) 2016/679 (GDPR) Articles 40 to 43, from the pinned text of the consolidated version of 4 May 2016 only, as rules over facts the caller states. ...
+# Regulation (EU) 2016/679 (GDPR), Articles 40 to 43, pinned consolidated text of 4 May 2016, read only for what the text STATES. Three questions: (1) ...
 
 `eu/data_protection/gdpr_codes_and_certification`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 338/338 | none (no provision-tracking ledger) | pass | pass | pass |
+| 300/300 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Regulation (EU) 2016/679 (GDPR) Articles 40 to 43, from the pinned text of the consolidated version of 4 May 2016 only, as rules over facts the caller states. certification_status/5: for one certification at a CHECK_DATE, whether the conditions of Articles 42(5), 42(7) and 43(1) on its issuer, its approved criteria, informing the supervisory authority, the maximum period of three years and withdrawal hold, and, answered on its own, whether the conditions of Article 42(2) for its use in transfers hold. code_monitoring_status/3: for one code of conduct, whether its compliance is monitored by an accredited body as Articles 40(2), 40(4), 40(5), 41(1) and 41(6) state, naming the two duties Article 41(4) gives that body, and, answered on its own, whether the conditions of Articles 40(3) and 40(9) for its use in transfers hold. accreditation_status/6: for one monitoring body (Articles 41(2) and 41(5)) or one certification body (Articles 43(1), 43(2), 43(4) and 43(7), maximum period of five years) at a CHECK_DATE, whether the conditions the text states for its accreditation hold. Out of scope: whether processing complies with the Regulation, whether a code or a certification is good or ...
+Regulation (EU) 2016/679 (GDPR), Articles 40 to 43, pinned consolidated text of 4 May 2016, read only for what the text STATES. Three questions: (1) certification_status/5 -- for one certification at a CHECK_DATE, whether the conditions on its issuer (Art 42(5), 43(1)), its approved criteria (Art 42(5)), informing the supervisory authority (Art 43(1)), its three-year maximum period and its withdrawal (Art 42(7)) hold, and, separately, whether the conditions of Art 42(2) for its use in transfers hold; (2) code_monitoring_status/3 -- for one code of conduct, whether its compliance is monitored by an accredited body as Art 40(2), 40(4), 40(5), 41(1) and 41(6) state, naming the two duties of Art 41(4), and, separately, whether the conditions of Art 40(3) and 40(9) for its use in transfers hold; (3) accreditation_status/6 -- for one monitoring body (Art 41(2), 41(5)) or one certification body (Art 43(1), 43(2), 43(4), 43(7)) at a CHECK_DATE, whether the conditions the text states for its accreditation hold. The eight open-textured judgements (independence and expertise, no conflict of interests, infringing actions, criteria no longer met, representative body) are stated by the caller ...
 
 ## Pinned sources
 

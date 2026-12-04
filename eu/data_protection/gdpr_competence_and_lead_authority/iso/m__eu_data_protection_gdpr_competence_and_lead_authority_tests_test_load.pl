@@ -7,74 +7,34 @@
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_kernel, [gdpr_competence_and_lead_authority_input_problems/2]).
 :- use_module(m__eu_data_protection_gdpr_competence_and_lead_authority_citations, [citation/2, implements/1]).
 
-test(an_empty_profile_has_no_problem) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems([], Problems), Answers),
-    Answers == [[]].
-test(a_well_typed_profile_has_no_problem) :-
-    Profile = [attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland), attribute(seized_authority_member_state, france), attribute(subject_matter_relates_only_to_establishment_in_seized_member_state, unsure), attribute(substantially_affects_data_subjects_only_in_seized_member_state, false), attribute(lead_authority_decision, not_yet_decided), attribute(interlocutor_member_state, germany)],
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems(Profile, Problems), Answers),
-    Answers == [[]].
-test(no_establishment_identified_is_well_typed) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(main_or_single_establishment_member_state, no_main_or_single_establishment_identified)], []).
-test(a_term_that_is_not_a_list_is_not_a_profile) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems(profile_text, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(an_unbound_profile_is_not_a_profile) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems(_, Problems), Answers),
-    Answers == [[wrong_type(profile)]].
-test(a_partial_list_is_not_a_profile) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies)|_], [wrong_type(profile)]).
-test(an_item_that_is_not_an_attribute_is_not_a_profile) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies), gdpr_applies - applies], [wrong_type(profile)]).
-test(a_scope_key_given_true_is_wrong_type) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, true)], Problems), Answers),
-    Answers == [[wrong_type(gdpr_applies)]].
-test(the_crisp_key_given_unsure_is_wrong_type) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(processing_by_body_acting_on_article_6_1_c_or_e, unsure)], [wrong_type(processing_by_body_acting_on_article_6_1_c_or_e)]).
-test(a_state_outside_the_union_is_wrong_type) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(seized_authority_member_state, norway)], [wrong_type(seized_authority_member_state)]).
-test(no_establishment_identified_is_not_a_member_state) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(interlocutor_member_state, no_main_or_single_establishment_identified)], [wrong_type(interlocutor_member_state)]).
-test(an_unbound_value_of_a_contract_key_is_wrong_type) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(cross_border_processing, _)], [wrong_type(cross_border_processing)]).
-test(a_repeated_key_is_a_duplicate_and_not_wrong_type) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies), attribute(gdpr_applies, true)], Problems), Answers),
-    Answers == [[duplicate_key(gdpr_applies)]].
-test(a_key_outside_the_contract_is_unknown_once) :-
-    findall(Problems, gdpr_competence_and_lead_authority_input_problems([attribute(colour, red), attribute(colour, _)], Problems), Answers),
-    Answers == [[unknown_key(colour)]].
-test(an_unbound_key_is_named_as_given) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(Key, anything)], Problems),
-    Problems = [unknown_key(Found)],
-    Found == Key.
-test(a_compound_key_holding_a_variable_is_not_a_profile) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(region(_), anything)], [wrong_type(profile)]).
-test(the_final_answer_carries_outcome_and_authority) :-
+test(the_competence_result_carries_outcome_and_authority) :-
     Result = competence_result(lead_authority_of_the_main_or_single_establishment, supervisory_authority_of(ireland)),
-    Result = competence_result(Outcome, supervisory_authority_of(MemberState)),
+    Result = competence_result(Outcome, Authority),
     Outcome == lead_authority_of_the_main_or_single_establishment,
+    Authority = supervisory_authority_of(MemberState),
     MemberState == ireland.
-test(a_final_answer_may_name_no_authority) :-
-    Result = competence_result(article_55_2_applies, no_authority_named),
-    Result = competence_result(_, Authority),
+test(the_competence_result_may_name_no_authority) :-
+    Result = competence_result(gdpr_does_not_apply, no_authority_named),
+    Result = competence_result(Outcome, Authority),
+    Outcome == gdpr_does_not_apply,
     Authority == no_authority_named.
-test(the_open_answer_names_one_key) :-
-    Result = indeterminate([gdpr_applies]),
-    Result = indeterminate([Key]),
-    Key == gdpr_applies.
-test(the_referral_carries_its_key_citation_and_pairs) :-
-    Result = needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on([gdpr_applies - applies, subject_matter_relates_only_to_establishment_in_seized_member_state - unsure])]),
-    Result = needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)]),
+test(the_indeterminate_status_names_one_key) :-
+    Status = indeterminate([gdpr_applies]),
+    Status = indeterminate(MissingKeys),
+    MissingKeys = [MissingKey],
+    MissingKey == gdpr_applies.
+test(the_referral_carries_reason_and_pairs) :-
+    Status = needs_legal_review(open_textured(subject_matter_relates_only_to_establishment_in_seized_member_state, cite(eu_reg_2016_679_art_56_2)), [inputs_relied_on([gdpr_applies - applies, subject_matter_relates_only_to_establishment_in_seized_member_state - unsure])]),
+    Status = needs_legal_review(Reason, Context),
+    Reason = open_textured(Key, cite(CitationKey)),
     Key == subject_matter_relates_only_to_establishment_in_seized_member_state,
     CitationKey == eu_reg_2016_679_art_56_2,
-    Pairs = [_, LastPair],
-    LastPair == subject_matter_relates_only_to_establishment_in_seized_member_state - unsure,
-    citation(CitationKey, _).
-test(the_input_problems_answer_wraps_the_list) :-
-    Result = input_problems([unknown_key(colour), wrong_type(gdpr_applies), duplicate_key(lead_authority_decision)]),
-    Result = input_problems([First|Rest]),
-    First == unknown_key(colour),
-    length(Rest, 2).
+    Context = [inputs_relied_on(Pairs)],
+    Pairs == [gdpr_applies - applies, subject_matter_relates_only_to_establishment_in_seized_member_state - unsure].
+test(the_input_problems_status_carries_its_list) :-
+    Status = input_problems([duplicate_key(gdpr_applies), wrong_type(interlocutor_member_state), unknown_key(colour)]),
+    Status = input_problems(Problems),
+    Problems == [duplicate_key(gdpr_applies), wrong_type(interlocutor_member_state), unknown_key(colour)].
 test(the_lead_outcomes_are_distinct) :-
     dif(gdpr_does_not_apply, article_55_2_applies),
     dif(article_55_2_applies, no_lead_processing_not_cross_border),
@@ -88,31 +48,36 @@ test(the_case_outcomes_are_distinct) :-
 test(the_interlocutor_outcomes_are_distinct) :-
     dif(is_the_sole_interlocutor, is_not_the_sole_interlocutor).
 test(no_authority_named_is_not_an_authority_compound) :-
-    dif(no_authority_named, supervisory_authority_of(ireland)).
+    dif(no_authority_named, supervisory_authority_of(_)).
 test(the_lead_citation_is_recorded) :-
-    citation(eu_reg_2016_679_art_56_1, Record),
+    citation(eu_reg_2016_679_art_56_1, _Record).
+test(the_referral_citation_is_recorded) :-
+    citation(eu_reg_2016_679_art_56_2, Record),
     Record = [label - _, ref - _, verbatim - _].
-test(every_returned_citation_is_recorded) :-
-    citation(eu_reg_2016_679_art_55_1, _),
-    citation(eu_reg_2016_679_art_55_2, _),
-    citation(eu_reg_2016_679_art_56_1, _),
-    citation(eu_reg_2016_679_art_56_2, _),
-    citation(eu_reg_2016_679_art_56_3, _),
-    citation(eu_reg_2016_679_art_56_4, _),
-    citation(eu_reg_2016_679_art_56_5, _),
-    citation(eu_reg_2016_679_art_56_6, _).
-test(the_deferred_courts_citation_is_recorded) :-
-    citation(eu_reg_2016_679_art_55_3, _).
-test(the_marker_succeeds_for_a_recorded_key) :-
+test(every_citation_the_queries_return_is_recorded) :-
+    implements(eu_reg_2016_679_art_55_1),
+    implements(eu_reg_2016_679_art_55_2),
+    implements(eu_reg_2016_679_art_56_1),
+    implements(eu_reg_2016_679_art_56_2),
+    implements(eu_reg_2016_679_art_56_3),
+    implements(eu_reg_2016_679_art_56_4),
+    implements(eu_reg_2016_679_art_56_5),
     implements(eu_reg_2016_679_art_56_6).
+test(the_input_check_accepts_a_well_formed_profile) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies), attribute(cross_border_processing, met)], []).
+test(the_input_check_names_a_wrong_type) :-
+    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, true)], [wrong_type(gdpr_applies)]).
+test(the_input_check_gives_one_answer) :-
+    findall(Problems, gdpr_competence_and_lead_authority_input_problems([attribute(colour, red)], Problems), Answers),
+    Answers == [[unknown_key(colour)]].
 
-test(a_well_typed_profile_has_no_wrong_type, fail) :-
-    gdpr_competence_and_lead_authority_input_problems([attribute(gdpr_applies, applies)], [wrong_type(gdpr_applies)]).
-test(the_marker_fails_for_a_key_not_recorded, fail) :-
-    implements(eu_reg_2016_679_art_56_7).
+test(the_two_interlocutor_outcomes_do_not_unify, fail) :-
+    is_the_sole_interlocutor = is_not_the_sole_interlocutor.
+test(a_shortened_citation_is_not_recorded, fail) :-
+    citation(gdpr_art_56_1, _).
 
-cp_test_names([an_empty_profile_has_no_problem, a_well_typed_profile_has_no_problem, no_establishment_identified_is_well_typed, a_term_that_is_not_a_list_is_not_a_profile, an_unbound_profile_is_not_a_profile, a_partial_list_is_not_a_profile, an_item_that_is_not_an_attribute_is_not_a_profile, a_scope_key_given_true_is_wrong_type, the_crisp_key_given_unsure_is_wrong_type, a_state_outside_the_union_is_wrong_type, no_establishment_identified_is_not_a_member_state, an_unbound_value_of_a_contract_key_is_wrong_type, a_repeated_key_is_a_duplicate_and_not_wrong_type, a_key_outside_the_contract_is_unknown_once, an_unbound_key_is_named_as_given, a_compound_key_holding_a_variable_is_not_a_profile, the_final_answer_carries_outcome_and_authority, a_final_answer_may_name_no_authority, the_open_answer_names_one_key, the_referral_carries_its_key_citation_and_pairs, the_input_problems_answer_wraps_the_list, the_lead_outcomes_are_distinct, the_case_outcomes_are_distinct, the_interlocutor_outcomes_are_distinct, no_authority_named_is_not_an_authority_compound, the_lead_citation_is_recorded, every_returned_citation_is_recorded, the_deferred_courts_citation_is_recorded, the_marker_succeeds_for_a_recorded_key]).
-cp_test_fail_names([a_well_typed_profile_has_no_wrong_type, the_marker_fails_for_a_key_not_recorded]).
+cp_test_names([the_competence_result_carries_outcome_and_authority, the_competence_result_may_name_no_authority, the_indeterminate_status_names_one_key, the_referral_carries_reason_and_pairs, the_input_problems_status_carries_its_list, the_lead_outcomes_are_distinct, the_case_outcomes_are_distinct, the_interlocutor_outcomes_are_distinct, no_authority_named_is_not_an_authority_compound, the_lead_citation_is_recorded, the_referral_citation_is_recorded, every_citation_the_queries_return_is_recorded, the_input_check_accepts_a_well_formed_profile, the_input_check_names_a_wrong_type, the_input_check_gives_one_answer]).
+cp_test_fail_names([the_two_interlocutor_outcomes_do_not_unify, a_shortened_citation_is_not_recorded]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

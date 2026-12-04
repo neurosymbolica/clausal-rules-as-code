@@ -20,11 +20,9 @@ modules:
 # via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
   # -- kernel.clausal --
-  # (uk_pecr_breach_notification_input_problems/2 is listed under queries.clausal,
-  #  which re-exports it)
+  # (uk_pecr_breach_notification_input_problems/2 is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
-  - "implements/1"
   # -- uk_pecr_breach_notification.clausal --
   - "decide_uk_pecr_breach_notification/2"
   - "uk_pecr_breach_notification_status/2"
@@ -35,6 +33,8 @@ public_interface:
   - "breach_notification_verdict/4"
   - "authority_notification_content_check/3"
   - "subscriber_or_user_notification_check/3"
+  - "authority_notification_period_end/3"
+  - "notification_period_end_other_reading/4"
   - "authority_and_individual_notification_due/0"
   - "authority_notification_due/0"
   - "not_applicable/0"
@@ -49,8 +49,11 @@ public_interface:
   - "measures_taken_or_proposed/0"
   - "contact_point/0"
   - "mitigation_measures_recommendations/0"
+  - "start_of_hour/0"
   - "notification_requirement_not_met/1"
   - "requirements_not_met/1"
+  - "period_end/2"
+  - "drafters_reading/1"
   - "indeterminate/1"
   - "needs_legal_review/2"
   - "open_textured/2"
@@ -75,47 +78,41 @@ public_interface:
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. This domain imports no shared backbone package (only the
-# kit's formalize_lib and library(reif), which are not domain packages).
+# domain imports. None: the package imports only the kit's formalize_lib and
+# library(datetime), which are not backbone domain packages.
 uses: []
 
 scope: >-
-  UK law in force (drafter's reading, not a lawyer's). Regulation 5A(1) to (7)
-  of the Privacy and Electronic Communications (EC Directive) Regulations 2003
-  (S.I. 2003/2426), in the legislation.gov.uk revised text valid from
-  30 September 2026, read with reg 5(1) (service provider) and the definitions
-  in reg 2(1), and with Art 2(1) to (3) of Commission Regulation (EU)
-  No 611/2013 as it has effect in the United Kingdom. Four questions are
-  answered: which notifications of a personal data breach are due, to the
-  Commission only or to the Commission and the subscriber or user
-  (personal_data_breach_notification_status/3); whether the notification to
-  the Commission was in time and in order, the caller giving the whole hours
-  since awareness with a partial hour rounded up and this order comparing that
-  number with 72 (breach_notification_verdict/4); whether that notification
-  holds what reg 5A(4) asks (authority_notification_content_check/3); and
-  whether the notification to the subscriber or user meets reg 5A(3) timing and
-  reg 5A(5) content (subscriber_or_user_notification_check/3). Open-textured
-  points (provider of a public electronic communications service, personal
-  data breach, likely adverse effect, without undue delay, where feasible) are
-  the caller's judgements; an unsure judgement that matters is referred to a
-  lawyer. Out of scope: the breach inventory of reg 5A(8), the fixed monetary
-  penalty of reg 5C, Art 2(4) and Annex I of Regulation No 611/2013, regulation
-  5B, the security duties of reg 5, the meaning of public electronic
-  communications service in the Communications Act 2003, and which text
-  governs a breach of which the provider became aware before 30 September 2026.
+  UK law in force (drafter's reading, not a lawyer's): regulation 5A of the
+  Privacy and Electronic Communications (EC Directive) Regulations 2003
+  (S.I. 2003/2426), text valid from 30 September 2026, read with reg 2(1) and
+  reg 5(1) and with Article 2(1) to (3) of Regulation (EU) No 611/2013 as it has
+  effect in the United Kingdom. Decided here: which notifications of a personal
+  data breach are due (to the Information Commission, and to the subscriber or
+  user under reg 5A(3), (6) and (7)); whether the notification to the Commission
+  was in time and in order (reg 5A(2) and (3A), 72 hours compared with the
+  caller's HOURS_ELAPSED, a partial hour rounded up); whether it holds what
+  reg 5A(4) asks; whether a notification to the subscriber or user meets
+  reg 5A(3) timing and reg 5A(5); and on which day and hour (UTC) the 72 hours
+  end, by this order's own end_of_hour reading (Art 3 of Regulation (EEC,
+  Euratom) No 1182/71, through Art 2(2) of Regulation No 611/2013) and by the
+  drafter's start_of_hour reading, one hour earlier. Open-textured judgements
+  (service provider, personal data breach, likely adverse effect, undue delay,
+  where feasible) are stated by the user, and an unsure judgement that matters is
+  referred to a lawyer. Out of scope: the inventory of reg 5A(8), the fixed
+  monetary penalty of reg 5C, Annex I of Regulation No 611/2013, the earlier
+  text of reg 5A before 30 September 2026, and the security duties of reg 5.
 
 sources:
-  - "Privacy and Electronic Communications (EC Directive) Regulations 2003, S.I. 2003/2426, legislation.gov.uk revised text valid from 30 September 2026: regulation 2(1) (definitions of personal data breach, subscriber, user, the Commission), regulation 5(1), regulation 5A(1), (2), (3), (3A), (4)(a) to (c), (5)(a) to (c), (6)(a) and (b), (7)"
-  - "Commission Regulation (EU) No 611/2013 as it has effect in the United Kingdom, legislation.gov.uk revised text valid from 30 September 2026: Article 2(1) to (3)"
-  - "Data (Use and Access) Act 2025 (c. 18), section 111(1), as enacted (amendment inserting the 72 hours and reg 5A(3A); deferred)"
-  - "S.I. 2025/904, regulation 2(p), as made (commencement of s.111 on 20 August 2025; deferred)"
-  - "S.I. 2026/386, regulation 1(2) and Schedule 3 paragraph 6(1) to (3) and (4)(a), as made (the Commission; deferred)"
-  - "S.I. 2026/1015, regulation 2(c), as made (commencement of s.119 on 30 September 2026; deferred)"
+  - "Privacy and Electronic Communications (EC Directive) Regulations 2003, S.I. 2003/2426, reg 2(1), reg 5(1), reg 5A(1) to (7) (legislation.gov.uk revised text valid from 30 September 2026)"
+  - "Commission Regulation (EU) No 611/2013 as it has effect in the United Kingdom, Art 2(1) to (3) (legislation.gov.uk revised text valid from 30 September 2026)"
+  - "Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971, Art 3(1) first subparagraph, 3(2)(a), 3(3) and 3(4) (CELEX 31971R1182, as adopted), read for the own end of the 72 hours"
+  - "Data (Use and Access) Act 2025 s.111(1); S.I. 2025/904 reg 2(p); S.I. 2026/386 reg 1(2) and Sch 3 para 6; S.I. 2026/1015 reg 2(c) (amending and commencement provisions, deferred: their effect is in the quoted text)"
 
 query_interface:
-  2: "breach_notification_verdict/4"                      # eligibility: verdict with cited checklist
+  2: "breach_notification_verdict/4"                      # eligibility: verdict on the notification to the Commission
   14: "personal_data_breach_notification_status/3"        # obligation surfacing: which notifications are due
-  15: "breach_notification_verdict/4"                     # deadline: 72 hours, reasons for delay after it
+  15: "authority_notification_period_end/3"               # deadline: own legal end of the 72 hours
   16: "uk_pecr_breach_notification_what_if/4"             # what_if: re-evaluate under an overridden key
 
 deferred_set:
@@ -226,8 +223,10 @@ deferred_set:
   reason: The quoted s.111(1) of the Data (Use and Access) Act 2025, S.I. 2025/904
     reg 2(p), S.I. 2026/386 Sch 3 para 6 and S.I. 2026/1015 reg 2(c) amend reg 5A
     or bring the amendments into force; their effect is already in the quoted text
-    valid from 30 September 2026, and reading (0) states the dates. No query reads
-    a date.
+    valid from 30 September 2026, and reading (0) states the dates. No query chooses
+    the text by a date (authority_notification_period_end/3 and notification_period_end_other_reading/4
+    read the day of awareness only to compute an end of the 72 hours, readings (12)
+    and (14)).
   consequence: None for a breach under the quoted text; a breach before 30 September
     2026 is not answered separately (open question (a)).
   declaration: answered_with_caveat
@@ -406,6 +405,79 @@ deferred_set:
   declaration: not_an_exception
   debt: true
   open: outside the scope of this order.
+- what: regulation_1182_71_article_headings
+  units:
+  - 31971R1182#art_002
+  - 31971R1182#art_003
+  - 31971R1182#art_004
+  - 31971R1182#art_005
+  reason: 'The titles of Articles 2 to 5 of Regulation (EEC, Euratom) No 1182/71 carry
+    no rule: document structure. Deferred so every unit of the pinned extracts is
+    accounted for.'
+  consequence: 'None for a caller: an article title carries no rule.'
+  declaration: not_an_exception
+  not_formalized_because: structural
+- what: regulation_1182_71_article_1_scope
+  units:
+  - 31971R1182#art_001
+  reason: Article 1 limits Regulation (EEC, Euratom) No 1182/71 to acts of the Council
+    or Commission. Art 2(2) of Regulation No 611/2013 points to Article 3 itself,
+    and this order reads Article 3 through that pointer for the 72 hours of reg 5A(2)
+    (reading (13)); whether the pointer reaches the Regulation under United Kingdom
+    law is open (open question (m)), so no rule reads Article 1.
+  consequence: 'None for an answer: the own end of authority_notification_period_end/3
+    is the same on the second ground of reading (12), and the end of notification_period_end_other_reading/4
+    is labelled drafters_reading(start_of_hour).'
+  declaration: not_an_exception
+  debt: true
+  open: whether Article 3 counts the 72 hours under United Kingdom law (open question
+    (m)).
+- what: regulation_1182_71_article_2_public_holidays_and_working_days
+  units:
+  - 31971R1182#parag_002.001
+  - 31971R1182#parag_002.002
+  reason: Article 2 defines public holidays and working days for the shift of Article
+    3(4) and the working-day rule of Article 3(5), neither of which applies to a period
+    expressed in hours (reading (13)); this order reads no public holiday.
+  consequence: 'None for a caller: the 72-hour period is never moved for a Saturday,
+    a Sunday or a public holiday (reading (12)).'
+  declaration: not_an_exception
+  debt: true
+  open: outside the scope of this order; the deferral stands.
+- what: regulation_1182_71_article_3_rules_for_other_periods
+  units:
+  - 31971R1182#point_003.002_b
+  - 31971R1182#point_003.002_c
+  - 31971R1182#point_003.002_d
+  - 31971R1182#parag_003.005
+  reason: Points (b), (c) and (d) of Article 3(2) govern periods expressed in days,
+    weeks, months or years or including parts of months; Article 3(5) requires any
+    period of two days or more to include at least two working days, which this order
+    reads as a rule for periods expressed in days, not in hours (reading (13)). The
+    only period of this order is 72 hours, expressed in hours.
+  consequence: 'None for a caller: no period of this order is expressed in days, weeks,
+    months or years, and the 72 hours are never lengthened to include working days
+    (reading (12); open question (m)).'
+  declaration: not_an_exception
+  debt: true
+  open: whether Article 3(5) could reach a period of 72 hours is part of open question
+    (m).
+- what: regulation_1182_71_articles_4_and_5_acts_and_specified_dates
+  units:
+  - 31971R1182#parag_004.001
+  - 31971R1182#parag_004.002
+  - 31971R1182#parag_004.003
+  - 31971R1182#parag_005.001
+  - 31971R1182#parag_005.002
+  reason: Article 4 governs the entry into force, taking effect, application and expiry
+    of acts of the Council or Commission; Article 5 governs an action to be effected
+    at a specified moment or date in implementation of such an act. The 72 hours of
+    this order run from an event, the awareness of the breach (reading (13)).
+  consequence: 'None for a caller: no answer of this order concerns the entry into
+    force or expiry of an act, or an action fixed at a specified moment or date.'
+  declaration: not_an_exception
+  debt: true
+  open: outside the scope of this order; the deferral stands.
 
 excluded_set:
 - what: earlier_text_of_regulation_5a

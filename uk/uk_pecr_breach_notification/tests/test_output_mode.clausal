@@ -1,143 +1,167 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_output_mode.clausal -- OUTPUT MODE tests: the result arguments are
-% read out and the WHOLE solution list is compared, so a correct answer
-% yielded twice fails here.
+% test_output_mode.clausal -- OUTPUT MODE tests: every query called with its
+% outputs unbound; the full answer list is collected and compared, so a
+% second answer or a wrong citation fails. Covers every route and the
+% 72/73-hour boundary, and the period-end vectors across month ends, year
+% ends, leap days and the end of the date range.
 % Run: python -m clausal.testing uk/uk_pecr_breach_notification/tests/test_output_mode.clausal
 % =====================================================================
 :- module(test_output_mode, []).
 :- use_module(uk/uk_pecr_breach_notification/uk_pecr_breach_notification, [
     decide_uk_pecr_breach_notification/2,
     uk_pecr_breach_notification_status/2,
-    uk_pecr_breach_notification_checklist/2,
     personal_data_breach_notification_status/3,
     breach_notification_verdict/4,
     authority_notification_content_check/3,
-    subscriber_or_user_notification_check/3
+    subscriber_or_user_notification_check/3,
+    authority_notification_period_end/3,
+    notification_period_end_other_reading/4
 ]).
-:- use_module(uk/uk_pecr_breach_notification/fixtures, [
-    uk_pecr_breach_notification_subject/1,
-    uk_pecr_breach_notification_profile_for/2
-]).
+:- use_module(uk/uk_pecr_breach_notification/fixtures, [uk_pecr_breach_notification_profile_for/2]).
 
-verdict_solutions(Subject, Solutions) :-
-    uk_pecr_breach_notification_profile_for(Subject, case(Profile, HoursElapsed)),
-    findall(Verdict-Cites, breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites), Solutions).
+status_answers(Subject, Answers) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result-Citations, personal_data_breach_notification_status(Profile, Result, Citations), Answers).
 
-status_solutions(Subject, Solutions) :-
-    uk_pecr_breach_notification_profile_for(Subject, case(Profile, _)),
-    findall(Result-Citations, personal_data_breach_notification_status(Profile, Result, Citations), Solutions).
+verdict_answers(Subject, HoursElapsed, Answers) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Verdict-Cites, breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites), Answers).
 
-% ---- the 72-hour boundary (reg 5A(2), reg 5A(3A)) ---------------------
-test(exactly_72_hours_is_eligible_once) :-
-    verdict_solutions(in_time_at_72_hours, Solutions),
-    Solutions == [eligible-[cite(uk_si_2003_2426_reg_5a_2)]].
+content_answers(Subject, Answers) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result-Citations, authority_notification_content_check(Profile, Result, Citations), Answers).
 
-test(seventy_three_hours_without_reasons_once) :-
-    verdict_solutions(late_at_73_hours_without_reasons, Solutions),
-    Solutions == [notification_requirement_not_met(reasons_for_delay)-[cite(uk_si_2003_2426_reg_5a_3a)]].
+subscriber_answers(Subject, Answers) :-
+    uk_pecr_breach_notification_profile_for(Subject, Profile),
+    findall(Result-Citations, subscriber_or_user_notification_check(Profile, Result, Citations), Answers).
 
-test(undue_delay_inside_72_hours_once) :-
-    verdict_solutions(in_time_unduly_delayed, Solutions),
-    Solutions == [notification_requirement_not_met(without_undue_delay)-[cite(uk_si_2003_2426_reg_5a_2)]].
+own_ends(Aware, AwarenessHour, PeriodEnds) :-
+    findall(PeriodEnd, authority_notification_period_end(Aware, AwarenessHour, PeriodEnd), PeriodEnds).
 
-test(justified_reasons_after_72_hours_once) :-
-    verdict_solutions(late_with_justified_reasons, Solutions),
-    Solutions == [eligible-[cite(uk_si_2003_2426_reg_5a_2)]].
+other_ends(Aware, AwarenessHour, Answers) :-
+    findall(Reading-PeriodEnd, notification_period_end_other_reading(Aware, AwarenessHour, Reading, PeriodEnd), Answers).
 
-test(unjustified_reasons_after_72_hours_once) :-
-    verdict_solutions(late_with_unjustified_reasons, Solutions),
-    Solutions == [notification_requirement_not_met(within_72_hours_where_feasible)-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-test(not_a_provider_is_ineligible_once) :-
-    verdict_solutions(not_a_provider, Solutions),
-    Solutions == [ineligible-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-test(no_breach_is_ineligible_once) :-
-    verdict_solutions(provider_with_no_breach, Solutions),
-    Solutions == [ineligible-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-% ---- statuses ----------------------------------------------------------
-test(an_empty_profile_asks_for_the_provider_once) :-
-    verdict_solutions(missing_provider, Solutions),
-    Solutions == [indeterminate([breach_provider_of_public_electronic_communications_service])-[]].
-
-test(an_unsure_breach_is_referred_once) :-
-    verdict_solutions(unsure_breach, Solutions),
-    Solutions == [needs_legal_review(open_textured(personal_data_breach_occurred, cite(uk_si_2003_2426_reg_2_1)), [inputs_relied_on([hours_elapsed-10, breach_provider_of_public_electronic_communications_service-true, personal_data_breach_occurred-unsure, notification_made_without_undue_delay-true])])-[]].
-
-test(the_contradictory_pair_is_refused_once) :-
-    verdict_solutions(contradictory_reasons_pair, Solutions),
-    Solutions == [input_problems([contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])])-[]].
-
-test(negative_hours_are_refused_once) :-
-    verdict_solutions(negative_hours, Solutions),
-    Solutions == [input_problems([wrong_type(hours_elapsed)])-[]].
-
-% ---- which notifications are due (reg 5A(2), (3), (6), (7)) -----------
-test(the_commission_required_notification_once) :-
-    status_solutions(commission_required_individual_notification, Solutions),
-    Solutions == [authority_and_individual_notification_due-[cite(uk_si_2003_2426_reg_5a_2), cite(uk_si_2003_2426_reg_5a_3)]].
-
-test(no_adverse_effect_is_the_commission_only_once) :-
-    status_solutions(no_adverse_effect_commission_only, Solutions),
-    Solutions == [authority_notification_due-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-test(adverse_effect_without_protection_once) :-
-    status_solutions(adverse_effect_without_protection, Solutions),
-    Solutions == [authority_and_individual_notification_due-[cite(uk_si_2003_2426_reg_5a_2), cite(uk_si_2003_2426_reg_5a_3)]].
-
-test(adverse_effect_with_protection_once) :-
-    status_solutions(adverse_effect_with_demonstrated_protection, Solutions),
-    Solutions == [authority_notification_due-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-test(not_a_provider_is_not_applicable_once) :-
-    status_solutions(not_a_provider, Solutions),
-    Solutions == [not_applicable-[cite(uk_si_2003_2426_reg_5a_2)]].
-
-test(the_requirement_is_asked_first_once) :-
-    status_solutions(breach_confirmed_at_10_hours, Solutions),
-    Solutions == [indeterminate([authority_required_individual_notification])-[]].
-
-% ---- content checks ----------------------------------------------------
-test(the_content_checks_of_a_full_case_once) :-
-    uk_pecr_breach_notification_profile_for(in_time_at_72_hours, case(Profile, _)),
-    findall(Result-Citations, authority_notification_content_check(Profile, Result, Citations), AuthoritySolutions),
-    AuthoritySolutions == [all_requirements_met-[cite(uk_si_2003_2426_reg_5a_4)]],
-    findall(Result-Citations, subscriber_or_user_notification_check(Profile, Result, Citations), SubscriberSolutions),
-    SubscriberSolutions == [all_requirements_met-[cite(uk_si_2003_2426_reg_5a_3), cite(uk_si_2003_2426_reg_5a_5)]].
-
-test(all_gaps_are_listed_in_limb_order) :-
-    findall(Result, authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_describes_consequences_of_breach, false), attribute(notification_describes_measures_taken_or_proposed, false)], Result, _), Results),
-    Results == [requirements_not_met([nature_of_breach, consequences_of_breach, measures_taken_or_proposed])].
-
-test(all_subscriber_gaps_are_listed_in_limb_order) :-
-    findall(Result, subscriber_or_user_notification_check([attribute(communication_made_without_undue_delay, false), attribute(communication_describes_nature_of_breach, false), attribute(communication_gives_contact_point, false), attribute(communication_recommends_mitigation_measures, false)], Result, _), Results),
-    Results == [requirements_not_met([without_undue_delay, nature_of_breach, contact_point, mitigation_measures_recommendations])].
-
-% ---- the facade --------------------------------------------------------
-test(every_subject_yields_exactly_one_facade_status) :-
-    findall(Subject, uk_pecr_breach_notification_subject(Subject), Subjects),
-    findall(Subject, single_status_subject(Subject), SingleSubjects),
-    SingleSubjects == Subjects.
-
-single_status_subject(Subject) :-
-    uk_pecr_breach_notification_subject(Subject),
-    uk_pecr_breach_notification_profile_for(Subject, CaseTerm),
-    findall(Status, uk_pecr_breach_notification_status(CaseTerm, Status), [_]).
+test(the_baseline_profile_yields_exactly_one_status) :-
+    uk_pecr_breach_notification_profile_for(likely_harm_unprotected, Profile),
+    findall(Status, uk_pecr_breach_notification_status(Profile, Status), Statuses),
+    Statuses = [_].
 
 test(the_verdict_carries_a_citation) :-
-    uk_pecr_breach_notification_profile_for(in_time_at_72_hours, CaseTerm),
-    decide_uk_pecr_breach_notification(CaseTerm, uk_pecr_breach_notification_verdict(_Status, [_FirstCitation|_OtherCitations])).
+    uk_pecr_breach_notification_profile_for(likely_harm_unprotected, Profile),
+    decide_uk_pecr_breach_notification(Profile, uk_pecr_breach_notification_verdict(_Status, [_FirstCitation|_OtherCitations])).
 
-test(the_checklist_of_a_full_case) :-
-    uk_pecr_breach_notification_profile_for(in_time_at_72_hours, CaseTerm),
-    findall(Checklist, uk_pecr_breach_notification_checklist(CaseTerm, Checklist), Checklists),
-    Checklists == [[
-        item(notifications_due, indeterminate([authority_required_individual_notification]), []),
-        item(notification_to_commission, eligible, [cite(uk_si_2003_2426_reg_5a_2)]),
-        item(content_of_notification_to_commission, all_requirements_met, [cite(uk_si_2003_2426_reg_5a_4)]),
-        item(notification_to_subscriber_or_user, all_requirements_met, [cite(uk_si_2003_2426_reg_5a_3), cite(uk_si_2003_2426_reg_5a_5)])
-    ]].
+% ---- status (A.1 to A.3) ---------------------------------------------
+test(status_likely_harm_unprotected) :-
+    status_answers(likely_harm_unprotected, Answers),
+    Answers == [authority_and_individual_notification_due-[cite(uk_si_2003_2426_reg_5a_2), cite(uk_si_2003_2426_reg_5a_3)]].
+test(status_likely_harm_protected) :-
+    status_answers(likely_harm_protected, Answers),
+    Answers == [authority_notification_due-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(status_commission_required) :-
+    status_answers(commission_required, Answers),
+    Answers == [authority_and_individual_notification_due-[cite(uk_si_2003_2426_reg_5a_2), cite(uk_si_2003_2426_reg_5a_3)]].
+test(status_no_commission_requirement) :-
+    status_answers(no_commission_requirement, Answers),
+    Answers == [authority_notification_due-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(status_not_a_service_provider) :-
+    status_answers(not_a_service_provider, Answers),
+    Answers == [not_applicable-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(status_no_personal_data_breach) :-
+    status_answers(no_personal_data_breach, Answers),
+    Answers == [not_applicable-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(status_incomplete_asks_for_the_requirement) :-
+    status_answers(status_incomplete, Answers),
+    Answers == [indeterminate([authority_required_individual_notification])-[]].
+test(status_provider_unsure_refers) :-
+    status_answers(provider_unsure, Answers),
+    Answers == [needs_legal_review(open_textured(breach_provider_of_public_electronic_communications_service, cite(uk_si_2003_2426_reg_5a_1)), [inputs_relied_on([breach_provider_of_public_electronic_communications_service-unsure, personal_data_breach_occurred-true, authority_required_individual_notification-true])])-[]].
+
+% ---- verdict (V.1 to V.3), the 72/73 boundary ------------------------
+test(verdict_in_time_at_72) :-
+    verdict_answers(late_without_reasons, 72, Answers),
+    Answers == [eligible-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(verdict_no_reasons_at_73) :-
+    verdict_answers(late_without_reasons, 73, Answers),
+    Answers == [notification_requirement_not_met(reasons_for_delay)-[cite(uk_si_2003_2426_reg_5a_3a)]].
+test(verdict_reasons_not_justified_at_73) :-
+    verdict_answers(late_reasons_not_justified, 73, Answers),
+    Answers == [notification_requirement_not_met(within_72_hours_where_feasible)-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(verdict_reasons_justified_at_73) :-
+    verdict_answers(likely_harm_unprotected, 73, Answers),
+    Answers == [eligible-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(verdict_undue_delay_at_zero_hours) :-
+    verdict_answers(unduly_delayed_in_time, 0, Answers),
+    Answers == [notification_requirement_not_met(without_undue_delay)-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(verdict_undue_delay_not_read_after_72) :-
+    verdict_answers(unduly_delayed_in_time, 100, Answers),
+    Answers == [notification_requirement_not_met(reasons_for_delay)-[cite(uk_si_2003_2426_reg_5a_3a)]].
+test(verdict_ineligible_without_breach) :-
+    verdict_answers(no_personal_data_breach, 200, Answers),
+    Answers == [ineligible-[cite(uk_si_2003_2426_reg_5a_2)]].
+test(verdict_incomplete_after_72_asks_for_reasons) :-
+    verdict_answers(status_incomplete, 80, Answers),
+    Answers == [indeterminate([notification_accompanied_by_reasons_for_delay])-[]].
+test(verdict_incomplete_within_72_asks_for_undue_delay) :-
+    verdict_answers(status_incomplete, 10, Answers),
+    Answers == [indeterminate([notification_made_without_undue_delay])-[]].
+
+% ---- content checks (N.1, S.1) ---------------------------------------
+test(content_all_met) :-
+    content_answers(likely_harm_unprotected, Answers),
+    Answers == [all_requirements_met-[cite(uk_si_2003_2426_reg_5a_4)]].
+test(content_missing_consequences) :-
+    content_answers(content_missing_consequences, Answers),
+    Answers == [requirements_not_met([consequences_of_breach])-[cite(uk_si_2003_2426_reg_5a_4)]].
+test(content_absent_asks_for_nature) :-
+    content_answers(commission_required, Answers),
+    Answers == [indeterminate([notification_describes_nature_of_breach])-[]].
+test(all_three_content_items_in_order) :-
+    findall(Result, authority_notification_content_check([attribute(notification_describes_measures_taken_or_proposed, false), attribute(notification_describes_nature_of_breach, false), attribute(notification_describes_consequences_of_breach, false)], Result, _), Results),
+    Results == [requirements_not_met([nature_of_breach, consequences_of_breach, measures_taken_or_proposed])].
+test(subscriber_all_met) :-
+    subscriber_answers(likely_harm_protected, Answers),
+    Answers == [all_requirements_met-[cite(uk_si_2003_2426_reg_5a_3), cite(uk_si_2003_2426_reg_5a_5)]].
+test(subscriber_two_items) :-
+    subscriber_answers(communication_late_without_contact, Answers),
+    Answers == [requirements_not_met([without_undue_delay, contact_point])-[cite(uk_si_2003_2426_reg_5a_3), cite(uk_si_2003_2426_reg_5a_5)]].
+test(subscriber_unsure_timing_refers) :-
+    findall(Result, subscriber_or_user_notification_check([attribute(communication_made_without_undue_delay, unsure), attribute(communication_describes_nature_of_breach, true), attribute(communication_gives_contact_point, true), attribute(communication_recommends_mitigation_measures, true)], Result, _), Results),
+    Results == [needs_legal_review(open_textured(communication_made_without_undue_delay, cite(uk_si_2003_2426_reg_5a_3)), [inputs_relied_on([communication_made_without_undue_delay-unsure, communication_describes_nature_of_breach-true, communication_gives_contact_point-true, communication_recommends_mitigation_measures-true])])].
+
+% ---- period ends (P0, P1, R0 to R2) ----------------------------------
+test(own_end_ordinary_day) :-
+    own_ends(date(2026, 12, 1), 10, PeriodEnds),
+    PeriodEnds == [period_end(date(2026, 12, 4), 11)].
+test(own_end_hour_zero) :-
+    own_ends(date(2026, 12, 1), 0, PeriodEnds),
+    PeriodEnds == [period_end(date(2026, 12, 4), 1)].
+test(own_end_hour_23_is_end_of_day) :-
+    own_ends(date(2026, 12, 30), 23, PeriodEnds),
+    PeriodEnds == [period_end(date(2027, 1, 2), 24)].
+test(own_end_across_a_leap_day) :-
+    own_ends(date(2028, 2, 27), 5, PeriodEnds),
+    PeriodEnds == [period_end(date(2028, 3, 1), 6)].
+test(own_end_century_not_leap) :-
+    own_ends(date(1900, 2, 28), 5, PeriodEnds),
+    PeriodEnds == [period_end(date(1900, 3, 3), 6)].
+test(own_end_first_day_of_the_range) :-
+    own_ends(date(1, 1, 1), 0, PeriodEnds),
+    PeriodEnds == [period_end(date(1, 1, 4), 1)].
+test(own_end_refuses_31_december_9999) :-
+    own_ends(date(9999, 12, 31), 0, PeriodEnds),
+    PeriodEnds == [input_problems([wrong_type(awareness_date)])].
+test(other_end_ordinary_day) :-
+    other_ends(date(2026, 12, 1), 10, Answers),
+    Answers == [drafters_reading(start_of_hour)-period_end(date(2026, 12, 4), 10)].
+test(other_end_hour_zero_is_end_of_second_day) :-
+    other_ends(date(2026, 12, 1), 0, Answers),
+    Answers == [drafters_reading(start_of_hour)-period_end(date(2026, 12, 3), 24)].
+test(other_end_hour_zero_across_the_year_end) :-
+    other_ends(date(2026, 12, 30), 0, Answers),
+    Answers == [drafters_reading(start_of_hour)-period_end(date(2027, 1, 1), 24)].
+test(other_end_refuses_29_december_9999_at_hour_zero) :-
+    other_ends(date(9999, 12, 29), 0, Answers),
+    Answers == [drafters_reading(start_of_hour)-input_problems([wrong_type(awareness_date)])].
 
 :- end_module(test_output_mode).

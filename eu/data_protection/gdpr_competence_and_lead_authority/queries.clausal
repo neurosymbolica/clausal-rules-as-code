@@ -4,29 +4,30 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text of 4 May 2016
+% (02016R0679-20160504), Art 55(1), Art 55(2) and Art 56(1) to (6).
+% Drafter's reading. Not lawyer-reviewed. Not legal advice.
 %
-% Query types this order serves, and where each is answered:
-%   #3  status_determination: lead_authority_check/3 (slice) and its projection
-%       gdpr_competence_and_lead_authority_status/2: which authority is the lead,
-%       or why none is named (Art 56(1) with Art 55).
-%   #13 compliance_check: case_handling_check/3 (slice): which authority handles
-%       one complaint or possible infringement (Art 56(2) to (5)); and
-%       interlocutor_check/3 (slice): is a stated authority the sole interlocutor
-%       (Art 56(6)).
-%   #7  justification: gdpr_competence_and_lead_authority_checklist/2 (slice):
-%       one item per role, each with its cite(...) provenance.
-%   #16 what-if: gdpr_competence_and_lead_authority_what_if/4 (here): override
-%       one key and re-evaluate the status of the lead question.
-% gdpr_competence_and_lead_authority_profile_keys/1: the top-level profile key schema.
-% gdpr_competence_and_lead_authority_input_problems/2: re-exported from the kernel.
-%
-% The kit's override_key/4 works on dicts only, and this order's profile is an
-% ATTRIBUTE LIST, so the what-if overrides the key with the local list helper
-% override_attribute/4 (plumbing, no statutory content).
-%
-% Open-textured judgements (the two Art 56(2) keys) are never decided here:
-% an unsure value is handed to the user as needs_legal_review(...).
+% The declared query types are served by the determination slice and
+% surfaced through the package facade (manifest query_interface):
+%   #3  status determination: gdpr_competence_and_lead_authority_status/2
+%       (the lead allocation of Art 56(1), from lead_authority_check/3);
+%   #13 compliance check: case_handling_check/3 (which authority Art 56(2)
+%       to (5) lets handle one complaint or possible infringement), with
+%       interlocutor_check/3 (is the stated authority the sole interlocutor
+%       of Art 56(6));
+%   #7  justification: gdpr_competence_and_lead_authority_checklist/2 (every
+%       row carries cite(...)).
+% This module adds:
+%   gdpr_competence_and_lead_authority_what_if/4 (#16 what-if): replace or
+%     add one attribute(Key, Value) in the attribute-list profile, then
+%     re-evaluate the status. The profile is an ATTRIBUTE LIST, not a dict,
+%     so kit/query_combinators' override_key/4 (dict-based) is not used: the
+%     override is plain list plumbing below.
+%   gdpr_competence_and_lead_authority_profile_keys/1: the ten contract keys,
+%     in root_exports order.
+%   gdpr_competence_and_lead_authority_input_problems/2: re-exported from the
+%     kernel as the scaffold wrote it.
 % =====================================================================
 
 :- module(queries, [
@@ -41,19 +42,50 @@
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 gdpr_competence_and_lead_authority_profile_keys([gdpr_applies, processing_by_body_acting_on_article_6_1_c_or_e, member_state_concerned, cross_border_processing, main_or_single_establishment_member_state, seized_authority_member_state, subject_matter_relates_only_to_establishment_in_seized_member_state, substantially_affects_data_subjects_only_in_seized_member_state, lead_authority_decision, interlocutor_member_state]).
 
-% #16 what-if: re-evaluate with one key hypothetically overridden
+% #16 what-if: re-evaluate with one key hypothetically replaced or added.
 gdpr_competence_and_lead_authority_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
     override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     gdpr_competence_and_lead_authority_status(Hypothesis, NewStatus).
 
-% override_attribute(Elements, Key, Value, Overridden): every item with Key
-% (identical, ==) is dropped and attribute(Key, Value) is added once at the end.
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([attribute(ElementKey, _)|Elements], Key, Value, Overridden) :-
-    ElementKey == Key,
-    override_attribute(Elements, Key, Value, Overridden).
-override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Overridden]) :-
-    ElementKey \== Key,
-    override_attribute(Elements, Key, Value, Overridden).
+% ---- attribute-list plumbing (no statutory content, no marker) ---------
+% override_attribute(Profile, Key, Value, Hypothesis): every attribute of
+% Key is dropped and attribute(Key, Value) is added once at the end. The
+% answers never depend on the order of the profile's attributes.
+override_attribute(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    attributes_without_key(Profile, OverriddenKey, Kept),
+    append(Kept, [attribute(OverriddenKey, NewValue)], Hypothesis).
+
+attributes_without_key(Elements, _, []) :-
+    Elements == [].
+attributes_without_key(Elements, OverriddenKey, Kept) :-
+    nonvar(Elements),
+    Elements = [Element|LaterElements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == OverriddenKey,
+    attributes_without_key(LaterElements, OverriddenKey, Kept).
+attributes_without_key(Elements, OverriddenKey, [Element|Kept]) :-
+    nonvar(Elements),
+    Elements = [Element|LaterElements],
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey \== OverriddenKey,
+    attributes_without_key(LaterElements, OverriddenKey, Kept).
+
+% ---- tests -------------------------------------------------------------
+test(the_profile_keys_are_the_ten_contract_keys) :-
+    gdpr_competence_and_lead_authority_profile_keys(ProfileKeys),
+    length(ProfileKeys, 10).
+test(what_if_the_regulation_does_not_apply) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, does_not_apply, gdpr_does_not_apply).
+test(what_if_adds_a_missing_key) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, applies, lead_authority_of_the_main_or_single_establishment).
+test(what_if_the_processing_is_not_cross_border) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], cross_border_processing, not_met, no_lead_processing_not_cross_border).
+test(what_if_yields_one_solution) :-
+    findall(Status, gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(gdpr_applies, applies)], gdpr_applies, does_not_apply, Status), Statuses),
+    Statuses == [gdpr_does_not_apply].
+test(what_if_the_regulation_does_not_apply_names_no_lead, fail) :-
+    gdpr_competence_and_lead_authority_what_if([attribute(gdpr_applies, applies), attribute(processing_by_body_acting_on_article_6_1_c_or_e, false), attribute(cross_border_processing, met), attribute(main_or_single_establishment_member_state, ireland)], gdpr_applies, does_not_apply, lead_authority_of_the_main_or_single_establishment).
 
 :- end_module(queries).

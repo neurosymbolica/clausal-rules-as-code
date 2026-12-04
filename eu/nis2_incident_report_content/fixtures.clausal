@@ -1,0 +1,109 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for eu/nis2_incident_report_content.
+% A TOP-LAYER consumer: import the determination slice's PUBLIC predicates
+% you call -- that is the whole import list. Profile keys and subject ids
+% are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
+% typed input contract). This order has no numeric threshold, so the
+% near-miss controls are ONE-KEY flips: each route's positive subject is
+% paired with a subject that differs from it in one key (or one value) and
+% gets another answer of onward_transmission_duties/3.
+%
+% Routes of onward_transmission_duties/3 (THE LIMBS) and their subjects:
+%   (D4) true/true    both_duties                 <-> near miss competent_authority_domestic
+%   (D4) true/false   competent_authority_domestic <-> near miss no_duty
+%   (D4) false/true   csirt_cross_border          <-> near miss no_duty
+%   (D4) false/false  no_duty                     <-> near miss csirt_cross_border
+%   (D3) unsure       unsure_judgement            <-> near miss both_duties
+%   (D2) absent judg. missing_judgement           <-> near miss competent_authority_domestic
+%   (D1) absent fact  missing_member_state_choice <-> near miss unsure_judgement
+%   (D0) problems     fact_key_unsure, duplicate_fact_key, unknown_key_present,
+%                     not_attribute_list           <-> near misses both_duties / no_duty
+% =====================================================================
+
+:- module(fixtures, [
+    nis2_incident_report_content_subject/1,
+    nis2_incident_report_content_profile_for/2,
+    nis2_incident_report_content_assess/2
+]).
+
+:- use_module(eu/nis2_incident_report_content/nis2_incident_report_content, [decide_nis2_incident_report_content/2]).
+
+% ---- Subject registry ------------------------------------------------
+nis2_incident_report_content_subject(both_duties).
+nis2_incident_report_content_subject(competent_authority_domestic).
+nis2_incident_report_content_subject(csirt_cross_border).
+nis2_incident_report_content_subject(no_duty).
+nis2_incident_report_content_subject(unsure_judgement).
+nis2_incident_report_content_subject(missing_judgement).
+nis2_incident_report_content_subject(missing_member_state_choice).
+nis2_incident_report_content_subject(fact_key_unsure).
+nis2_incident_report_content_subject(duplicate_fact_key).
+nis2_incident_report_content_subject(unknown_key_present).
+nis2_incident_report_content_subject(not_attribute_list).
+
+% ---- Profiles --------------------------------------------------------
+% Competent authority notified, cross-border incident: both duties.
+nis2_incident_report_content_profile_for(both_duties, [
+    attribute(member_state_provides_notification_to_competent_authority, true),
+    attribute(significant_incident_cross_border_or_cross_sectoral, true)
+]).
+% Competent authority notified, domestic incident: forwarding only.
+nis2_incident_report_content_profile_for(competent_authority_domestic, [
+    attribute(member_state_provides_notification_to_competent_authority, true),
+    attribute(significant_incident_cross_border_or_cross_sectoral, false)
+]).
+% CSIRT notified, cross-border incident: single point of contact only.
+nis2_incident_report_content_profile_for(csirt_cross_border, [
+    attribute(member_state_provides_notification_to_competent_authority, false),
+    attribute(significant_incident_cross_border_or_cross_sectoral, true)
+]).
+% CSIRT notified, domestic incident: no onward duty.
+nis2_incident_report_content_profile_for(no_duty, [
+    attribute(member_state_provides_notification_to_competent_authority, false),
+    attribute(significant_incident_cross_border_or_cross_sectoral, false)
+]).
+% The caller cannot say whether the incident is cross-border: referral.
+nis2_incident_report_content_profile_for(unsure_judgement, [
+    attribute(member_state_provides_notification_to_competent_authority, true),
+    attribute(significant_incident_cross_border_or_cross_sectoral, unsure)
+]).
+% The judgement is not given.
+nis2_incident_report_content_profile_for(missing_judgement, [
+    attribute(member_state_provides_notification_to_competent_authority, true)
+]).
+% The Member State's choice is not given (named before the unsure judgement).
+nis2_incident_report_content_profile_for(missing_member_state_choice, [
+    attribute(significant_incident_cross_border_or_cross_sectoral, unsure)
+]).
+% unsure is outside the fact key's type.
+nis2_incident_report_content_profile_for(fact_key_unsure, [
+    attribute(member_state_provides_notification_to_competent_authority, unsure),
+    attribute(significant_incident_cross_border_or_cross_sectoral, true)
+]).
+% The fact key given twice (values not read).
+nis2_incident_report_content_profile_for(duplicate_fact_key, [
+    attribute(member_state_provides_notification_to_competent_authority, true),
+    attribute(significant_incident_cross_border_or_cross_sectoral, true),
+    attribute(member_state_provides_notification_to_competent_authority, false)
+]).
+% A key outside the contract (its value is not checked).
+nis2_incident_report_content_profile_for(unknown_key_present, [
+    attribute(member_state_provides_notification_to_competent_authority, false),
+    attribute(significant_incident_cross_border_or_cross_sectoral, false),
+    attribute(reporting_member_state, deu)
+]).
+% Key-Value pairs, not attribute/2 terms: not an attribute list.
+nis2_incident_report_content_profile_for(not_attribute_list, [
+    member_state_provides_notification_to_competent_authority-true,
+    significant_incident_cross_border_or_cross_sectoral-true
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+nis2_incident_report_content_assess(Subject, Result) :-
+    nis2_incident_report_content_profile_for(Subject, Profile),
+    decide_nis2_incident_report_content(Profile, Result).
+
+:- end_module(fixtures).

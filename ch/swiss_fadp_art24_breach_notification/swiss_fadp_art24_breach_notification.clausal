@@ -1,184 +1,305 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % swiss_fadp_art24_breach_notification.clausal -- the "swiss_fadp_art24_breach_notification" DETERMINATION for ch/swiss_fadp_art24_breach_notification,
-% self-contained top to bottom: its statutory VALUE facts (answer citation
-% rows, referral rows, read-key rows), its decision routes, its per-rule
-% tests, its checklist and its verdict assembly.
-% Deontic family: the terminal atoms are the order's modal answer atoms.
+% self-contained top to bottom: its statutory VALUE facts, its routes,
+% its per-rule tests, its checklist and its verdict assembly.
 %
-% Source (drafter's reading, not a lawyer's; the German text is authoritative):
-%   DSG (SR 235.1, fedlex Stand 7 July 2025) Art 5 Bst h, Art 24 Abs 1, 3, 4
-%   and 5 (Bst a to c); Regulation (EU) 2016/679 Art 33(1) (comparison limb).
+% Source: Bundesgesetz ueber den Datenschutz (DSG), SR 235.1, Art 5 Bst h and
+% Art 24 Abs 1 to 5 (German text authoritative, fedlex consolidation Stand
+% 7 July 2025); Datenschutzverordnung (DSV), SR 235.11, Art 15 Abs 1 and 3
+% (Stand 1 December 2025); Regulation (EU) 2016/679 Art 33(1) (comparison
+% limb, Formex consolidation 02016R0679-20160504).
 %
-% Every query takes THE INPUT CHECK first (kernel), then its LIMBS in the
-% order the order states them; each step is complementary clauses, so each
-% query yields exactly ONE solution per profile.
-% Key states: absent, or the value as given (true, false, unsure).
+% The order's eight queries live here: seven answer queries and the
+% comparison. Every query first runs the kernel's input check; a profile
+% with problems answers input_problems(PROBLEMS) with CITATIONS [].
+% Every judgement is the caller's (true, false or unsure); the order never
+% decides one. No deadline is computed ('so rasch als moeglich' states no
+% number; the EU 72 hours are not read).
+%
+% Headline verdict of this determination (the facade's decide/status):
+% the controller's report to the Commissioner, DSG Art 24(1).
 % =====================================================================
 
 :- module(swiss_fadp_art24_breach_notification, [
+    decide_swiss_fadp_art24_breach_notification/2,
+    swiss_fadp_art24_breach_notification_status/2,
+    swiss_fadp_art24_breach_notification_checklist/2,
+    swiss_fadp_art24_breach_notification_decision_resolvable/1,
+    swiss_fadp_art24_breach_notification_status_values/1,
     swiss_controller_report_to_commissioner/3,
     swiss_processor_report_to_controller/3,
     swiss_information_of_data_subject/3,
     eu_controller_notification_to_supervisory_authority/3,
     compare_swiss_eu_authority_notification/5,
-    decide_swiss_fadp_art24_breach_notification/2,
-    swiss_fadp_art24_breach_notification_status/2,
-    swiss_fadp_art24_breach_notification_checklist/2,
-    swiss_fadp_art24_breach_notification_decision_resolvable/1,
-    swiss_fadp_art24_breach_notification_status_values/1
+    breach_report_content_check/3,
+    data_subject_information_content_check/3,
+    authority_notification_required/0,
+    authority_notification_not_required/0,
+    report_to_controller_required/0,
+    report_to_controller_not_required/0,
+    information_of_data_subject_required/0,
+    information_of_data_subject_not_required/0,
+    information_of_data_subject_may_be_restricted_deferred_or_omitted/0,
+    same/0,
+    differs/0,
+    not_comparable/0,
+    all_requirements_met/0,
+    nature_of_breach/0,
+    time_and_duration/0,
+    categories_and_approximate_number_of_personal_data/0,
+    categories_and_approximate_number_of_data_subjects/0,
+    consequences_including_risks/0,
+    measures_taken_or_planned/0,
+    contact_person/0,
+    simple_and_understandable_language/0,
+    requirements_not_met/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1
 ]).
 
 :- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(ch/swiss_fadp_art24_breach_notification/kernel, [swiss_fadp_art24_breach_notification_input_problems/2]).
+:- use_module(ch/swiss_fadp_art24_breach_notification/kernel, [swiss_fadp_art24_breach_notification_input_problems/2, key_state/3]).
 :- use_module(ch/swiss_fadp_art24_breach_notification/citations, [implements/1]).
+:- constructors([unknown_key(key)]).
+
+% ---- the contract's answer atoms and result constructors --------------
+% Final answer atoms (arity 0) of THE ANSWER FORM (a).
+authority_notification_required.
+authority_notification_not_required.
+report_to_controller_required.
+report_to_controller_not_required.
+information_of_data_subject_required.
+information_of_data_subject_not_required.
+information_of_data_subject_may_be_restricted_deferred_or_omitted.
+same.
+differs.
+not_comparable.
+all_requirements_met.
+
+% Item atoms of the two content checks (THE ANSWER FORM (g)).
+nature_of_breach.
+time_and_duration.
+categories_and_approximate_number_of_personal_data.
+categories_and_approximate_number_of_data_subjects.
+consequences_including_risks.
+measures_taken_or_planned.
+contact_person.
+simple_and_understandable_language.
+
+% Result constructors: exported, never called as queries.
+% unknown_key/1 is a pure constructor (data, no clauses): its KEY may be any
+% term as given, so no clause could restrict it.
+requirements_not_met(ItemAtoms) :-
+    is_list(ItemAtoms).
+indeterminate(MissingKeys) :-
+    is_list(MissingKeys).
+needs_legal_review(Reason, Context) :-
+    nonvar(Reason),
+    is_list(Context).
+open_textured(ProfileKey, Citation) :-
+    atom(ProfileKey),
+    nonvar(Citation).
+inputs_relied_on(Pairs) :-
+    is_list(Pairs).
+provenance(Source, Detail) :-
+    nonvar(Source),
+    nonvar(Detail).
+input_problems(Problems) :-
+    is_list(Problems).
+wrong_type(ProfileKey) :-
+    nonvar(ProfileKey).
+duplicate_key(ProfileKey) :-
+    atom(ProfileKey).
 
 % ---- statutory VALUE facts owned by this determination ---------------
-% The verdict vocabulary of the facade status (the controller report).
+% The headline verdict vocabulary (DSG Art 24(1)).
 swiss_fadp_art24_breach_notification_status_values([authority_notification_required, authority_notification_not_required]).
 
-% answer_citations(Query, Answer, Citations): CITATIONS ARE FIXED PER ANSWER
-% (THE LIMBS, Q10): a final answer always carries these rows.
-answer_citations(controller_report, authority_notification_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]).
-answer_citations(controller_report, authority_notification_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]).
-answer_citations(processor_report, report_to_controller_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]).
-answer_citations(processor_report, report_to_controller_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]).
-answer_citations(data_subject_information, information_of_data_subject_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4)]).
-answer_citations(data_subject_information, information_of_data_subject_may_be_restricted_deferred_or_omitted, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]).
-answer_citations(data_subject_information, information_of_data_subject_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]).
-answer_citations(eu_notification, authority_notification_not_required, [cite(eu_reg_2016_679_art_33_1)]).
-answer_citations(eu_notification, authority_notification_required, [cite(eu_reg_2016_679_art_33_1)]).
+% The referral rows: the citation of each open-textured judgement
+% (the order's referrals table; one citation per key in every query).
+referral_row(breach_of_data_security, cite(ch_fadp_art_5_h)).
+referral_row(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, cite(ch_fadp_art_24_1)).
+referral_row(information_necessary_for_protection_of_data_subject, cite(ch_fadp_art_24_4)).
+referral_row(article_26_ground_or_statutory_secrecy_obligation_applies, cite(ch_fadp_art_24_5_a)).
+referral_row(information_impossible_or_requires_disproportionate_effort, cite(ch_fadp_art_24_5_b)).
+referral_row(information_ensured_comparably_by_public_announcement, cite(ch_fadp_art_24_5_c)).
+referral_row(personal_data_breach, cite(eu_reg_2016_679_art_33_1)).
+referral_row(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)).
+referral_row(report_states_time_and_duration_so_far_as_possible, cite(ch_fadp_ord_art_15_1_b)).
+referral_row(report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, cite(ch_fadp_ord_art_15_1_c)).
+referral_row(report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, cite(ch_fadp_ord_art_15_1_d)).
+referral_row(data_subject_information_in_simple_and_understandable_language, cite(ch_fadp_ord_art_15_3)).
 
-% referral_citation(Query, InputKey, Citation): the referral rows of the order.
-referral_citation(controller_report, breach_of_data_security, cite(ch_fadp_art_5_h)).
-referral_citation(controller_report, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, cite(ch_fadp_art_24_1)).
-referral_citation(processor_report, breach_of_data_security, cite(ch_fadp_art_5_h)).
-referral_citation(data_subject_information, breach_of_data_security, cite(ch_fadp_art_5_h)).
-referral_citation(data_subject_information, information_necessary_for_protection_of_data_subject, cite(ch_fadp_art_24_4)).
-referral_citation(data_subject_information, article_26_ground_or_statutory_secrecy_obligation_applies, cite(ch_fadp_art_24_5_a)).
-referral_citation(data_subject_information, information_impossible_or_requires_disproportionate_effort, cite(ch_fadp_art_24_5_b)).
-referral_citation(data_subject_information, information_ensured_comparably_by_public_announcement, cite(ch_fadp_art_24_5_c)).
-referral_citation(eu_notification, personal_data_breach, cite(eu_reg_2016_679_art_33_1)).
-referral_citation(eu_notification, breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)).
+% The `inputs` of each query's referral rows, in root_exports order.
+query_inputs(swiss_controller_report_to_commissioner, [
+    breach_of_data_security,
+    breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights
+]).
+query_inputs(swiss_processor_report_to_controller, [
+    breach_of_data_security
+]).
+query_inputs(swiss_information_of_data_subject, [
+    breach_of_data_security,
+    information_necessary_for_protection_of_data_subject,
+    commissioner_requested_information_of_data_subject,
+    article_26_ground_or_statutory_secrecy_obligation_applies,
+    information_impossible_or_requires_disproportionate_effort,
+    information_ensured_comparably_by_public_announcement
+]).
+query_inputs(eu_controller_notification_to_supervisory_authority, [
+    personal_data_breach,
+    breach_unlikely_to_result_in_risk
+]).
 
-% query_inputs(Query, InputKeys): the keys each query reads, root_exports order
-% (THE PAIRS RULE).
-query_inputs(controller_report, [breach_of_data_security, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights]).
-query_inputs(processor_report, [breach_of_data_security]).
-query_inputs(data_subject_information, [breach_of_data_security, information_necessary_for_protection_of_data_subject, commissioner_requested_information_of_data_subject, article_26_ground_or_statutory_secrecy_obligation_applies, information_impossible_or_requires_disproportionate_effort, information_ensured_comparably_by_public_announcement]).
-query_inputs(eu_notification, [personal_data_breach, breach_unlikely_to_result_in_risk]).
+% DSV Art 15(1) letters a to g: the key, the item it gives when false, and
+% its letter, in the order of the letters (reading (11)).
+breach_report_content_rows([
+    row(report_states_nature_of_breach, nature_of_breach, cite(ch_fadp_ord_art_15_1_a)),
+    row(report_states_time_and_duration_so_far_as_possible, time_and_duration, cite(ch_fadp_ord_art_15_1_b)),
+    row(report_states_categories_and_approximate_number_of_personal_data_so_far_as_possible, categories_and_approximate_number_of_personal_data, cite(ch_fadp_ord_art_15_1_c)),
+    row(report_states_categories_and_approximate_number_of_data_subjects_so_far_as_possible, categories_and_approximate_number_of_data_subjects, cite(ch_fadp_ord_art_15_1_d)),
+    row(report_states_consequences_including_risks, consequences_including_risks, cite(ch_fadp_ord_art_15_1_e)),
+    row(report_states_measures_taken_or_planned, measures_taken_or_planned, cite(ch_fadp_ord_art_15_1_f)),
+    row(report_states_contact_person, contact_person, cite(ch_fadp_ord_art_15_1_g))
+]).
 
-% checklist_row(RowId, Query, Citation): one row per duty, its provision.
-checklist_row(controller_report_to_commissioner, controller_report, cite(ch_fadp_art_24_1)).
-checklist_row(processor_report_to_controller, processor_report, cite(ch_fadp_art_24_3)).
-checklist_row(information_of_data_subject, data_subject_information, cite(ch_fadp_art_24_4)).
-checklist_row(eu_notification_to_supervisory_authority, eu_notification, cite(eu_reg_2016_679_art_33_1)).
+breach_report_content_citations([
+    cite(ch_fadp_art_24_2),
+    cite(ch_fadp_ord_art_15_1),
+    cite(ch_fadp_ord_art_15_1_a),
+    cite(ch_fadp_ord_art_15_1_b),
+    cite(ch_fadp_ord_art_15_1_c),
+    cite(ch_fadp_ord_art_15_1_d),
+    cite(ch_fadp_ord_art_15_1_e),
+    cite(ch_fadp_ord_art_15_1_f),
+    cite(ch_fadp_ord_art_15_1_g)
+]).
 
-% ---- profile plumbing ---------------------------------------------------
-% key_state(Profile, InputKey, State): absent, or the value as given.
-key_state(Profile, InputKey, absent) :-
-    profile_lacks(Profile, InputKey).
-key_state(Profile, InputKey, State) :-
-    profile_get(Profile, InputKey, State).
+% DSV Art 15(3) with Art 15(1) letters a and e to g, and the language
+% (reading (13)).
+data_subject_information_content_rows([
+    row(data_subject_information_states_nature_of_breach, nature_of_breach, cite(ch_fadp_ord_art_15_1_a)),
+    row(data_subject_information_states_consequences_including_risks, consequences_including_risks, cite(ch_fadp_ord_art_15_1_e)),
+    row(data_subject_information_states_measures_taken_or_planned, measures_taken_or_planned, cite(ch_fadp_ord_art_15_1_f)),
+    row(data_subject_information_states_contact_person, contact_person, cite(ch_fadp_ord_art_15_1_g)),
+    row(data_subject_information_in_simple_and_understandable_language, simple_and_understandable_language, cite(ch_fadp_ord_art_15_3))
+]).
 
-% relied_pairs(Profile, InputKeys, Pairs): each present key with its value.
-relied_pairs(_, [], []).
-relied_pairs(Profile, [InputKey|InputKeys], Pairs) :-
-    key_state(Profile, InputKey, State),
-    relied_pairs(Profile, InputKeys, LaterPairs),
-    relied_pair(State, InputKey, LaterPairs, Pairs).
+data_subject_information_content_citations([
+    cite(ch_fadp_ord_art_15_1_a),
+    cite(ch_fadp_ord_art_15_1_e),
+    cite(ch_fadp_ord_art_15_1_f),
+    cite(ch_fadp_ord_art_15_1_g),
+    cite(ch_fadp_ord_art_15_3)
+]).
 
-relied_pair(absent, _, Pairs, Pairs).
-relied_pair(State, InputKey, LaterPairs, [InputKey-State|LaterPairs]) :-
+% ---- shared plumbing: first missing key, first unsure key, PAIRS -----
+% first_key_in_state(Profile, CandidateKeys, Wanted, Found): Found is
+% found(Key) for the first key of CandidateKeys in state Wanted, else
+% none_found. Complementary clauses: exactly one answer.
+first_key_in_state(_, [], _, none_found).
+first_key_in_state(Profile, [ProfileKey|RemainingKeys], Wanted, Found) :-
+    key_state(Profile, ProfileKey, State),
+    first_key_step(State, Wanted, ProfileKey, Profile, RemainingKeys, Found).
+
+first_key_step(Wanted, Wanted, ProfileKey, _, _, found(ProfileKey)).
+first_key_step(State, Wanted, _, Profile, RemainingKeys, Found) :-
+    dif(State, Wanted),
+    first_key_in_state(Profile, RemainingKeys, Wanted, Found).
+
+% THE PAIRS RULE: each input key present in the profile, with its value,
+% in root_exports order; an absent key is not a pair.
+present_pairs(_, [], []).
+present_pairs(Profile, [ProfileKey|RemainingKeys], Pairs) :-
+    key_state(Profile, ProfileKey, State),
+    present_pairs(Profile, RemainingKeys, LaterPairs),
+    add_pair(State, ProfileKey, LaterPairs, Pairs).
+
+add_pair(absent, _, Pairs, Pairs).
+add_pair(State, ProfileKey, LaterPairs, [ProfileKey-State|LaterPairs]) :-
     dif(State, absent).
 
-% route_answer(Query, Route, Profile, Result, Citations).
-route_answer(Query, final(Answer), _, Answer, Citations) :-
-    answer_citations(Query, Answer, Citations).
-route_answer(_, missing(InputKey), _, indeterminate([InputKey]), []).
-route_answer(Query, review(InputKey), Profile, needs_legal_review(open_textured(InputKey, Citation), [inputs_relied_on(Pairs)]), []) :-
-    referral_citation(Query, InputKey, Citation),
-    query_inputs(Query, InputKeys),
-    relied_pairs(Profile, InputKeys, Pairs).
+% A not-final answer: the first absent candidate key
+% is named; with none absent, the first unsure candidate is referred.
+open_answer(Profile, CandidateKeys, InputKeys, Result) :-
+    first_key_in_state(Profile, CandidateKeys, absent, AbsentFound),
+    open_answer_by_absent(AbsentFound, Profile, CandidateKeys, InputKeys, Result).
 
-% first_absent(KeyStates, Found): found(InputKey) or none.
-first_absent([], none).
-first_absent([InputKey-absent|_], found(InputKey)).
-first_absent([_-State|KeyStates], Found) :-
-    dif(State, absent),
-    first_absent(KeyStates, Found).
+open_answer_by_absent(found(ProfileKey), _, _, _, indeterminate([ProfileKey])).
+open_answer_by_absent(none_found, Profile, CandidateKeys, InputKeys, Result) :-
+    first_key_in_state(Profile, CandidateKeys, unsure, UnsureFound),
+    referral_answer(UnsureFound, Profile, InputKeys, Result).
 
-% first_unsure(KeyStates, InputKey): the first unsure key.
-first_unsure([InputKey-unsure|_], InputKey).
-first_unsure([_-State|KeyStates], InputKey) :-
-    dif(State, unsure),
-    first_unsure(KeyStates, InputKey).
+referral_answer(found(ProfileKey), Profile, InputKeys, needs_legal_review(open_textured(ProfileKey, Citation), [inputs_relied_on(Pairs)])) :-
+    referral_row(ProfileKey, Citation),
+    present_pairs(Profile, InputKeys, Pairs).
 
-pending_route(KeyStates, Route) :-
-    first_absent(KeyStates, Found),
-    pending_from(Found, KeyStates, Route).
-
-pending_from(found(InputKey), _, missing(InputKey)).
-pending_from(none, KeyStates, review(InputKey)) :-
-    first_unsure(KeyStates, InputKey).
-
-% ---- (A) DSG Art 24(1): controller report to the Commissioner ----------
+% ---- (A) DSG Art 24(1): the controller's report to the Commissioner --
 swiss_controller_report_to_commissioner(Profile, Result, Citations) :-
     swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
-    controller_answer(Problems, Profile, Result, Citations).
+    controller_report_answer(Problems, Profile, Result, Citations).
 
-controller_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
-controller_answer([], Profile, Result, Citations) :-
+controller_report_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
+controller_report_answer([], Profile, Result, Citations) :-
     key_state(Profile, breach_of_data_security, BreachState),
-    key_state(Profile, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, RiskState),
-    controller_route(BreachState, RiskState, Route),
-    route_answer(controller_report, Route, Profile, Result, Citations).
+    key_state(Profile, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, HighRiskState),
+    controller_report_route(BreachState, HighRiskState, Profile, Result, Citations).
 
-% Step (1): a settled false decides.
-controller_route(false, _, final(authority_notification_not_required)) :-
+% Step (1): no breach of data security (DSG Art 5 letter h).
+controller_report_route(false, _, _, authority_notification_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]) :-
     implements(ch_fadp_art_5_h).
-controller_route(BreachState, false, final(authority_notification_not_required)) :-
+% Step (1): no likely high risk (DSG Art 24(1)).
+controller_report_route(BreachState, false, _, authority_notification_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]) :-
     implements(ch_fadp_art_24_1),
-    member(BreachState, [true, absent, unsure]).
-% Step (2): both true.
-controller_route(true, true, final(authority_notification_required)) :-
+    member(BreachState, [true, unsure, absent]).
+% Step (2): a breach likely to lead to a high risk must be reported.
+controller_report_route(true, true, _, authority_notification_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]) :-
     implements(ch_fadp_art_24_1).
-% Step (3): the first absent key.
-controller_route(absent, RiskState, missing(breach_of_data_security)) :-
-    implements(ch_fadp_art_5_h),
-    member(RiskState, [true, absent, unsure]).
-controller_route(BreachState, absent, missing(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights)) :-
+% Steps (3) and (4): first missing key, else first unsure key.
+controller_report_route(BreachState, HighRiskState, Profile, Result, []) :-
     implements(ch_fadp_art_24_1),
-    member(BreachState, [true, unsure]).
-% Step (4): the first unsure key.
-controller_route(unsure, RiskState, review(breach_of_data_security)) :-
-    implements(ch_fadp_art_5_h),
-    member(RiskState, [true, unsure]).
-controller_route(true, unsure, review(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights)) :-
-    implements(ch_fadp_art_24_1).
+    controller_report_open(BreachState, HighRiskState),
+    query_inputs(swiss_controller_report_to_commissioner, InputKeys),
+    open_answer(Profile, InputKeys, InputKeys, Result).
 
-% ---- (B) DSG Art 24(3): processor report to the controller -------------
+controller_report_open(true, HighRiskState) :-
+    member(HighRiskState, [unsure, absent]).
+controller_report_open(BreachState, HighRiskState) :-
+    member(BreachState, [unsure, absent]),
+    member(HighRiskState, [true, unsure, absent]).
+
+% ---- (B) DSG Art 24(3): the processor's report to the controller -----
 swiss_processor_report_to_controller(Profile, Result, Citations) :-
     swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
-    processor_answer(Problems, Profile, Result, Citations).
+    processor_report_answer(Problems, Profile, Result, Citations).
 
-processor_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
-processor_answer([], Profile, Result, Citations) :-
+processor_report_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
+processor_report_answer([], Profile, Result, Citations) :-
     key_state(Profile, breach_of_data_security, BreachState),
-    processor_route(BreachState, Route),
-    route_answer(processor_report, Route, Profile, Result, Citations).
+    processor_report_route(BreachState, Profile, Result, Citations).
 
-processor_route(false, final(report_to_controller_not_required)) :-
-    implements(ch_fadp_art_24_3).
-processor_route(true, final(report_to_controller_required)) :-
-    implements(ch_fadp_art_24_3).
-processor_route(absent, missing(breach_of_data_security)) :-
+% Step (5): no breach of data security, no report.
+processor_report_route(false, _, report_to_controller_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]) :-
     implements(ch_fadp_art_5_h).
-processor_route(unsure, review(breach_of_data_security)) :-
-    implements(ch_fadp_art_5_h).
+% Step (6): every breach of data security, with no risk threshold.
+processor_report_route(true, _, report_to_controller_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]) :-
+    implements(ch_fadp_art_24_3).
+% Steps (7) and (8).
+processor_report_route(BreachState, Profile, Result, []) :-
+    implements(ch_fadp_art_24_3),
+    member(BreachState, [unsure, absent]),
+    query_inputs(swiss_processor_report_to_controller, InputKeys),
+    open_answer(Profile, InputKeys, InputKeys, Result).
 
-% ---- (C) DSG Art 24(4) and (5): information of the data subject --------
+% ---- (C) DSG Art 24(4) and (5): the information of the data subject --
 swiss_information_of_data_subject(Profile, Result, Citations) :-
     swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
     information_answer(Problems, Profile, Result, Citations).
@@ -186,227 +307,478 @@ swiss_information_of_data_subject(Profile, Result, Citations) :-
 information_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
 information_answer([], Profile, Result, Citations) :-
     key_state(Profile, breach_of_data_security, BreachState),
-    key_state(Profile, information_necessary_for_protection_of_data_subject, NecessaryState),
+    key_state(Profile, information_necessary_for_protection_of_data_subject, NecessityState),
     key_state(Profile, commissioner_requested_information_of_data_subject, RequestState),
-    key_state(Profile, article_26_ground_or_statutory_secrecy_obligation_applies, SecrecyState),
-    key_state(Profile, information_impossible_or_requires_disproportionate_effort, EffortState),
+    key_state(Profile, article_26_ground_or_statutory_secrecy_obligation_applies, Article26State),
+    key_state(Profile, information_impossible_or_requires_disproportionate_effort, ImpossibilityState),
     key_state(Profile, information_ensured_comparably_by_public_announcement, AnnouncementState),
-    information_ground(NecessaryState, RequestState, Ground),
-    information_exception([SecrecyState, EffortState, AnnouncementState], Exception),
-    information_route(BreachState, Ground, Exception, [breach_of_data_security-BreachState], [information_necessary_for_protection_of_data_subject-NecessaryState, commissioner_requested_information_of_data_subject-RequestState], [article_26_ground_or_statutory_secrecy_obligation_applies-SecrecyState, information_impossible_or_requires_disproportionate_effort-EffortState, information_ensured_comparably_by_public_announcement-AnnouncementState], Route),
-    route_answer(data_subject_information, Route, Profile, Result, Citations).
+    information_ground_state(NecessityState, RequestState, Ground),
+    restriction_exception_state([Article26State, ImpossibilityState, AnnouncementState], Exception),
+    information_route(BreachState, Ground, Exception, Profile, Result, Citations).
 
-% The GROUND of Art 24(4): met, failed or open.
-information_ground(true, _, met) :-
+% The GROUND of DSG Art 24(4): met, failed or open.
+information_ground_state(true, _, met) :-
     implements(ch_fadp_art_24_4).
-information_ground(NecessaryState, true, met) :-
+information_ground_state(NecessityState, true, met) :-
     implements(ch_fadp_art_24_4),
-    member(NecessaryState, [false, absent, unsure]).
-information_ground(false, false, failed) :-
+    member(NecessityState, [false, unsure, absent]).
+information_ground_state(false, false, failed) :-
     implements(ch_fadp_art_24_4).
-information_ground(NecessaryState, RequestState, open) :-
+information_ground_state(false, absent, open) :-
+    implements(ch_fadp_art_24_4).
+information_ground_state(NecessityState, RequestState, open) :-
     implements(ch_fadp_art_24_4),
-    member(NecessaryState, [absent, unsure]),
+    member(NecessityState, [unsure, absent]),
     member(RequestState, [false, absent]).
-information_ground(false, absent, open) :-
-    implements(ch_fadp_art_24_4).
 
-% An EXCEPTION of Art 24(5): held, all_failed or open.
-information_exception(ExceptionStates, Exception) :-
+% An EXCEPTION of DSG Art 24(5) letters a to c: held, all_failed or open.
+restriction_exception_state(ExceptionStates, held) :-
     implements(ch_fadp_art_24_5),
-    memberd_t(true, ExceptionStates, HasTrue),
-    exception_from_truth(HasTrue, ExceptionStates, Exception).
+    memberd_t(true, ExceptionStates, true).
+restriction_exception_state(ExceptionStates, all_failed) :-
+    implements(ch_fadp_art_24_5),
+    memberd_t(true, ExceptionStates, false),
+    sort(ExceptionStates, [false]).
+restriction_exception_state(ExceptionStates, open) :-
+    implements(ch_fadp_art_24_5),
+    memberd_t(true, ExceptionStates, false),
+    sort(ExceptionStates, SortedStates),
+    dif(SortedStates, [false]).
 
-exception_from_truth(true, _, held).
-exception_from_truth(false, ExceptionStates, Exception) :-
-    memberd_t(absent, ExceptionStates, HasAbsent),
-    memberd_t(unsure, ExceptionStates, HasUnsure),
-    unsettled_exception(HasAbsent, HasUnsure, Exception).
-
-unsettled_exception(false, false, all_failed).
-unsettled_exception(true, _, open).
-unsettled_exception(false, true, open).
-
-% Step (9): no breach, or the ground failed.
-information_route(false, _, _, _, _, _, final(information_of_data_subject_not_required)) :-
+% Step (9): no breach of data security.
+information_route(false, _, _, _, information_of_data_subject_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4)]) :-
     implements(ch_fadp_art_5_h).
-information_route(BreachState, failed, _, _, _, _, final(information_of_data_subject_not_required)) :-
+% Step (9): neither necessary for protection nor requested.
+information_route(BreachState, failed, _, _, information_of_data_subject_not_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4)]) :-
     implements(ch_fadp_art_24_4),
-    member(BreachState, [true, absent, unsure]).
-% Step (10): an exception held.
-information_route(true, met, held, _, _, _, final(information_of_data_subject_may_be_restricted_deferred_or_omitted)) :-
+    member(BreachState, [true, unsure, absent]).
+% Step (10): an exception of Art 24(5) holds: a permission, not a bar.
+information_route(true, met, held, _, information_of_data_subject_may_be_restricted_deferred_or_omitted, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]) :-
     implements(ch_fadp_art_24_5).
-% Step (11): every exception failed.
-information_route(true, met, all_failed, _, _, _, final(information_of_data_subject_required)) :-
+% Step (11): owed and no exception holds.
+information_route(true, met, all_failed, _, information_of_data_subject_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]) :-
     implements(ch_fadp_art_24_4).
-% Steps (12) and (13): the first needed absent key, else the first unsure one.
-information_route(BreachState, Ground, Exception, BreachPairs, GroundPairs, ExceptionPairs, Route) :-
+% Steps (12) and (13): the keys the answer can still need.
+information_route(BreachState, Ground, Exception, Profile, Result, []) :-
     implements(ch_fadp_art_24_4),
-    member(BreachState, [absent, unsure]),
-    member(Ground, [met, open]),
-    information_pending(Ground, Exception, BreachPairs, GroundPairs, ExceptionPairs, Route).
-information_route(true, open, Exception, BreachPairs, GroundPairs, ExceptionPairs, Route) :-
-    implements(ch_fadp_art_24_4),
-    information_pending(open, Exception, BreachPairs, GroundPairs, ExceptionPairs, Route).
-information_route(true, met, open, BreachPairs, GroundPairs, ExceptionPairs, Route) :-
-    implements(ch_fadp_art_24_5),
-    information_pending(met, open, BreachPairs, GroundPairs, ExceptionPairs, Route).
+    information_open(BreachState, Ground, Exception),
+    information_candidate_keys(Ground, Exception, CandidateKeys),
+    query_inputs(swiss_information_of_data_subject, InputKeys),
+    open_answer(Profile, CandidateKeys, InputKeys, Result).
 
-information_pending(Ground, Exception, BreachPairs, GroundPairs, ExceptionPairs, Route) :-
-    ground_part(Ground, GroundPairs, NeededGroundPairs),
-    exception_part(Exception, ExceptionPairs, NeededExceptionPairs),
-    append([BreachPairs, NeededGroundPairs, NeededExceptionPairs], KeyStates),
-    pending_route(KeyStates, Route).
+information_open(BreachState, Ground, _) :-
+    member(BreachState, [unsure, absent]),
+    member(Ground, [met, open]).
+information_open(true, open, _).
+information_open(true, met, open).
 
-ground_part(met, _, []).
-ground_part(open, GroundPairs, GroundPairs).
+information_candidate_keys(Ground, Exception, CandidateKeys) :-
+    ground_candidate_keys(Ground, GroundKeys),
+    exception_candidate_keys(Exception, ExceptionKeys),
+    append([breach_of_data_security|GroundKeys], ExceptionKeys, CandidateKeys).
 
-exception_part(held, _, []).
-exception_part(open, ExceptionPairs, ExceptionPairs).
-exception_part(all_failed, ExceptionPairs, ExceptionPairs).
+ground_candidate_keys(met, []).
+ground_candidate_keys(open, [
+    information_necessary_for_protection_of_data_subject,
+    commissioner_requested_information_of_data_subject
+]).
 
-% ---- (D) GDPR Art 33(1): notification to the supervisory authority -----
+exception_candidate_keys(held, []).
+exception_candidate_keys(all_failed, [
+    article_26_ground_or_statutory_secrecy_obligation_applies,
+    information_impossible_or_requires_disproportionate_effort,
+    information_ensured_comparably_by_public_announcement
+]).
+exception_candidate_keys(open, [
+    article_26_ground_or_statutory_secrecy_obligation_applies,
+    information_impossible_or_requires_disproportionate_effort,
+    information_ensured_comparably_by_public_announcement
+]).
+
+% ---- (D) GDPR Art 33(1): the EU notification -------------------------
 eu_controller_notification_to_supervisory_authority(Profile, Result, Citations) :-
     swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
-    eu_answer(Problems, Profile, Result, Citations).
+    eu_notification_answer(Problems, Profile, Result, Citations).
 
-eu_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
-eu_answer([], Profile, Result, Citations) :-
+eu_notification_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
+eu_notification_answer([], Profile, Result, Citations) :-
     key_state(Profile, personal_data_breach, BreachState),
     key_state(Profile, breach_unlikely_to_result_in_risk, UnlikelyState),
-    eu_route(BreachState, UnlikelyState, Route),
-    route_answer(eu_notification, Route, Profile, Result, Citations).
+    eu_notification_route(BreachState, UnlikelyState, Profile, Result, Citations).
 
-% Step (14): a settled value decides.
-eu_route(false, _, final(authority_notification_not_required)) :-
+% Step (14): no personal data breach.
+eu_notification_route(false, _, _, authority_notification_not_required, [cite(eu_reg_2016_679_art_33_1)]) :-
     implements(eu_reg_2016_679_art_33_1).
-eu_route(BreachState, true, final(authority_notification_not_required)) :-
+% Step (14): the breach is unlikely to result in a risk.
+eu_notification_route(BreachState, true, _, authority_notification_not_required, [cite(eu_reg_2016_679_art_33_1)]) :-
     implements(eu_reg_2016_679_art_33_1),
-    member(BreachState, [true, absent, unsure]).
+    member(BreachState, [true, unsure, absent]).
 % Step (15).
-eu_route(true, false, final(authority_notification_required)) :-
+eu_notification_route(true, false, _, authority_notification_required, [cite(eu_reg_2016_679_art_33_1)]) :-
     implements(eu_reg_2016_679_art_33_1).
-% Step (16): the first absent key.
-eu_route(absent, UnlikelyState, missing(personal_data_breach)) :-
+% Steps (16) and (17).
+eu_notification_route(BreachState, UnlikelyState, Profile, Result, []) :-
     implements(eu_reg_2016_679_art_33_1),
-    member(UnlikelyState, [false, absent, unsure]).
-eu_route(BreachState, absent, missing(breach_unlikely_to_result_in_risk)) :-
-    implements(eu_reg_2016_679_art_33_1),
-    member(BreachState, [true, unsure]).
-% Step (17): the first unsure key.
-eu_route(unsure, UnlikelyState, review(personal_data_breach)) :-
-    implements(eu_reg_2016_679_art_33_1),
-    member(UnlikelyState, [false, unsure]).
-eu_route(true, unsure, review(breach_unlikely_to_result_in_risk)) :-
-    implements(eu_reg_2016_679_art_33_1).
+    eu_notification_open(BreachState, UnlikelyState),
+    query_inputs(eu_controller_notification_to_supervisory_authority, InputKeys),
+    open_answer(Profile, InputKeys, InputKeys, Result).
 
-% ---- (E) the comparison (reading (8)) -----------------------------------
+eu_notification_open(true, UnlikelyState) :-
+    member(UnlikelyState, [unsure, absent]).
+eu_notification_open(BreachState, UnlikelyState) :-
+    member(BreachState, [unsure, absent]),
+    member(UnlikelyState, [false, unsure, absent]).
+
+% ---- (E) the comparison of the two authority duties -------------------
+% Steps (18) to (20): each side by its own steps, copied unchanged.
 compare_swiss_eu_authority_notification(Profile, SwissResult, EuResult, Difference, ChangedBy) :-
     swiss_controller_report_to_commissioner(Profile, SwissResult, _SwissCitations),
     eu_controller_notification_to_supervisory_authority(Profile, EuResult, _EuCitations),
-    comparison_difference(SwissResult, EuResult, Difference, ChangedBy).
+    answer_kind(SwissResult, SwissKind),
+    answer_kind(EuResult, EuKind),
+    difference_by_kind(SwissKind, EuKind, SwissResult, EuResult, Difference, ChangedBy).
 
-comparison_difference(SwissResult, _, not_comparable, []) :-
-    compound(SwissResult).
-comparison_difference(SwissResult, EuResult, not_comparable, []) :-
-    atom(SwissResult),
-    compound(EuResult).
-comparison_difference(SwissResult, EuResult, same, []) :-
+answer_kind(authority_notification_required, final).
+answer_kind(authority_notification_not_required, final).
+answer_kind(indeterminate(_), status).
+answer_kind(needs_legal_review(_, _), status).
+answer_kind(input_problems(_), status).
+
+difference_by_kind(final, final, SameResult, SameResult, same, []) :-
+    implements(ch_fadp_art_24_1).
+difference_by_kind(final, final, SwissResult, EuResult, differs, [cite(ch_fadp_art_24_1), cite(eu_reg_2016_679_art_33_1)]) :-
     implements(ch_fadp_art_24_1),
-    atom(SwissResult),
-    atom(EuResult),
-    SwissResult == EuResult.
-comparison_difference(SwissResult, EuResult, differs, [cite(ch_fadp_art_24_1), cite(eu_reg_2016_679_art_33_1)]) :-
-    implements(eu_reg_2016_679_art_33_1),
-    atom(SwissResult),
-    atom(EuResult),
-    SwissResult \== EuResult.
+    dif(SwissResult, EuResult).
+difference_by_kind(status, _, _, _, not_comparable, []).
+difference_by_kind(final, status, _, _, not_comparable, []).
 
-% ---- facade: verdict, status, checklist ----------------------------------
+% ---- (G) DSG Art 24(2), DSV Art 15(1): the content of the report ------
+breach_report_content_check(Profile, Result, Citations) :-
+    swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
+    breach_report_content_answer(Problems, Profile, Result, Citations).
+
+breach_report_content_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
+breach_report_content_answer([], Profile, Result, Citations) :-
+    implements(ch_fadp_ord_art_15_1),
+    breach_report_content_rows(ContentRows),
+    breach_report_content_citations(ContentCitations),
+    content_check_answer(Profile, ContentRows, ContentCitations, Result, Citations).
+
+% ---- (H) DSV Art 15(3): the content of the information ---------------
+data_subject_information_content_check(Profile, Result, Citations) :-
+    swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
+    data_subject_information_content_answer(Problems, Profile, Result, Citations).
+
+data_subject_information_content_answer([Problem|Problems], _, input_problems([Problem|Problems]), []).
+data_subject_information_content_answer([], Profile, Result, Citations) :-
+    implements(ch_fadp_ord_art_15_3),
+    data_subject_information_content_rows(ContentRows),
+    data_subject_information_content_citations(ContentCitations),
+    content_check_answer(Profile, ContentRows, ContentCitations, Result, Citations).
+
+% Steps (21) to (26): first absent key, else first unsure key, else the
+% items not held, in the order of the rows.
+content_check_answer(Profile, ContentRows, ContentCitations, Result, Citations) :-
+    maplist(row_key, ContentRows, ContentKeys),
+    first_key_in_state(Profile, ContentKeys, absent, AbsentFound),
+    content_by_absent(AbsentFound, Profile, ContentRows, ContentKeys, ContentCitations, Result, Citations).
+
+row_key(row(ProfileKey, _, _), ProfileKey).
+
+content_by_absent(found(ProfileKey), _, _, _, _, indeterminate([ProfileKey]), []).
+content_by_absent(none_found, Profile, ContentRows, ContentKeys, ContentCitations, Result, Citations) :-
+    first_key_in_state(Profile, ContentKeys, unsure, UnsureFound),
+    content_by_unsure(UnsureFound, Profile, ContentRows, ContentKeys, ContentCitations, Result, Citations).
+
+content_by_unsure(found(ProfileKey), Profile, _, ContentKeys, _, Review, []) :-
+    referral_answer(found(ProfileKey), Profile, ContentKeys, Review).
+content_by_unsure(none_found, Profile, ContentRows, _, ContentCitations, Result, ContentCitations) :-
+    missing_items(Profile, ContentRows, ItemAtoms),
+    content_verdict(ItemAtoms, Result).
+
+missing_items(_, [], []).
+missing_items(Profile, [row(ProfileKey, ItemAtom, _)|LaterRows], ItemAtoms) :-
+    key_state(Profile, ProfileKey, State),
+    missing_items(Profile, LaterRows, LaterItems),
+    item_if_false(State, ItemAtom, LaterItems, ItemAtoms).
+
+item_if_false(false, ItemAtom, LaterItems, [ItemAtom|LaterItems]).
+item_if_false(true, _, LaterItems, LaterItems).
+
+content_verdict([], all_requirements_met) :-
+    implements(ch_fadp_ord_art_15_1).
+content_verdict([ItemAtom|LaterItems], requirements_not_met([ItemAtom|LaterItems])) :-
+    implements(ch_fadp_ord_art_15_1).
+
+% ---- the facade: headline verdict (DSG Art 24(1)) ---------------------
 decide_swiss_fadp_art24_breach_notification(Profile, swiss_fadp_art24_breach_notification_verdict(Status, Citations)) :-
     swiss_controller_report_to_commissioner(Profile, Status, Citations).
 
+% ---- projection: Status only ------------------------------------------
 swiss_fadp_art24_breach_notification_status(Profile, Status) :-
     decide_swiss_fadp_art24_breach_notification(Profile, swiss_fadp_art24_breach_notification_verdict(Status, _Citations)).
 
-% One row per duty, each carrying the cite(...) of its provision.
-swiss_fadp_art24_breach_notification_checklist(Profile, Items) :-
-    findall(RowId, checklist_row(RowId, _, _), RowIds),
-    checklist_items(RowIds, Profile, Items).
+% ---- checklist: one row per ground of the headline duty ---------------
+headline_checklist_rows([
+    row(breach_of_data_security, breach_of_data_security, cite(ch_fadp_art_5_h)),
+    row(likely_high_risk_to_personality_or_fundamental_rights, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, cite(ch_fadp_art_24_1))
+]).
 
-checklist_items([], _, []).
-checklist_items([RowId|RowIds], Profile, [item(RowId, Result, Citation)|Items]) :-
-    checklist_row(RowId, Query, Citation),
-    query_result(Query, Profile, Result),
-    checklist_items(RowIds, Profile, Items).
+swiss_fadp_art24_breach_notification_checklist(Profile, ChecklistItems) :-
+    swiss_fadp_art24_breach_notification_input_problems(Profile, Problems),
+    checklist_by_problems(Problems, Profile, ChecklistItems).
 
-query_result(controller_report, Profile, Result) :-
-    swiss_controller_report_to_commissioner(Profile, Result, _Citations).
-query_result(processor_report, Profile, Result) :-
-    swiss_processor_report_to_controller(Profile, Result, _Citations).
-query_result(data_subject_information, Profile, Result) :-
-    swiss_information_of_data_subject(Profile, Result, _Citations).
-query_result(eu_notification, Profile, Result) :-
-    eu_controller_notification_to_supervisory_authority(Profile, Result, _Citations).
+checklist_by_problems([Problem|Problems], _, [item(input_check, input_problems([Problem|Problems]), cite(ch_fadp_art_24_1))]).
+checklist_by_problems([], Profile, ChecklistItems) :-
+    headline_checklist_rows(ChecklistRows),
+    maplist(checklist_item(Profile), ChecklistRows, ChecklistItems).
+
+checklist_item(Profile, row(Identifier, ProfileKey, Citation), item(Identifier, Status, Citation)) :-
+    key_state(Profile, ProfileKey, State),
+    checklist_status(State, ProfileKey, Status).
+
+checklist_status(true, _, met).
+checklist_status(false, ProfileKey, unmet(ProfileKey)).
+checklist_status(absent, ProfileKey, unknown([ProfileKey])).
+checklist_status(unsure, ProfileKey, unknown([ProfileKey])).
 
 swiss_fadp_art24_breach_notification_decision_resolvable(Profile) :-
     decide_swiss_fadp_art24_breach_notification(Profile, _Verdict).
 
-% ---- tests --------------------------------------------------------------
+% ---- test support (internal) -----------------------------------------
+rows_profile(ContentRows, Values, Profile) :-
+    maplist(row_attribute, ContentRows, Values, Profile).
+
+row_attribute(row(ProfileKey, _, _), Value, attribute(ProfileKey, Value)).
+
+% ---- tests -------------------------------------------------------------
 test(controller_must_report_a_likely_high_risk_breach) :-
-    findall(Result-Citations, swiss_controller_report_to_commissioner([attribute(breach_of_data_security, true), attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)], Result, Citations), Answers),
-    Answers == [authority_notification_required-[cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]].
-test(controller_need_not_report_without_high_risk) :-
-    findall(Result, swiss_controller_report_to_commissioner([attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)], Result, _), Answers),
-    Answers == [authority_notification_not_required].
-test(controller_without_high_risk_is_not_required, fail) :-
-    swiss_controller_report_to_commissioner([attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)], authority_notification_required, _).
-test(controller_names_missing_key_before_unsure) :-
-    findall(Result, swiss_controller_report_to_commissioner([attribute(breach_of_data_security, unsure)], Result, _), Answers),
-    Answers == [indeterminate([breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights])].
-test(controller_refers_first_unsure_key) :-
-    findall(Result-Citations, swiss_controller_report_to_commissioner([attribute(breach_of_data_security, unsure), attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, unsure)], Result, Citations), Answers),
-    Answers == [needs_legal_review(open_textured(breach_of_data_security, cite(ch_fadp_art_5_h)), [inputs_relied_on([breach_of_data_security-unsure, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights-unsure])])-[]].
-test(processor_reports_every_breach) :-
-    findall(Result, swiss_processor_report_to_controller([attribute(breach_of_data_security, true)], Result, _), Answers),
-    Answers == [report_to_controller_required].
-test(processor_missing_breach_is_indeterminate) :-
-    findall(Result, swiss_processor_report_to_controller([], Result, _), Answers),
-    Answers == [indeterminate([breach_of_data_security])].
-test(information_may_be_omitted_on_request_with_exception) :-
-    findall(Result-Citations, swiss_information_of_data_subject([attribute(breach_of_data_security, true), attribute(commissioner_requested_information_of_data_subject, true), attribute(information_impossible_or_requires_disproportionate_effort, true)], Result, Citations), Answers),
-    Answers == [information_of_data_subject_may_be_restricted_deferred_or_omitted-[cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]].
-test(information_required_when_exceptions_fail) :-
-    findall(Result, swiss_information_of_data_subject([attribute(breach_of_data_security, true), attribute(information_necessary_for_protection_of_data_subject, true), attribute(article_26_ground_or_statutory_secrecy_obligation_applies, false), attribute(information_impossible_or_requires_disproportionate_effort, false), attribute(information_ensured_comparably_by_public_announcement, false)], Result, _), Answers),
-    Answers == [information_of_data_subject_required].
-test(information_names_missing_request) :-
-    findall(Result, swiss_information_of_data_subject([attribute(breach_of_data_security, true), attribute(information_necessary_for_protection_of_data_subject, false)], Result, _), Answers),
-    Answers == [indeterminate([commissioner_requested_information_of_data_subject])].
-test(information_not_required_when_ground_fails) :-
-    findall(Result, swiss_information_of_data_subject([attribute(information_necessary_for_protection_of_data_subject, false), attribute(commissioner_requested_information_of_data_subject, false)], Result, _), Answers),
-    Answers == [information_of_data_subject_not_required].
-test(information_refers_unsure_exception) :-
-    findall(Result, swiss_information_of_data_subject([attribute(breach_of_data_security, true), attribute(information_necessary_for_protection_of_data_subject, true), attribute(article_26_ground_or_statutory_secrecy_obligation_applies, false), attribute(information_impossible_or_requires_disproportionate_effort, unsure), attribute(information_ensured_comparably_by_public_announcement, false)], Result, _), Answers),
-    Answers == [needs_legal_review(open_textured(information_impossible_or_requires_disproportionate_effort, cite(ch_fadp_art_24_5_b)), [inputs_relied_on([breach_of_data_security-true, information_necessary_for_protection_of_data_subject-true, article_26_ground_or_statutory_secrecy_obligation_applies-false, information_impossible_or_requires_disproportionate_effort-unsure, information_ensured_comparably_by_public_announcement-false])])].
-test(eu_notification_required_unless_risk_unlikely) :-
-    findall(Result-Citations, eu_controller_notification_to_supervisory_authority([attribute(personal_data_breach, true), attribute(breach_unlikely_to_result_in_risk, false)], Result, Citations), Answers),
-    Answers == [authority_notification_required-[cite(eu_reg_2016_679_art_33_1)]].
+    swiss_controller_report_to_commissioner(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)],
+        Result,
+        Citations),
+    Result == authority_notification_required,
+    Citations == [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)].
+test(controller_no_breach_settles_with_the_other_key_absent) :-
+    swiss_controller_report_to_commissioner(
+        [attribute(breach_of_data_security, false)],
+        authority_notification_not_required,
+        [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)]).
+test(controller_no_breach_is_not_required_to_report, fail) :-
+    swiss_controller_report_to_commissioner(
+        [attribute(breach_of_data_security, false)],
+        authority_notification_required,
+        _).
+test(controller_missing_key_named_before_unsure) :-
+    swiss_controller_report_to_commissioner(
+        [attribute(breach_of_data_security, unsure)],
+        Result,
+        Citations),
+    Result == indeterminate([breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights]),
+    Citations == [].
+test(controller_unsure_breach_is_referred) :-
+    swiss_controller_report_to_commissioner(
+        [attribute(breach_of_data_security, unsure),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)],
+        Result,
+        Citations),
+    Result == needs_legal_review(open_textured(breach_of_data_security, cite(ch_fadp_art_5_h)), [inputs_relied_on([breach_of_data_security-unsure, breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights-true])]),
+    Citations == [].
+test(controller_gives_exactly_one_solution) :-
+    findall(Result-Citations, swiss_controller_report_to_commissioner([attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)], Result, Citations), Answers),
+    length(Answers, 1).
+test(controller_input_problem_comes_first) :-
+    swiss_controller_report_to_commissioner(
+        [attribute(as_of_date, whatever), attribute(breach_of_data_security, true)],
+        Result,
+        Citations),
+    Result == input_problems([unknown_key(as_of_date)]),
+    Citations == [].
+test(processor_must_report_every_breach) :-
+    swiss_processor_report_to_controller(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false)],
+        report_to_controller_required,
+        [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_3)]).
+test(processor_unsure_breach_is_referred) :-
+    swiss_processor_report_to_controller(
+        [attribute(breach_of_data_security, unsure)],
+        Result,
+        []),
+    Result == needs_legal_review(open_textured(breach_of_data_security, cite(ch_fadp_art_5_h)), [inputs_relied_on([breach_of_data_security-unsure])]).
+test(processor_not_an_attribute_list) :-
+    swiss_processor_report_to_controller(foo, Result, []),
+    Result == input_problems([wrong_type(profile)]).
+test(information_required_on_request_without_exception) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, true),
+         attribute(information_necessary_for_protection_of_data_subject, false),
+         attribute(commissioner_requested_information_of_data_subject, true),
+         attribute(article_26_ground_or_statutory_secrecy_obligation_applies, false),
+         attribute(information_impossible_or_requires_disproportionate_effort, false),
+         attribute(information_ensured_comparably_by_public_announcement, false)],
+        information_of_data_subject_required,
+        [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]).
+test(information_may_be_restricted_when_an_exception_holds) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, true),
+         attribute(information_necessary_for_protection_of_data_subject, true),
+         attribute(article_26_ground_or_statutory_secrecy_obligation_applies, unsure),
+         attribute(information_impossible_or_requires_disproportionate_effort, true)],
+        information_of_data_subject_may_be_restricted_deferred_or_omitted,
+        [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4), cite(ch_fadp_art_24_5)]).
+test(information_unsure_exception_is_referred) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, true),
+         attribute(information_necessary_for_protection_of_data_subject, true),
+         attribute(article_26_ground_or_statutory_secrecy_obligation_applies, unsure),
+         attribute(information_impossible_or_requires_disproportionate_effort, false),
+         attribute(information_ensured_comparably_by_public_announcement, false)],
+        Result,
+        []),
+    Result == needs_legal_review(open_textured(article_26_ground_or_statutory_secrecy_obligation_applies, cite(ch_fadp_art_24_5_a)), [inputs_relied_on([breach_of_data_security-true, information_necessary_for_protection_of_data_subject-true, article_26_ground_or_statutory_secrecy_obligation_applies-unsure, information_impossible_or_requires_disproportionate_effort-false, information_ensured_comparably_by_public_announcement-false])]).
+test(information_missing_necessity_is_named) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, true),
+         attribute(commissioner_requested_information_of_data_subject, false)],
+        Result,
+        []),
+    Result == indeterminate([information_necessary_for_protection_of_data_subject]).
+test(information_missing_exception_named_before_unsure_one) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, true),
+         attribute(information_necessary_for_protection_of_data_subject, true),
+         attribute(information_impossible_or_requires_disproportionate_effort, unsure)],
+        Result,
+        []),
+    Result == indeterminate([article_26_ground_or_statutory_secrecy_obligation_applies]).
+test(information_failed_ground_settles_an_unsure_breach) :-
+    swiss_information_of_data_subject(
+        [attribute(breach_of_data_security, unsure),
+         attribute(information_necessary_for_protection_of_data_subject, false),
+         attribute(commissioner_requested_information_of_data_subject, false)],
+        information_of_data_subject_not_required,
+        [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_4)]).
+test(information_unsure_crisp_key_is_an_input_problem) :-
+    swiss_information_of_data_subject(
+        [attribute(commissioner_requested_information_of_data_subject, unsure)],
+        Result,
+        []),
+    Result == input_problems([wrong_type(commissioner_requested_information_of_data_subject)]).
+test(eu_notification_required) :-
+    eu_controller_notification_to_supervisory_authority(
+        [attribute(personal_data_breach, true),
+         attribute(breach_unlikely_to_result_in_risk, false)],
+        authority_notification_required,
+        [cite(eu_reg_2016_679_art_33_1)]).
+test(eu_unlikely_risk_settles_an_unsure_breach) :-
+    eu_controller_notification_to_supervisory_authority(
+        [attribute(personal_data_breach, unsure),
+         attribute(breach_unlikely_to_result_in_risk, true)],
+        authority_notification_not_required,
+        [cite(eu_reg_2016_679_art_33_1)]).
 test(eu_unlikely_risk_is_not_required, fail) :-
-    eu_controller_notification_to_supervisory_authority([attribute(breach_unlikely_to_result_in_risk, true)], authority_notification_required, _).
-test(eu_unlikely_risk_is_not_required_positive) :-
-    eu_controller_notification_to_supervisory_authority([attribute(breach_unlikely_to_result_in_risk, true)], authority_notification_not_required, _).
-test(comparison_differs_on_thresholds) :-
-    findall(Swiss-Union-Difference-Changed, compare_swiss_eu_authority_notification([attribute(breach_of_data_security, true), attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false), attribute(personal_data_breach, true), attribute(breach_unlikely_to_result_in_risk, false)], Swiss, Union, Difference, Changed), Answers),
-    Answers == [authority_notification_not_required-authority_notification_required-differs-[cite(ch_fadp_art_24_1), cite(eu_reg_2016_679_art_33_1)]].
-test(comparison_not_comparable_when_side_open) :-
-    findall(Difference-Changed, compare_swiss_eu_authority_notification([attribute(breach_of_data_security, false)], _, _, Difference, Changed), Answers),
-    Answers == [not_comparable-[]].
-test(input_problems_come_first) :-
-    findall(Result-Citations, swiss_controller_report_to_commissioner([attribute(unexpected_key, true)], Result, Citations), Answers),
-    Answers == [input_problems([unknown_key(unexpected_key)])-[]].
-test(checklist_carries_a_citation_per_row) :-
-    swiss_fadp_art24_breach_notification_checklist([attribute(breach_of_data_security, false)], Items),
-    length(Items, 4),
-    member(item(processor_report_to_controller, report_to_controller_not_required, cite(ch_fadp_art_24_3)), Items).
+    eu_controller_notification_to_supervisory_authority(
+        [attribute(personal_data_breach, unsure),
+         attribute(breach_unlikely_to_result_in_risk, true)],
+        authority_notification_required,
+        _).
+test(comparison_differs_on_the_thresholds) :-
+    compare_swiss_eu_authority_notification(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, false),
+         attribute(personal_data_breach, true),
+         attribute(breach_unlikely_to_result_in_risk, false)],
+        SwissResult,
+        EuResult,
+        Difference,
+        ChangedBy),
+    SwissResult == authority_notification_not_required,
+    EuResult == authority_notification_required,
+    Difference == differs,
+    ChangedBy == [cite(ch_fadp_art_24_1), cite(eu_reg_2016_679_art_33_1)].
+test(comparison_same) :-
+    compare_swiss_eu_authority_notification(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true),
+         attribute(personal_data_breach, true),
+         attribute(breach_unlikely_to_result_in_risk, false)],
+        authority_notification_required,
+        authority_notification_required,
+        same,
+        []).
+test(comparison_not_comparable_keeps_each_side) :-
+    compare_swiss_eu_authority_notification(
+        [attribute(personal_data_breach, true),
+         attribute(breach_unlikely_to_result_in_risk, false)],
+        SwissResult,
+        EuResult,
+        Difference,
+        ChangedBy),
+    SwissResult == indeterminate([breach_of_data_security]),
+    EuResult == authority_notification_required,
+    Difference == not_comparable,
+    ChangedBy == [].
+test(comparison_with_input_problems) :-
+    compare_swiss_eu_authority_notification(
+        [attribute(personal_data_breach, maybe)],
+        SwissResult,
+        EuResult,
+        not_comparable,
+        []),
+    SwissResult == input_problems([wrong_type(personal_data_breach)]),
+    EuResult == input_problems([wrong_type(personal_data_breach)]).
+test(comparison_gives_exactly_one_solution) :-
+    findall(Difference, compare_swiss_eu_authority_notification([], _, _, Difference, _), Differences),
+    Differences == [not_comparable].
+test(report_with_all_items_meets_the_requirements) :-
+    breach_report_content_rows(ContentRows),
+    rows_profile(ContentRows, [true, true, true, true, true, true, true], Profile),
+    breach_report_content_check(Profile, Result, Citations),
+    Result == all_requirements_met,
+    breach_report_content_citations(Citations).
+test(report_lists_missing_items_in_letter_order) :-
+    breach_report_content_rows(ContentRows),
+    rows_profile(ContentRows, [false, true, true, true, true, true, false], Profile),
+    breach_report_content_check(Profile, Result, _),
+    Result == requirements_not_met([nature_of_breach, contact_person]).
+test(report_missing_items_are_not_all_met, fail) :-
+    breach_report_content_rows(ContentRows),
+    rows_profile(ContentRows, [false, true, true, true, true, true, false], Profile),
+    breach_report_content_check(Profile, all_requirements_met, _).
+test(report_absent_key_named_even_with_a_false_item) :-
+    breach_report_content_check(
+        [attribute(report_states_nature_of_breach, false)],
+        Result,
+        []),
+    Result == indeterminate([report_states_time_and_duration_so_far_as_possible]).
+test(report_unsure_as_far_as_possible_is_referred) :-
+    breach_report_content_rows(ContentRows),
+    rows_profile(ContentRows, [true, unsure, true, true, true, true, true], Profile),
+    breach_report_content_check(Profile, Result, []),
+    Result = needs_legal_review(open_textured(report_states_time_and_duration_so_far_as_possible, cite(ch_fadp_ord_art_15_1_b)), [inputs_relied_on(Pairs)]),
+    length(Pairs, 7).
+test(information_content_lists_the_language) :-
+    data_subject_information_content_rows(ContentRows),
+    rows_profile(ContentRows, [true, true, true, true, false], Profile),
+    data_subject_information_content_check(Profile, Result, Citations),
+    Result == requirements_not_met([simple_and_understandable_language]),
+    data_subject_information_content_citations(Citations).
+test(information_content_unsure_language_is_referred) :-
+    data_subject_information_content_rows(ContentRows),
+    rows_profile(ContentRows, [true, false, true, true, unsure], Profile),
+    data_subject_information_content_check(Profile, Result, []),
+    Result = needs_legal_review(open_textured(data_subject_information_in_simple_and_understandable_language, cite(ch_fadp_ord_art_15_3)), [inputs_relied_on(_)]).
+test(facade_headline_verdict) :-
+    decide_swiss_fadp_art24_breach_notification(
+        [attribute(breach_of_data_security, true),
+         attribute(breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights, true)],
+        swiss_fadp_art24_breach_notification_verdict(authority_notification_required, [cite(ch_fadp_art_5_h), cite(ch_fadp_art_24_1)])).
+test(checklist_carries_a_citation_per_item) :-
+    swiss_fadp_art24_breach_notification_checklist(
+        [attribute(breach_of_data_security, true)],
+        ChecklistItems),
+    ChecklistItems == [item(breach_of_data_security, met, cite(ch_fadp_art_5_h)), item(likely_high_risk_to_personality_or_fundamental_rights, unknown([breach_likely_to_lead_to_high_risk_to_personality_or_fundamental_rights]), cite(ch_fadp_art_24_1))].
 
 :- end_module(swiss_fadp_art24_breach_notification).

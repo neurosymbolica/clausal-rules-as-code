@@ -1,0 +1,267 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for eu/data_protection/gdpr_representative_in_the_union.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicate it calls -- that is the whole import list. Profile keys and
+% subject ids are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
+% typed input contract). The order has no number, date or threshold, so each
+% route gets a positive case and a ONE-KEY near-miss control: the control
+% differs from its partner in exactly one attribute and gets the opposite
+% answer on the query that key decides.
+%
+% Routes and their controls (one key changed against
+% representative_meeting_article_27, unless stated):
+%   representative_outside_the_data_subject_states  member state ireland -> malta
+%   representative_in_no_member_state               member state -> not_in_a_member_state
+%   mandate_without_data_subjects                   mandate_covers_data_subjects -> false
+%   mandate_unsure_on_all_issues                    all issues -> unsure (referral)
+%   other_addresser_on_a_processing_issue           addresser -> other_addresser
+%   data_subject_addresser_on_a_processing_issue    addresser -> data_subject
+%   issue_outside_processing                        issue -> false
+%   issue_unsure_with_supervisory_authority         issue -> unsure (referral)
+%   issue_unsure_without_addresser                  issue unsure, addresser absent
+%   scope_not_settled_in_the_scope_order            requirement -> not_reached
+%   exempt_under_article_27_2_a                     requirement -> exempt_art27_2_a
+%   representative_not_designated                   designated -> false
+%   scope_answer_missing                            requirement absent
+%   designation_stated_as_unsure                    designated -> unsure (input problem)
+% Drafter's reading, not a lawyer's. Not lawyer-reviewed. Not legal advice.
+% =====================================================================
+
+:- module(fixtures, [
+    gdpr_representative_in_the_union_subject/1,
+    gdpr_representative_in_the_union_profile_for/2,
+    gdpr_representative_in_the_union_assess/2
+]).
+
+:- use_module(eu/data_protection/gdpr_representative_in_the_union/gdpr_representative_in_the_union, [decide_gdpr_representative_in_the_union/2]).
+
+% ---- Subject registry ------------------------------------------------
+gdpr_representative_in_the_union_subject(representative_meeting_article_27).
+gdpr_representative_in_the_union_subject(representative_outside_the_data_subject_states).
+gdpr_representative_in_the_union_subject(representative_in_no_member_state).
+gdpr_representative_in_the_union_subject(mandate_without_data_subjects).
+gdpr_representative_in_the_union_subject(mandate_unsure_on_all_issues).
+gdpr_representative_in_the_union_subject(other_addresser_on_a_processing_issue).
+gdpr_representative_in_the_union_subject(data_subject_addresser_on_a_processing_issue).
+gdpr_representative_in_the_union_subject(issue_outside_processing).
+gdpr_representative_in_the_union_subject(issue_unsure_with_supervisory_authority).
+gdpr_representative_in_the_union_subject(issue_unsure_without_addresser).
+gdpr_representative_in_the_union_subject(scope_not_settled_in_the_scope_order).
+gdpr_representative_in_the_union_subject(exempt_under_article_27_2_a).
+gdpr_representative_in_the_union_subject(representative_not_designated).
+gdpr_representative_in_the_union_subject(scope_answer_missing).
+gdpr_representative_in_the_union_subject(designation_stated_as_unsure).
+
+% ---- Profiles --------------------------------------------------------
+% Every check met: the positive case of every route.
+gdpr_representative_in_the_union_profile_for(representative_meeting_article_27, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Near miss of Art 27(3): established in a Member State, but not one of the data subjects'.
+gdpr_representative_in_the_union_profile_for(representative_outside_the_data_subject_states, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, malta),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Art 27(3): established in no Member State at all (reading (5)).
+gdpr_representative_in_the_union_profile_for(representative_in_no_member_state, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, not_in_a_member_state),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Near miss of Art 27(4): the mandate does not let data subjects address the representative.
+gdpr_representative_in_the_union_profile_for(mandate_without_data_subjects, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, false),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Art 27(4): whether the mandate reaches all issues related to processing is unsure.
+gdpr_representative_in_the_union_profile_for(mandate_unsure_on_all_issues, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, unsure),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Near miss of a named addresser: someone Art 27(4) neither names nor excludes.
+gdpr_representative_in_the_union_profile_for(other_addresser_on_a_processing_issue, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, other_addresser)
+]).
+
+% Art 27(4): a data subject is a named addresser.
+gdpr_representative_in_the_union_profile_for(data_subject_addresser_on_a_processing_issue, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, data_subject)
+]).
+
+% Near miss of a processing issue: the issue is not related to processing.
+gdpr_representative_in_the_union_profile_for(issue_outside_processing, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, false),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Art 27(4): whether the issue is related to processing is unsure; the addresser is known.
+gdpr_representative_in_the_union_profile_for(issue_unsure_with_supervisory_authority, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, unsure),
+    attribute(addresser, supervisory_authority)
+]).
+
+gdpr_representative_in_the_union_profile_for(issue_unsure_without_addresser, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, unsure)
+]).
+
+% Near miss of required: the scope question was not settled in the scope order.
+gdpr_representative_in_the_union_profile_for(scope_not_settled_in_the_scope_order, [
+    attribute(representative_requirement, not_reached),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Near miss of required: Art 27(2)(a) exempts, so no representative is owed.
+gdpr_representative_in_the_union_profile_for(exempt_under_article_27_2_a, [
+    attribute(representative_requirement, exempt_art27_2_a),
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% Near miss of a designated representative: none was designated.
+gdpr_representative_in_the_union_profile_for(representative_not_designated, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, false),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% The scope answer is absent: every query names it.
+gdpr_representative_in_the_union_profile_for(scope_answer_missing, [
+    attribute(representative_designated, true),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% A crisp key given unsure is an input problem, before anything else.
+gdpr_representative_in_the_union_profile_for(designation_stated_as_unsure, [
+    attribute(representative_requirement, required),
+    attribute(representative_designated, unsure),
+    attribute(representative_member_state, ireland),
+    attribute(data_subject_member_states, [france, ireland]),
+    attribute(mandate_covers_supervisory_authorities, true),
+    attribute(mandate_covers_data_subjects, true),
+    attribute(mandate_covers_all_issues_related_to_processing, true),
+    attribute(issue_related_to_processing, true),
+    attribute(addresser, supervisory_authority)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+gdpr_representative_in_the_union_assess(Subject, Result) :-
+    gdpr_representative_in_the_union_profile_for(Subject, Profile),
+    decide_gdpr_representative_in_the_union(Profile, Result).
+
+% ---- tests --------------------------------------------------------------
+test(every_subject_has_one_profile) :-
+    findall(Subject, gdpr_representative_in_the_union_subject(Subject), Subjects),
+    findall(Subject, gdpr_representative_in_the_union_profile_for(Subject, _), ProfiledSubjects),
+    msort(Subjects, SortedSubjects),
+    msort(ProfiledSubjects, SortedProfiledSubjects),
+    SortedSubjects == SortedProfiledSubjects.
+test(every_subject_is_assessed_once) :-
+    findall(Subject-Verdict, gdpr_representative_in_the_union_assess(Subject, Verdict), Assessed),
+    length(Assessed, 15).
+
+:- end_module(fixtures).

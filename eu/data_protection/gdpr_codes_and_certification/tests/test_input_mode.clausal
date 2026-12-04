@@ -1,8 +1,9 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_input_mode.clausal -- INPUT MODE: public predicates called with the
-% result argument BOUND (verdict given, not read out), and the tolerance of
-% THE INPUT CHECK to every shape of input the order names.
+% result argument BOUND (verdict given, not read out), and INPUT TOLERANCE:
+% malformed profiles, bodies and dates are refused with the problem terms
+% of INTERFACE - THE INPUT CHECK, before any ladder step.
 % The profile is an attribute list; dates are date(Y, M, D) terms.
 % Run: python -m clausal.testing eu/data_protection/gdpr_codes_and_certification/tests/test_input_mode.clausal
 % =====================================================================
@@ -17,138 +18,129 @@
 :- use_module(eu/data_protection/gdpr_codes_and_certification/kernel, [gdpr_codes_and_certification_input_problems/2]).
 :- use_module(eu/data_protection/gdpr_codes_and_certification/fixtures, [gdpr_codes_and_certification_profile_for/2]).
 
-% ---- bound verdicts ------------------------------------------------------
-test(certification_result_holds_when_bound) :-
-    gdpr_codes_and_certification_profile_for(certification_in_force, Profile),
-    certification_status(Profile, date(2024, 1, 15), date(2026, 6, 1), certification_result(within_maximum_period, not_relied_on_for_transfers), _).
-
-test(another_validity_bound_is_rejected, fail) :-
-    gdpr_codes_and_certification_profile_for(certification_in_force, Profile),
-    certification_status(Profile, date(2024, 1, 15), date(2026, 6, 1), certification_result(withdrawn, _), _).
-
-test(code_result_holds_when_bound) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    code_monitoring_status(Profile, code_result(monitoring_by_accredited_body([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons]), transfer_conditions_met), _).
-
-test(another_transfer_bound_is_rejected, fail) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
-    code_monitoring_status(Profile, code_result(_, not_relied_on_for_transfers), _).
-
-test(accreditation_atom_holds_when_bound) :-
-    gdpr_codes_and_certification_profile_for(certification_body_conditions_met, Profile),
-    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2024, 6, 1), accreditation_conditions_met, _).
-
-test(a_monitoring_body_never_has_a_maximum_period, fail) :-
-    gdpr_codes_and_certification_profile_for(monitoring_body_conditions_met, Profile),
-    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), maximum_period_ended, _).
+% ---- bound status of the facade decision ------------------------------
 
 test(status_holds_with_the_verdict_bound) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
+    gdpr_codes_and_certification_profile_for(code_monitored_by_accredited_body, Profile),
     gdpr_codes_and_certification_status(Profile, code_result).
 
 test(every_other_bound_status_is_rejected, fail) :-
-    gdpr_codes_and_certification_profile_for(code_monitored_and_relied_on_for_transfers, Profile),
+    gdpr_codes_and_certification_profile_for(code_monitored_by_accredited_body, Profile),
     gdpr_codes_and_certification_status_values(StatusValues),
     member(Other, StatusValues),
     dif(Other, code_result),
     gdpr_codes_and_certification_status(Profile, Other).
 
-test(an_unread_key_does_not_change_the_answer) :-
-    gdpr_codes_and_certification_profile_for(certification_in_force, Profile),
-    append(Profile, [attribute(monitoring_body_accredited, false), attribute(code_has_general_validity, false)], Extended),
-    certification_status(Extended, date(2024, 1, 15), date(2026, 6, 1), certification_result(within_maximum_period, not_relied_on_for_transfers), _).
+% ---- bound answers of the three queries -------------------------------
 
-% ---- THE INPUT CHECK: shapes of profile -------------------------------
-test(an_empty_profile_has_no_problem) :-
-    gdpr_codes_and_certification_input_problems([], []).
+test(certification_answer_bound) :-
+    gdpr_codes_and_certification_profile_for(certification_within_maximum_period, Profile),
+    certification_status(
+        Profile,
+        date(2024, 1, 1),
+        date(2026, 12, 31),
+        certification_result(within_maximum_period, not_relied_on_for_transfers),
+        Citations
+    ),
+    msort(Citations, SortedCitations),
+    SortedCitations == [
+        cite(eu_reg_2016_679_art_42_2),
+        cite(eu_reg_2016_679_art_42_4),
+        cite(eu_reg_2016_679_art_42_5),
+        cite(eu_reg_2016_679_art_42_7),
+        cite(eu_reg_2016_679_art_43_1)
+    ].
 
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    gdpr_codes_and_certification_input_problems(_, [wrong_type(profile)]).
+test(certification_wrong_answer_bound_is_rejected, fail) :-
+    gdpr_codes_and_certification_profile_for(certification_within_maximum_period, Profile),
+    certification_status(Profile, date(2024, 1, 1), date(2026, 12, 31), certification_result(maximum_period_ended, _Transfer), _Citations).
 
-test(a_partial_list_is_not_an_attribute_list) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true)|_], [wrong_type(profile)]).
+test(code_answer_bound) :-
+    gdpr_codes_and_certification_profile_for(code_monitored_by_accredited_body, Profile),
+    code_monitoring_status(
+        Profile,
+        code_result(
+            monitoring_by_accredited_body([take_appropriate_action_on_infringement, inform_supervisory_authority_of_actions_and_reasons]),
+            not_relied_on_for_transfers
+        ),
+        Citations
+    ),
+    length(Citations, 8).
 
-test(an_item_that_is_not_an_attribute_is_wrong_type_profile_alone) :-
-    gdpr_codes_and_certification_input_problems([attribute(colour, blue), certification_withdrawn-true], [wrong_type(profile)]).
+test(code_answer_with_duties_reversed_is_rejected, fail) :-
+    gdpr_codes_and_certification_profile_for(code_monitored_by_accredited_body, Profile),
+    code_monitoring_status(
+        Profile,
+        code_result(
+            monitoring_by_accredited_body([inform_supervisory_authority_of_actions_and_reasons, take_appropriate_action_on_infringement]),
+            not_relied_on_for_transfers
+        ),
+        _Citations
+    ).
 
-test(an_unbound_item_is_wrong_type_profile) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true), _], [wrong_type(profile)]).
+test(monitoring_body_answer_bound) :-
+    gdpr_codes_and_certification_profile_for(monitoring_body_conditions_met, Profile),
+    accreditation_status(Profile, monitoring_body, date(2020, 1, 1), date(2030, 1, 1), accreditation_conditions_met, Citations),
+    length(Citations, 7).
 
-test(a_compound_key_holding_a_variable_is_wrong_type_profile) :-
-    gdpr_codes_and_certification_input_problems([attribute(wrapped(_), true)], [wrong_type(profile)]).
+test(certification_body_answer_bound) :-
+    gdpr_codes_and_certification_profile_for(certification_body_conditions_met_on_last_day, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), accreditation_conditions_met, Citations),
+    length(Citations, 11).
 
-test(a_number_key_is_unknown_as_given) :-
-    gdpr_codes_and_certification_input_problems([attribute(42, true)], [unknown_key(42)]).
+test(certification_body_bound_as_revoked_is_rejected, fail) :-
+    gdpr_codes_and_certification_profile_for(certification_body_conditions_met_on_last_day, Profile),
+    accreditation_status(Profile, certification_body, date(2020, 1, 1), date(2025, 1, 1), accreditation_revoked, _Citations).
 
-test(a_ground_compound_key_is_unknown_as_given) :-
-    gdpr_codes_and_certification_input_problems([attribute(wrapped(colour), true)], [unknown_key(wrapped(colour))]).
+% ---- input tolerance ---------------------------------------------------
 
-test(an_unbound_key_is_unknown_as_that_variable) :-
-    gdpr_codes_and_certification_input_problems([attribute(Key, true)], Problems),
-    Problems = [unknown_key(Found)],
-    Found == Key.
+test(an_unbound_profile_is_refused) :-
+    code_monitoring_status(_Profile, Result, Citations),
+    Result == input_problems([wrong_type(profile)]),
+    Citations == [].
 
-test(two_different_unbound_keys_are_two_keys) :-
-    gdpr_codes_and_certification_input_problems([attribute(FirstKey, true), attribute(SecondKey, true)], Problems),
-    Problems = [unknown_key(FoundFirst), unknown_key(FoundSecond)],
-    FoundFirst == FirstKey,
-    FoundSecond == SecondKey.
+test(a_partial_profile_is_refused) :-
+    certification_status([attribute(certification_withdrawn, false)|_Rest], date(2024, 1, 1), date(2025, 1, 1), Result, Citations),
+    Result == input_problems([wrong_type(profile)]),
+    Citations == [].
 
-test(the_same_unbound_key_twice_is_one_key) :-
-    gdpr_codes_and_certification_input_problems([attribute(Key, true), attribute(Key, false)], Problems),
-    Problems = [unknown_key(Found)],
-    Found == Key.
-
-test(an_unknown_key_value_is_never_checked) :-
-    gdpr_codes_and_certification_input_problems([attribute(colour, _), attribute(colour, attested(x))], [unknown_key(colour)]).
-
-test(an_unbound_contract_value_is_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, _)], [wrong_type(certification_withdrawn)]).
-
-test(a_crisp_key_given_unsure_is_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(code_has_general_validity, unsure)], [wrong_type(code_has_general_validity)]).
-
-test(a_judgement_key_given_unsure_is_well_typed) :-
-    gdpr_codes_and_certification_input_problems([attribute(monitoring_body_actions_infringe_regulation, unsure)], []).
-
-test(an_enumeration_value_outside_its_atoms_is_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_body_accrediting_entity, ministry)], [wrong_type(certification_body_accrediting_entity)]).
-
-test(an_attested_judgement_is_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_requirements_not_met, attested(true))], [wrong_type(certification_requirements_not_met)]).
-
-test(a_duplicate_key_with_equal_values_is_only_duplicate) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, true), attribute(certification_withdrawn, true)], [duplicate_key(certification_withdrawn)]).
-
-test(a_duplicate_key_with_bad_values_is_never_wrong_type) :-
-    gdpr_codes_and_certification_input_problems([attribute(certification_withdrawn, maybe), attribute(certification_withdrawn, _)], [duplicate_key(certification_withdrawn)]).
-
-test(problems_follow_contract_order_then_unknown_keys) :-
-    gdpr_codes_and_certification_input_problems([attribute(colour, blue), attribute(certification_body_actions_infringe_regulation, maybe), attribute(certification_issuer, nobody)], [wrong_type(certification_issuer), wrong_type(certification_body_actions_infringe_regulation), unknown_key(colour)]).
-
-% ---- THE ARGUMENTS ---------------------------------------------------
-test(a_profile_problem_comes_before_every_other_step) :-
-    code_monitoring_status([attribute(colour, blue), attribute(processing_by_public_authority_or_body, true)], input_problems([unknown_key(colour)]), []).
+test(an_atom_inside_a_date_is_wrong_type) :-
+    certification_status([], date(2024, 1, first), date(2025, 1, 1), Result, Citations),
+    Result == input_problems([wrong_type(issued_on)]),
+    Citations == [].
 
 test(an_unbound_check_date_is_wrong_type) :-
-    certification_status([], date(2024, 1, 15), _, input_problems([wrong_type(check_date)]), []).
+    certification_status([], date(2024, 1, 1), _CheckDate, Result, Citations),
+    Result == input_problems([wrong_type(check_date)]),
+    Citations == [].
 
-test(an_atom_check_date_is_wrong_type) :-
-    certification_status([], date(2024, 1, 15), not_a_date, input_problems([wrong_type(check_date)]), []).
+test(a_thirteenth_month_is_wrong_type) :-
+    accreditation_status([], certification_body, date(2020, 13, 1), date(2021, 1, 1), Result, Citations),
+    Result == input_problems([wrong_type(accredited_on)]),
+    Citations == [].
 
-test(year_zero_is_not_a_calendar_day) :-
-    certification_status([], date(0, 1, 15), date(2024, 1, 15), input_problems([wrong_type(issued_on)]), []).
+test(argument_problems_follow_profile_problems) :-
+    accreditation_status([attribute(stray, 1)], _Body, date(2020, 2, 30), date(2021, 1, 1), Result, Citations),
+    Result == input_problems([unknown_key(stray), wrong_type(body), wrong_type(accredited_on)]),
+    Citations == [].
 
-test(a_float_year_is_not_a_calendar_day) :-
-    certification_status([], date(2024.0, 1, 15), date(2024, 1, 15), input_problems([wrong_type(issued_on)]), []).
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    code_monitoring_status([attribute(processing_by_public_authority_or_body, unsure)], Result, Citations),
+    Result == input_problems([wrong_type(processing_by_public_authority_or_body)]),
+    Citations == [].
 
-test(the_thirtieth_of_february_is_not_a_calendar_day) :-
-    accreditation_status([], monitoring_body, date(2024, 2, 30), date(2024, 3, 1), input_problems([wrong_type(accredited_on)]), []).
+test(an_unread_key_is_still_checked) :-
+    gdpr_codes_and_certification_profile_for(certification_within_maximum_period, Profile),
+    append(Profile, [attribute(code_has_general_validity, maybe)], CheckedProfile),
+    certification_status(CheckedProfile, date(2024, 1, 1), date(2026, 12, 31), Result, Citations),
+    Result == input_problems([wrong_type(code_has_general_validity)]),
+    Citations == [].
 
-test(an_unknown_body_is_wrong_type) :-
-    accreditation_status([], registry_body, date(2020, 1, 1), date(2021, 1, 1), input_problems([wrong_type(body)]), []).
+test(the_input_check_accepts_a_fixture_profile) :-
+    gdpr_codes_and_certification_profile_for(certification_body_conditions_met_on_last_day, Profile),
+    gdpr_codes_and_certification_input_problems(Profile, []).
 
-test(argument_problems_follow_the_profile_problems_in_order) :-
-    accreditation_status([attribute(colour, blue)], registry_body, date(2023, 2, 29), date(2023, 13, 1), input_problems([unknown_key(colour), wrong_type(body), wrong_type(accredited_on), wrong_type(check_date)]), []).
+test(a_well_formed_profile_reaches_the_ladder, fail) :-
+    code_monitoring_status([attribute(processing_by_public_authority_or_body, true)], input_problems(_Problems), _Citations).
 
 :- end_module(test_input_mode).

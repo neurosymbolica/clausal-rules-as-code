@@ -1,160 +1,157 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_properties.clausal -- structural PROPERTIES over the subject set.
-% Totality and determinism: every subject yields exactly one answer for
-% every query and every argument atom (COUNTING: a correct answer yielded
-% twice is a refutation). Shape: a final atom carries a non-empty set-like
-% citation list of recorded keys; a status compound carries [].
-% Domain invariant: before 2 December 2027 every status query answers
-% not_applicable_on_date whatever the profile.
+% Totality: every registered subject yields a verdict. Determinism: exactly
+% one. Shape: a final answer carries citations, a not-final answer none.
+% Citation completeness: every cited key is recorded in citations.clausal.
+% Domain invariants: before 2 December 2027 every status query answers
+% not_applicable_on_date (or an input problem); the secure-section lists of
+% Art 49(4) are subsequences of their Annex lists.
 % Run: python -m clausal.testing eu/ai_act/conformity_marking_registration/tests/test_properties.clausal
 % =====================================================================
 :- module(test_properties, []).
 :- use_module(eu/ai_act/conformity_marking_registration/conformity_marking_registration, [
-    conformity_assessment_procedure/4,
-    annex_vii_notified_body/4,
-    new_conformity_assessment_status/4,
-    declaration_of_conformity_status/4,
-    declaration_keeping_status/4,
-    ce_marking_status/5,
-    registration_status/5,
-    listed_items/3,
-    decide_conformity_marking_registration/2
+    decide_conformity_marking_registration/2,
+    conformity_marking_registration_status/2,
+    conformity_marking_registration_status_values/1,
+    listed_items/3
 ]).
-:- use_module(eu/ai_act/conformity_marking_registration/citations, [citation/2]).
 :- use_module(eu/ai_act/conformity_marking_registration/fixtures, [
     conformity_marking_registration_subject/1,
     conformity_marking_registration_profile_for/2
 ]).
-
-subject_case(Subject, Profile, AssessmentDate) :-
-    conformity_marking_registration_profile_for(Subject, assessment(Profile, AssessmentDate)).
-
-query_descriptor(conformity_assessment_procedure).
-query_descriptor(annex_vii_notified_body).
-query_descriptor(new_conformity_assessment_status).
-query_descriptor(declaration_of_conformity_status).
-query_descriptor(ce_marking(digital_ce_marking)).
-query_descriptor(ce_marking(ce_marking_affixed_to_the_system)).
-query_descriptor(ce_marking(ce_marking_affixed_to_the_packaging_or_accompanying_documentation)).
-query_descriptor(ce_marking(identification_number_of_the_notified_body)).
-query_descriptor(ce_marking(indication_of_the_other_union_law)).
-query_descriptor(registration(provider)).
-query_descriptor(registration(deployer)).
-
-ask(conformity_assessment_procedure, Profile, AssessmentDate, Result, Citations) :-
-    conformity_assessment_procedure(Profile, AssessmentDate, Result, Citations).
-ask(annex_vii_notified_body, Profile, AssessmentDate, Result, Citations) :-
-    annex_vii_notified_body(Profile, AssessmentDate, Result, Citations).
-ask(new_conformity_assessment_status, Profile, AssessmentDate, Result, Citations) :-
-    new_conformity_assessment_status(Profile, AssessmentDate, Result, Citations).
-ask(declaration_of_conformity_status, Profile, AssessmentDate, Result, Citations) :-
-    declaration_of_conformity_status(Profile, AssessmentDate, Result, Citations).
-ask(ce_marking(Element), Profile, AssessmentDate, Result, Citations) :-
-    ce_marking_status(Profile, Element, AssessmentDate, Result, Citations).
-ask(registration(Registrant), Profile, AssessmentDate, Result, Citations) :-
-    registration_status(Profile, Registrant, AssessmentDate, Result, Citations).
-
-subject_descriptor(Subject, Descriptor) :-
-    conformity_marking_registration_subject(Subject),
-    query_descriptor(Descriptor).
-
-all_pairs(Pairs) :-
-    findall(Subject-Descriptor, subject_descriptor(Subject, Descriptor), Pairs).
-
-single_answer(Subject-Descriptor) :-
-    subject_case(Subject, Profile, AssessmentDate),
-    findall(Result-Citations, ask(Descriptor, Profile, AssessmentDate, Result, Citations), Answers),
-    length(Answers, 1).
-
-well_shaped(Subject-Descriptor) :-
-    subject_case(Subject, Profile, AssessmentDate),
-    ask(Descriptor, Profile, AssessmentDate, Result, Citations),
-    shape_ok(Result, Citations).
-
-shape_ok(Result, [_|_]) :-
-    atom(Result).
-shape_ok(indeterminate([Key]), []) :-
-    atom(Key).
-shape_ok(needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)]), []) :-
-    atom(Key),
-    atom(Citation),
-    is_list(Pairs).
-shape_ok(input_problems([_|_]), []).
-
-citations_recorded_and_distinct(Subject-Descriptor) :-
-    subject_case(Subject, Profile, AssessmentDate),
-    ask(Descriptor, Profile, AssessmentDate, _, Citations),
-    maplist(recorded_citation, Citations),
-    sort(Citations, Distinct),
-    length(Citations, Count),
-    length(Distinct, Count).
-
-recorded_citation(cite(Key)) :-
-    citation(Key, _).
-
-early_answer(Subject-Descriptor) :-
-    subject_case(Subject, Profile, _),
-    ask(Descriptor, Profile, date(2027, 12, 1), Result, Citations),
-    Result == not_applicable_on_date,
-    msort(Citations, [cite(eu_reg_2024_1689_art_113), cite(eu_reg_2024_1689_art_113_c), cite(eu_reg_2024_1689_art_113_c_i)]).
+:- use_module(eu/ai_act/conformity_marking_registration/citations, [citation/2]).
 
 subject_classifies(Subject) :-
     conformity_marking_registration_subject(Subject),
-    conformity_marking_registration_profile_for(Subject, AssessmentCase),
-    decide_conformity_marking_registration(AssessmentCase, _Verdict).
+    conformity_marking_registration_profile_for(Subject, Request),
+    decide_conformity_marking_registration(Request, _Verdict).
 
-item_list_name(annex_vi_internal_control, 3).
-item_list_name(annex_vii_quality_management_system_application, 6).
-item_list_name(annex_vii_technical_documentation_application, 3).
-item_list_name(annex_viii_section_a, 13).
-item_list_name(annex_viii_section_b, 7).
-item_list_name(annex_viii_section_c, 5).
-item_list_name(annex_ix, 5).
-item_list_name(annex_viii_section_a_secure_section, 7).
-item_list_name(annex_viii_section_b_secure_section, 6).
-item_list_name(annex_viii_section_c_secure_section, 3).
-item_list_name(annex_ix_secure_section, 4).
-
-list_has_one_answer_of_its_length(ItemList-Length) :-
-    findall(Items-Citations, listed_items(ItemList, Items, Citations), [Items-[_|_]]),
-    length(Items, Length).
+all_subjects(SubjectSet) :-
+    findall(Subject, conformity_marking_registration_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet).
 
 % sort/2 collapses a subject that classifies more than once.
 test(totality_every_subject_classifies) :-
-    findall(Subject, conformity_marking_registration_subject(Subject), Subjects),
-    sort(Subjects, SubjectSet),
+    all_subjects(SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 
-test(determinism_every_query_on_every_subject_has_exactly_one_answer) :-
-    all_pairs(Pairs),
-    Pairs = [_|_],
-    maplist(single_answer, Pairs).
+one_verdict(Subject) :-
+    conformity_marking_registration_profile_for(Subject, Request),
+    findall(Verdict, decide_conformity_marking_registration(Request, Verdict), Verdicts),
+    length(Verdicts, 1).
 
-test(every_answer_has_the_contract_shape) :-
-    all_pairs(Pairs),
-    maplist(well_shaped, Pairs).
+test(determinism_every_subject_has_exactly_one_verdict) :-
+    all_subjects(SubjectSet),
+    maplist(one_verdict, SubjectSet).
 
-test(every_citation_is_recorded_and_written_once) :-
-    all_pairs(Pairs),
-    maplist(citations_recorded_and_distinct, Pairs).
+% well_shaped(Status, Citations): a final answer has citations, a not-final none.
+well_shaped(Status, [_|_]) :-
+    atom(Status),
+    conformity_marking_registration_status_values(StatusValues),
+    member(Status, StatusValues).
+well_shaped([FirstItem|Items], [_|_]) :-
+    is_list([FirstItem|Items]).
+well_shaped(indeterminate([MissingKey]), []) :-
+    atom(MissingKey).
+well_shaped(needs_legal_review(open_textured(Judgement, cite(Referral)), [inputs_relied_on(Pairs)]), []) :-
+    atom(Judgement),
+    atom(Referral),
+    is_list(Pairs).
+well_shaped(input_problems([FirstProblem|Problems]), []) :-
+    is_list([FirstProblem|Problems]).
 
-test(before_2_december_2027_nothing_applies_to_any_subject) :-
-    all_pairs(Pairs),
-    maplist(early_answer, Pairs).
+subject_well_shaped(Subject) :-
+    conformity_marking_registration_profile_for(Subject, Request),
+    decide_conformity_marking_registration(Request, conformity_marking_registration_verdict(Status, Citations)),
+    well_shaped(Status, Citations).
 
-test(every_item_list_has_one_answer_of_its_length) :-
-    findall(ItemList-Length, item_list_name(ItemList, Length), Lists),
-    length(Lists, 11),
-    maplist(list_has_one_answer_of_its_length, Lists).
+test(every_verdict_has_its_shape) :-
+    all_subjects(SubjectSet),
+    maplist(subject_well_shaped, SubjectSet).
 
-test(the_keeping_status_has_one_answer) :-
-    findall(Result-Citations, declaration_keeping_status(date(2028, 2, 29), date(2038, 2, 28), Result, Citations), Answers),
-    Answers == [declaration_to_be_kept-[cite(eu_reg_2024_1689_art_47_1)]].
+recorded_citation(cite(CitationKey)) :-
+    citation(CitationKey, _).
 
-test(the_input_problem_answer_has_one_solution) :-
-    findall(Result-Citations, registration_status(colour, provider, date(2029, 1, 1), Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(profile)])-[]].
+subject_citations_recorded(Subject) :-
+    conformity_marking_registration_profile_for(Subject, Request),
+    decide_conformity_marking_registration(Request, conformity_marking_registration_verdict(_, Citations)),
+    maplist(recorded_citation, Citations).
+
+test(citation_completeness_every_cited_key_is_recorded) :-
+    all_subjects(SubjectSet),
+    maplist(subject_citations_recorded, SubjectSet).
+
+subject_citations_distinct(Subject) :-
+    conformity_marking_registration_profile_for(Subject, Request),
+    decide_conformity_marking_registration(Request, conformity_marking_registration_verdict(_, Citations)),
+    sort(Citations, CitationSet),
+    length(Citations, CitationCount),
+    length(CitationSet, CitationCount).
+
+test(every_citation_list_is_set_like) :-
+    all_subjects(SubjectSet),
+    maplist(subject_citations_distinct, SubjectSet).
+
+% ---- before 2 December 2027 nothing applies yet (reading (3)) ---------------
+early_request(conformity_assessment_procedure(Profile, _), conformity_assessment_procedure(Profile, date(2027, 12, 1))).
+early_request(annex_vii_notified_body(Profile, _), annex_vii_notified_body(Profile, date(2027, 12, 1))).
+early_request(new_conformity_assessment_status(Profile, _), new_conformity_assessment_status(Profile, date(2027, 12, 1))).
+early_request(declaration_of_conformity_status(Profile, _), declaration_of_conformity_status(Profile, date(2027, 12, 1))).
+early_request(ce_marking_status(Profile, Element, _), ce_marking_status(Profile, Element, date(2027, 12, 1))).
+early_request(registration_status(Profile, Registrant, _), registration_status(Profile, Registrant, date(2027, 12, 1))).
+
+early_status_allowed(not_applicable_on_date).
+early_status_allowed(input_problems([_|_])).
+
+early_status_of(EarlyRequest) :-
+    conformity_marking_registration_status(EarlyRequest, Status),
+    early_status_allowed(Status).
+
+test(every_status_query_waits_for_the_classification_day) :-
+    findall(EarlyRequest,
+            ( conformity_marking_registration_subject(Subject),
+              conformity_marking_registration_profile_for(Subject, Request),
+              early_request(Request, EarlyRequest) ),
+            EarlyRequests),
+    EarlyRequests = [_, _|_],
+    maplist(early_status_of, EarlyRequests).
+
+% ---- the secure-section lists of Art 49(4) -----------------------------------
+subsequence([], _).
+subsequence([Element|Elements], [Element|Others]) :-
+    subsequence(Elements, Others).
+subsequence([Element|Elements], [Other|Others]) :-
+    dif(Element, Other),
+    subsequence([Element|Elements], Others).
+
+secure_list_of(annex_viii_section_a_secure_section, annex_viii_section_a).
+secure_list_of(annex_viii_section_b_secure_section, annex_viii_section_b).
+secure_list_of(annex_viii_section_c_secure_section, annex_viii_section_c).
+secure_list_of(annex_ix_secure_section, annex_ix).
+
+secure_list_within(SecureList-FullList) :-
+    listed_items(SecureList, SecureItems, _),
+    listed_items(FullList, FullItems, _),
+    subsequence(SecureItems, FullItems).
+
+test(every_secure_section_list_keeps_the_annex_order) :-
+    findall(SecureList-FullList, secure_list_of(SecureList, FullList), ListPairs),
+    length(ListPairs, 4),
+    maplist(secure_list_within, ListPairs).
+
+items_distinct(ItemList) :-
+    listed_items(ItemList, Items, _),
+    sort(Items, ItemSet),
+    length(Items, ItemCount),
+    length(ItemSet, ItemCount).
+
+test(no_list_names_an_item_twice) :-
+    maplist(items_distinct, [annex_vi_internal_control, annex_vii_quality_management_system_application,
+                             annex_vii_technical_documentation_application, annex_viii_section_a,
+                             annex_viii_section_b, annex_viii_section_c, annex_ix,
+                             annex_viii_section_a_secure_section, annex_viii_section_b_secure_section,
+                             annex_viii_section_c_secure_section, annex_ix_secure_section]).
 
 :- end_module(test_properties).

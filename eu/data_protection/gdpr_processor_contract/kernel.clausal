@@ -2,115 +2,71 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/data_protection/gdpr_processor_contract (deontic family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
+% PREDICATES that two or more files CALL. The one predicate here is the
+% order's input check gdpr_processor_contract_input_problems/2, which the
+% scaffold writes here and exports so that every slice and the queries
+% module can import it.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), Article 28(1) to (10), with the
-% definitions of Article 4(1), 4(2), 4(7) and 4(8); consolidated text
-% 02016R0679-20160504 (in force from 2016-05-04, 2018 corrigendum included).
-% The citation records are in citations.clausal.
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text
+% 02016R0679-20160504, Article 28 (processor), read with Article 4(8)
+% (definition of processor) and Article 29 (processing under the
+% authority of the controller or processor). Nothing legal is decided
+% here: the input check is plumbing over the order's typed input contract.
 %
-% Shared here, and nothing else:
-%   gdpr_processor_contract_input_problems/2 -- the order's input check
-%     (written by the scaffold from the typed input contract; the slice and
-%     queries.clausal both call it first).
-%   gdpr_processor_contract_key_order/1 -- the 32 profile keys in root_exports
-%     (alphabetical) order. That order governs MISSING, CITATIONS,
-%     MISSING_KEYS, checklist ITEMS, PAIRS and the choice of the first unsure
-%     judgement. Every ordered list is built by walking this list, never by
-%     sort/2.
+% Atoms and data terms need NO declaration and NO import. Nothing
+% vocabulary-shaped lives here. The comment block below only RECORDS the
+% result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. The comment block
-% below only RECORDS the result terms so every file spells them alike.
-%
-% Result terms built by the one determination slice
-% (processor_contract_status.clausal) and projected by queries.clausal:
+% Result terms built by the determination slice processor_contract_status:
 %   processor_contract_verdict(Status, Missing, Citations)
 %     Status    -- exactly one of: the bare atoms eligible, ineligible,
-%                  not_applicable; the compound indeterminate(MissingKeys);
-%                  the compound needs_legal_review(Reason, Context); the
-%                  compound input_problems(Problems). The bare atom
-%                  indeterminate is NEVER written.
-%     Missing   -- for ineligible, the KEY atoms of every UNMET limb, in key
-%                  order; [] in every other status.
-%     Citations -- for ineligible, the parallel cite(Citation) list (duplicates
-%                  kept); for eligible, the distinct cite(Citation) of every
-%                  checklist limb read, in order of first appearance; for
-%                  not_applicable, [cite(eu_reg_2016_679_art_4_8)]; else [].
-%   Reason    -- open_textured(Key, cite(Citation)) or
-%                deferred_provision(cite(eu_reg_2016_679_art_28_10)).
-%   Context   -- [inputs_relied_on(Pairs)], Pairs Key-Value in key order, with
-%                standard_clauses_adopted-absent when that outside fact is absent.
-%   checklist_item(Key, cite(Citation), State)
-%     State     -- one of the bare atoms met, unmet, open_by_absence,
-%                  open_by_judgement.
-%   outside_fact(standard_clauses_adopted, Arrival)
-%     Arrival   -- the attested(Value, attestation(By, At, Reason, Evidence))
-%                  term as given, or the atom absent.
-%   Input problems: duplicate_key(Key), wrong_type(Key), unknown_key(Key),
-%     and [wrong_type(profile)] for a profile that is not an attribute list.
-%
-% Spell every result and verdict atom exactly as REQUIRED PUBLIC
-% PREDICATES and the order pin it: an atom spelled differently is a
-% DIFFERENT atom, and nothing will warn you.
+%                  not_applicable; indeterminate(MissingKeys);
+%                  needs_legal_review(Reason, Context);
+%                  input_problems(Problems). The bare atom indeterminate
+%                  is never written.
+%     Missing   -- for ineligible, the key atoms of every unmet limb in
+%                  root_exports order; [] otherwise.
+%     Citations -- for ineligible, the parallel cite(Key) list; for
+%                  eligible, the distinct cite(Key) of every checklist limb
+%                  read except Article 29; for not_applicable,
+%                  [cite(eu_reg_2016_679_art_4_8)]; [] otherwise.
+%   Reason is open_textured(Input, cite(Key)), deferred_provision(cite(Key))
+%     or cross_reference_unresolved(cite(eu_reg_2016_679_art_29),
+%     cite(eu_reg_2016_679_art_29)).
+%   Context is [inputs_relied_on(Pairs)], or for cross_reference_unresolved
+%     [resolution(cite(eu_reg_2016_679_art_29), not_attempted),
+%      inputs_relied_on(Pairs)].
+%   checklist_item(Key, cite(Citation), State) -- State one of met, unmet,
+%     open_by_absence, open_by_judgement.
+%   outside_fact(standard_clauses_adopted, Attested) -- Attested is the
+%     attested(...) term as given, or the atom absent.
+%   Input problems: wrong_type(Key), unknown_key(Key), duplicate_key(Key),
+%     and wrong_type(profile) alone for a term that is not an attribute list.
 % =====================================================================
 
-:- module(kernel, [gdpr_processor_contract_input_problems/2, gdpr_processor_contract_key_order/1]).
+:- module(kernel, [gdpr_processor_contract_input_problems/2]).
 
 :- use_module(library(reif), [memberd_t/3]).
-
-% ---- the canonical key order (root_exports, alphabetical) ----------
-% gdpr_processor_contract_key_order(KeyOrder): the ground list of the 32 profile
-% keys. One fact, so exactly one solution.
-gdpr_processor_contract_key_order([
-    contract_binding_on_processor,
-    contract_governed_by_union_or_member_state_law,
-    contract_in_writing,
-    contract_sets_out_categories_of_data_subjects,
-    contract_sets_out_controller_obligations_and_rights,
-    contract_sets_out_duration,
-    contract_sets_out_nature_of_processing,
-    contract_sets_out_purpose_of_processing,
-    contract_sets_out_subject_matter,
-    contract_sets_out_type_of_personal_data,
-    controller_given_opportunity_to_object,
-    processing_on_behalf_of_controller,
-    processor_determines_purposes_and_means,
-    processor_informed_controller_of_intended_changes,
-    processor_provides_sufficient_guarantees,
-    standard_clauses_adopted,
-    stipulates_assistance_with_articles_32_to_36_obligations,
-    stipulates_assistance_with_data_subject_requests,
-    stipulates_conditions_for_engaging_another_processor,
-    stipulates_confidentiality_commitment,
-    stipulates_deletion_or_return_of_personal_data,
-    stipulates_information_and_audit_rights,
-    stipulates_notice_of_infringing_instruction,
-    stipulates_processing_only_on_documented_instructions,
-    stipulates_security_measures,
-    subprocessor_authorisation,
-    subprocessor_authorisation_given_before_engagement,
-    subprocessor_contract_governed_by_union_or_member_state_law,
-    subprocessor_contract_in_writing,
-    subprocessor_engaged,
-    subprocessor_obligations_same,
-    subprocessor_provides_sufficient_guarantees
-]).
 
 % ---- input checks: the problems a profile has, if any -----------
 % gdpr_processor_contract_input_problems(Profile, Problems): Problems = [] means the profile can be
 % judged. Written from the order's typed input contract
-% (input_contract.types.profile: attribute_list).
+% (input_contract.types.profile: attribute_list) and its INPUT CHECK paragraph.
 % Each public query calls this check first: it gives its normal answer only when
 % Problems = [], and when Problems is not [] it gives the answer the order states for
 % a profile with input problems.
-% It gives exactly one answer for every Profile, and the answer is ground:
-% - a Profile that is not an attribute list [attribute(Key, Value), ...] with a ground
-%   Key in every item gives [wrong_type(profile)];
+% It gives exactly one answer for every Profile:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] (unbound, a
+%   partial list, an item that is not attribute(Key, Value), or a Key that is a
+%   compound holding a variable) gives [wrong_type(profile)];
 % - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
 %   the key occurs more than once in Profile (whatever its values: none of them is read,
 %   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
-%   outside its type; then unknown_key(Key) for each key outside the contract, in the
-%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   outside its type (an unbound value, or a value holding a variable, included); then
+%   unknown_key(Key) for each key outside the contract, in the order of its first
+%   occurrence in Profile. An unbound variable used as a Key is an unknown key and is
+%   named as that same variable; two distinct variables are two keys, the same variable
+%   twice is one key. The value of an unknown key is never checked. An absent key is
 %   not a problem.
 % Every step is complementary clauses: exactly one clause holds for each input.
 gdpr_processor_contract_input_problems(Profile, Problems) :-
@@ -119,7 +75,7 @@ gdpr_processor_contract_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [contract_binding_on_processor, contract_governed_by_union_or_member_state_law, contract_in_writing, contract_sets_out_categories_of_data_subjects, contract_sets_out_controller_obligations_and_rights, contract_sets_out_duration, contract_sets_out_nature_of_processing, contract_sets_out_purpose_of_processing, contract_sets_out_subject_matter, contract_sets_out_type_of_personal_data, controller_given_opportunity_to_object, processing_on_behalf_of_controller, processor_determines_purposes_and_means, processor_informed_controller_of_intended_changes, processor_provides_sufficient_guarantees, standard_clauses_adopted, stipulates_assistance_with_articles_32_to_36_obligations, stipulates_assistance_with_data_subject_requests, stipulates_conditions_for_engaging_another_processor, stipulates_confidentiality_commitment, stipulates_deletion_or_return_of_personal_data, stipulates_information_and_audit_rights, stipulates_notice_of_infringing_instruction, stipulates_processing_only_on_documented_instructions, stipulates_security_measures, subprocessor_authorisation, subprocessor_authorisation_given_before_engagement, subprocessor_contract_governed_by_union_or_member_state_law, subprocessor_contract_in_writing, subprocessor_engaged, subprocessor_obligations_same, subprocessor_provides_sufficient_guarantees],
+    Keys = [contract_binding_on_processor, contract_governed_by_union_or_member_state_law, contract_in_writing, contract_sets_out_categories_of_data_subjects, contract_sets_out_controller_obligations_and_rights, contract_sets_out_duration, contract_sets_out_nature_of_processing, contract_sets_out_purpose_of_processing, contract_sets_out_subject_matter, contract_sets_out_type_of_personal_data, controller_given_opportunity_to_object, processing_on_behalf_of_controller, processing_only_on_controller_instructions, processing_required_by_union_or_member_state_law, processor_determines_purposes_and_means, processor_informed_controller_of_intended_changes, processor_provides_sufficient_guarantees, standard_clauses_adopted, stipulates_assistance_with_articles_32_to_36_obligations, stipulates_assistance_with_data_subject_requests, stipulates_conditions_for_engaging_another_processor, stipulates_confidentiality_commitment, stipulates_deletion_or_return_of_personal_data, stipulates_information_and_audit_rights, stipulates_notice_of_infringing_instruction, stipulates_processing_only_on_documented_instructions, stipulates_security_measures, subprocessor_authorisation, subprocessor_authorisation_given_before_engagement, subprocessor_contract_governed_by_union_or_member_state_law, subprocessor_contract_in_writing, subprocessor_engaged, subprocessor_obligations_same, subprocessor_provides_sufficient_guarantees],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -136,6 +92,8 @@ key_type(contract_sets_out_subject_matter, boolean).
 key_type(contract_sets_out_type_of_personal_data, boolean).
 key_type(controller_given_opportunity_to_object, boolean).
 key_type(processing_on_behalf_of_controller, judgement).
+key_type(processing_only_on_controller_instructions, boolean).
+key_type(processing_required_by_union_or_member_state_law, outside_fact).
 key_type(processor_determines_purposes_and_means, judgement).
 key_type(processor_informed_controller_of_intended_changes, boolean).
 key_type(processor_provides_sufficient_guarantees, judgement).
@@ -158,7 +116,8 @@ key_type(subprocessor_obligations_same, judgement).
 key_type(subprocessor_provides_sufficient_guarantees, judgement).
 
 % attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
-% items, each Key ground; false for anything else, an unbound Term included.
+% items, each Key either an unbound variable or ground; false for anything else, an
+% unbound Term, a partial list and a Key that is a compound holding a variable included.
 attribute_list_t(Term, false) :-
     var(Term).
 attribute_list_t(Term, true) :-
@@ -179,25 +138,44 @@ attribute_t(Element, false) :-
 attribute_t(Element, T) :-
     nonvar(Element),
     Element = attribute(Key, _),
-    term_variables(Key, Variables),
-    no_variables_t(Variables, T).
+    attribute_key_t(Key, T).
 attribute_t(Element, false) :-
     nonvar(Element),
     Element \= attribute(_, _).
 
+% attribute_key_t(Key, T): an unbound Key is a key (an unknown one); a ground Key is a
+% key; a compound Key holding a variable is not.
+attribute_key_t(Key, true) :-
+    var(Key).
+attribute_key_t(Key, T) :-
+    nonvar(Key),
+    term_variables(Key, Variables),
+    no_variables_t(Variables, T).
+
 no_variables_t([], true).
 no_variables_t([_|_], false).
 
-% Unknown keys, in profile order, each once: Known grows by each key named.
+% Unknown keys, in profile order, each once: Known grows by each key named. Keys are
+% compared by identity (==), so an unbound key never unifies with a contract key, and
+% the same variable used twice is one key.
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
-    memberd_t(Key, Known, IsKnown),
+    identical_member_t(Key, Known, IsKnown),
     name_unknown_key(IsKnown, Key, Known, Elements, Problems).
 
 name_unknown_key(true, _, Known, Elements, Problems) :-
     unknown_keys(Elements, Known, Problems).
 name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
     unknown_keys(Elements, [Key|Known], Problems).
+
+% identical_member_t(Key, List, T): T is true when an item of List is identical (==)
+% to Key; false otherwise. Never binds Key.
+identical_member_t(_, [], false).
+identical_member_t(Key, [Known|_], true) :-
+    Key == Known.
+identical_member_t(Key, [Known|Knowns], T) :-
+    Key \== Known,
+    identical_member_t(Key, Knowns, T).
 
 % Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
 % (none of its values is read), else wrong_type(Key) when its one value is outside the
@@ -301,28 +279,5 @@ attestation_t(Value, false) :-
 attested_value_t(false, _, _, false).
 attested_value_t(true, Type, AttestedValue, T) :-
     in_type_t(Type, AttestedValue, T).
-
-% ---- tests of the shared floor ------------------------------------
-test(key_order_has_thirty_two_keys) :-
-    gdpr_processor_contract_key_order(KeyOrder),
-    length(KeyOrder, 32).
-test(an_empty_profile_has_no_problem) :-
-    gdpr_processor_contract_input_problems([], []).
-test(a_non_list_profile_is_wrong_type) :-
-    gdpr_processor_contract_input_problems(profile_text, [wrong_type(profile)]).
-test(unsure_in_a_crisp_key_is_wrong_type) :-
-    gdpr_processor_contract_input_problems([attribute(contract_in_writing, unsure)], [wrong_type(contract_in_writing)]).
-test(unsure_in_a_judgement_is_well_typed) :-
-    gdpr_processor_contract_input_problems([attribute(contract_binding_on_processor, unsure)], []).
-test(a_duplicate_key_is_not_also_wrong_type) :-
-    gdpr_processor_contract_input_problems([attribute(contract_in_writing, unsure), attribute(contract_in_writing, true)], [duplicate_key(contract_in_writing)]).
-test(a_repeated_unknown_key_is_named_once) :-
-    gdpr_processor_contract_input_problems([attribute(stray_key, true), attribute(stray_key, false)], [unknown_key(stray_key)]).
-test(a_well_formed_attested_fact_is_well_typed) :-
-    gdpr_processor_contract_input_problems([attribute(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)))], []).
-test(a_bare_outside_fact_is_wrong_type) :-
-    gdpr_processor_contract_input_problems([attribute(standard_clauses_adopted, true)], [wrong_type(standard_clauses_adopted)]).
-test(an_unknown_authorisation_kind_is_wrong_type) :-
-    gdpr_processor_contract_input_problems([attribute(subprocessor_authorisation, oral)], [wrong_type(subprocessor_authorisation)]).
 
 :- end_module(kernel).

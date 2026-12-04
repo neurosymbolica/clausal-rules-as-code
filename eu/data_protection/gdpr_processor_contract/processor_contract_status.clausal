@@ -1,23 +1,31 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % processor_contract_status.clausal -- the "processor_contract_status" DETERMINATION for
-% eu/data_protection/gdpr_processor_contract, self-contained top to bottom: its limb
-% table (ready-made cite(Key) terms), its role gates, its checklist, its verdict
-% assembly, its projections and its per-rule tests.
+% eu/data_protection/gdpr_processor_contract, self-contained top to bottom: its
+% statutory limb table, its limb evaluation, its per-rule tests, its checklist
+% and its verdict assembly.
 %
-% Source: Regulation (EU) 2016/679 (GDPR), Article 28(1), (2), (3) first and second
-% subparagraphs with points (a) to (h), (4), (6), (7), (9) and (10), with the
-% definitions of Article 4(1), 4(2), 4(7) and 4(8); consolidated text
-% 02016R0679-20160504.
+% Source: Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504,
+% Article 28(1), (2), (3) (first sentence, points (a) to (h), second
+% subparagraph), (4), (6), (7), (9), (10), Article 29, read with Article 4(8).
 %
-% Shape (deontic, defeasible): the role gates R1 (Art 4(8), processing on behalf of
-% a controller) and R2 (Art 28(10), the processor determines purposes and means) are
-% evaluated FIRST and defeat the checklist (RULED 2026-11-01, Q2); the checklist
-% then ends by strong Kleene: UNMET dominates, then OPEN BY ABSENCE, then OPEN BY
-% JUDGEMENT, else eligible. Every judgement is the user's (true, false, unsure):
-% no crisp test is invented for it. standard_clauses_adopted is recorded and never
-% read for the status (reading 9, RULED Q1). Every ordered list is built by walking
-% the kernel's key order, never by sort/2. Cut-free: complementary clauses only.
+% Shape (the order's INTERFACE - THE LIMBS):
+%   1. input problems come first (kernel input check);
+%   2. STAGE ROLE: R1 processing_on_behalf_of_controller (Art 4(8)), then
+%      R2 processor_determines_purposes_and_means (Art 28(10)); a role gate
+%      that ends the evaluation DEFEATS the checklist (reading 8, RULED Q2);
+%   3. STAGE CHECKLIST: every limb read for this profile, in root_exports
+%      (alphabetical) order, then the Art 29 conduct limb when the caller
+%      states it (reading 10); the stage ends in the order's precedence:
+%      (i) unmet, (ii) open by absence, (iii) open by absent outside fact,
+%      (iv) open by judgement, (v) eligible.
+%   The precedence is folded into disjoint guards on four reified flags, so
+%   exactly one clause holds per profile: no cut, no once/1.
+%
+% Judgements are the user's: true, false or unsure; no crisp test is
+% invented for them. contract_checklist/2 and processor_contract_outside_facts/2
+% never read the two Art 29 keys (reading 10, the record-relations sentence).
+% Nothing is computed: Art 28 states no date and no amount (reading 12).
 % =====================================================================
 
 :- module(processor_contract_status, [
@@ -33,77 +41,92 @@
     processor_contract_status_status_values/1
 ]).
 
-:- use_module(library(reif), [memberd_t/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_lacks/2]).
-:- use_module(eu/data_protection/gdpr_processor_contract/kernel, [gdpr_processor_contract_input_problems/2, gdpr_processor_contract_key_order/1]).
+:- use_module(eu/data_protection/gdpr_processor_contract/kernel, [gdpr_processor_contract_input_problems/2]).
 :- use_module(eu/data_protection/gdpr_processor_contract/citations, [implements/1]).
+:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
+:- use_module(library(reif), [if_/3, memberd_t/3]).
 
 % ---- statutory VALUE facts owned by this determination ---------------
 % The verdict vocabulary as a ground table (used by the property tests).
 processor_contract_status_status_values([eligible, ineligible, not_applicable]).
 
-% limb_row(Key, Kind, cite(Citation), Condition): one row per checklist limb.
-% Kind: crisp (true met, false unmet), judgement (true met, false unmet, unsure
-% open by judgement), engagement (subprocessor_engaged, read for itself: true or
-% false met), authorisation (none unmet, specific_written or general_written met).
-% Condition: always; engaged (subprocessor_engaged true); authorised (engaged and
-% the authorisation specific_written or general_written); general (engaged and the
-% authorisation general_written).
-limb_row(contract_binding_on_processor, judgement, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_governed_by_union_or_member_state_law, judgement, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_in_writing, crisp, cite(eu_reg_2016_679_art_28_9), always).
-limb_row(contract_sets_out_categories_of_data_subjects, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_controller_obligations_and_rights, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_duration, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_nature_of_processing, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_purpose_of_processing, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_subject_matter, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(contract_sets_out_type_of_personal_data, crisp, cite(eu_reg_2016_679_art_28_3), always).
-limb_row(controller_given_opportunity_to_object, crisp, cite(eu_reg_2016_679_art_28_2), general).
-limb_row(processor_informed_controller_of_intended_changes, crisp, cite(eu_reg_2016_679_art_28_2), general).
-limb_row(processor_provides_sufficient_guarantees, judgement, cite(eu_reg_2016_679_art_28_1), always).
-limb_row(stipulates_assistance_with_articles_32_to_36_obligations, crisp, cite(eu_reg_2016_679_art_28_3_f), always).
-limb_row(stipulates_assistance_with_data_subject_requests, crisp, cite(eu_reg_2016_679_art_28_3_e), always).
-limb_row(stipulates_conditions_for_engaging_another_processor, crisp, cite(eu_reg_2016_679_art_28_3_d), always).
-limb_row(stipulates_confidentiality_commitment, crisp, cite(eu_reg_2016_679_art_28_3_b), always).
-limb_row(stipulates_deletion_or_return_of_personal_data, crisp, cite(eu_reg_2016_679_art_28_3_g), always).
-limb_row(stipulates_information_and_audit_rights, crisp, cite(eu_reg_2016_679_art_28_3_h), always).
-limb_row(stipulates_notice_of_infringing_instruction, crisp, cite(eu_reg_2016_679_art_28_3_second_subpara), always).
-limb_row(stipulates_processing_only_on_documented_instructions, crisp, cite(eu_reg_2016_679_art_28_3_a), always).
-limb_row(stipulates_security_measures, crisp, cite(eu_reg_2016_679_art_28_3_c), always).
-limb_row(subprocessor_authorisation, authorisation, cite(eu_reg_2016_679_art_28_2), engaged).
-limb_row(subprocessor_authorisation_given_before_engagement, crisp, cite(eu_reg_2016_679_art_28_2), authorised).
-limb_row(subprocessor_contract_governed_by_union_or_member_state_law, judgement, cite(eu_reg_2016_679_art_28_4), engaged).
-limb_row(subprocessor_contract_in_writing, crisp, cite(eu_reg_2016_679_art_28_9), engaged).
-limb_row(subprocessor_engaged, engagement, cite(eu_reg_2016_679_art_28_2), always).
-limb_row(subprocessor_obligations_same, judgement, cite(eu_reg_2016_679_art_28_4), engaged).
-limb_row(subprocessor_provides_sufficient_guarantees, judgement, cite(eu_reg_2016_679_art_28_4), engaged).
-
-% The three keys that are not checklist limbs: the two role gates and the
-% outside fact (never read for the status).
-non_limb_row(processing_on_behalf_of_controller).
-non_limb_row(processor_determines_purposes_and_means).
-non_limb_row(standard_clauses_adopted).
-
-% The eight judgement keys (ruling 1, <<DNUM>> included).
-judgement_keys([
+% The checklist roster, in root_exports (alphabetical) order. The Art 29
+% conduct limb is not on it: it is a limb of the verdict only (reading 10).
+checklist_limb_keys([
     contract_binding_on_processor,
     contract_governed_by_union_or_member_state_law,
-    processing_on_behalf_of_controller,
-    processor_determines_purposes_and_means,
+    contract_in_writing,
+    contract_sets_out_categories_of_data_subjects,
+    contract_sets_out_controller_obligations_and_rights,
+    contract_sets_out_duration,
+    contract_sets_out_nature_of_processing,
+    contract_sets_out_purpose_of_processing,
+    contract_sets_out_subject_matter,
+    contract_sets_out_type_of_personal_data,
+    controller_given_opportunity_to_object,
+    processor_informed_controller_of_intended_changes,
     processor_provides_sufficient_guarantees,
+    stipulates_assistance_with_articles_32_to_36_obligations,
+    stipulates_assistance_with_data_subject_requests,
+    stipulates_conditions_for_engaging_another_processor,
+    stipulates_confidentiality_commitment,
+    stipulates_deletion_or_return_of_personal_data,
+    stipulates_information_and_audit_rights,
+    stipulates_notice_of_infringing_instruction,
+    stipulates_processing_only_on_documented_instructions,
+    stipulates_security_measures,
+    subprocessor_authorisation,
+    subprocessor_authorisation_given_before_engagement,
     subprocessor_contract_governed_by_union_or_member_state_law,
+    subprocessor_contract_in_writing,
+    subprocessor_engaged,
     subprocessor_obligations_same,
     subprocessor_provides_sufficient_guarantees
 ]).
 
-% ---- reading a key: presence first, then value -------------------------
-reading(Profile, Key, present(Value)) :-
-    profile_get(Profile, Key, Value).
-reading(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
+% limb(Key, Kind, ReadWhen, cite(Citation)): one row per limb of Art 28.
+% Kind: judgement (true, false, unsure), crisp (true, false), engagement
+% (subprocessor_engaged, read for itself), authorisation (the Art 28(2) enum).
+% ReadWhen: always, engaged (subprocessor_engaged true), written_authorisation
+% (specific_written or general_written), general_authorisation (general_written).
+limb(contract_binding_on_processor, judgement, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_governed_by_union_or_member_state_law, judgement, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_in_writing, crisp, always, cite(eu_reg_2016_679_art_28_9)).
+limb(contract_sets_out_categories_of_data_subjects, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_controller_obligations_and_rights, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_duration, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_nature_of_processing, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_purpose_of_processing, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_subject_matter, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(contract_sets_out_type_of_personal_data, crisp, always, cite(eu_reg_2016_679_art_28_3)).
+limb(controller_given_opportunity_to_object, crisp, general_authorisation, cite(eu_reg_2016_679_art_28_2)).
+limb(processor_informed_controller_of_intended_changes, crisp, general_authorisation, cite(eu_reg_2016_679_art_28_2)).
+limb(processor_provides_sufficient_guarantees, judgement, always, cite(eu_reg_2016_679_art_28_1)).
+limb(stipulates_assistance_with_articles_32_to_36_obligations, crisp, always, cite(eu_reg_2016_679_art_28_3_f)).
+limb(stipulates_assistance_with_data_subject_requests, crisp, always, cite(eu_reg_2016_679_art_28_3_e)).
+limb(stipulates_conditions_for_engaging_another_processor, crisp, always, cite(eu_reg_2016_679_art_28_3_d)).
+limb(stipulates_confidentiality_commitment, crisp, always, cite(eu_reg_2016_679_art_28_3_b)).
+limb(stipulates_deletion_or_return_of_personal_data, crisp, always, cite(eu_reg_2016_679_art_28_3_g)).
+limb(stipulates_information_and_audit_rights, crisp, always, cite(eu_reg_2016_679_art_28_3_h)).
+limb(stipulates_notice_of_infringing_instruction, crisp, always, cite(eu_reg_2016_679_art_28_3_second_subpara)).
+limb(stipulates_processing_only_on_documented_instructions, crisp, always, cite(eu_reg_2016_679_art_28_3_a)).
+limb(stipulates_security_measures, crisp, always, cite(eu_reg_2016_679_art_28_3_c)).
+limb(subprocessor_authorisation, authorisation, engaged, cite(eu_reg_2016_679_art_28_2)).
+limb(subprocessor_authorisation_given_before_engagement, crisp, written_authorisation, cite(eu_reg_2016_679_art_28_2)).
+limb(subprocessor_contract_governed_by_union_or_member_state_law, judgement, engaged, cite(eu_reg_2016_679_art_28_4)).
+limb(subprocessor_contract_in_writing, crisp, engaged, cite(eu_reg_2016_679_art_28_9)).
+limb(subprocessor_engaged, engagement, always, cite(eu_reg_2016_679_art_28_2)).
+limb(subprocessor_obligations_same, judgement, engaged, cite(eu_reg_2016_679_art_28_4)).
+limb(subprocessor_provides_sufficient_guarantees, judgement, engaged, cite(eu_reg_2016_679_art_28_4)).
 
-% ---- the limb states (strong Kleene) -----------------------------------
+% ---- profile plumbing: presence first, then value --------------------
+key_reading(Profile, ProfileKey, absent) :-
+    profile_lacks(Profile, ProfileKey).
+key_reading(Profile, ProfileKey, present(Value)) :-
+    profile_has(Profile, ProfileKey),
+    profile_get(Profile, ProfileKey, Value).
+
+% ---- limb states (strong Kleene) -------------------------------------
 limb_state(crisp, present(true), met).
 limb_state(crisp, present(false), unmet).
 limb_state(crisp, absent, open_by_absence).
@@ -111,206 +134,214 @@ limb_state(judgement, present(true), met).
 limb_state(judgement, present(false), unmet).
 limb_state(judgement, present(unsure), open_by_judgement).
 limb_state(judgement, absent, open_by_absence).
-limb_state(engagement, present(true), met).
-limb_state(engagement, present(false), met).
-limb_state(engagement, absent, open_by_absence).
-limb_state(authorisation, present(specific_written), met).
-limb_state(authorisation, present(general_written), met).
-limb_state(authorisation, present(none), unmet).
-limb_state(authorisation, absent, open_by_absence).
+limb_state(engagement, present(true), met) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(engagement, present(false), met) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(engagement, absent, open_by_absence) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(authorisation, present(specific_written), met) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(authorisation, present(general_written), met) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(authorisation, present(none), unmet) :-
+    implements(eu_reg_2016_679_art_28_2).
+limb_state(authorisation, absent, open_by_absence) :-
+    implements(eu_reg_2016_679_art_28_2).
 
-% ---- when a limb is read (Art 28(2), (4): only when another processor is engaged)
-condition_t(always, _, true).
-condition_t(engaged, Profile, Truth) :-
+% ---- which limbs are read (reading 6) --------------------------------
+reading_condition_t(always, _, true).
+reading_condition_t(engaged, Profile, Truth) :-
     implements(eu_reg_2016_679_art_28_4),
-    reading(Profile, subprocessor_engaged, Reading),
-    engaged_t(Reading, Truth).
-condition_t(authorised, Profile, Truth) :-
+    key_reading(Profile, subprocessor_engaged, Reading),
+    engagement_truth(Reading, Truth).
+reading_condition_t(written_authorisation, Profile, Truth) :-
     implements(eu_reg_2016_679_art_28_2),
-    condition_t(engaged, Profile, Engaged),
-    authorised_given(Engaged, Profile, Truth).
-condition_t(general, Profile, Truth) :-
+    reading_condition_t(engaged, Profile, Engaged),
+    key_reading(Profile, subprocessor_authorisation, Reading),
+    written_authorisation_truth(Engaged, Reading, Truth).
+reading_condition_t(general_authorisation, Profile, Truth) :-
     implements(eu_reg_2016_679_art_28_2),
-    condition_t(engaged, Profile, Engaged),
-    general_given(Engaged, Profile, Truth).
+    reading_condition_t(engaged, Profile, Engaged),
+    key_reading(Profile, subprocessor_authorisation, Reading),
+    general_authorisation_truth(Engaged, Reading, Truth).
 
-engaged_t(present(true), true).
-engaged_t(present(false), false).
-engaged_t(absent, false).
+engagement_truth(present(true), true).
+engagement_truth(present(false), false).
+engagement_truth(absent, false).
 
-authorised_given(false, _, false).
-authorised_given(true, Profile, Truth) :-
-    reading(Profile, subprocessor_authorisation, Reading),
-    written_authorisation_t(Reading, Truth).
+written_authorisation_truth(false, _, false).
+written_authorisation_truth(true, present(specific_written), true).
+written_authorisation_truth(true, present(general_written), true).
+written_authorisation_truth(true, present(none), false).
+written_authorisation_truth(true, absent, false).
 
-written_authorisation_t(present(specific_written), true).
-written_authorisation_t(present(general_written), true).
-written_authorisation_t(present(none), false).
-written_authorisation_t(absent, false).
+general_authorisation_truth(false, _, false).
+general_authorisation_truth(true, present(general_written), true).
+general_authorisation_truth(true, present(specific_written), false).
+general_authorisation_truth(true, present(none), false).
+general_authorisation_truth(true, absent, false).
 
-general_given(false, _, false).
-general_given(true, Profile, Truth) :-
-    reading(Profile, subprocessor_authorisation, Reading),
-    general_authorisation_t(Reading, Truth).
+% ---- the checklist stage: one item per limb read ---------------------
+checklist_items(Profile, Items) :-
+    checklist_limb_keys(LimbKeys),
+    limb_items(LimbKeys, Profile, Items).
 
-general_authorisation_t(present(general_written), true).
-general_authorisation_t(present(specific_written), false).
-general_authorisation_t(present(none), false).
-general_authorisation_t(absent, false).
+limb_items([], _, []).
+limb_items([LimbKey|LimbKeys], Profile, Items) :-
+    limb(LimbKey, LimbKind, Condition, CitationTerm),
+    reading_condition_t(Condition, Profile, IsRead),
+    read_limb(IsRead, Profile, LimbKey, LimbKind, CitationTerm, Items, Remainder),
+    limb_items(LimbKeys, Profile, Remainder).
 
-% ---- the checklist stage: walk the key order ---------------------------
-key_role(Key, limb(Kind, CitationTerm, Condition)) :-
-    limb_row(Key, Kind, CitationTerm, Condition).
-key_role(Key, not_a_limb) :-
-    non_limb_row(Key).
+% The citation of each item is the cite(...) term the limb row carries.
+read_limb(false, _, _, _, _, Items, Items).
+read_limb(true, Profile, LimbKey, LimbKind, cite(CitationKey), [checklist_item(LimbKey, cite(CitationKey), State)|Remainder], Remainder) :-
+    key_reading(Profile, LimbKey, Reading),
+    limb_state(LimbKind, Reading, State).
 
-contract_items(Profile, Items) :-
-    gdpr_processor_contract_key_order(KeyOrder),
-    items_for(KeyOrder, Profile, Items).
+% ---- the Art 29 conduct limb (reading 10): verdict only ---------------
+article_29_items(Profile, Items) :-
+    implements(eu_reg_2016_679_art_29),
+    key_reading(Profile, processing_only_on_controller_instructions, Reading),
+    article_29_conduct(Reading, Profile, Items).
 
-items_for([], _, []).
-items_for([Key|Keys], Profile, Items) :-
-    key_role(Key, Role),
-    role_items(Role, Key, Profile, Items, Rest),
-    items_for(Keys, Profile, Rest).
+article_29_conduct(absent, _, []) :-
+    implements(eu_reg_2016_679_art_29).
+article_29_conduct(present(true), _, [checklist_item(processing_only_on_controller_instructions, cite(eu_reg_2016_679_art_29), met)]) :-
+    implements(eu_reg_2016_679_art_29).
+article_29_conduct(present(false), Profile, [checklist_item(processing_only_on_controller_instructions, cite(eu_reg_2016_679_art_29), State)]) :-
+    implements(eu_reg_2016_679_art_29),
+    key_reading(Profile, processing_required_by_union_or_member_state_law, LawReading),
+    article_29_exception_state(LawReading, State).
 
-role_items(not_a_limb, _, _, Rest, Rest).
-role_items(limb(Kind, CitationTerm, Condition), Key, Profile, Items, Rest) :-
-    condition_t(Condition, Profile, Read),
-    read_items(Read, Kind, CitationTerm, Key, Profile, Items, Rest).
+article_29_exception_state(present(attested(true, _)), met) :-
+    implements(eu_reg_2016_679_art_29).
+article_29_exception_state(present(attested(false, _)), unmet) :-
+    implements(eu_reg_2016_679_art_29).
+article_29_exception_state(absent, open_by_absent_outside_fact) :-
+    implements(eu_reg_2016_679_art_29).
 
-% The citation of each item comes ready-made from its limb_row (data that
-% carries cite(Key)).
-read_items(false, _, _, _, _, Rest, Rest).
-read_items(true, Kind, cite(Citation), Key, Profile, [checklist_item(Key, cite(Citation), State)|Rest], Rest) :-
-    reading(Profile, Key, Reading),
-    limb_state(Kind, Reading, State).
+% ---- PAIRS: judgements relied on, plus the recorded absences ---------
+standard_clauses_pairs(Profile, Recorded) :-
+    implements(eu_reg_2016_679_art_28_6),
+    key_reading(Profile, standard_clauses_adopted, Reading),
+    standard_clauses_pair(Reading, Recorded).
 
-% partition_items(Items, Unmet, Absent, Judgement): in item (key) order.
-partition_items([], [], [], []).
-partition_items([checklist_item(Key, CitationTerm, State)|Items], Unmet, Absent, Judgement) :-
-    partition_items(Items, LaterUnmet, LaterAbsent, LaterJudgement),
-    place_item(State, Key, CitationTerm, LaterUnmet, LaterAbsent, LaterJudgement, Unmet, Absent, Judgement).
+standard_clauses_pair(absent, [standard_clauses_adopted-absent]).
+standard_clauses_pair(present(_), []).
 
-place_item(met, _, _, Unmet, Absent, Judgement, Unmet, Absent, Judgement).
-place_item(unmet, Key, CitationTerm, Unmet, Absent, Judgement, [Key-CitationTerm|Unmet], Absent, Judgement).
-place_item(open_by_absence, Key, _, Unmet, Absent, Judgement, Unmet, [Key|Absent], Judgement).
-place_item(open_by_judgement, Key, CitationTerm, Unmet, Absent, Judgement, Unmet, Absent, [Key-CitationTerm|Judgement]).
+relied_pairs(Profile, JudgementPairs, Pairs) :-
+    standard_clauses_pairs(Profile, Recorded),
+    append(JudgementPairs, Recorded, Unordered),
+    msort(Unordered, Pairs).
 
-item_key(checklist_item(Key, _, _), Key).
+% The present judgements of both stages when the checklist stage refers.
+checklist_judgement_pairs(Profile, Items, Pairs) :-
+    findall(
+        LimbKey-Value,
+        ( member(checklist_item(LimbKey, _, _), Items),
+          limb(LimbKey, judgement, _, _),
+          key_reading(Profile, LimbKey, present(Value))
+        ),
+        ChecklistPairs
+    ),
+    append([processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-false], ChecklistPairs, Pairs).
 
-% distinct citations in order of first appearance
-distinct_citations(Items, Citations) :-
-    distinct_walk(Items, [], Reversed),
-    reverse(Reversed, Citations).
+% ---- list helpers -----------------------------------------------------
+distinct_in_order([], _, []).
+distinct_in_order([Candidate|Candidates], SeenTerms, Output) :-
+    memberd_t(Candidate, SeenTerms, Seen),
+    keep_first(Seen, Candidate, Candidates, SeenTerms, Output).
 
-distinct_walk([], Accumulated, Accumulated).
-distinct_walk([checklist_item(_, CitationTerm, _)|Items], Accumulated, Out) :-
-    memberd_t(CitationTerm, Accumulated, Seen),
-    add_citation(Seen, CitationTerm, Accumulated, Next),
-    distinct_walk(Items, Next, Out).
+keep_first(true, _, Candidates, SeenTerms, Output) :-
+    distinct_in_order(Candidates, SeenTerms, Output).
+keep_first(false, Candidate, Candidates, SeenTerms, [Candidate|Output]) :-
+    distinct_in_order(Candidates, [Candidate|SeenTerms], Output).
 
-add_citation(true, _, Accumulated, Accumulated).
-add_citation(false, CitationTerm, Accumulated, [CitationTerm|Accumulated]).
+first_open_judgement([checklist_item(LimbKey, CitationTerm, open_by_judgement)|_], LimbKey, CitationTerm).
+first_open_judgement([checklist_item(_, _, State)|Items], LimbKey, CitationTerm) :-
+    dif(State, open_by_judgement),
+    first_open_judgement(Items, LimbKey, CitationTerm).
 
-% ---- the CONTEXT of a referral: the PAIRS rule ------------------------
-context_for(Profile, ReadKeys, [inputs_relied_on(Pairs)]) :-
-    gdpr_processor_contract_key_order(KeyOrder),
-    pairs_for(KeyOrder, Profile, ReadKeys, Pairs).
+stage_flags(Items, HasUnmet, HasAbsence, HasOutsideAbsence, HasJudgement) :-
+    findall(State, member(checklist_item(_, _, State), Items), States),
+    memberd_t(unmet, States, HasUnmet),
+    memberd_t(open_by_absence, States, HasAbsence),
+    memberd_t(open_by_absent_outside_fact, States, HasOutsideAbsence),
+    memberd_t(open_by_judgement, States, HasJudgement).
 
-pairs_for([], _, _, []).
-pairs_for([Key|Keys], Profile, ReadKeys, Pairs) :-
-    pair_kind(Key, Kind),
-    pair_entry(Kind, Key, Profile, ReadKeys, Pairs, Rest),
-    pairs_for(Keys, Profile, ReadKeys, Rest).
-
-pair_kind(Key, Kind) :-
-    judgement_keys(JudgementKeys),
-    memberd_t(Key, JudgementKeys, IsJudgement),
-    memberd_t(Key, [standard_clauses_adopted], IsOutside),
-    kind_from(IsJudgement, IsOutside, Kind).
-
-kind_from(true, _, judgement).
-kind_from(false, true, outside_fact).
-kind_from(false, false, other).
-
-pair_entry(other, _, _, _, Rest, Rest).
-pair_entry(outside_fact, Key, Profile, _, Pairs, Rest) :-
-    reading(Profile, Key, Reading),
-    outside_pair(Reading, Key, Pairs, Rest).
-pair_entry(judgement, Key, Profile, ReadKeys, Pairs, Rest) :-
-    memberd_t(Key, ReadKeys, IsRead),
-    judgement_pair(IsRead, Key, Profile, Pairs, Rest).
-
-outside_pair(absent, Key, [Key-absent|Rest], Rest).
-outside_pair(present(_), _, Rest, Rest).
-
-judgement_pair(false, _, _, Rest, Rest).
-judgement_pair(true, Key, Profile, Pairs, Rest) :-
-    reading(Profile, Key, Reading),
-    present_pair(Reading, Key, Pairs, Rest).
-
-present_pair(absent, _, Rest, Rest).
-present_pair(present(Value), Key, [Key-Value|Rest], Rest).
-
-% ---- the verdict: input problems first, then the role gates -----------
+% ---- the verdict ------------------------------------------------------
 decide_processor_contract(Profile, Verdict) :-
     gdpr_processor_contract_input_problems(Profile, Problems),
     verdict_for_problems(Problems, Profile, Verdict).
 
-% The scope of Art 28: processing (Art 4(2)) of personal data (Art 4(1)).
 verdict_for_problems([Problem|Problems], _, processor_contract_verdict(input_problems([Problem|Problems]), [], [])).
 verdict_for_problems([], Profile, Verdict) :-
-    implements(eu_reg_2016_679_art_4_1),
-    implements(eu_reg_2016_679_art_4_2),
-    reading(Profile, processing_on_behalf_of_controller, Reading),
-    first_gate(Reading, Profile, Verdict).
+    key_reading(Profile, processing_on_behalf_of_controller, Reading),
+    role_on_behalf(Reading, Profile, Verdict).
 
-% R1 Art 28(1), Art 4(8): processing on behalf of a controller.
-first_gate(present(false), _, processor_contract_verdict(not_applicable, [], [cite(eu_reg_2016_679_art_4_8)])) :-
+% R1: Art 28(1) and Art 4(8), processing on behalf of a controller.
+role_on_behalf(present(false), _, processor_contract_verdict(not_applicable, [], [cite(eu_reg_2016_679_art_4_8)])) :-
     implements(eu_reg_2016_679_art_4_8).
-first_gate(absent, _, processor_contract_verdict(indeterminate([processing_on_behalf_of_controller]), [], [])) :-
+role_on_behalf(absent, _, processor_contract_verdict(indeterminate([processing_on_behalf_of_controller]), [], [])) :-
     implements(eu_reg_2016_679_art_4_8).
-first_gate(present(unsure), Profile, processor_contract_verdict(needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), Context), [], [])) :-
+role_on_behalf(present(unsure), Profile, processor_contract_verdict(needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), [inputs_relied_on(Pairs)]), [], [])) :-
     implements(eu_reg_2016_679_art_4_8),
-    context_for(Profile, [processing_on_behalf_of_controller], Context).
-first_gate(present(true), Profile, Verdict) :-
+    relied_pairs(Profile, [processing_on_behalf_of_controller-unsure], Pairs).
+role_on_behalf(present(true), Profile, Verdict) :-
     implements(eu_reg_2016_679_art_4_8),
-    reading(Profile, processor_determines_purposes_and_means, Reading),
-    second_gate(Reading, Profile, Verdict).
+    key_reading(Profile, processor_determines_purposes_and_means, Reading),
+    role_purposes_and_means(Reading, Profile, Verdict).
 
-% R2 Art 28(10), with the definition of controller (Art 4(7)): a processor
-% determining purposes and means is a controller.
-second_gate(present(true), Profile, processor_contract_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), Context), [], [])) :-
+% R2: Art 28(10), a processor that determines purposes and means.
+role_purposes_and_means(present(true), Profile, processor_contract_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on(Pairs)]), [], [])) :-
     implements(eu_reg_2016_679_art_28_10),
-    implements(eu_reg_2016_679_art_4_7),
-    context_for(Profile, [processing_on_behalf_of_controller, processor_determines_purposes_and_means], Context).
-second_gate(absent, _, processor_contract_verdict(indeterminate([processor_determines_purposes_and_means]), [], [])) :-
+    relied_pairs(Profile, [processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-true], Pairs).
+role_purposes_and_means(absent, _, processor_contract_verdict(indeterminate([processor_determines_purposes_and_means]), [], [])) :-
     implements(eu_reg_2016_679_art_28_10).
-second_gate(present(unsure), Profile, processor_contract_verdict(needs_legal_review(open_textured(processor_determines_purposes_and_means, cite(eu_reg_2016_679_art_28_10)), Context), [], [])) :-
+role_purposes_and_means(present(unsure), Profile, processor_contract_verdict(needs_legal_review(open_textured(processor_determines_purposes_and_means, cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on(Pairs)]), [], [])) :-
     implements(eu_reg_2016_679_art_28_10),
-    context_for(Profile, [processing_on_behalf_of_controller, processor_determines_purposes_and_means], Context).
-second_gate(present(false), Profile, Verdict) :-
+    relied_pairs(Profile, [processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-unsure], Pairs).
+role_purposes_and_means(present(false), Profile, Verdict) :-
     implements(eu_reg_2016_679_art_28_10),
-    contract_items(Profile, Items),
-    partition_items(Items, Unmet, Absent, Judgement),
-    checklist_outcome(Unmet, Absent, Judgement, Items, Profile, Verdict).
+    checklist_verdict(Profile, Verdict).
 
-% The checklist stage ends: unmet, then absence, then judgement, else eligible.
-checklist_outcome([First|Others], _, _, _, _, processor_contract_verdict(ineligible, Keys, Citations)) :-
-    implements(eu_reg_2016_679_art_28_3),
-    pairs_keys_values([First|Others], Keys, Citations).
-checklist_outcome([], [Key|Keys], _, _, _, processor_contract_verdict(indeterminate([Key|Keys]), [], [])) :-
-    implements(eu_reg_2016_679_art_28_3).
-checklist_outcome([], [], [Key-CitationTerm|_], Items, Profile, processor_contract_verdict(needs_legal_review(open_textured(Key, CitationTerm), Context), [], [])) :-
-    implements(eu_reg_2016_679_art_28_3),
-    maplist(item_key, Items, ItemKeys),
-    context_for(Profile, [processing_on_behalf_of_controller, processor_determines_purposes_and_means|ItemKeys], Context).
-checklist_outcome([], [], [], Items, _, processor_contract_verdict(eligible, [], Citations)) :-
-    implements(eu_reg_2016_679_art_28_3),
-    distinct_citations(Items, Citations).
+checklist_verdict(Profile, Verdict) :-
+    checklist_items(Profile, ChecklistItems),
+    article_29_items(Profile, ConductItems),
+    append(ChecklistItems, ConductItems, Unordered),
+    msort(Unordered, Items),
+    stage_flags(Items, HasUnmet, HasAbsence, HasOutsideAbsence, HasJudgement),
+    checklist_outcome(HasUnmet, HasAbsence, HasOutsideAbsence, HasJudgement, Profile, Items, ChecklistItems, Verdict).
 
-% ---- projections --------------------------------------------------------
+% (i) any limb unmet: ineligible, each missing limb cited to its point.
+checklist_outcome(true, _, _, _, _, Items, _, processor_contract_verdict(ineligible, Missing, Citations)) :-
+    implements(eu_reg_2016_679_art_28_3),
+    findall(LimbKey, member(checklist_item(LimbKey, _, unmet), Items), Missing),
+    findall(CitationTerm, member(checklist_item(_, CitationTerm, unmet), Items), Citations).
+% (ii) otherwise any limb open by absence: indeterminate, list-all.
+checklist_outcome(false, true, _, _, _, Items, _, processor_contract_verdict(indeterminate(MissingKeys), [], [])) :-
+    implements(eu_reg_2016_679_art_28_3),
+    findall(LimbKey, member(checklist_item(LimbKey, _, open_by_absence), Items), MissingKeys).
+% (iii) otherwise the Art 29 law fact read and absent.
+checklist_outcome(false, false, true, _, Profile, Items, _, processor_contract_verdict(needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_29), cite(eu_reg_2016_679_art_29)), [resolution(cite(eu_reg_2016_679_art_29), not_attempted), inputs_relied_on(Pairs)]), [], [])) :-
+    implements(eu_reg_2016_679_art_29),
+    checklist_judgement_pairs(Profile, Items, JudgementPairs),
+    relied_pairs(Profile, [processing_required_by_union_or_member_state_law-absent|JudgementPairs], Pairs).
+% (iv) otherwise an unsure judgement: the first, in root_exports order.
+checklist_outcome(false, false, false, true, Profile, Items, _, processor_contract_verdict(needs_legal_review(open_textured(Input, CitationTerm), [inputs_relied_on(Pairs)]), [], [])) :-
+    implements(eu_reg_2016_679_art_28_3),
+    first_open_judgement(Items, Input, CitationTerm),
+    checklist_judgement_pairs(Profile, Items, JudgementPairs),
+    relied_pairs(Profile, JudgementPairs, Pairs).
+% (v) otherwise eligible: the distinct citations of the checklist limbs read.
+checklist_outcome(false, false, false, false, _, _, ChecklistItems, processor_contract_verdict(eligible, [], Citations)) :-
+    implements(eu_reg_2016_679_art_28_3),
+    findall(CitationTerm, member(checklist_item(_, CitationTerm, _), ChecklistItems), AllCitations),
+    distinct_in_order(AllCitations, [], Citations).
+
+% ---- projections ------------------------------------------------------
 processor_contract_status(Profile, Status) :-
     decide_processor_contract(Profile, processor_contract_verdict(Status, _, _)).
 
@@ -323,25 +354,26 @@ contract_checklist(Profile, Items) :-
 
 checklist_for_problems([_|_], _, []).
 checklist_for_problems([], Profile, Items) :-
-    contract_items(Profile, Items).
+    checklist_items(Profile, Items).
 
 processor_contract_outside_facts(Profile, OutsideFacts) :-
     gdpr_processor_contract_input_problems(Profile, Problems),
     outside_facts_for_problems(Problems, Profile, OutsideFacts).
 
-% Art 28(6), (7): a contract MAY be based on standard contractual clauses; the
-% adoption is recorded as the outside fact and never decides the status.
+% The outside fact standard_clauses_adopted: clauses laid down by the
+% Commission under Art 28(7) (or adopted under Art 28(8)), on which the
+% contract may be based under Art 28(6); recorded, never decisive.
 outside_facts_for_problems([Problem|Problems], _, input_problems([Problem|Problems])).
-outside_facts_for_problems([], Profile, OutsideFacts) :-
-    implements(eu_reg_2016_679_art_28_6),
+outside_facts_for_problems([], Profile, [outside_fact(standard_clauses_adopted, Recorded)]) :-
     implements(eu_reg_2016_679_art_28_7),
-    reading(Profile, standard_clauses_adopted, Reading),
-    outside_fact_items(Reading, OutsideFacts).
+    implements(eu_reg_2016_679_art_28_6),
+    key_reading(Profile, standard_clauses_adopted, Reading),
+    recorded_outside_fact(Reading, Recorded).
 
-outside_fact_items(present(Attested), [outside_fact(standard_clauses_adopted, Attested)]).
-outside_fact_items(absent, [outside_fact(standard_clauses_adopted, absent)]).
+recorded_outside_fact(present(Attested), Attested).
+recorded_outside_fact(absent, absent).
 
-% ---- the scaffold's decomposed facade -----------------------------------
+% ---- scaffold facade (kept for the package layout) --------------------
 decide_processor_contract_status(Profile, processor_contract_status_verdict(Status, Citations)) :-
     decide_processor_contract(Profile, processor_contract_verdict(Status, _, Citations)).
 
@@ -354,8 +386,8 @@ processor_contract_status_checklist(Profile, Items) :-
 processor_contract_status_decision_resolvable(Profile) :-
     decide_processor_contract(Profile, _).
 
-% ---- test fixtures (no markers) ------------------------------------------
-complete_profile([
+% ---- test helpers -----------------------------------------------------
+base_profile([
     attribute(processing_on_behalf_of_controller, true),
     attribute(processor_determines_purposes_and_means, false),
     attribute(processor_provides_sufficient_guarantees, true),
@@ -381,139 +413,150 @@ complete_profile([
     attribute(subprocessor_engaged, false)
 ]).
 
-replace_value(_, _, [], []).
-replace_value(Key, Value, [attribute(ElementKey, Old)|Elements], [attribute(ElementKey, New)|Rest]) :-
-    memberd_t(ElementKey, [Key], Same),
-    chosen_value(Same, Value, Old, New),
-    replace_value(Key, Value, Elements, Rest).
+without_attribute(_, [], []).
+without_attribute(Removed, [attribute(AttributeKey, Value)|Attributes], Output) :-
+    if_(AttributeKey = Removed, Output = Remainder, Output = [attribute(AttributeKey, Value)|Remainder]),
+    without_attribute(Removed, Attributes, Remainder).
 
-chosen_value(true, Value, _, Value).
-chosen_value(false, _, Old, Old).
+with_value(Changed, Value, Attributes, [attribute(Changed, Value)|Remainder]) :-
+    without_attribute(Changed, Attributes, Remainder).
 
-without_key(_, [], []).
-without_key(Key, [attribute(ElementKey, Value)|Elements], Out) :-
-    memberd_t(ElementKey, [Key], Same),
-    keep_attribute(Same, attribute(ElementKey, Value), Rest, Out),
-    without_key(Key, Elements, Rest).
+base_eligible_citations([
+    cite(eu_reg_2016_679_art_28_3),
+    cite(eu_reg_2016_679_art_28_9),
+    cite(eu_reg_2016_679_art_28_1),
+    cite(eu_reg_2016_679_art_28_3_f),
+    cite(eu_reg_2016_679_art_28_3_e),
+    cite(eu_reg_2016_679_art_28_3_d),
+    cite(eu_reg_2016_679_art_28_3_b),
+    cite(eu_reg_2016_679_art_28_3_g),
+    cite(eu_reg_2016_679_art_28_3_h),
+    cite(eu_reg_2016_679_art_28_3_second_subpara),
+    cite(eu_reg_2016_679_art_28_3_a),
+    cite(eu_reg_2016_679_art_28_3_c),
+    cite(eu_reg_2016_679_art_28_2)
+]).
 
-keep_attribute(true, _, Rest, Rest).
-keep_attribute(false, Attribute, Rest, [Attribute|Rest]).
-
-subprocessor_profile(Authorisation, Profile) :-
-    complete_profile(Base),
-    replace_value(subprocessor_engaged, true, Base, Engaged),
-    append(Engaged, [
-        attribute(subprocessor_authorisation, Authorisation),
-        attribute(subprocessor_authorisation_given_before_engagement, true),
-        attribute(subprocessor_obligations_same, true),
-        attribute(subprocessor_provides_sufficient_guarantees, true),
-        attribute(subprocessor_contract_in_writing, true),
-        attribute(subprocessor_contract_governed_by_union_or_member_state_law, true)
-    ], Profile).
-
-% ---- tests ----------------------------------------------------------------
+% ---- tests ------------------------------------------------------------
 test(complete_contract_is_eligible_once) :-
-    complete_profile(Profile),
+    base_profile(Profile),
+    base_eligible_citations(Citations),
     findall(Verdict, decide_processor_contract(Profile, Verdict), Verdicts),
-    Verdicts == [processor_contract_verdict(eligible, [], [cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_2)])].
+    Verdicts == [processor_contract_verdict(eligible, [], Citations)].
+
 test(complete_contract_is_not_ineligible, fail) :-
-    complete_profile(Profile),
+    base_profile(Profile),
     processor_contract_status(Profile, ineligible).
-test(adopted_standard_clauses_do_not_change_the_status) :-
-    complete_profile(Base),
-    append(Base, [attribute(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)))], Profile),
-    processor_contract_status(Profile, eligible).
-test(missing_security_clause_is_ineligible) :-
-    complete_profile(Base),
-    replace_value(stipulates_security_measures, false, Base, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(ineligible, [stipulates_security_measures], [cite(eu_reg_2016_679_art_28_3_c)])).
-test(missing_security_clause_is_not_eligible, fail) :-
-    complete_profile(Base),
-    replace_value(stipulates_security_measures, false, Base, Profile),
-    processor_contract_status(Profile, eligible).
-test(missing_limbs_are_listed_in_key_order) :-
-    complete_profile(Base),
-    replace_value(stipulates_security_measures, false, Base, Middle),
-    replace_value(contract_binding_on_processor, false, Middle, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(ineligible, [contract_binding_on_processor, stipulates_security_measures], [cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_3_c)])),
-    contract_missing_stipulations(Profile, [contract_binding_on_processor, stipulates_security_measures]).
-test(absent_writing_is_indeterminate) :-
-    complete_profile(Base),
-    without_key(contract_in_writing, Base, Profile),
-    processor_contract_status(Profile, indeterminate([contract_in_writing])),
-    contract_missing_stipulations(Profile, []).
-test(unmet_dominates_absence) :-
-    complete_profile(Base),
-    without_key(contract_in_writing, Base, Middle),
-    replace_value(stipulates_security_measures, false, Middle, Profile),
-    processor_contract_status(Profile, ineligible).
-test(unsure_guarantees_refer_with_pairs) :-
-    complete_profile(Base),
-    replace_value(processor_provides_sufficient_guarantees, unsure, Base, Profile),
-    findall(Status, processor_contract_status(Profile, Status), Statuses),
-    Statuses == [needs_legal_review(open_textured(processor_provides_sufficient_guarantees, cite(eu_reg_2016_679_art_28_1)), [inputs_relied_on([contract_binding_on_processor-true, contract_governed_by_union_or_member_state_law-true, processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-false, processor_provides_sufficient_guarantees-unsure, standard_clauses_adopted-absent])])].
-test(processing_not_on_behalf_is_not_applicable) :-
-    complete_profile(Base),
-    replace_value(processing_on_behalf_of_controller, false, Base, Profile),
+
+test(not_on_behalf_is_not_applicable) :-
+    base_profile(Base),
+    with_value(processing_on_behalf_of_controller, false, Base, Profile),
     decide_processor_contract(Profile, processor_contract_verdict(not_applicable, [], [cite(eu_reg_2016_679_art_4_8)])).
-test(an_empty_profile_names_only_the_role_key) :-
-    processor_contract_status([], indeterminate([processing_on_behalf_of_controller])).
-test(unsure_role_refers_at_once) :-
-    processor_contract_status([attribute(processing_on_behalf_of_controller, unsure)], needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), [inputs_relied_on([processing_on_behalf_of_controller-unsure, standard_clauses_adopted-absent])])).
-test(controller_by_purposes_and_means_is_deferred) :-
-    complete_profile(Base),
-    replace_value(processor_determines_purposes_and_means, true, Base, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-true, standard_clauses_adopted-absent])]), [], [])).
-test(absent_purposes_and_means_is_indeterminate) :-
-    processor_contract_status([attribute(processing_on_behalf_of_controller, true)], indeterminate([processor_determines_purposes_and_means])).
-test(specific_authorisation_with_subprocessor_is_eligible) :-
-    subprocessor_profile(specific_written, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(eligible, [], [cite(eu_reg_2016_679_art_28_3), cite(eu_reg_2016_679_art_28_9), cite(eu_reg_2016_679_art_28_1), cite(eu_reg_2016_679_art_28_3_f), cite(eu_reg_2016_679_art_28_3_e), cite(eu_reg_2016_679_art_28_3_d), cite(eu_reg_2016_679_art_28_3_b), cite(eu_reg_2016_679_art_28_3_g), cite(eu_reg_2016_679_art_28_3_h), cite(eu_reg_2016_679_art_28_3_second_subpara), cite(eu_reg_2016_679_art_28_3_a), cite(eu_reg_2016_679_art_28_3_c), cite(eu_reg_2016_679_art_28_2), cite(eu_reg_2016_679_art_28_4)])).
-test(general_authorisation_reads_the_notice_limbs) :-
-    subprocessor_profile(general_written, Profile),
-    processor_contract_status(Profile, indeterminate([controller_given_opportunity_to_object, processor_informed_controller_of_intended_changes])).
-test(notice_limbs_are_not_read_under_specific_authorisation) :-
-    subprocessor_profile(specific_written, Base),
-    append(Base, [attribute(processor_informed_controller_of_intended_changes, false)], Profile),
+
+test(not_on_behalf_is_not_eligible, fail) :-
+    base_profile(Base),
+    with_value(processing_on_behalf_of_controller, false, Base, Profile),
     processor_contract_status(Profile, eligible).
+
+test(absent_role_gate_names_only_itself) :-
+    base_profile(Base),
+    without_attribute(processing_on_behalf_of_controller, Base, Profile),
+    processor_contract_status(Profile, indeterminate([processing_on_behalf_of_controller])).
+
+test(unsure_role_gate_refers_at_once) :-
+    base_profile(Base),
+    with_value(processing_on_behalf_of_controller, unsure, Base, Profile),
+    processor_contract_status(Profile, needs_legal_review(open_textured(processing_on_behalf_of_controller, cite(eu_reg_2016_679_art_4_8)), [inputs_relied_on([processing_on_behalf_of_controller-unsure, standard_clauses_adopted-absent])])).
+
+test(processor_as_controller_is_deferred) :-
+    base_profile(Base),
+    with_value(processor_determines_purposes_and_means, true, Base, Profile),
+    processor_contract_status(Profile, needs_legal_review(deferred_provision(cite(eu_reg_2016_679_art_28_10)), [inputs_relied_on([processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-true, standard_clauses_adopted-absent])])).
+
+test(missing_audit_clause_is_ineligible_with_its_point) :-
+    base_profile(Base),
+    with_value(stipulates_information_and_audit_rights, false, Base, Profile),
+    decide_processor_contract(Profile, processor_contract_verdict(ineligible, [stipulates_information_and_audit_rights], [cite(eu_reg_2016_679_art_28_3_h)])).
+
+test(missing_audit_clause_is_not_eligible, fail) :-
+    base_profile(Base),
+    with_value(stipulates_information_and_audit_rights, false, Base, Profile),
+    processor_contract_status(Profile, eligible).
+
+test(absent_writing_flag_is_indeterminate) :-
+    base_profile(Base),
+    without_attribute(contract_in_writing, Base, Profile),
+    processor_contract_status(Profile, indeterminate([contract_in_writing])).
+
+test(unsure_guarantees_refer_with_pairs) :-
+    base_profile(Base),
+    with_value(processor_provides_sufficient_guarantees, unsure, Base, Profile),
+    processor_contract_status(Profile, needs_legal_review(open_textured(processor_provides_sufficient_guarantees, cite(eu_reg_2016_679_art_28_1)), [inputs_relied_on([contract_binding_on_processor-true, contract_governed_by_union_or_member_state_law-true, processing_on_behalf_of_controller-true, processor_determines_purposes_and_means-false, processor_provides_sufficient_guarantees-unsure, standard_clauses_adopted-absent])])).
+
+test(general_authorisation_reads_every_subprocessor_limb) :-
+    base_profile(Base),
+    with_value(subprocessor_engaged, true, Base, Engaged),
+    with_value(subprocessor_authorisation, general_written, Engaged, Profile),
+    processor_contract_status(Profile, indeterminate([controller_given_opportunity_to_object, processor_informed_controller_of_intended_changes, subprocessor_authorisation_given_before_engagement, subprocessor_contract_governed_by_union_or_member_state_law, subprocessor_contract_in_writing, subprocessor_obligations_same, subprocessor_provides_sufficient_guarantees])).
+
 test(no_authorisation_is_ineligible) :-
-    subprocessor_profile(none, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(ineligible, [subprocessor_authorisation], [cite(eu_reg_2016_679_art_28_2)])).
-test(no_authorisation_is_not_eligible, fail) :-
-    subprocessor_profile(none, Profile),
+    base_profile(Base),
+    with_value(subprocessor_engaged, true, Base, Engaged),
+    with_value(subprocessor_authorisation, none, Engaged, Profile),
+    contract_missing_stipulations(Profile, [subprocessor_authorisation]).
+
+test(article_29_true_is_as_absent) :-
+    base_profile(Base),
+    with_value(processing_only_on_controller_instructions, true, Base, Profile),
+    decide_processor_contract(Base, Expected),
+    decide_processor_contract(Profile, Verdict),
+    Verdict == Expected.
+
+test(article_29_false_law_absent_refers) :-
+    base_profile(Base),
+    with_value(processing_only_on_controller_instructions, false, Base, Profile),
+    processor_contract_status(Profile, needs_legal_review(cross_reference_unresolved(cite(eu_reg_2016_679_art_29), cite(eu_reg_2016_679_art_29)), [resolution(cite(eu_reg_2016_679_art_29), not_attempted), inputs_relied_on([contract_binding_on_processor-true, contract_governed_by_union_or_member_state_law-true, processing_on_behalf_of_controller-true, processing_required_by_union_or_member_state_law-absent, processor_determines_purposes_and_means-false, processor_provides_sufficient_guarantees-true, standard_clauses_adopted-absent])])).
+
+test(article_29_false_law_false_is_ineligible) :-
+    base_profile(Base),
+    with_value(processing_only_on_controller_instructions, false, Base, Conduct),
+    with_value(processing_required_by_union_or_member_state_law, attested(false, attestation(host, moment, reason, none)), Conduct, Profile),
+    decide_processor_contract(Profile, processor_contract_verdict(ineligible, [processing_only_on_controller_instructions], [cite(eu_reg_2016_679_art_29)])).
+
+test(article_29_false_law_true_is_eligible) :-
+    base_profile(Base),
+    with_value(processing_only_on_controller_instructions, false, Base, Conduct),
+    with_value(processing_required_by_union_or_member_state_law, attested(true, attestation(host, moment, reason, none)), Conduct, Profile),
     processor_contract_status(Profile, eligible).
-test(unread_subprocessor_keys_do_not_change_the_answer) :-
-    complete_profile(Base),
-    append(Base, [attribute(subprocessor_authorisation, none), attribute(subprocessor_contract_in_writing, false), attribute(subprocessor_obligations_same, false)], Profile),
-    processor_contract_status(Profile, eligible).
-test(a_wrong_type_gives_input_problems) :-
-    complete_profile(Base),
-    replace_value(contract_in_writing, unsure, Base, Profile),
-    decide_processor_contract(Profile, processor_contract_verdict(input_problems([wrong_type(contract_in_writing)]), [], [])),
-    contract_checklist(Profile, []),
-    contract_missing_stipulations(Profile, []),
-    processor_contract_outside_facts(Profile, input_problems([wrong_type(contract_in_writing)])).
-test(checklist_without_engagement_lists_twenty_one_items) :-
-    complete_profile(Base),
-    without_key(subprocessor_engaged, Base, Profile),
+
+test(checklist_never_lists_article_29) :-
+    base_profile(Base),
+    with_value(processing_only_on_controller_instructions, false, Base, Profile),
+    contract_checklist(Base, Expected),
     contract_checklist(Profile, Items),
-    length(Items, 21),
-    last(Items, checklist_item(subprocessor_engaged, cite(eu_reg_2016_679_art_28_2), open_by_absence)),
-    processor_contract_status(Profile, indeterminate([subprocessor_engaged])).
-test(checklist_is_independent_of_the_gates) :-
-    complete_profile(Base),
-    replace_value(processing_on_behalf_of_controller, false, Base, Profile),
-    contract_checklist(Profile, [checklist_item(contract_binding_on_processor, cite(eu_reg_2016_679_art_28_3), met)|_]).
-test(an_absent_outside_fact_is_recorded) :-
-    complete_profile(Profile),
+    Items == Expected.
+
+test(checklist_item_carries_its_citation) :-
+    base_profile(Profile),
+    contract_checklist(Profile, Items),
+    member(checklist_item(stipulates_security_measures, cite(eu_reg_2016_679_art_28_3_c), met), Items).
+
+test(unknown_key_is_an_input_problem) :-
+    base_profile(Base),
+    decide_processor_contract([attribute(colour, red)|Base], processor_contract_verdict(input_problems([unknown_key(colour)]), [], [])).
+
+test(input_problem_checklist_is_empty) :-
+    base_profile(Base),
+    contract_checklist([attribute(colour, red)|Base], []).
+
+test(absent_standard_clauses_are_recorded) :-
+    base_profile(Profile),
     processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, absent)]).
-test(a_present_outside_fact_is_copied) :-
-    complete_profile(Base),
-    append(Base, [attribute(standard_clauses_adopted, attested(false, attestation(host, moment, reason, none)))], Profile),
-    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, attested(false, attestation(host, moment, reason, none)))]).
-test(scaffold_facade_projects_the_status) :-
-    complete_profile(Profile),
-    processor_contract_status_status(Profile, eligible),
-    processor_contract_status_decision_resolvable(Profile).
+
+test(attested_standard_clauses_are_recorded_as_given) :-
+    base_profile(Base),
+    with_value(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)), Base, Profile),
+    processor_contract_outside_facts(Profile, [outside_fact(standard_clauses_adopted, attested(true, attestation(host, moment, reason, none)))]),
+    processor_contract_status(Profile, eligible).
 
 :- end_module(processor_contract_status).

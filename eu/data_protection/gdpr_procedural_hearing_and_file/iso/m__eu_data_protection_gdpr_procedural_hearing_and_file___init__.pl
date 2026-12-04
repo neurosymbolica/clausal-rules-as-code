@@ -1,0 +1,113 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_data_protection_gdpr_procedural_hearing_and_file___init__, [root_export/1]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_kernel, [gdpr_procedural_hearing_and_file_input_problems/2]).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_citations, [citation/2, implements/1]).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_gdpr_procedural_hearing_and_file, [access_to_be_granted/0, access_to_objection_to_be_granted/0, access_to_the_administrative_file/0, all_the_facts/0, clear_identification_of_the_information/0, complainant_findings_check/3, concise_description_of_each_redaction/0, confidentiality_claim_check/3, corrective_measures_considered/0, decide_gdpr_procedural_hearing_and_file/2, entire_legal_assessment/0, excluded_confidential_information/0, excluded_correspondence_or_deliberations/0, exhaustive_and_sufficiently_clear_allegations/0, file_access_check/3, findings_of_the_investigation/0, findings_to_be_provided_to_the_complainant/0, full_version_of_the_information/0, gdpr_procedural_hearing_and_file_checklist/2, gdpr_procedural_hearing_and_file_decision_resolvable/1, gdpr_procedural_hearing_and_file_status/2, gdpr_procedural_hearing_and_file_status_values/1, list_of_evidence_relied_upon/0, main_elements_for_the_fine/0, new_elements_hearing_check/3, no_access_right_for_the_complainant/0, no_duty_under_article_22_1/0, no_provision_under_article_20/0, not_in_the_administrative_file/0, objection_access_not_necessary/0, preliminary_findings_check/3, proposed_non_confidential_version/0, reasons_for_the_confidentiality_claimed/0, redacted_non_confidential_version/0, reply_time_limit/0, required_identification_of_documents_and_persons/0, requirements_met/0, requirements_not_met/0, requirements_not_met_authority_may_assume_not_confidential/0, substantiation_for_each_document_or_part/0, time_limit_check/4, time_limit_longer_than_six_weeks/0, time_limit_shorter_than_three_weeks/0, time_limit_within_the_bounds/0, views_to_be_heard_before_submission/0]).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_queries, [gdpr_procedural_hearing_and_file_profile_keys/1, gdpr_procedural_hearing_and_file_what_if/4]).
+:- use_module(m__eu_data_protection_gdpr_procedural_hearing_and_file_fixtures, [gdpr_procedural_hearing_and_file_assess/2, gdpr_procedural_hearing_and_file_profile_for/2, gdpr_procedural_hearing_and_file_subject/1]).
+
+root_export(absent).
+root_export(access_requester).
+root_export(access_result).
+root_export(access_to_be_granted).
+root_export(access_to_objection_necessary_to_make_views_known).
+root_export(access_to_objection_to_be_granted).
+root_export(access_to_the_administrative_file).
+root_export(administrative_fine_considered).
+root_export(all_the_facts).
+root_export(allegations_presented_exhaustively_and_sufficiently_clearly).
+root_export(attestation).
+root_export(attested).
+root_export(checklist_result).
+root_export(claims_substantiated_for_each_document_or_part_within_the_time_limit).
+root_export(clear_identification_of_the_information).
+root_export(complainant).
+root_export(complainant_views).
+root_export(complainant_views_time_limit_days).
+root_export(complaint_handled_jointly_with_other_complaints).
+root_export(complaint_received_on_matter_of_preliminary_findings).
+root_export(concise_description_of_each_redaction).
+root_export(concise_description_of_each_redaction_provided_within_the_time_limit).
+root_export(confidential_information_clearly_identified).
+root_export(confidentiality_substantiation).
+root_export(confidentiality_substantiation_time_limit_days).
+root_export(corrective_measures_considered).
+root_export(correspondence_or_deliberations_between_supervisory_authorities).
+root_export(cross_reference_unresolved).
+root_export(decision_liable_to_affect_complainant_adversely).
+root_export(document).
+root_export(document_contains_confidential_information_under_article_25_1).
+root_export(document_kind).
+root_export(document_outside_the_administrative_file).
+root_export(duplicate_key).
+root_export(entire_legal_assessment).
+root_export(excluded_confidential_information).
+root_export(excluded_correspondence_or_deliberations).
+root_export(exhaustive_and_sufficiently_clear_allegations).
+root_export(file_access_provided_on_notification).
+root_export(findings_of_the_investigation).
+root_export(findings_to_be_provided_to_the_complainant).
+root_export(full_version_of_the_information).
+root_export(full_version_provided).
+root_export(identification_required_by_the_authority).
+root_export(indeterminate).
+root_export(input_problems).
+root_export(inputs_relied_on).
+root_export(internal_communication_within_a_supervisory_authority).
+root_export(investigation_scope_modified_in_preliminary_findings).
+root_export(lead_authority_determined_new_elements_in_revised_draft).
+root_export(list_of_evidence_relied_upon).
+root_export(main_elements_for_the_fine).
+root_export(national_law_grants_more_favourable_access_to_the_file).
+root_export(needs_legal_review).
+root_export(new_elements_views).
+root_export(new_elements_views_time_limit_days).
+root_export(no_access_right_for_the_complainant).
+root_export(no_duty_under_article_22_1).
+root_export(no_provision_under_article_20).
+root_export(not_attempted).
+root_export(not_in_the_administrative_file).
+root_export(objection_access_not_necessary).
+root_export(open_textured).
+root_export(other_document_in_the_administrative_file).
+root_export(outside_fact).
+root_export(part_of_complaint_handled_separately).
+root_export(party_under_investigation).
+root_export(preliminary_findings_include_findings_of_the_investigation).
+root_export(preliminary_findings_include_list_of_evidence_relied_upon).
+root_export(preliminary_findings_indicate_corrective_measures_considered).
+root_export(preliminary_findings_list_main_elements_for_the_fine).
+root_export(preliminary_findings_reply).
+root_export(preliminary_findings_reply_time_limit_days).
+root_export(preliminary_findings_set_out_all_the_facts).
+root_export(preliminary_findings_set_out_entire_legal_assessment).
+root_export(proposed_non_confidential_version).
+root_export(proposed_non_confidential_version_provided_where_possible).
+root_export(reasons_for_confidentiality_given).
+root_export(reasons_for_the_confidentiality_claimed).
+root_export(redacted_non_confidential_version).
+root_export(redacted_non_confidential_version_proposed_where_possible_within_the_time_limit).
+root_export(relevant_and_reasoned_objection_relied_on_for_revised_draft).
+root_export(reply_time_limit).
+root_export(reply_time_limit_set_on_notification).
+root_export(required_identification_of_documents_and_persons).
+root_export(required_identification_provided).
+root_export(requirements_met).
+root_export(requirements_not_met).
+root_export(requirements_not_met_authority_may_assume_not_confidential).
+root_export(resolution).
+root_export(revised_draft_decision_finds_infringement).
+root_export(substantiation_for_each_document_or_part).
+root_export(substantiation_time_limit_set).
+root_export(time_limit_longer_than_six_weeks).
+root_export(time_limit_shorter_than_three_weeks).
+root_export(time_limit_within_the_bounds).
+root_export(unknown_key).
+root_export(unsure).
+root_export(url).
+root_export(views_to_be_heard_before_submission).
+root_export(wrong_type).

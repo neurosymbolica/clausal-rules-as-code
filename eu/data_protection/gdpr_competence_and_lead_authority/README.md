@@ -4,7 +4,7 @@
 
 ## Scope
 
-Which supervisory authority Regulation (EU) 2016/679 (GDPR) Article 55(1), Article 55(2) and Article 56(1) to (6) state to be competent for one processing by one controller or processor, on facts the caller states for one moment. Three questions are answered: the lead supervisory authority for the cross-border processing, or why none is named (lead_authority_check, Art 56(1) with Art 55); the authority that handles one complaint or possible infringement before the authority of a stated Member State, including the local case and the lead's decision (case_handling_check, Art 56(2) to (5) with Art 55); and whether the authority of a stated Member State is the sole interlocutor (interlocutor_check, Art 56(6)). Whether the Regulation applies, whether the processing is cross-border, the Member State of the main or single establishment and the Article 6(1) basis are stated keys answered by sibling orders and never recomputed. The two Article 56(2) judgements are handed to a lawyer (needs_legal_review) when unsure. Article 55(3) is deferred; Articles 57 and 58, the procedures of Articles 60 to 66, Article 77 and Regulation (EU) 2025/2518 are excluded. Drafter's reading, not ...
+Regulation (EU) 2016/679 (GDPR), consolidated text of 4 May 2016, Article 55(1), Article 55(2) and Article 56(1) to (6): which supervisory authority the text makes competent for one processing by one controller or processor, on facts the caller states for one moment. Three questions are answered. lead_authority_check names the lead supervisory authority for the cross-border processing (Art 56(1) with Art 55), or says why none is named. case_handling_check names the authority that handles one complaint or possible infringement before the authority of a stated Member State, including the local case and the decision of the lead (Art 56(2) to (5) with Art 55). interlocutor_check says whether the authority of a stated Member State is the sole interlocutor (Art 56(6)). The scope answer, the cross-border answer, the Member State of the main or single establishment and the lawful basis are stated keys taken from sibling orders and never recomputed. The two local-case judgements of Art 56(2) are handed to a lawyer when unsure. Art 55(3) (courts acting in their judicial capacity) is deferred; Arts 57 and 58, Arts 60 to 66, Art 77 and Regulation (EU) 2025/2518 are excluded. Drafter's ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Which supervisory authority Regulation (EU) 2016/679 (GDPR) Article 55(1), Artic
 
 ## What was checked
 
-- 205 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 173 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

@@ -1,178 +1,159 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_negative_controls.clausal -- NEGATIVE CONTROLS.
-% For each route: a POSITIVE case paired with a near-miss control (one
-% condition changed -> a different answer), proving the route is
-% LOAD-BEARING. Each near-miss has a positive test of the answer it DOES get,
-% so a misspelt atom in a `fail` test shows up as a failing positive.
+% For each route there is a POSITIVE case and a near-miss NEGATIVE
+% control. The control changes one condition, and the verdict changes
+% with it. This shows that each route is LOAD-BEARING and that a wrong
+% answer is NOT produced.
+% A negative states "no solution" as `test(Name, fail) :- Goal.`. Each one
+% is paired with a positive test over the same case, so a misspelt atom
+% shows up as a failing positive test.
 % Run: python -m clausal.testing je/je_data_protection_law_2018_art_20_breach_notification/tests/test_negative_controls.clausal
 % =====================================================================
 :- module(test_negative_controls, []).
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/breach_notification_verdict, [
-    breach_notification_verdict/4,
+    breach_notification_verdict_status/2,
+    breach_notification_verdict_status_values/1,
     notification_obligation/2,
     authority_notification_content_check/2,
     data_subject_communication_check/2,
-    breach_notification_verdict_status_values/1
+    authority_notification_period_end/3,
+    notification_period_end_other_reading/4
 ]).
-:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/fixtures, [
-    je_data_protection_law_2018_art_20_breach_notification_profile_for/2,
-    je_data_protection_law_2018_art_20_breach_notification_assess/2
-]).
+:- use_module(je/je_data_protection_law_2018_art_20_breach_notification/fixtures, [je_data_protection_law_2018_art_20_breach_notification_profile_for/2]).
 
-verdict_of(Subject, Status) :-
-    je_data_protection_law_2018_art_20_breach_notification_assess(Subject, breach_notification_verdict_verdict(Status, _Citations)).
+status_of(Subject, Status) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Request),
+    breach_notification_verdict_status(Request, Status).
 
-obligation_of(Subject, Obligation) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    notification_obligation(Profile, Obligation).
-
-notification_content_of(Subject, Result) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    authority_notification_content_check(Profile, Result).
-
-communication_content_of(Subject, Result) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Profile),
-    data_subject_communication_check(Profile, Result).
-
-test(the_status_table_has_a_near_miss_atom) :-
+test(the_status_table_names_the_final_atoms) :-
     breach_notification_verdict_status_values(StatusValues),
-    StatusValues = [_, _|_].
+    StatusValues == [eligible, ineligible, not_a_personal_data_breach].
 
-% ---- V2: no Art 20(1) duty -------------------------------------------------
-test(no_duty_positive) :-
-    verdict_of(verdict_unlikely_risk_however_late, ineligible).
-test(no_duty_near_miss_asks_for_the_risk_judgement) :-
-    verdict_of(verdict_risk_judgement_missing, indeterminate([breach_unlikely_to_result_in_risk])).
-test(no_duty_near_miss_is_not_ineligible, fail) :-
-    verdict_of(verdict_risk_judgement_missing, ineligible).
+% ---- the 72-hour boundary (reading (11)) ------------------------------
+test(seventy_two_hours_is_within_the_period) :-
+    status_of(within_period_at_72_hours, eligible).
+test(seventy_three_hours_without_reasons_is_not_met) :-
+    status_of(after_period_at_73_hours, notification_requirement_not_met(reasons_for_delay)).
+test(seventy_three_hours_is_not_eligible_on_the_same_profile, fail) :-
+    status_of(after_period_at_73_hours, eligible).
 
-% ---- V3: the written form -------------------------------------------------
-test(written_form_positive) :-
-    verdict_of(verdict_not_in_writing, notification_requirement_not_met(in_writing)).
-test(written_form_near_miss_reads_the_timing) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true)], 10, indeterminate([notification_made_without_undue_delay]), []).
-test(written_form_near_miss_is_not_a_form_failure, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true)], 10, notification_requirement_not_met(in_writing), _).
+% ---- undue delay inside the 72 hours (reading (4)) --------------------
+test(undue_delay_inside_the_period_is_not_met) :-
+    status_of(within_period_with_undue_delay, notification_requirement_not_met(without_undue_delay)).
+test(undue_delay_inside_the_period_is_not_ineligible, fail) :-
+    status_of(within_period_with_undue_delay, ineligible).
+test(undue_delay_inside_the_period_is_not_eligible, fail) :-
+    status_of(within_period_with_undue_delay, eligible).
 
-% ---- V4/V5: the 72-hour boundary ------------------------------------------
-test(boundary_positive_at_72_hours) :-
-    verdict_of(verdict_in_time_at_72_hours, eligible).
-test(boundary_near_miss_at_73_hours) :-
-    verdict_of(verdict_late_at_73_hours_reasons_not_stated, indeterminate([notification_accompanied_by_reasons_for_delay])).
-test(boundary_near_miss_is_not_eligible, fail) :-
-    verdict_of(verdict_late_at_73_hours_reasons_not_stated, eligible).
-
-% ---- V4: undue delay inside the 72 hours ------------------------------------
-test(undue_delay_positive) :-
-    verdict_of(verdict_unduly_delayed_within_72_hours, notification_requirement_not_met(without_undue_delay)).
-test(undue_delay_near_miss_is_eligible) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 10, eligible, [cite(je_dp_law_2018_art_20_p_1)]).
-test(undue_delay_positive_is_not_eligible, fail) :-
-    verdict_of(verdict_unduly_delayed_within_72_hours, eligible).
-
-% ---- V5: reasons for the delay --------------------------------------------
-test(no_reasons_positive) :-
-    verdict_of(verdict_late_without_reasons, notification_requirement_not_met(reasons_for_delay)).
-test(no_reasons_near_miss_with_justified_reasons) :-
-    verdict_of(verdict_late_with_justified_reasons, eligible).
-test(justified_reasons_are_not_a_reasons_failure, fail) :-
-    verdict_of(verdict_late_with_justified_reasons, notification_requirement_not_met(reasons_for_delay)).
-
-% ---- V5: unjustified reasons refer, never ineligible -------------------------
+% ---- reasons for the delay (readings (1) and (5)) ---------------------
+test(justified_reasons_make_a_late_notification_eligible) :-
+    status_of(late_with_justified_reasons, eligible).
 test(unjustified_reasons_refer) :-
-    verdict_of(verdict_late_with_unjustified_reasons, needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), _)).
-test(unjustified_reasons_are_not_ineligible, fail) :-
-    verdict_of(verdict_late_with_unjustified_reasons, ineligible).
-test(unjustified_reasons_are_not_eligible, fail) :-
-    verdict_of(verdict_late_with_unjustified_reasons, eligible).
+    status_of(late_with_unjustified_reasons, needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), _)).
+test(unjustified_reasons_are_never_ineligible, fail) :-
+    status_of(late_with_unjustified_reasons, ineligible).
 
-% ---- unsure risk refers ----------------------------------------------------
-test(unsure_risk_refers) :-
-    verdict_of(verdict_risk_unsure, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), _)).
-test(unsure_risk_is_not_eligible, fail) :-
-    verdict_of(verdict_risk_unsure, eligible).
+% ---- the form (reading (15)) ------------------------------------------
+test(a_notification_not_in_writing_is_not_met) :-
+    status_of(not_in_writing, notification_requirement_not_met(in_writing)).
+test(a_notification_not_in_writing_is_not_eligible, fail) :-
+    status_of(not_in_writing, eligible).
 
-% ---- the contradictory pair -------------------------------------------------
-test(contradiction_positive) :-
-    verdict_of(input_contradictory_risk, input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])])).
-test(contradiction_near_miss_is_ineligible) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, false)], 10, ineligible, [cite(je_dp_law_2018_art_20_p_1)]).
-test(contradiction_near_miss_has_no_input_problem, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, false)], 10, input_problems(_), _).
+% ---- the risk judgement (V1, V2) --------------------------------------
+test(a_breach_unlikely_to_result_in_risk_is_ineligible) :-
+    status_of(unlikely_to_result_in_risk, ineligible).
+test(a_breach_unlikely_to_result_in_risk_is_not_met_on_form_alone, fail) :-
+    status_of(unlikely_to_result_in_risk, notification_requirement_not_met(in_writing)).
+test(a_missing_risk_judgement_is_asked_for) :-
+    status_of(risk_judgement_missing, indeterminate([breach_unlikely_to_result_in_risk])).
+test(an_unsure_risk_judgement_refers) :-
+    status_of(risk_judgement_unsure, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), _)).
+test(an_unsure_risk_judgement_is_not_eligible, fail) :-
+    status_of(risk_judgement_unsure, eligible).
 
-% ---- O1: the processor -------------------------------------------------
-test(processor_positive) :-
-    obligation_of(obligation_processor, [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]).
-test(processor_near_miss_controller_asks_for_the_risk) :-
-    notification_obligation([attribute(party_role, controller)], indeterminate([breach_unlikely_to_result_in_risk])).
-test(processor_near_miss_has_no_processor_duty, fail) :-
-    notification_obligation([attribute(party_role, controller)], [notify_controller(_)]).
+% ---- the breach key (reading (18)) ------------------------------------
+test(a_false_breach_key_is_not_a_personal_data_breach) :-
+    status_of(not_a_personal_data_breach, not_a_personal_data_breach).
+test(a_true_breach_key_leaves_the_answer_as_before) :-
+    status_of(personal_data_breach_confirmed, eligible).
+test(a_true_breach_key_is_not_the_breach_atom, fail) :-
+    status_of(personal_data_breach_confirmed, not_a_personal_data_breach).
+test(an_unsure_breach_key_refers) :-
+    status_of(personal_data_breach_unsure, needs_legal_review(open_textured(personal_data_breach_occurred, _), _)).
+test(an_unsure_breach_key_is_not_eligible, fail) :-
+    status_of(personal_data_breach_unsure, eligible).
 
-% ---- O3/O6: no high risk ---------------------------------------------------
-test(no_high_risk_positive) :-
-    obligation_of(obligation_no_high_risk, [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_6))]).
-test(no_high_risk_near_miss_communicates) :-
-    obligation_of(obligation_communicate_to_data_subjects, [_, _, communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))]).
-test(no_high_risk_does_not_communicate, fail) :-
-    obligation_of(obligation_no_high_risk, [_, _, communicate_to_data_subject(_)]).
+% ---- the input check --------------------------------------------------
+test(an_ill_typed_party_role_is_refused) :-
+    status_of(ill_typed_party_role, input_problems([wrong_type(party_role)])).
+test(a_well_typed_party_role_is_answered) :-
+    status_of(well_typed_party_role, ineligible).
+test(an_ill_typed_party_role_is_not_answered, fail) :-
+    status_of(ill_typed_party_role, ineligible).
+test(a_contradictory_pair_is_refused) :-
+    status_of(contradictory_risk_judgements, input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])])).
+test(a_contradictory_pair_is_not_answered_by_the_first_key, fail) :-
+    status_of(contradictory_risk_judgements, ineligible).
+test(a_negative_hour_count_is_refused) :-
+    status_of(negative_hours_elapsed, input_problems([wrong_type(hours_elapsed)])).
+test(a_negative_hour_count_is_not_answered, fail) :-
+    status_of(negative_hours_elapsed, ineligible).
 
-% ---- O4: Art 20(7)(a) and (b) ---------------------------------------------
-test(protection_measures_positive) :-
-    obligation_of(obligation_protection_measures_applied, [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_7))]).
-test(subsequent_measures_positive) :-
-    obligation_of(obligation_subsequent_measures, [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_7))]).
-test(protection_measures_near_miss_communicates, fail) :-
-    obligation_of(obligation_communicate_to_data_subjects, [_, _, no_communication_required(_)]).
+% ---- the obligation (O1 to O6) ----------------------------------------
+test(the_processor_notifies_the_controller) :-
+    notification_obligation([attribute(party_role, processor), attribute(breach_unlikely_to_result_in_risk, false)], [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]).
+test(the_controller_does_not_notify_the_controller, fail) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, required_communication)], [notify_controller(_)]).
+test(the_controller_notifies_the_authority) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, required_communication)], [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))]).
+test(a_high_risk_without_exemption_owes_the_communication) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)], [_, _, communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))]).
+test(protection_measures_remove_the_communication) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, true)], [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_7))]).
+test(protection_measures_do_not_owe_the_communication, fail) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, true)], [_, _, communicate_to_data_subject(_)]).
+test(no_high_risk_gives_the_article_20_6_ground) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, false), attribute(proportionate_protection_measures_applied_to_affected_data, true)], [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_6))]).
+test(no_high_risk_is_not_the_article_20_7_ground, fail) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, false), attribute(proportionate_protection_measures_applied_to_affected_data, true)], [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_7))]).
+test(an_absent_authority_decision_is_asked_for) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], indeterminate([supervisory_authority_decision_on_communication])).
+test(an_absent_authority_decision_is_not_read_as_no_decision, fail) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], [_, _, _]).
 
-% ---- O4: Art 20(7)(c) -------------------------------------------------------
-test(disproportionate_effort_positive) :-
-    obligation_of(obligation_disproportionate_effort, [_, _, public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c))]).
-test(disproportionate_effort_near_miss_is_not_public, fail) :-
-    obligation_of(obligation_communicate_to_data_subjects, [_, _, public_communication_or_similar_measure(_)]).
+% ---- the notification content check (N1 to N5) ------------------------
+test(missing_items_may_follow_in_phases) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], information_to_follow_in_phases([nature_of_breach])).
+test(missing_items_without_phases_are_not_met) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], requirements_not_met([nature_of_breach])).
+test(missing_items_without_phases_do_not_follow_in_phases, fail) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], information_to_follow_in_phases(_)).
+test(categories_not_possible_are_not_missing) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, false), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], all_requirements_met).
+test(categories_possible_but_not_given_are_missing) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], requirements_not_met([categories_and_approximate_numbers])).
 
-% ---- O6: Art 20(8) ----------------------------------------------------
-test(authority_point_c_positive) :-
-    obligation_of(obligation_authority_point_c, [_, _, public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_8))]).
-test(authority_point_a_near_miss) :-
-    obligation_of(obligation_authority_point_a, [_, _, no_communication_required(cite(je_dp_law_2018_art_20_p_8))]).
-test(authority_point_a_is_not_public, fail) :-
-    obligation_of(obligation_authority_point_a, [_, _, public_communication_or_similar_measure(_)]).
-test(authority_requirement_governs_an_unlikely_risk) :-
-    obligation_of(obligation_authority_required_communication, [no_notification_required(_), _, communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))]).
-test(no_decision_with_an_unlikely_risk_does_not_communicate, fail) :-
-    obligation_of(obligation_unlikely_risk, [_, _, communicate_to_data_subject(_)]).
+% ---- the communication check (S1 to S3) -------------------------------
+test(a_complete_communication_is_met) :-
+    data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], all_requirements_met).
+test(a_communication_without_contact_point_is_not_met) :-
+    data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, false), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], requirements_not_met([contact_point])).
+test(a_communication_without_contact_point_is_not_all_met, fail) :-
+    data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, false), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], all_requirements_met).
 
-% ---- N: Art 20(3) and (4) ---------------------------------------------
-test(notification_content_positive) :-
-    notification_content_of(notification_content_all_given, all_requirements_met).
-test(notification_content_near_miss) :-
-    notification_content_of(notification_content_nature_missing_not_phased, requirements_not_met([nature_of_breach])).
-test(notification_content_near_miss_is_not_met, fail) :-
-    notification_content_of(notification_content_nature_missing_not_phased, all_requirements_met).
-test(phases_positive) :-
-    notification_content_of(notification_content_nature_missing_in_phases, information_to_follow_in_phases([nature_of_breach])).
-test(phases_near_miss_is_not_phased, fail) :-
-    notification_content_of(notification_content_nature_missing_not_phased, information_to_follow_in_phases(_)).
-test(categories_not_possible_positive) :-
-    notification_content_of(notification_content_categories_not_possible, all_requirements_met).
-test(categories_possible_near_miss) :-
-    notification_content_of(notification_content_categories_possible_omitted, requirements_not_met([categories_and_approximate_numbers])).
-test(categories_possible_near_miss_is_not_met, fail) :-
-    notification_content_of(notification_content_categories_possible_omitted, all_requirements_met).
-
-% ---- S: Art 20(6) -------------------------------------------------------
-test(communication_content_positive) :-
-    communication_content_of(communication_content_all_given, all_requirements_met).
-test(communication_content_near_miss) :-
-    communication_content_of(communication_content_unduly_delayed, requirements_not_met([without_undue_delay])).
-test(communication_content_near_miss_is_not_met, fail) :-
-    communication_content_of(communication_content_unduly_delayed, all_requirements_met).
-test(mitigation_not_appropriate_positive) :-
-    communication_content_of(communication_content_mitigation_not_appropriate, all_requirements_met).
-test(mitigation_appropriate_near_miss) :-
-    communication_content_of(communication_content_mitigation_omitted, requirements_not_met([mitigation_measures])).
-test(mitigation_appropriate_near_miss_is_not_met, fail) :-
-    communication_content_of(communication_content_mitigation_omitted, all_requirements_met).
+% ---- the period ends (P1, R2) -----------------------------------------
+test(the_own_end_is_the_end_of_the_hour) :-
+    authority_notification_period_end(date(2025, 12, 1), 10, period_end(date(2025, 12, 4), 11)).
+test(the_own_end_is_not_the_start_of_the_hour, fail) :-
+    authority_notification_period_end(date(2025, 12, 1), 10, period_end(date(2025, 12, 4), 10)).
+test(the_other_reading_is_the_start_of_the_hour) :-
+    notification_period_end_other_reading(date(2025, 12, 1), 10, drafters_reading(start_of_hour), period_end(date(2025, 12, 4), 10)).
+test(the_other_reading_is_not_the_end_of_the_hour, fail) :-
+    notification_period_end_other_reading(date(2025, 12, 1), 10, _, period_end(date(2025, 12, 4), 11)).
+test(the_other_reading_of_hour_zero_is_hour_twenty_four_of_the_day_before) :-
+    notification_period_end_other_reading(date(2025, 12, 1), 0, drafters_reading(start_of_hour), period_end(date(2025, 12, 3), 24)).
+test(the_other_reading_of_hour_zero_is_never_hour_zero, fail) :-
+    notification_period_end_other_reading(date(2025, 12, 1), 0, _, period_end(date(2025, 12, 4), 0)).
 
 :- end_module(test_negative_controls).
