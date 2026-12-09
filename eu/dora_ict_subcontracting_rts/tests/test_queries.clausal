@@ -1,126 +1,86 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_queries.clausal -- PROPERTY tests for the query layer: one group per
-% query-taxonomy predicate registered in manifest.yaml query_interface
-% (#2 and #7 eligibility with its cited checklist, #13 compliance check,
-% #16 what-if) plus the schema of profile keys and the root atoms.
+% test_queries.clausal -- tests for the query layer: the profile key schema,
+% the #13 compliance check / what-if combinator, the #2 eligibility verdict
+% and the #7 justification checklist registered in manifest query_interface.
 % Run: python -m clausal.testing eu/dora_ict_subcontracting_rts/tests/test_queries.clausal
 % =====================================================================
 :- module(test_queries, []).
 :- use_module(eu/dora_ict_subcontracting_rts/queries, [
     dora_ict_subcontracting_rts_profile_keys/1,
-    dora_ict_subcontracting_rts_what_if/4,
-    dora_ict_subcontracting_rts_eligibility/3,
-    dora_ict_subcontracting_rts_compliance_check/3,
-    complete/0,
-    unsure/0
+    dora_ict_subcontracting_rts_what_if/4
+]).
+:- use_module(eu/dora_ict_subcontracting_rts/dora_ict_subcontracting_rts, [
+    decide_dora_ict_subcontracting_rts/2,
+    dora_ict_subcontracting_rts_status/2,
+    dora_ict_subcontracting_rts_checklist/2
 ]).
 :- use_module(eu/dora_ict_subcontracting_rts/fixtures, [dora_ict_subcontracting_rts_profile_for/2]).
 
-eligibility_of(Subject, Verdict, Checklist) :-
-    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
-    dora_ict_subcontracting_rts_eligibility(Profile, Verdict, Checklist).
-
-item_is_cited(item(_, _, [cite(_)|_])).
+% (b) the test was wrong: maplist(=(item(_, inapplicable, _)), Items) shared one pattern across every item.
+item_inapplicable(item(_, inapplicable, _)).
 
 test(profile_keys_are_the_contract_keys) :-
     dora_ict_subcontracting_rts_profile_keys(ProfileKeys),
-    ProfileKeys == [supports_critical_or_important_function, financial_entity_is_responsible_parent_undertaking, subcontracting_of_critical_or_important_function_services_permitted, provider_subcontracts_critical_or_important_function_services, contract_changes_needed_to_comply_with_subcontracting_standards, financial_entity_considers_material_changes_exceed_risk_tolerance, financial_entity_takes_into_account_size_risk_profile_and_complexity, parent_ensures_subcontracting_conditions_implemented_consistently_across_group, permission_to_subcontract_decided_before_entering_into_arrangement, assessed_provider_due_diligence_selects_and_assesses_subcontractors, assessed_provider_identifies_and_informs_on_all_subcontractors, assessed_provider_subcontracts_enable_entity_compliance, assessed_subcontractor_grants_same_access_and_inspection_rights, assessed_provider_able_to_monitor_ict_risks_of_subcontractors, assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, assessed_impact_of_possible_subcontractor_failure, assessed_risks_of_location_of_potential_subcontractors, assessed_ict_concentration_risks_at_entity_level, assessed_obstacles_to_audit_inspection_and_access_rights, risk_assessment_of_points_f_to_j_periodically_carried_out, contract_identifies_services_eligible_for_subcontracting_and_conditions, contract_specifies_provider_responsible_for_subcontracted_services, contract_specifies_provider_monitors_all_subcontracted_services, contract_specifies_provider_monitoring_and_reporting_obligations, contract_specifies_provider_assesses_subcontractor_location_risks, contract_specifies_location_of_data_processed_or_stored_by_subcontractor, contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, contract_specifies_provider_ensures_continuity_throughout_chain, contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, contract_specifies_subcontracts_specify_ict_security_standards, contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, contract_specifies_provider_notifies_material_subcontracting_changes, contract_specifies_financial_entity_right_to_terminate, contract_changes_implemented_in_timely_manner, planned_implementation_timeline_documented, contract_provides_information_on_intended_material_changes_well_in_time, contract_contains_reasonable_notice_period_to_approve_or_object, provider_informed_that_changes_exceed_risk_tolerance, changes_objected_to_and_modifications_requested].
+    ProfileKeys == [supports_critical_or_important_function, financial_entity_is_responsible_parent_undertaking, subcontracting_of_critical_or_important_function_services_permitted, provider_subcontracts_critical_or_important_function_services, contract_changes_needed_to_comply_with_subcontracting_standards, financial_entity_considers_material_changes_exceed_risk_tolerance, financial_entity_takes_into_account_size_risk_profile_and_complexity, parent_ensures_subcontracting_conditions_implemented_consistently_across_group, permission_to_subcontract_decided_before_entering_into_arrangement, assessed_provider_due_diligence_selects_and_assesses_subcontractors, assessed_provider_identifies_and_informs_on_all_subcontractors, assessed_provider_subcontracts_enable_entity_compliance, assessed_subcontractor_grants_same_access_and_inspection_rights, assessed_provider_able_to_monitor_ict_risks_of_subcontractors, assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, assessed_impact_of_possible_subcontractor_failure, assessed_risks_of_location_of_potential_subcontractors, assessed_ict_concentration_risks_at_entity_level, assessed_obstacles_to_audit_inspection_and_access_rights, risk_assessment_of_points_f_to_j_periodically_carried_out, contract_identifies_services_eligible_for_subcontracting_and_conditions, contract_specifies_provider_responsible_for_subcontracted_services, contract_specifies_provider_monitors_all_subcontracted_services, contract_specifies_provider_monitoring_and_reporting_obligations, contract_specifies_provider_assesses_subcontractor_location_risks, contract_specifies_location_of_data_processed_or_stored_by_subcontractor, contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, contract_specifies_provider_ensures_continuity_throughout_chain, contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, contract_specifies_subcontracts_specify_ict_security_standards, contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, contract_specifies_provider_notifies_material_subcontracting_changes, contract_specifies_financial_entity_right_to_terminate, contract_changes_implemented_in_timely_manner, planned_implementation_timeline_documented, contract_provides_information_on_intended_material_changes_well_in_time, contract_contains_reasonable_notice_period_to_approve_or_object, provider_informed_that_changes_exceed_risk_tolerance, changes_objected_to_and_modifications_requested, recorded_changes_are_material_changes_to_subcontracting_arrangements, provider_implemented_recorded_changes, financial_entity_objected_to_recorded_changes, financial_entity_requested_modifications_to_subcontracting_arrangements, recorded_changes_implemented_before_end_of_notice_period, financial_entity_approved_recorded_changes, provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted].
 
-test(the_root_atoms_are_served) :-
-    complete,
-    unsure.
+% ---- #13 compliance check / what-if ------------------------------------
+test(what_if_performing_the_failed_duty_makes_it_complete) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile),
+    findall(Status, dora_ict_subcontracting_rts_what_if(Profile, financial_entity_takes_into_account_size_risk_profile_and_complexity, true, Status), Statuses),
+    Statuses == [complete].
 
-test(the_result_constructors_build_as_data) :-
-    Result = required([periodic_risk_assessment]),
-    Result = required(Duties),
-    Duties == [periodic_risk_assessment],
-    Missing = indeterminate([supports_critical_or_important_function]),
-    Missing = indeterminate([Key]),
-    Key == supports_critical_or_important_function.
-
-% ---- #2 eligibility and #7 justification -------------------------------
-test(full_profile_is_eligible_with_eleven_cited_items) :-
-    eligibility_of(full_all_performed, eligible, Checklist),
-    length(Checklist, 11),
-    maplist(item_is_cited, Checklist).
-
-test(minimal_profile_is_eligible_with_the_ten_conditions_inapplicable) :-
-    eligibility_of(minimal_all_performed, eligible, Checklist),
-    member(item(decision_on_permission_to_subcontract, met, [cite(eu_reg_2025_532_art_3_1)]), Checklist),
-    member(item(ict_concentration_risks, inapplicable, [cite(eu_reg_2025_532_art_3_1_i), cite(eu_reg_2025_532_art_3_1)]), Checklist).
-
-test(an_unmet_condition_is_ineligible_and_cited) :-
-    eligibility_of(permitted_true_due_diligence_false, ineligible, Checklist),
-    member(item(provider_due_diligence_on_subcontractors, unmet(not_performed), [cite(eu_reg_2025_532_art_3_1_a), cite(eu_reg_2025_532_art_3_1)]), Checklist).
-
-test(an_out_of_scope_arrangement_is_eligible) :-
-    eligibility_of(scope_false, eligible, [item(critical_or_important_function_scope, inapplicable, [cite(eu_reg_2022_2554_art_30_5)])]).
-
-test(an_absent_scope_is_indeterminate) :-
-    eligibility_of(scope_absent, indeterminate, _).
-
-test(an_unsure_decision_is_indeterminate) :-
-    eligibility_of(duty_unsure, indeterminate, Checklist),
-    member(item(decision_on_permission_to_subcontract, unknown([permission_to_subcontract_decided_before_entering_into_arrangement]), _), Checklist).
-
-test(an_unsure_decision_is_not_eligible, fail) :-
-    eligibility_of(duty_unsure, eligible, _).
-
-test(a_badly_formed_profile_is_indeterminate_with_its_problems) :-
-    eligibility_of(bad_input, indeterminate, [item(profile, unmet(input_problems([_|_])), [])]).
-
-test(eligibility_answers_once) :-
-    dora_ict_subcontracting_rts_profile_for(trigger_named_when_governed_key_false, Profile),
-    findall(Verdict, dora_ict_subcontracting_rts_eligibility(Profile, Verdict, _), Verdicts),
-    Verdicts == [indeterminate].
-
-% ---- #13 compliance check ----------------------------------------------
-test(entering_is_permitted_when_every_condition_is_assessed) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, permitted).
-
-test(entering_is_prohibited_when_a_condition_is_not_assessed) :-
-    dora_ict_subcontracting_rts_profile_for(permitted_true_due_diligence_false, Profile),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, prohibited).
-
-test(entering_is_undetermined_while_the_scope_is_absent) :-
-    dora_ict_subcontracting_rts_profile_for(scope_absent, Profile),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, undetermined).
-
-test(a_badly_formed_profile_is_refused_by_the_compliance_check) :-
-    dora_ict_subcontracting_rts_profile_for(unknown_key_only, Profile),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, input_problems([unknown_key(dora_entity_type)])).
-
-test(the_compliance_check_answers_once) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    findall(Verdict, dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, Verdict), Verdicts),
-    Verdicts == [permitted].
-
-% ---- #16 what-if --------------------------------------------------------
-test(what_if_a_duty_is_not_performed) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile),
+test(what_if_leaving_the_duty_failed_stays_incomplete) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile),
     dora_ict_subcontracting_rts_what_if(Profile, financial_entity_takes_into_account_size_risk_profile_and_complexity, false, incomplete).
 
-test(what_if_the_scope_is_brought_into_play) :-
-    dora_ict_subcontracting_rts_profile_for(scope_false, Profile),
-    dora_ict_subcontracting_rts_what_if(Profile, supports_critical_or_important_function, true, complete).
+test(what_if_leaving_the_duty_failed_is_not_complete, fail) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile),
+    dora_ict_subcontracting_rts_what_if(Profile, financial_entity_takes_into_account_size_risk_profile_and_complexity, false, complete).
 
-test(what_if_an_absent_key_is_added) :-
-    dora_ict_subcontracting_rts_profile_for(always_duty_absent, Profile),
-    dora_ict_subcontracting_rts_what_if(Profile, financial_entity_takes_into_account_size_risk_profile_and_complexity, true, indeterminate([permission_to_subcontract_decided_before_entering_into_arrangement])).
+test(what_if_the_scope_were_false) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile),
+    dora_ict_subcontracting_rts_what_if(Profile, supports_critical_or_important_function, false, no_critical_or_important_function_supported).
 
-test(what_if_the_permission_trigger_turns_true) :-
-    dora_ict_subcontracting_rts_profile_for(permitted_false_due_diligence_false, Profile),
-    dora_ict_subcontracting_rts_what_if(Profile, subcontracting_of_critical_or_important_function_services_permitted, true, incomplete).
+test(what_if_a_trigger_were_unsure_is_refused) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_all_duties_performed, Profile),
+    dora_ict_subcontracting_rts_what_if(Profile, subcontracting_of_critical_or_important_function_services_permitted, unsure, Status),
+    Status == input_problems([wrong_type(subcontracting_of_critical_or_important_function_services_permitted)]).
 
-test(what_if_on_a_badly_formed_profile_reports_its_problems) :-
-    dora_ict_subcontracting_rts_profile_for(unknown_key_only, Profile),
-    dora_ict_subcontracting_rts_what_if(Profile, supports_critical_or_important_function, true, input_problems([unknown_key(dora_entity_type)])).
+test(what_if_replaces_a_repeated_key) :-
+    dora_ict_subcontracting_rts_profile_for(trigger_given_twice, Profile),
+    findall(Status, dora_ict_subcontracting_rts_what_if(Profile, subcontracting_of_critical_or_important_function_services_permitted, false, Status), Statuses),
+    Statuses == [complete].
 
-test(what_if_answers_once) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile),
-    findall(Status, dora_ict_subcontracting_rts_what_if(Profile, supports_critical_or_important_function, false, Status), Statuses),
-    Statuses == [no_critical_or_important_function_supported].
+test(what_if_a_trigger_turned_true_asks_for_its_duties) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_all_duties_performed, Profile),
+    dora_ict_subcontracting_rts_what_if(Profile, financial_entity_is_responsible_parent_undertaking, true, Status),
+    Status == indeterminate([parent_ensures_subcontracting_conditions_implemented_consistently_across_group]).
+
+% ---- #2 eligibility verdict ---------------------------------------------
+test(the_verdict_is_the_complete_answer) :-
+    dora_ict_subcontracting_rts_profile_for(full_arrangement_objection_not_made, Profile),
+    decide_dora_ict_subcontracting_rts(Profile, dora_ict_subcontracting_rts_verdict(incomplete, [_|_])),
+    dora_ict_subcontracting_rts_status(Profile, incomplete).
+
+% ---- #7 justification checklist -----------------------------------------
+test(the_checklist_has_one_cited_item_per_duty) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile),
+    dora_ict_subcontracting_rts_checklist(Profile, Items),
+    length(Items, 33),
+    member(item(size_risk_profile_and_complexity_taken_into_account, unmet(financial_entity_takes_into_account_size_risk_profile_and_complexity), [cite(eu_reg_2025_532_art_1)]), Items),
+    member(item(decision_on_permission_to_subcontract, met, [cite(eu_reg_2025_532_art_3_1)]), Items),
+    member(item(group_consistency_of_subcontracting_conditions, inapplicable, [cite(eu_reg_2025_532_art_2)]), Items).
+
+test(the_checklist_marks_nothing_unmet_when_performed, fail) :-
+    dora_ict_subcontracting_rts_profile_for(minimal_arrangement_all_duties_performed, Profile),
+    dora_ict_subcontracting_rts_checklist(Profile, Items),
+    member(item(_, unmet(_), _), Items).
+
+test(the_checklist_marks_every_duty_inapplicable_out_of_scope) :-
+    dora_ict_subcontracting_rts_profile_for(arrangement_supports_no_critical_function, Profile),
+    dora_ict_subcontracting_rts_checklist(Profile, Items),
+    length(Items, 33),
+    maplist(item_inapplicable, Items).
 
 :- end_module(test_queries).

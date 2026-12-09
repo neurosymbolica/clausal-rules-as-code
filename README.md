@@ -32,7 +32,7 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-200 domains and 40,634 tests (40,603 in the domains, 31 in the shared procurement vocabulary),
+203 domains and 41,257 tests (41,226 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
@@ -46,7 +46,7 @@ all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in 
 | EU: anti-money laundering (AMLR beneficial ownership) | 2 |
 | EU: CBAM (de minimis, origin exclusions) | 2 |
 | EU: ePrivacy Directive | 4 |
-| EU: Digital Operational Resilience Act (DORA) | 40 |
+| EU: Digital Operational Resilience Act (DORA) | 41 |
 | EU: Cyber Resilience Act (Art 14 reporting, administrative fines, manufacturer duties) | 3 |
 | EU: Digital Markets Act (Art 3, Art 5(2), Arts 6(9) and 6(10)) | 3 |
 | EU: Digital Services Act (Art 14 terms and conditions, Art 28 minors, Arts 20 and 21 complaints, Arts 25 and 26 interface and advertising) | 4 |
@@ -55,7 +55,7 @@ all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in 
 | Switzerland: Federal Act on Data Protection | 5 |
 | United Kingdom: UK GDPR, Data Protection Act 2018, Data (Use and Access) Act 2025, PECR, NIS Regulations | 11 |
 | China: Personal Information Protection Law | 3 |
-| India: Digital Personal Data Protection Act 2023 and Rules 2025 | 5 |
+| India: Digital Personal Data Protection Act 2023 and Rules 2025 | 7 |
 | Singapore: GST registration, PDPA data breach notification, corporate service providers, small-company audit exemption, payment services licensing, securities offer exemptions | 6 |
 | United States: Virginia Consumer Data Protection Act, Colorado Privacy Act, Texas Data Privacy and Security Act | 3 |
 | United Arab Emirates: Personal Data Protection Law (Federal Decree-Law 45 of 2021): scope and exclusions, lawful processing and consent, breach notification, data subject rights, cross-border transfer, controller and processor duties | 6 |

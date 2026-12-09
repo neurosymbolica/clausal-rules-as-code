@@ -1,136 +1,149 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_negative_controls.clausal -- NEGATIVE CONTROLS.
-% For each route: a POSITIVE case paired with a near-miss control (one key
-% changed -> different verdict), proving the route is LOAD-BEARING. A
-% negative states 'no solution' as `test(Name, fail) :- Goal.`, and every
-% such case has a positive twin over the same profile, so a misspelt atom
-% shows up as a failing positive test.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one key changed -> a different answer), proving the route is LOAD-BEARING
+% and a wrong answer is NOT produced. A negative states "no solution" as
+% `test(Name, fail) :- Goal.`, and each is paired with a positive test over
+% the same subject so a misspelt atom shows up as a failing positive.
 % Run: python -m clausal.testing eu/dora_ict_subcontracting_rts/tests/test_negative_controls.clausal
 % =====================================================================
 :- module(test_negative_controls, []).
 :- use_module(eu/dora_ict_subcontracting_rts/dora_ict_subcontracting_rts, [
+    dora_ict_subcontracting_rts_status_values/1,
     ict_subcontracting_duties_required/3,
     ict_subcontracting_duties_complete/3,
     ict_subcontracting_duties_outstanding/3,
-    dora_ict_subcontracting_rts_status/2,
-    dora_ict_subcontracting_rts_status_values/1
-]).
-:- use_module(eu/dora_ict_subcontracting_rts/queries, [
-    dora_ict_subcontracting_rts_eligibility/3,
-    dora_ict_subcontracting_rts_compliance_check/3
+    ict_subcontracting_termination_grounds/3,
+    ict_subcontracting_termination_cases_occurred/3
 ]).
 :- use_module(eu/dora_ict_subcontracting_rts/fixtures, [dora_ict_subcontracting_rts_profile_for/2]).
 
-complete_result(Subject, Result) :-
+complete_of(Subject, Result) :-
     dora_ict_subcontracting_rts_profile_for(Subject, Profile),
-    ict_subcontracting_duties_complete(Profile, Result, _).
+    ict_subcontracting_duties_complete(Profile, Result, _Citations).
 
-test(the_status_table_has_a_near_miss_atom) :-
+outstanding_of(Subject, Result) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_duties_outstanding(Profile, Result, _Citations).
+
+required_of(Subject, Result) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_duties_required(Profile, Result, _Citations).
+
+cases_of(Subject, Result) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_termination_cases_occurred(Profile, Result, _Citations).
+
+grounds_of(Subject, Result) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_termination_grounds(Profile, Result, _Citations).
+
+test(the_status_table_holds_complete_and_incomplete) :-
     dora_ict_subcontracting_rts_status_values(StatusValues),
-    StatusValues = [_, _|_].
+    member(complete, StatusValues),
+    member(incomplete, StatusValues).
 
-test(the_baseline_profile_yields_exactly_one_status) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile),
-    findall(Status, dora_ict_subcontracting_rts_status(Profile, Status), [_]).
+% ---- complete vs incomplete (S1, S2) ------------------------------------
+test(performed_duties_are_complete) :-
+    complete_of(minimal_arrangement_all_duties_performed, complete).
+test(a_failed_duty_is_incomplete) :-
+    complete_of(minimal_arrangement_size_not_taken_into_account, incomplete).
+test(a_failed_duty_is_not_complete, fail) :-
+    complete_of(minimal_arrangement_size_not_taken_into_account, complete).
+test(performed_duties_are_not_incomplete, fail) :-
+    complete_of(minimal_arrangement_all_duties_performed, incomplete).
 
-test(the_baseline_profile_yields_no_other_table_status, fail) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile),
-    findall(Status, dora_ict_subcontracting_rts_status(Profile, Status), [BaselineStatus]),
-    dora_ict_subcontracting_rts_status_values(StatusValues),
-    member(Other, StatusValues),
-    dif(Other, BaselineStatus),
-    dora_ict_subcontracting_rts_status(Profile, Other).
+% ---- the scope key false (G1) -------------------------------------------
+test(scope_false_supports_no_function) :-
+    complete_of(arrangement_supports_no_critical_function, no_critical_or_important_function_supported).
+test(scope_true_is_not_no_function, fail) :-
+    complete_of(minimal_arrangement_all_duties_performed, no_critical_or_important_function_supported).
 
-% ---- complete (minimal) vs one unconditional duty not performed --------
-test(minimal_all_performed_is_complete) :-
-    complete_result(minimal_all_performed, complete).
-test(size_not_taken_into_account_is_incomplete) :-
-    complete_result(minimal_size_not_taken_into_account, incomplete).
-test(size_not_taken_into_account_is_not_complete, fail) :-
-    complete_result(minimal_size_not_taken_into_account, complete).
+% ---- the scope key absent (G2) ------------------------------------------
+test(scope_absent_is_named) :-
+    complete_of(arrangement_scope_not_stated, indeterminate([supports_critical_or_important_function])).
+test(scope_given_is_not_indeterminate, fail) :-
+    complete_of(minimal_arrangement_all_duties_performed, indeterminate(_)).
 
-% ---- complete (every trigger) vs one contract term missing -------------
-test(full_all_performed_is_complete) :-
-    complete_result(full_all_performed, complete).
-test(termination_term_missing_is_incomplete) :-
-    complete_result(termination_term_missing, incomplete).
-test(termination_term_missing_is_not_complete, fail) :-
-    complete_result(termination_term_missing, complete).
-
-% ---- a defeated duty: its trigger false vs true ------------------------
-test(a_false_duty_with_its_trigger_false_is_complete) :-
-    complete_result(permitted_false_due_diligence_false, complete).
-test(a_false_duty_with_its_trigger_true_is_incomplete) :-
-    complete_result(permitted_true_due_diligence_false, incomplete).
-test(a_false_duty_with_its_trigger_true_is_not_complete, fail) :-
-    complete_result(permitted_true_due_diligence_false, complete).
-
-% ---- the scope key false vs true ---------------------------------------
-test(scope_false_is_out_of_scope) :-
-    complete_result(scope_false, no_critical_or_important_function_supported).
-test(scope_true_is_not_out_of_scope, fail) :-
-    complete_result(minimal_all_performed, no_critical_or_important_function_supported).
-
-% ---- the scope key absent vs present -----------------------------------
-test(scope_absent_is_asked_first) :-
-    complete_result(scope_absent, indeterminate([supports_critical_or_important_function])).
-test(scope_present_is_not_indeterminate, fail) :-
-    complete_result(minimal_all_performed, indeterminate(_)).
-
-test(a_false_governed_key_names_its_trigger) :-
-    complete_result(trigger_named_when_governed_key_false, indeterminate([subcontracting_of_critical_or_important_function_services_permitted])).
-test(a_true_governed_key_puts_its_trigger_behind) :-
-    complete_result(trigger_not_named_when_governed_key_true, indeterminate([financial_entity_takes_into_account_size_risk_profile_and_complexity])).
-test(a_true_governed_key_does_not_name_its_trigger, fail) :-
-    complete_result(trigger_not_named_when_governed_key_true, indeterminate([subcontracting_of_critical_or_important_function_services_permitted])).
-
-% ---- needs_legal_review: unsure scope or duty vs true ------------------
-test(an_unsure_scope_is_referred) :-
-    complete_result(scope_unsure_otherwise_complete, needs_legal_review(open_textured(supports_critical_or_important_function, cite(eu_reg_2022_2554_art_30_5)), _)).
+% ---- an unsure duty judgement (S4) --------------------------------------
 test(an_unsure_duty_is_referred) :-
-    complete_result(duty_unsure, needs_legal_review(open_textured(permission_to_subcontract_decided_before_entering_into_arrangement, cite(eu_reg_2025_532_art_3_1)), _)).
-test(a_true_scope_and_duties_are_not_referred, fail) :-
-    complete_result(minimal_all_performed, needs_legal_review(_, _)).
+    complete_of(minimal_arrangement_size_judgement_unsure, needs_legal_review(open_textured(financial_entity_takes_into_account_size_risk_profile_and_complexity, cite(eu_reg_2025_532_art_1)), _)).
+test(a_true_duty_is_not_referred, fail) :-
+    complete_of(minimal_arrangement_all_duties_performed, needs_legal_review(_, _)).
 
-% ---- input problems vs a well-formed profile ---------------------------
-test(an_unknown_key_is_an_input_problem) :-
-    complete_result(unknown_key_only, input_problems([unknown_key(dora_entity_type)])).
-test(a_well_formed_profile_has_no_input_problem, fail) :-
-    complete_result(minimal_all_performed, input_problems(_)).
+test(an_unsure_scope_is_referred_when_nothing_is_missing) :-
+    complete_of(scope_unsure_all_else_settled, needs_legal_review(open_textured(supports_critical_or_important_function, cite(eu_reg_2022_2554_art_30_5)), _)).
+test(an_unsure_scope_names_a_missing_key_first) :-
+    complete_of(scope_unsure_nothing_else_stated, indeterminate([financial_entity_takes_into_account_size_risk_profile_and_complexity])).
+test(an_unsure_scope_with_a_missing_key_is_not_referred, fail) :-
+    complete_of(scope_unsure_nothing_else_stated, needs_legal_review(_, _)).
 
-% ---- required: no trigger vs every trigger -----------------------------
-test(every_trigger_true_requires_the_periodic_assessment) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    ict_subcontracting_duties_required(Profile, required(Duties), _),
-    member(periodic_risk_assessment, Duties).
-test(no_trigger_does_not_require_the_periodic_assessment, fail) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile),
-    ict_subcontracting_duties_required(Profile, required(Duties), _),
-    member(periodic_risk_assessment, Duties).
+test(the_trigger_of_a_failed_duty_is_named_first) :-
+    complete_of(group_duty_failed_trigger_not_stated, indeterminate([financial_entity_is_responsible_parent_undertaking])).
+test(the_trigger_true_makes_it_incomplete) :-
+    complete_of(group_duty_failed_trigger_true, incomplete).
+test(the_trigger_true_is_not_indeterminate, fail) :-
+    complete_of(group_duty_failed_trigger_true, indeterminate(_)).
 
-% ---- outstanding: one term missing vs none -----------------------------
-test(a_missing_term_is_outstanding) :-
-    dora_ict_subcontracting_rts_profile_for(termination_term_missing, Profile),
-    ict_subcontracting_duties_outstanding(Profile, outstanding([termination_right_of_financial_entity]), _).
-test(no_missing_term_is_none_outstanding) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    ict_subcontracting_duties_outstanding(Profile, none_outstanding, _).
-test(no_missing_term_lists_nothing_outstanding, fail) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    ict_subcontracting_duties_outstanding(Profile, outstanding(_), _).
+% ---- input problems (S0) ------------------------------------------------
+test(a_key_of_another_order_is_refused) :-
+    complete_of(key_of_another_order, input_problems([unknown_key(dora_entity_type)])).
+test(an_unsure_trigger_is_refused) :-
+    complete_of(trigger_given_unsure, input_problems([wrong_type(subcontracting_of_critical_or_important_function_services_permitted)])).
+test(a_repeated_trigger_is_refused) :-
+    complete_of(trigger_given_twice, input_problems([duplicate_key(subcontracting_of_critical_or_important_function_services_permitted)])).
+test(a_well_formed_profile_is_not_refused, fail) :-
+    complete_of(minimal_arrangement_all_duties_performed, input_problems(_)).
 
-% ---- eligibility and compliance: Art 3(1) condition met vs not ---------
-test(every_condition_assessed_is_eligible) :-
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile),
-    dora_ict_subcontracting_rts_eligibility(Profile, eligible, _),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, permitted).
-test(one_condition_not_assessed_is_ineligible) :-
-    dora_ict_subcontracting_rts_profile_for(permitted_true_due_diligence_false, Profile),
-    dora_ict_subcontracting_rts_eligibility(Profile, ineligible, _),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, prohibited).
-test(one_condition_not_assessed_is_not_permitted, fail) :-
-    dora_ict_subcontracting_rts_profile_for(permitted_true_due_diligence_false, Profile),
-    dora_ict_subcontracting_rts_compliance_check(Profile, enter_into_contractual_arrangement, permitted).
+% ---- outstanding (M3) ---------------------------------------------------
+test(the_failed_duty_is_outstanding) :-
+    outstanding_of(minimal_arrangement_size_not_taken_into_account, outstanding([size_risk_profile_and_complexity_taken_into_account])).
+test(nothing_is_outstanding_when_performed) :-
+    outstanding_of(minimal_arrangement_all_duties_performed, none_outstanding).
+test(performed_duties_have_no_outstanding_list, fail) :-
+    outstanding_of(minimal_arrangement_all_duties_performed, outstanding(_)).
+test(a_failed_duty_is_not_none_outstanding, fail) :-
+    outstanding_of(minimal_arrangement_size_not_taken_into_account, none_outstanding).
+
+% ---- required: a trigger governs its duties (R2) ------------------------
+test(the_group_duty_is_required_for_the_parent) :-
+    required_of(full_arrangement_all_duties_performed, required(Duties)),
+    member(group_consistency_of_subcontracting_conditions, Duties).
+test(the_group_duty_is_not_required_when_not_the_parent, fail) :-
+    required_of(minimal_arrangement_all_duties_performed, required(Duties)),
+    member(group_consistency_of_subcontracting_conditions, Duties).
+
+% ---- Article 6, points (a) and (b) --------------------------------------
+test(points_a_and_b_both_occur) :-
+    cases_of(record_points_a_and_b, cases_occurred([material_changes_implemented_despite_objection, material_changes_implemented_before_end_of_notice_period_without_approval])).
+test(approval_leaves_point_a_only) :-
+    cases_of(record_point_a_only, cases_occurred([material_changes_implemented_despite_objection])).
+test(approval_rules_out_point_b, fail) :-
+    cases_of(record_point_a_only, cases_occurred([material_changes_implemented_despite_objection, material_changes_implemented_before_end_of_notice_period_without_approval])).
+
+% ---- Article 6, point (c) -----------------------------------------------
+test(point_c_occurs) :-
+    cases_of(record_point_c_only, cases_occurred([subcontracting_of_service_not_explicitly_permitted])).
+test(no_case_without_unpermitted_subcontracting) :-
+    cases_of(record_nothing_implemented, no_case_occurred).
+test(no_case_is_not_a_case, fail) :-
+    cases_of(record_nothing_implemented, cases_occurred(_)).
+
+% ---- Article 6, materiality unsure (F3) and an absent key (F2) ----------
+test(unsure_materiality_is_referred) :-
+    cases_of(record_materiality_unsure, needs_legal_review(open_textured(recorded_changes_are_material_changes_to_subcontracting_arrangements, cite(eu_reg_2025_532_art_6)), _)).
+test(stated_materiality_is_not_referred, fail) :-
+    cases_of(record_points_a_and_b, needs_legal_review(_, _)).
+test(an_absent_key_of_an_open_ground_is_named) :-
+    cases_of(record_objection_not_stated, indeterminate([financial_entity_objected_to_recorded_changes])).
+
+% ---- the termination grounds (E1, E-G1) ---------------------------------
+test(the_grounds_are_listed_in_scope) :-
+    grounds_of(minimal_arrangement_all_duties_performed, permitted_termination_grounds([material_changes_implemented_despite_objection, material_changes_implemented_before_end_of_notice_period_without_approval, subcontracting_of_service_not_explicitly_permitted])).
+test(the_grounds_are_not_listed_out_of_scope, fail) :-
+    grounds_of(arrangement_supports_no_critical_function, permitted_termination_grounds(_)).
+test(an_unsure_scope_refers_the_grounds_at_once) :-
+    grounds_of(scope_unsure_nothing_else_stated, needs_legal_review(open_textured(supports_critical_or_important_function, cite(eu_reg_2022_2554_art_30_5)), _)).
 
 :- end_module(test_negative_controls).

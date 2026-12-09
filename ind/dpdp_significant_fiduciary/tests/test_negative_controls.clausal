@@ -1,0 +1,116 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one key changed -> a different answer), proving the route is
+% LOAD-BEARING. Every atom a `fail` test names also appears in a positive
+% test, so a misspelt atom shows up as a failing positive.
+% Run: python -m clausal.testing ind/dpdp_significant_fiduciary/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(ind/dpdp_significant_fiduciary/dpdp_significant_fiduciary, [
+    dpdp_significant_fiduciary_status/2,
+    dpdp_significant_fiduciary_status_values/1,
+    duty_status/4,
+    assessment_period/3
+]).
+:- use_module(ind/dpdp_significant_fiduciary/fixtures, [dpdp_significant_fiduciary_profile_for/2]).
+
+result_of(Subject, Duty, Result) :-
+    dpdp_significant_fiduciary_profile_for(Subject, Profile),
+    duty_status(Duty, Profile, Result, _).
+
+test(the_status_table_has_a_near_miss_atom) :-
+    dpdp_significant_fiduciary_status_values(StatusValues),
+    StatusValues = [_, _|_].
+
+% Facade verdict: designated vs not designated.
+test(facade_designated_is_subject) :-
+    dpdp_significant_fiduciary_profile_for(designated_after_rule_13, Profile),
+    dpdp_significant_fiduciary_status(Profile, subject_to_additional_obligations).
+test(facade_not_designated_is_not_subject) :-
+    dpdp_significant_fiduciary_profile_for(not_designated, Profile),
+    dpdp_significant_fiduciary_status(Profile, not_subject_to_additional_obligations).
+test(facade_not_designated_is_never_subject, fail) :-
+    dpdp_significant_fiduciary_profile_for(not_designated, Profile),
+    dpdp_significant_fiduciary_status(Profile, subject_to_additional_obligations).
+
+% Act route: required vs N false.
+test(act_required_when_designated) :-
+    result_of(designated_after_rule_13, data_protection_officer, required).
+test(act_not_required_when_not_designated) :-
+    result_of(not_designated, data_protection_officer, not_required).
+test(act_not_designated_is_not_required_only, fail) :-
+    result_of(not_designated, data_protection_officer, required).
+
+% Not in force: F false vs F true.
+test(not_in_force_when_section_10_off) :-
+    result_of(section_10_not_in_force, independent_data_auditor, not_in_force).
+test(in_force_section_10_is_not_not_in_force, fail) :-
+    result_of(designated_after_rule_13, independent_data_auditor, not_in_force).
+
+% Periodic route: the rule 13 boundary.
+test(periodic_twelve_monthly_on_13_may_2027) :-
+    result_of(designated_on_rule_13_first_day, periodic_audit, required_once_every_twelve_months).
+test(periodic_no_period_on_12_may_2027) :-
+    result_of(designated_day_before_rule_13, periodic_audit, required_period_not_prescribed).
+test(periodic_12_may_is_not_twelve_monthly, fail) :-
+    result_of(designated_day_before_rule_13, periodic_audit, required_once_every_twelve_months).
+test(periodic_13_may_has_a_period, fail) :-
+    result_of(designated_on_rule_13_first_day, periodic_impact_assessment, required_period_not_prescribed).
+
+% Rule 13 route: the boundary.
+test(report_required_on_13_may_2027) :-
+    result_of(designated_on_rule_13_first_day, report_to_board, required).
+test(report_not_in_force_on_12_may_2027) :-
+    result_of(designated_day_before_rule_13, report_to_board, not_in_force).
+test(report_12_may_is_not_required, fail) :-
+    result_of(designated_day_before_rule_13, report_to_board, required).
+test(due_diligence_13_may_is_in_force, fail) :-
+    result_of(designated_on_rule_13_first_day, algorithmic_due_diligence, not_in_force).
+
+% Localisation route: S true vs S false.
+test(localisation_required_with_specified_data) :-
+    result_of(designated_after_rule_13, specified_data_kept_in_india, required).
+test(localisation_not_required_without_specified_data) :-
+    result_of(no_specified_data, specified_data_kept_in_india, not_required).
+test(localisation_without_specified_data_is_not_required_only, fail) :-
+    result_of(no_specified_data, specified_data_kept_in_india, required).
+test(no_specified_data_still_owes_the_report) :-
+    result_of(no_specified_data, report_to_board, required).
+
+% Referral: N unsure vs N true.
+test(unsure_goes_to_a_lawyer) :-
+    result_of(designation_unsure, data_protection_officer, needs_legal_review(_, _)).
+test(designated_does_not_go_to_a_lawyer, fail) :-
+    result_of(designated_after_rule_13, data_protection_officer, needs_legal_review(_, _)).
+
+test(unsure_with_specification_missing_names_it) :-
+    result_of(designation_unsure_specification_missing, specified_data_kept_in_india,
+              indeterminate([processes_specified_personal_data])).
+test(unsure_with_specification_present_is_referred) :-
+    result_of(designation_unsure, specified_data_kept_in_india, needs_legal_review(_, _)).
+test(unsure_with_specification_missing_is_not_referred, fail) :-
+    result_of(designation_unsure_specification_missing, specified_data_kept_in_india, needs_legal_review(_, _)).
+
+% Missing key: F absent vs F present.
+test(missing_section_10_is_named) :-
+    result_of(section_10_missing, periodic_audit, indeterminate([section_10_in_force_on_reference_date])).
+test(present_section_10_is_not_indeterminate, fail) :-
+    result_of(designated_after_rule_13, periodic_audit, indeterminate(_)).
+
+% Input problems: bad types vs well-formed.
+test(bad_types_give_input_problems) :-
+    result_of(bad_types, report_to_board, input_problems(_)).
+test(well_formed_gives_no_input_problems, fail) :-
+    result_of(designated_after_rule_13, report_to_board, input_problems(_)).
+
+% assessment_period: before vs on the notification day.
+test(before_notification_the_day_before) :-
+    assessment_period(date(2028, 1, 10), date(2028, 1, 9), before_notification).
+test(on_the_notification_day_is_a_period) :-
+    assessment_period(date(2028, 1, 10), date(2028, 1, 10), twelve_month_period(_, _)).
+test(the_notification_day_is_not_before_notification, fail) :-
+    assessment_period(date(2028, 1, 10), date(2028, 1, 10), before_notification).
+
+:- end_module(test_negative_controls).

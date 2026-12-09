@@ -148,7 +148,6 @@ The citations module lists all nineteen in `citation_vocabulary`.
   - Verdict is `before` or `not_before`.
   - Lexicographic integer comparison of (Year, Month, Day).
 - `dpdp_research_state_processing_input_problems/2`:
-  - The input check of NOTES <<DNUM>>, shared by all three queries.
   - Built on helpers that classify the profile term as `attribute_list` or `not_attribute_list` without raising: unbound, partial or improper lists and non-`attribute/2` elements all classify as `not_attribute_list`.
 - `dpdp_research_state_processing_first_step(Steps, Profile, Result, Citations)`: the cut-free decision-list walker.
   - Each step is `step(Test, Result, Citations)`.

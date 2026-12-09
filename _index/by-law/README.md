@@ -19,4 +19,4 @@ One page per act, generated from `catalog.json`; do not edit by hand.
 | [Anti-money laundering](aml.md) | 2 |
 | [Swiss FADP](swiss-fadp.md) | 5 |
 | [China PIPL](china-pipl.md) | 3 |
-| [India DPDP Act](india-dpdp.md) | 5 |
+| [India DPDP Act](india-dpdp.md) | 7 |

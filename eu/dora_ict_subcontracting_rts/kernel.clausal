@@ -1,52 +1,62 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_ict_subcontracting_rts (deontic family).
-% DAG root of the determination-slices layout:
-%   kernel -> citations -> parameters -> dora_ict_subcontracting_rts -> queries
-%          -> fixtures -> package facade
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
 %
 % Source: Commission Delegated Regulation (EU) 2025/532 (the RTS), Articles 1
-% to 5, which specify the elements of Article 30(2), point (a), of Regulation
-% (EU) 2022/2554 (DORA) under the mandate of DORA Article 30(5). Pinned as the
-% original OJ texts (32025R0532, 32022R2554) in sources/.
+% to 6, which specify the elements referred to in Article 30(2), point (a), of
+% Regulation (EU) 2022/2554 (DORA), as DORA Article 30(5) provides (pinned
+% texts 32025R0532 and 32022R2554, original OJ texts, in sources/). The input
+% check below implements the order's typed input contract, not a statutory
+% provision, so it carries no implements/1 marker.
 %
-% What lives here: ONLY the order's typed input check,
-% dora_ict_subcontracting_rts_input_problems/2 (INTERFACE - THE INPUT CHECK),
-% written by the scaffold from the order's typed input_contract and exported
-% for the slice and the queries to import. This order has ONE determination
-% slice (dora_ict_subcontracting_rts.clausal), so no other predicate is shared
-% between slices: the duty table, the trigger conditions, the settling engine,
-% the PAIRS builder and the referral rows all live in that slice.
+% Exception to the shared-only rule: the scaffold writes the order's input
+% check dora_ict_subcontracting_rts_input_problems/2 here, exported, for the
+% slice, the queries layer and the fixtures to import:
+%   :- use_module(eu/dora_ict_subcontracting_rts/kernel,
+%                 [dora_ict_subcontracting_rts_input_problems/2]).
+% There is ONE determination slice (dora_ict_subcontracting_rts.clausal); no
+% other predicate is shared, so nothing else lives here.
+%
+% deontic family: the duty queries answer which duties of RTS Articles 1 to 5
+% apply to the financial entity, whether they are performed, and which are
+% outstanding; RTS Article 6 is a RIGHT and is answered only as the grounds the
+% arrangement may carry and the cases a record is (never as a duty).
 %
 % Atoms and data terms need NO declaration and NO import. The comment block
 % below only RECORDS the result terms so every file spells them alike.
 %
-% ---- Result terms built by the slice (and re-exported by queries) ----
-% Each of the three queries answers (PROFILE, RESULT, CITATIONS), exactly one
-% solution; CITATIONS a set-like list of cite(KEY) terms, [] for every status.
-%   ict_subcontracting_duties_required/3 RESULT:
-%     required(DUTIES)   DUTIES a non-empty list of duty atoms in DUTY ORDER
+% Result terms. Every public query is Query(Profile, Result, Citations);
+% Citations is a list of cite(Key) terms, [] for every status compound.
+%   ict_subcontracting_duties_required/3 Result:
+%     required(Duties)       -- Duties: non-empty list of duty atoms, duty order
 %     no_critical_or_important_function_supported
-%   ict_subcontracting_duties_complete/3 RESULT:
+%   ict_subcontracting_duties_complete/3 Result:
 %     complete | incomplete | no_critical_or_important_function_supported
-%   ict_subcontracting_duties_outstanding/3 RESULT:
+%   ict_subcontracting_duties_outstanding/3 Result:
 %     none_outstanding
-%     outstanding(DUTIES) DUTIES a non-empty list of duty atoms in DUTY ORDER
+%     outstanding(Duties)    -- Duties: non-empty list of duty atoms, duty order
 %     no_critical_or_important_function_supported
-% Status compounds (never final, never written as bare atoms):
-%   indeterminate([KEY])            exactly one bare profile key atom
-%   needs_legal_review(open_textured(KEY, cite(CITATION_KEY)),
-%                      [inputs_relied_on(PAIRS)])
-%                                   PAIRS = KEY-VALUE terms in key order,
-%                                   optionally followed by one unscored
-%                                   provenance(CLAUSE, CITATIONS)
-%   input_problems(PROBLEMS)        PROBLEMS a list of duplicate_key(KEY),
-%                                   wrong_type(KEY), unknown_key(KEY)
-% The facade's verdict term:
-%   dora_ict_subcontracting_rts_verdict(status, citations)
-%     status    = the RESULT of ict_subcontracting_duties_complete/3
-%     citations = that query's CITATIONS (list of cite(Key) terms)
-% Judgement values: the atoms true, false, unsure; fact values: true, false.
+%   ict_subcontracting_termination_grounds/3 Result:
+%     permitted_termination_grounds(Grounds) -- the three ground atoms, ground order
+%     no_critical_or_important_function_supported
+%   ict_subcontracting_termination_cases_occurred/3 Result:
+%     cases_occurred(Grounds) -- non-empty list of ground atoms, ground order
+%     no_case_occurred | no_critical_or_important_function_supported
+%   Status compounds of every query (never written bare):
+%     indeterminate([Key])   -- exactly one absent key
+%     needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                        [inputs_relied_on(Pairs)])
+%                            -- Key the unsure judgement, Pairs every
+%                               Key-Value present, in root_exports order
+%     input_problems(Problems) -- Problems from duplicate_key(Key),
+%                               wrong_type(Key), wrong_type(profile),
+%                               unknown_key(Key)
+%   Facade verdict of the slice (scaffold name):
+%     dora_ict_subcontracting_rts_verdict(Status, Citations)
+%       -- Status and Citations those of ict_subcontracting_duties_complete/3.
+%   Judgement values: the atoms true, false, unsure; fact values: true, false.
 % =====================================================================
 
 :- module(kernel, [dora_ict_subcontracting_rts_input_problems/2]).
@@ -80,7 +90,7 @@ dora_ict_subcontracting_rts_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [supports_critical_or_important_function, financial_entity_is_responsible_parent_undertaking, subcontracting_of_critical_or_important_function_services_permitted, provider_subcontracts_critical_or_important_function_services, contract_changes_needed_to_comply_with_subcontracting_standards, financial_entity_considers_material_changes_exceed_risk_tolerance, financial_entity_takes_into_account_size_risk_profile_and_complexity, parent_ensures_subcontracting_conditions_implemented_consistently_across_group, permission_to_subcontract_decided_before_entering_into_arrangement, assessed_provider_due_diligence_selects_and_assesses_subcontractors, assessed_provider_identifies_and_informs_on_all_subcontractors, assessed_provider_subcontracts_enable_entity_compliance, assessed_subcontractor_grants_same_access_and_inspection_rights, assessed_provider_able_to_monitor_ict_risks_of_subcontractors, assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, assessed_impact_of_possible_subcontractor_failure, assessed_risks_of_location_of_potential_subcontractors, assessed_ict_concentration_risks_at_entity_level, assessed_obstacles_to_audit_inspection_and_access_rights, risk_assessment_of_points_f_to_j_periodically_carried_out, contract_identifies_services_eligible_for_subcontracting_and_conditions, contract_specifies_provider_responsible_for_subcontracted_services, contract_specifies_provider_monitors_all_subcontracted_services, contract_specifies_provider_monitoring_and_reporting_obligations, contract_specifies_provider_assesses_subcontractor_location_risks, contract_specifies_location_of_data_processed_or_stored_by_subcontractor, contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, contract_specifies_provider_ensures_continuity_throughout_chain, contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, contract_specifies_subcontracts_specify_ict_security_standards, contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, contract_specifies_provider_notifies_material_subcontracting_changes, contract_specifies_financial_entity_right_to_terminate, contract_changes_implemented_in_timely_manner, planned_implementation_timeline_documented, contract_provides_information_on_intended_material_changes_well_in_time, contract_contains_reasonable_notice_period_to_approve_or_object, provider_informed_that_changes_exceed_risk_tolerance, changes_objected_to_and_modifications_requested],
+    Keys = [supports_critical_or_important_function, financial_entity_is_responsible_parent_undertaking, subcontracting_of_critical_or_important_function_services_permitted, provider_subcontracts_critical_or_important_function_services, contract_changes_needed_to_comply_with_subcontracting_standards, financial_entity_considers_material_changes_exceed_risk_tolerance, financial_entity_takes_into_account_size_risk_profile_and_complexity, parent_ensures_subcontracting_conditions_implemented_consistently_across_group, permission_to_subcontract_decided_before_entering_into_arrangement, assessed_provider_due_diligence_selects_and_assesses_subcontractors, assessed_provider_identifies_and_informs_on_all_subcontractors, assessed_provider_subcontracts_enable_entity_compliance, assessed_subcontractor_grants_same_access_and_inspection_rights, assessed_provider_able_to_monitor_ict_risks_of_subcontractors, assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, assessed_impact_of_possible_subcontractor_failure, assessed_risks_of_location_of_potential_subcontractors, assessed_ict_concentration_risks_at_entity_level, assessed_obstacles_to_audit_inspection_and_access_rights, risk_assessment_of_points_f_to_j_periodically_carried_out, contract_identifies_services_eligible_for_subcontracting_and_conditions, contract_specifies_provider_responsible_for_subcontracted_services, contract_specifies_provider_monitors_all_subcontracted_services, contract_specifies_provider_monitoring_and_reporting_obligations, contract_specifies_provider_assesses_subcontractor_location_risks, contract_specifies_location_of_data_processed_or_stored_by_subcontractor, contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, contract_specifies_provider_ensures_continuity_throughout_chain, contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, contract_specifies_subcontracts_specify_ict_security_standards, contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, contract_specifies_provider_notifies_material_subcontracting_changes, contract_specifies_financial_entity_right_to_terminate, contract_changes_implemented_in_timely_manner, planned_implementation_timeline_documented, contract_provides_information_on_intended_material_changes_well_in_time, contract_contains_reasonable_notice_period_to_approve_or_object, provider_informed_that_changes_exceed_risk_tolerance, changes_objected_to_and_modifications_requested, recorded_changes_are_material_changes_to_subcontracting_arrangements, provider_implemented_recorded_changes, financial_entity_objected_to_recorded_changes, financial_entity_requested_modifications_to_subcontracting_arrangements, recorded_changes_implemented_before_end_of_notice_period, financial_entity_approved_recorded_changes, provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -124,6 +134,13 @@ key_type(contract_provides_information_on_intended_material_changes_well_in_time
 key_type(contract_contains_reasonable_notice_period_to_approve_or_object, judgement).
 key_type(provider_informed_that_changes_exceed_risk_tolerance, judgement).
 key_type(changes_objected_to_and_modifications_requested, judgement).
+key_type(recorded_changes_are_material_changes_to_subcontracting_arrangements, judgement).
+key_type(provider_implemented_recorded_changes, fact).
+key_type(financial_entity_objected_to_recorded_changes, fact).
+key_type(financial_entity_requested_modifications_to_subcontracting_arrangements, fact).
+key_type(recorded_changes_implemented_before_end_of_notice_period, fact).
+key_type(financial_entity_approved_recorded_changes, fact).
+key_type(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, fact).
 
 % attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
 % items, whatever each Key is; false for anything else, an unbound Term or item included.

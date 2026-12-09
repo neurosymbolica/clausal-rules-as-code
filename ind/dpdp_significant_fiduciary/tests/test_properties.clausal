@@ -1,0 +1,182 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_properties.clausal -- structural PROPERTIES.
+% Totality and determinism on the fixture profiles and on every
+% combination of key states (absent or each value), for every duty;
+% the citations rule (final results cited, non-final ones []); and the
+% domain invariants of readings (11) to (13).
+% Run: python -m clausal.testing ind/dpdp_significant_fiduciary/tests/test_properties.clausal
+% =====================================================================
+:- module(test_properties, []).
+:- use_module(ind/dpdp_significant_fiduciary/dpdp_significant_fiduciary, [
+    decide_dpdp_significant_fiduciary/2,
+    duty_status/4,
+    assessment_period/3,
+    duty_contents/2
+]).
+:- use_module(ind/dpdp_significant_fiduciary/kernel, [calendar_day_on_or_after/2]).
+:- use_module(ind/dpdp_significant_fiduciary/fixtures, [
+    dpdp_significant_fiduciary_subject/1,
+    dpdp_significant_fiduciary_profile_for/2
+]).
+
+duty_atom(data_protection_officer).
+duty_atom(independent_data_auditor).
+duty_atom(periodic_impact_assessment).
+duty_atom(periodic_audit).
+duty_atom(report_to_board).
+duty_atom(algorithmic_due_diligence).
+duty_atom(specified_data_kept_in_india).
+
+rule_13_duty(report_to_board).
+rule_13_duty(algorithmic_due_diligence).
+rule_13_duty(specified_data_kept_in_india).
+
+topic_atom(data_protection_officer).
+topic_atom(periodic_impact_assessment).
+topic_atom(report_to_board).
+
+all_duties(Duties) :-
+    findall(Duty, duty_atom(Duty), Duties).
+
+% ---- generated profiles: every key absent or given each of its values ----
+build_profile([], []).
+build_profile([_-absent|Pairs], Profile) :-
+    build_profile(Pairs, Profile).
+build_profile([Key-Value|Pairs], [attribute(Key, Value)|Profile]) :-
+    dif(Value, absent),
+    build_profile(Pairs, Profile).
+
+profile_with(InForce, Designation, ReferenceDay, Specified, Profile) :-
+    member(InForce, [absent, true, false]),
+    member(Designation, [absent, true, false, unsure]),
+    member(ReferenceDay, [absent, date(2027, 5, 12), date(2027, 5, 13)]),
+    member(Specified, [absent, true, false]),
+    build_profile([section_10_in_force_on_reference_date-InForce,
+                   is_significant_data_fiduciary-Designation,
+                   reference_date-ReferenceDay,
+                   processes_specified_personal_data-Specified],
+                  Profile).
+
+% ---- per-profile checks ----
+one_duty_answer(Profile, Duty) :-
+    findall(Result-Citations, duty_status(Duty, Profile, Result, Citations), Answers),
+    length(Answers, 1).
+
+all_duties_one_answer(Profile) :-
+    all_duties(Duties),
+    maplist(one_duty_answer(Profile), Duties).
+
+citation_shape(indeterminate(_), []).
+citation_shape(needs_legal_review(_, _), []).
+citation_shape(input_problems(_), []).
+citation_shape(Result, [_|_]) :-
+    atom(Result).
+
+duty_citations_well_shaped(Profile, Duty) :-
+    duty_status(Duty, Profile, Result, Citations),
+    citation_shape(Result, Citations).
+
+all_duties_well_cited(Profile) :-
+    all_duties(Duties),
+    maplist(duty_citations_well_shaped(Profile), Duties).
+
+duty_gives(Expected, Profile, Duty) :-
+    findall(Result, duty_status(Duty, Profile, Result, _), Results),
+    Results == [Expected].
+
+exactly_one_verdict(Subject) :-
+    dpdp_significant_fiduciary_profile_for(Subject, Profile),
+    findall(Verdict, decide_dpdp_significant_fiduciary(Profile, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+subject_profile(Subject, Profile) :-
+    dpdp_significant_fiduciary_profile_for(Subject, Profile).
+
+subject_classifies(Subject) :-
+    dpdp_significant_fiduciary_subject(Subject),
+    dpdp_significant_fiduciary_profile_for(Subject, Profile),
+    decide_dpdp_significant_fiduciary(Profile, _Verdict).
+
+% ---- totality and determinism ----
+
+% sort/2 collapses a subject that classifies more than once.
+test(totality_every_subject_classifies) :-
+    findall(Subject, dpdp_significant_fiduciary_subject(Subject), Subjects),
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
+test(determinism_every_subject_one_verdict) :-
+    findall(Subject, dpdp_significant_fiduciary_subject(Subject), Subjects),
+    maplist(exactly_one_verdict, Subjects).
+test(determinism_every_subject_every_duty) :-
+    findall(Profile, (dpdp_significant_fiduciary_subject(Subject), subject_profile(Subject, Profile)), Profiles),
+    maplist(all_duties_one_answer, Profiles).
+test(determinism_every_key_combination_every_duty) :-
+    findall(Profile, profile_with(_, _, _, _, Profile), Profiles),
+    length(Profiles, 108),
+    maplist(all_duties_one_answer, Profiles).
+test(non_final_results_carry_no_citations) :-
+    findall(Profile, profile_with(_, _, _, _, Profile), Profiles),
+    maplist(all_duties_well_cited, Profiles).
+
+% ---- domain invariants ----
+
+% Reading (13): s 10 not in force gives not_in_force for every duty, whatever else.
+test(section_10_off_gives_not_in_force_for_every_duty) :-
+    findall(Profile, profile_with(false, _, _, _, Profile), Profiles),
+    all_duties(Duties),
+    findall(Profile-Duty, (member(Profile, Profiles), member(Duty, Duties)), Pairs),
+    maplist(pair_gives(not_in_force), Pairs).
+% Reading (6): a rule 13 duty before 13 May 2027 is not in force, whatever else.
+test(rule_13_duties_before_commencement_are_not_in_force) :-
+    findall(Profile, profile_with(_, _, date(2027, 5, 12), _, Profile), Profiles),
+    findall(Profile-Duty, (member(Profile, Profiles), rule_13_duty(Duty)), Pairs),
+    maplist(pair_gives(not_in_force), Pairs).
+% Reading (2): not a Significant Data Fiduciary, with every duty in force, owes none.
+test(not_designated_owes_no_duty_once_in_force) :-
+    findall(Profile, profile_with(true, false, date(2027, 5, 13), _, Profile), Profiles),
+    all_duties(Duties),
+    findall(Profile-Duty, (member(Profile, Profiles), member(Duty, Duties)), Pairs),
+    maplist(pair_gives(not_required), Pairs).
+% Reading (11): the Act duties do not depend on the reference day or the specification.
+test(act_duties_ignore_the_day_and_the_specification) :-
+    findall(Profile, profile_with(true, true, _, _, Profile), Profiles),
+    findall(Profile-Duty,
+            (member(Profile, Profiles), member(Duty, [data_protection_officer, independent_data_auditor])),
+            Pairs),
+    maplist(pair_gives(required), Pairs).
+
+pair_gives(Expected, Profile-Duty) :-
+    duty_gives(Expected, Profile, Duty).
+
+% ---- assessment_period: the period holds the day asked about ----
+period_holds(Notified, OnDay) :-
+    findall(Period, assessment_period(Notified, OnDay, Period), Periods),
+    Periods = [twelve_month_period(PeriodStart, PeriodEnd)],
+    calendar_day_on_or_after(OnDay, PeriodStart),
+    calendar_day_on_or_after(PeriodEnd, OnDay).
+
+test(every_period_holds_its_day) :-
+    maplist(period_holds(date(2028, 2, 29)),
+            [date(2028, 2, 29), date(2028, 12, 31), date(2029, 2, 27), date(2029, 2, 28),
+             date(2029, 3, 1), date(2031, 2, 28), date(2032, 2, 28), date(2032, 2, 29),
+             date(2032, 3, 1), date(2100, 2, 28), date(2100, 3, 1)]).
+test(a_far_future_year_has_a_period) :-
+    period_holds(date(9999, 12, 31), date(10001, 1, 1)).
+
+% ---- duty_contents: one solution per topic, every item atom distinct ----
+one_contents_answer(Topic) :-
+    findall(Items, duty_contents(Topic, Items), Answers),
+    length(Answers, 1).
+
+test(duty_contents_single_solution_per_topic) :-
+    findall(Topic, topic_atom(Topic), Topics),
+    maplist(one_contents_answer, Topics).
+test(content_item_atoms_are_distinct) :-
+    findall(Name, (topic_atom(Topic), duty_contents(Topic, Items), member(content_item(Name, _), Items)), Names),
+    length(Names, 7),
+    sort(Names, NameSet),
+    length(NameSet, 7).
+
+:- end_module(test_properties).

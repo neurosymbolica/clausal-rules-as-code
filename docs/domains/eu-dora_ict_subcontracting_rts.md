@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
+| 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-For ONE financial entity and ONE contractual arrangement on the use of ICT services with ONE ICT third-party service provider, which duties of Articles 1 to 5 of Commission Delegated Regulation (EU) 2025/532 (the RTS specifying the elements of DORA Article 30(2), point (a), under DORA Article 30(5)) apply when the provider may subcontract, or subcontracts, ICT services supporting critical or important functions (ict_subcontracting_duties_required), whether all of them are performed (ict_subcontracting_duties_complete) and which are outstanding (ict_subcontracting_duties_outstanding). Every duty and the scope key are caller judgements (true, false or unsure); an unsure judgement that decides goes to a lawyer as needs_legal_review. Out of scope - whether the entity is a financial entity within DORA (presupposed), RTS Art 3(3), Art 5(3), Article 6 and Article 7, DORA Art 30(1) to (4) (sibling order dora-ict-third-party-contract-provisions), DORA Art 28(7) and Article 29, the testing and oversight chapters, and the simplified framework of DORA Article 16.
+For ONE financial entity and ONE contractual arrangement on the use of ICT services with ONE ICT third-party service provider, which duties of Articles 1 to 5 of Commission Delegated Regulation (EU) 2025/532 (the RTS specifying the elements of DORA Article 30(2), point (a), on subcontracting ICT services supporting critical or important functions, under DORA Article 30(5)) apply to the entity (and, under RTS Article 2, to it as the responsible parent undertaking), whether all are performed as the caller judges them, and which are outstanding; and, under RTS Article 6, which termination grounds the arrangement may carry and whether one recorded situation is one of the three cases (a right, never a duty; never whether the arrangement contains the grounds, has ended, or may or must be terminated). Every duty and the materiality of changes are caller judgements (true, false, unsure); unsure is referred to a lawyer as needs_legal_review. Out of scope: whether the entity is a financial entity within DORA (Articles 2 and 3, excluded), DORA Art 28(7), Article 29, Chapters IV and V Section II (excluded), DORA Art 30(1) to (4) (sibling order dora-ict-third-party-contract-provisions), RTS ...
 
 ## Pinned sources
 
@@ -33,9 +33,9 @@ For ONE financial entity and ONE contractual arrangement on the use of ICT servi
 
 ??? info "provisions_setting_no_duty_of_the_financial_entity"
 
-    **Why:** RTS Art 3(3) (reliance on the provider's risk assessment does not limit the entity's final responsibility), Art 5(3) (the provider implements material changes only after approval or no objection) and Article 6 (the entity's right to provide for termination in three cases) set no duty of the financial entity; they are quoted for reading (10) and not formalised in this order.
+    **Why:** RTS Art 3(3) (reliance on the provider's risk assessment does not limit the entity's final responsibility) and Art 5(3) (the provider implements material changes only after approval or no objection) set no duty of the financial entity; they are quoted for reading (10) and not formalised in this order.
 
-    **Consequence for a user:** complete and none_outstanding say nothing about the provider's conduct under Art 5(3) or about which termination cases the arrangement provides for.
+    **Consequence for a user:** complete and none_outstanding say nothing about the provider's conduct under Art 5(3), and no answer says whether the provider kept to Art 5(3).
 
 ??? info "rts_entry_into_force"
 

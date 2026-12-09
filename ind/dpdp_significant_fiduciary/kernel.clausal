@@ -1,0 +1,426 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for ind/dpdp_significant_fiduciary (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
+%
+% Source: Digital Personal Data Protection Act 2023 (No. 22 of 2023) s 2(c),
+% (i), (l), (z), s 10(1) and (2); Digital Personal Data Protection Rules 2025
+% (G.S.R. 846(E)) rule 1(4) and rule 13(1) to (4); MeitY website copies
+% fetched 2026-11-13 (not India Code, not compared with the gazette).
+%
+% What lives here:
+% - the order's input check dpdp_significant_fiduciary_input_problems/2,
+%   written by the scaffold from the typed input contract (attribute list),
+%   exported for the slice and the query layer;
+% - the domain-neutral calendar helpers the input check and the slice both
+%   call (real-day validity with Y at least 1 and no upper bound, explicit
+%   integer ordering of date(Y, M, D) compounds, the day before a day, a
+%   day clamped to the length of its month). They carry no implements/1
+%   marker: they decide nothing statutory. The slice clause that APPLIES
+%   them to rule 1(4) or rule 13(1) carries the marker. They are kit
+%   candidates (NOTES S2): native datetime caps the year at 9999 and
+%   date/3 is not yet registered, so dates stay bare date(Y, M, D) terms.
+%
+% deontic family: STATUS is a modal vocabulary (owed / not owed / not yet
+% in force), cf. eu/procurement/exclusion_grounds.
+%
+% Atoms and data terms need NO declaration and NO import. The comment block
+% below only RECORDS the result terms so every file spells them alike.
+%
+% Result terms:
+%   duty_status(Duty, Profile, Result, Citations)
+%     Result: required | required_once_every_twelve_months |
+%             required_period_not_prescribed | not_required | not_in_force
+%             (final; Citations a set-like list of cite(Key))
+%           | indeterminate([Key])            (exactly one missing key)
+%           | needs_legal_review(open_textured(is_significant_data_fiduciary,
+%                 cite(in_dpdp_act_2023_s_10_1)),
+%                 [inputs_relied_on(Pairs)])  (Pairs: Key-Value of the
+%                                              judgement key, when present)
+%           | input_problems(Problems)
+%     (every non-final Result has Citations [])
+%   assessment_period(Notified, On, Period)
+%     Period: twelve_month_period(date(Y, M, D), date(Y, M, D))
+%           | before_notification
+%           | input_problems(Problems), Problems from
+%             [wrong_type(notified_date), wrong_type(on_date)], in that order
+%   duty_contents(Topic, Items)
+%     Items: ONE list of content_item(Name, cite(Key))
+%   dpdp_significant_fiduciary_input_problems(Profile, Problems)
+%     Problems: [] or duplicate_key(Key) / wrong_type(Key) / unknown_key(Key)
+%               terms, or [wrong_type(profile)] alone
+%   dpdp_significant_fiduciary_verdict(Status, Citations)   (facade)
+%     Status: subject_to_additional_obligations |
+%             not_subject_to_additional_obligations |
+%             indeterminate([Key]) | needs_legal_review(...) |
+%             input_problems(Problems)
+%
+% Profile keys (contract order): section_10_in_force_on_reference_date,
+% is_significant_data_fiduciary, reference_date,
+% processes_specified_personal_data.
+% =====================================================================
+
+:- module(kernel, [
+    dpdp_significant_fiduciary_input_problems/2,
+    real_calendar_day/1,
+    calendar_day_before/2,
+    calendar_day_on_or_after/2,
+    day_before/2,
+    clamped_same_day/4
+]).
+
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(library(clpz)).
+
+% ---- input checks: the problems a profile has, if any -----------
+% dpdp_significant_fiduciary_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+dpdp_significant_fiduciary_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [section_10_in_force_on_reference_date, is_significant_data_fiduciary, reference_date, processes_specified_personal_data],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(section_10_in_force_on_reference_date, boolean).
+key_type(is_significant_data_fiduciary, judgement).
+key_type(reference_date, date).
+key_type(processes_specified_personal_data, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(date, Value, T) :-
+    calendar_date_t(Value, T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+% integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
+% float, an atom or a compound term (profile values are atoms, numbers and compounds).
+integer_t(Value, true) :-
+    integer(Value).
+integer_t(Value, false) :-
+    float(Value).
+integer_t(Value, false) :-
+    atom(Value).
+integer_t(Value, false) :-
+    compound(Value).
+
+% calendar_date_t(Value, T): T is true when Value is date(Year, Month, DayNumber), three
+% integers that name a real day of the Gregorian calendar, Year at least 1 (no upper
+% bound).
+calendar_date_t(date(Year, Month, DayNumber), T) :-
+    integer_t(Year, YearIsInteger),
+    integer_t(Month, MonthIsInteger),
+    integer_t(DayNumber, DayNumberIsInteger),
+    truth_and(YearIsInteger, MonthIsInteger, YearAndMonthAreIntegers),
+    truth_and(YearAndMonthAreIntegers, DayNumberIsInteger, AllAreIntegers),
+    calendar_day_t(AllAreIntegers, Year, Month, DayNumber, T).
+calendar_date_t(Value, false) :-
+    Value \= date(_, _, _).
+
+calendar_day_t(false, _, _, _, false).
+calendar_day_t(true, Year, Month, DayNumber, T) :-
+    year_t(Year, IsYear),
+    between_t(1, 12, Month, IsMonth),
+    truth_and(IsYear, IsMonth, YearAndMonthAreValid),
+    day_of_month_t(YearAndMonthAreValid, Year, Month, DayNumber, T).
+
+% year_t(Year, T): the contract asks for a year of at least 1, with no upper bound.
+year_t(Year, true) :-
+    Year >= 1.
+year_t(Year, false) :-
+    Year < 1.
+
+day_of_month_t(false, _, _, _, false).
+day_of_month_t(true, Year, Month, DayNumber, T) :-
+    month_length(Year, Month, Length),
+    between_t(1, Length, DayNumber, T).
+
+between_t(Lowest, Highest, Number, true) :-
+    Number >= Lowest,
+    Number =< Highest.
+between_t(Lowest, _, Number, false) :-
+    Number < Lowest.
+between_t(_, Highest, Number, false) :-
+    Number > Highest.
+
+month_length(_, 1, 31).
+month_length(Year, 2, Length) :-
+    leap_year_t(Year, IsLeapYear),
+    february_length(IsLeapYear, Length).
+month_length(_, 3, 31).
+month_length(_, 4, 30).
+month_length(_, 5, 31).
+month_length(_, 6, 30).
+month_length(_, 7, 31).
+month_length(_, 8, 31).
+month_length(_, 9, 30).
+month_length(_, 10, 31).
+month_length(_, 11, 30).
+month_length(_, 12, 31).
+
+february_length(true, 29).
+february_length(false, 28).
+
+% The remainders are computed first and compared one at a time.
+leap_year_t(Year, IsLeapYear) :-
+    FourYearRemainder is Year mod 4,
+    CenturyRemainder is Year mod 100,
+    FourCenturyRemainder is Year mod 400,
+    gregorian_leap_year_t(FourYearRemainder, CenturyRemainder, FourCenturyRemainder,
+                          IsLeapYear).
+
+gregorian_leap_year_t(_, _, 0, true).
+gregorian_leap_year_t(0, CenturyRemainder, _, true) :-
+    CenturyRemainder =\= 0.
+gregorian_leap_year_t(_, 0, FourCenturyRemainder, false) :-
+    FourCenturyRemainder =\= 0.
+gregorian_leap_year_t(FourYearRemainder, _, _, false) :-
+    FourYearRemainder =\= 0.
+
+% ---- shared calendar helpers (domain-neutral; called by this file and the slice) ----
+
+% real_calendar_day(Term): Term is a ground date(Year, Month, DayNumber) of three integers
+% naming a real Gregorian day, Year at least 1. Fails (never raises) for anything else,
+% an unbound or partly unbound term included.
+real_calendar_day(Term) :-
+    calendar_date_t(Term, true).
+
+% calendar_day_before(Earlier, Later): Earlier is an earlier calendar day than Later.
+% Explicit integer comparison on (Year, Month, DayNumber); three disjoint clauses.
+calendar_day_before(date(EarlierYear, _, _), date(LaterYear, _, _)) :-
+    EarlierYear #< LaterYear.
+calendar_day_before(date(Year, EarlierMonth, _), date(Year, LaterMonth, _)) :-
+    EarlierMonth #< LaterMonth.
+calendar_day_before(date(Year, Month, EarlierDayNumber), date(Year, Month, LaterDayNumber)) :-
+    EarlierDayNumber #< LaterDayNumber.
+
+% calendar_day_on_or_after(Later, Earlier): Later is the same calendar day as Earlier or a
+% later one. Three disjoint clauses, the complement of calendar_day_before(Later, Earlier).
+calendar_day_on_or_after(date(LaterYear, _, _), date(EarlierYear, _, _)) :-
+    LaterYear #> EarlierYear.
+calendar_day_on_or_after(date(Year, LaterMonth, _), date(Year, EarlierMonth, _)) :-
+    LaterMonth #> EarlierMonth.
+calendar_day_on_or_after(date(Year, Month, LaterDayNumber), date(Year, Month, EarlierDayNumber)) :-
+    LaterDayNumber #>= EarlierDayNumber.
+
+% day_before(Date, Previous): the calendar day before Date, across month and year ends.
+day_before(date(Year, Month, DayNumber), date(Year, Month, PreviousDayNumber)) :-
+    DayNumber #> 1,
+    PreviousDayNumber #= DayNumber - 1.
+day_before(date(Year, Month, 1), date(Year, PreviousMonth, LastDayNumber)) :-
+    Month #> 1,
+    PreviousMonth #= Month - 1,
+    month_length(Year, PreviousMonth, LastDayNumber).
+day_before(date(Year, 1, 1), date(PreviousYear, 12, 31)) :-
+    PreviousYear #= Year - 1.
+
+% clamped_same_day(Year, Month, DayNumber, Date): the day DayNumber of Month in Year, or the
+% last day of that month when the month is shorter (29 February in a common year gives
+% 28 February). Two disjoint clauses.
+clamped_same_day(Year, Month, DayNumber, date(Year, Month, DayNumber)) :-
+    month_length(Year, Month, Length),
+    DayNumber #=< Length.
+clamped_same_day(Year, Month, DayNumber, date(Year, Month, Length)) :-
+    month_length(Year, Month, Length),
+    DayNumber #> Length.
+
+% ---- tests ----
+
+test(a_well_formed_profile_has_no_problem) :-
+    dpdp_significant_fiduciary_input_problems(
+        [attribute(section_10_in_force_on_reference_date, true),
+         attribute(is_significant_data_fiduciary, unsure),
+         attribute(reference_date, date(2027, 5, 13)),
+         attribute(processes_specified_personal_data, false)],
+        Problems),
+    Problems == [].
+test(year_zero_is_not_a_real_day) :-
+    dpdp_significant_fiduciary_input_problems(
+        [attribute(reference_date, date(0, 1, 1))],
+        [wrong_type(reference_date)]).
+test(year_zero_is_not_a_real_calendar_day, fail) :-
+    real_calendar_day(date(0, 1, 1)).
+test(a_year_beyond_9999_is_a_real_calendar_day) :-
+    real_calendar_day(date(12000, 2, 29)).
+test(an_unbound_term_is_not_a_real_calendar_day, fail) :-
+    real_calendar_day(_).
+test(thirtieth_february_is_not_a_real_calendar_day, fail) :-
+    real_calendar_day(date(2027, 2, 30)).
+test(an_unbound_profile_is_wrong_type) :-
+    findall(Problems, dpdp_significant_fiduciary_input_problems(_, Problems), Answers),
+    Answers == [[wrong_type(profile)]].
+test(duplicate_then_unknown) :-
+    findall(Problems,
+            dpdp_significant_fiduciary_input_problems(
+                [attribute(section_10_in_force_on_reference_date, true),
+                 attribute(turnover_inr_paise, 5),
+                 attribute(section_10_in_force_on_reference_date, maybe)],
+                Problems),
+            Answers),
+    Answers == [[duplicate_key(section_10_in_force_on_reference_date), unknown_key(turnover_inr_paise)]].
+test(the_day_before_rule_13_starts_is_earlier) :-
+    calendar_day_before(date(2027, 5, 12), date(2027, 5, 13)).
+test(the_same_day_is_not_earlier, fail) :-
+    calendar_day_before(date(2027, 5, 13), date(2027, 5, 13)).
+test(the_same_day_is_on_or_after) :-
+    calendar_day_on_or_after(date(2027, 5, 13), date(2027, 5, 13)).
+test(an_earlier_day_is_not_on_or_after, fail) :-
+    calendar_day_on_or_after(date(2027, 5, 12), date(2027, 5, 13)).
+test(day_before_crosses_a_leap_february) :-
+    findall(Previous, day_before(date(2028, 3, 1), Previous), Answers),
+    Answers == [date(2028, 2, 29)].
+test(day_before_crosses_a_year_end) :-
+    day_before(date(2028, 1, 1), date(2027, 12, 31)).
+test(twenty_ninth_february_clamps_in_a_common_year) :-
+    findall(Date, clamped_same_day(2029, 2, 29, Date), Answers),
+    Answers == [date(2029, 2, 28)].
+test(twenty_ninth_february_stays_in_a_leap_year) :-
+    clamped_same_day(2032, 2, 29, date(2032, 2, 29)).
+
+:- end_module(kernel).

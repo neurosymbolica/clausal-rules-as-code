@@ -1,0 +1,151 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% fixtures.clausal -- representative profiles for ind/dpdp_significant_fiduciary.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC predicate
+% it calls -- that is the whole import list. Profile keys and subject ids
+% are atoms and need no import.
+%
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract); dates are date(Y, M, D) terms.
+%
+% Every facade route has a positive subject and a one-key near-miss control:
+%   subject (designated, s 10 in force)        vs not_designated / section_10_not_in_force
+%   rule 13 boundary: 13 May 2027 (in force)   vs 12 May 2027 (the day before)
+%   designation_unsure (lawyer)                vs designated_after_rule_13
+%   section_10_missing / designation_missing   vs designated_after_rule_13
+%   no_specified_data (localisation not owed)  vs designated_after_rule_13
+%   bad_types / duplicate_and_unknown (input problems)
+% Expected verdicts (asserted in tests/test_public_interface.clausal):
+%   designated_after_rule_13, designated_on_rule_13_first_day,
+%   designated_day_before_rule_13, no_specified_data -> subject_to_additional_obligations
+%   not_designated, section_10_not_in_force -> not_subject_to_additional_obligations
+%   designation_unsure, designation_unsure_specification_missing -> needs_legal_review(...)
+%   section_10_missing, empty_profile -> indeterminate([section_10_in_force_on_reference_date])
+%   designation_missing -> indeterminate([is_significant_data_fiduciary])
+%   bad_types, duplicate_and_unknown -> input_problems(...)
+% =====================================================================
+
+:- module(fixtures, [
+    dpdp_significant_fiduciary_subject/1,
+    dpdp_significant_fiduciary_profile_for/2,
+    dpdp_significant_fiduciary_assess/2
+]).
+
+:- use_module(ind/dpdp_significant_fiduciary/dpdp_significant_fiduciary, [decide_dpdp_significant_fiduciary/2]).
+
+% ---- Subject registry ------------------------------------------------
+dpdp_significant_fiduciary_subject(designated_after_rule_13).
+dpdp_significant_fiduciary_subject(designated_on_rule_13_first_day).
+dpdp_significant_fiduciary_subject(designated_day_before_rule_13).
+dpdp_significant_fiduciary_subject(no_specified_data).
+dpdp_significant_fiduciary_subject(not_designated).
+dpdp_significant_fiduciary_subject(section_10_not_in_force).
+dpdp_significant_fiduciary_subject(designation_unsure).
+dpdp_significant_fiduciary_subject(designation_unsure_specification_missing).
+dpdp_significant_fiduciary_subject(section_10_missing).
+dpdp_significant_fiduciary_subject(designation_missing).
+dpdp_significant_fiduciary_subject(empty_profile).
+dpdp_significant_fiduciary_subject(bad_types).
+dpdp_significant_fiduciary_subject(duplicate_and_unknown).
+
+% ---- Profiles --------------------------------------------------------
+
+% Every duty owed; the periodic duties once every twelve months.
+dpdp_significant_fiduciary_profile_for(designated_after_rule_13, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% The rule 13 boundary: the first day rule 13 is in force (calculated, Q5).
+dpdp_significant_fiduciary_profile_for(designated_on_rule_13_first_day, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 5, 13)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% Near-miss: one day earlier, rule 13 not yet in force.
+dpdp_significant_fiduciary_profile_for(designated_day_before_rule_13, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 5, 12)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% Near-miss on S: the localisation duty alone is not owed.
+dpdp_significant_fiduciary_profile_for(no_specified_data, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, false)
+]).
+
+% Near-miss on N: not a Significant Data Fiduciary.
+dpdp_significant_fiduciary_profile_for(not_designated, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, false),
+    attribute(reference_date, date(2027, 6, 1))
+]).
+
+% Near-miss on F: s 10 not in force, everything not_in_force.
+dpdp_significant_fiduciary_profile_for(section_10_not_in_force, [
+    attribute(section_10_in_force_on_reference_date, false),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% The judgement unsure with no needed fact missing: goes to a lawyer.
+dpdp_significant_fiduciary_profile_for(designation_unsure, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, unsure),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% The judgement unsure and S missing: localisation names S first.
+dpdp_significant_fiduciary_profile_for(designation_unsure_specification_missing, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, unsure),
+    attribute(reference_date, date(2027, 6, 1))
+]).
+
+% F missing.
+dpdp_significant_fiduciary_profile_for(section_10_missing, [
+    attribute(is_significant_data_fiduciary, true),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+% N missing.
+dpdp_significant_fiduciary_profile_for(designation_missing, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(reference_date, date(2027, 6, 1)),
+    attribute(processes_specified_personal_data, true)
+]).
+
+dpdp_significant_fiduciary_profile_for(empty_profile, []).
+
+% The judgement outside its type and a day that does not exist.
+dpdp_significant_fiduciary_profile_for(bad_types, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, maybe),
+    attribute(reference_date, date(2027, 2, 30))
+]).
+
+% A repeated contract key and a key outside the contract.
+dpdp_significant_fiduciary_profile_for(duplicate_and_unknown, [
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(section_10_in_force_on_reference_date, true),
+    attribute(is_significant_data_fiduciary, true),
+    attribute(turnover_inr_paise, 5)
+]).
+
+% ---- Convenience wrapper ---------------------------------------------
+dpdp_significant_fiduciary_assess(Subject, Result) :-
+    dpdp_significant_fiduciary_profile_for(Subject, Profile),
+    decide_dpdp_significant_fiduciary(Profile, Result).
+
+:- end_module(fixtures).

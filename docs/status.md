@@ -114,7 +114,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/dora_ict_risk_learning_and_evolving` | 180/180 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_protection_and_detection` | 188/188 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_risk_response_and_recovery` | 184/184 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/dora_ict_subcontracting_rts` | 194/194 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_ict_subcontracting_rts` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_third_party_contract_policy` | 220/220 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_third_party_contract_policy_assessment_and_exit` | 203/203 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_ict_third_party_contract_provisions` | 178/178 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -147,6 +147,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/dora_rts_vulnerability_and_data_security` | 175/175 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_scope_and_entity_types` | 245/245 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dora_tlpt` | 239/239 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/dora_tlpt_identification_and_organisation` | 235/235 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dsa_art_14_terms_and_conditions_order` | 171/171 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dsa_art_28_minors_order` | 225/225 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/dsa_arts_20_21_complaints_and_out_of_court_order` | 237/237 | none (no provision-tracking ledger) | pass | pass | pass |
@@ -184,9 +185,11 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/state_aid/sme_definition` | 237/237 | none (no provision-tracking ledger) | pass | pass | pass |
 | `gg/gg_data_protection_law_2017_s_42_breach_notification` | 231/231 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_appeal_information` | 216/216 | none (no provision-tracking ledger) | pass | pass | pass |
+| `ind/dpdp_breach_intimation` | 225/225 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_notice_consent` | 246/246 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_research_state_processing` | 196/196 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_security_retention` | 278/278 | none (no provision-tracking ledger) | pass | pass | pass |
+| `ind/dpdp_significant_fiduciary` | 182/182 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ind/dpdp_transfer` | 215/215 | none (no provision-tracking ledger) | pass | pass | pass |
 | `it/cybersecurity/nis2_decree_incident_notification` | 296/296 | none (no provision-tracking ledger) | pass | pass | pass |
 | `je/je_data_protection_law_2018_art_20_breach_notification` | 222/222 | none (no provision-tracking ledger) | pass | pass | pass |

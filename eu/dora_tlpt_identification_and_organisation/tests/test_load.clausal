@@ -1,0 +1,135 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_load.clausal -- LOAD: the shared floor of
+% eu/dora_tlpt_identification_and_organisation loads (kernel and citations),
+% the input check gives the order's answers on plain profiles, the result
+% terms build and destructure, the verdict atoms are distinct, and the real
+% citation records resolve.
+% Self-contained: the determination slice is not referenced here.
+% Run: cd <corpus root> && python -m clausal.testing \
+%      eu/dora_tlpt_identification_and_organisation/tests/test_load.clausal
+% =====================================================================
+:- module(test_load, []).
+:- use_module(eu/dora_tlpt_identification_and_organisation/kernel, [dora_tlpt_identification_and_organisation_input_problems/2]).
+:- use_module(eu/dora_tlpt_identification_and_organisation/citations, [citation/2, implements/1]).
+
+% ---- the input check (kernel) -------------------------------------------
+
+test(an_empty_profile_has_no_problem) :-
+    dora_tlpt_identification_and_organisation_input_problems([], Problems),
+    Problems == [].
+
+test(a_well_formed_profile_has_no_problem) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(dora_entity_type, insurance_undertaking),
+         attribute(insurance_undertaking_activities, life_only),
+         attribute(gross_written_premium_eur, 1500000001),
+         attribute(tlpt_form, pooled),
+         attribute(control_team_lead_appointed, unsure),
+         attribute(external_testers_used, false)],
+        Problems),
+    Problems == [].
+
+test(a_term_that_is_not_an_attribute_list_is_a_wrong_type_profile) :-
+    dora_tlpt_identification_and_organisation_input_problems(not_a_profile, Problems),
+    Problems == [wrong_type(profile)].
+
+test(an_unbound_profile_is_a_wrong_type_profile) :-
+    dora_tlpt_identification_and_organisation_input_problems(_Unbound, Problems),
+    Problems == [wrong_type(profile)].
+
+test(a_key_of_another_order_is_an_unknown_key) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(financial_entity_is_microenterprise, true)],
+        Problems),
+    Problems == [unknown_key(financial_entity_is_microenterprise)].
+
+test(a_float_figure_is_a_wrong_type) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(gross_written_premium_eur, 1500000000.0)],
+        Problems),
+    Problems == [wrong_type(gross_written_premium_eur)].
+
+test(unsure_on_a_crisp_key_is_a_wrong_type) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(external_testers_used, unsure)],
+        Problems),
+    Problems == [wrong_type(external_testers_used)].
+
+test(a_repeated_contract_key_is_a_duplicate_key_only) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(dora_entity_type, credit_institution),
+         attribute(dora_entity_type, not_a_type)],
+        Problems),
+    Problems == [duplicate_key(dora_entity_type)].
+
+test(contract_problems_come_before_unknown_keys) :-
+    dora_tlpt_identification_and_organisation_input_problems(
+        [attribute(some_other_key, 1),
+         attribute(tlpt_form, solo)],
+        Problems),
+    Problems == [wrong_type(tlpt_form), unknown_key(some_other_key)].
+
+test(the_input_check_gives_exactly_one_answer) :-
+    findall(Problems,
+            dora_tlpt_identification_and_organisation_input_problems(
+                [attribute(tlpt_form, joint)],
+                Problems),
+            Answers),
+    Answers == [[]].
+
+% ---- result terms build and destructure ---------------------------------
+
+test(the_identification_result_carries_its_point) :-
+    Result = shall_be_required_to_perform_tlpt(point_g),
+    Result = shall_be_required_to_perform_tlpt(Point),
+    Point == point_g.
+
+test(the_required_duties_term_carries_its_list) :-
+    Result = required([control_team_lead_appointment, need_to_know_access_limitation]),
+    Result = required([First|_]),
+    First == control_team_lead_appointment.
+
+test(the_referral_term_destructures) :-
+    Result = needs_legal_review(
+        open_textured(control_team_lead_appointed, cite(eu_reg_2025_1190_art_4_1)),
+        [inputs_relied_on([tlpt_form-individual, control_team_lead_appointed-unsure])]),
+    Result = needs_legal_review(open_textured(Key, cite(Citation)), [inputs_relied_on(Pairs)]),
+    Key == control_team_lead_appointed,
+    Citation == eu_reg_2025_1190_art_4_1,
+    Pairs == [tlpt_form-individual, control_team_lead_appointed-unsure].
+
+test(the_indeterminate_term_holds_one_key) :-
+    Result = indeterminate([dora_entity_type]),
+    Result = indeterminate([Key]),
+    Key == dora_entity_type.
+
+% ---- verdict atoms are distinct -----------------------------------------
+
+test(the_identification_atoms_are_distinct) :-
+    dif(tlpt_not_justified_on_assessment, individual_requirement_not_relevant),
+    dif(individual_requirement_not_relevant, individual_requirement_awaits_decision),
+    dif(individual_requirement_awaits_decision, left_to_assessment_under_article_2_1).
+
+test(the_duty_and_selection_atoms_are_distinct) :-
+    dif(complete, incomplete),
+    dif(none_outstanding, complete),
+    dif(selection_requirements_met, incomplete),
+    dif(lead_tlpt_authority, tlpt_authority_of_the_financial_entity).
+
+% ---- the real citation records resolve ----------------------------------
+
+test(the_article_2_2_citation_is_recorded) :-
+    citation(eu_reg_2025_1190_art_2_2, Record),
+    Record = [label-_, ref-_, verbatim-_].
+
+test(the_article_8_2_citation_is_recorded) :-
+    citation(eu_reg_2025_1190_art_8_2, _Record).
+
+test(a_recorded_key_is_implemented) :-
+    implements(eu_reg_2025_1190_art_7_2).
+
+test(the_placeholder_citation_is_not_recorded, fail) :-
+    citation(eu_todo_primary_source, _Record).
+
+:- end_module(test_load).

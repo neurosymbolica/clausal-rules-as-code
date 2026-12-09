@@ -1,26 +1,36 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % fixtures.clausal -- representative profiles for eu/dora_ict_subcontracting_rts.
-% A TOP-LAYER consumer: it imports only the facade decision it calls.
+% A TOP-LAYER consumer: it imports only the slice predicate it calls.
 %
-% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's
-% typed input contract). This order reads no number or date, so its
-% boundaries are VALUE flips: each route has a positive case and a one-unit
-% near-miss control that differs in exactly one key (or one attribute).
+% A profile is an ATTRIBUTE LIST [attribute(Key, Value), ...] (the order's typed
+% input contract). The order reads no number and no date, so there is no
+% numeric threshold; the 'boundary' of each route is one key flipped, and every
+% route has a positive case and a one-key near-miss control.
 %
-% Route (RESULT of ict_subcontracting_duties_complete/3)  positive / control
-%   complete                 minimal_all_performed / minimal_size_not_taken_into_account
-%   complete (all triggers)  full_all_performed / termination_term_missing
-%   defeated duty            permitted_false_due_diligence_false (complete)
-%                            / permitted_true_due_diligence_false (incomplete)
-%   no_critical_or_important_function_supported
-%                            scope_false / minimal_all_performed
-%   indeterminate(scope)     scope_absent / minimal_all_performed
-%   indeterminate(duty key)  always_duty_absent
-%                            / trigger_not_named_when_governed_key_true
-%   needs_legal_review scope scope_unsure_otherwise_complete / minimal_all_performed
-%   needs_legal_review duty  duty_unsure / minimal_all_performed
-%   input_problems           bad_input, unknown_key_only / minimal_all_performed
+% Facade verdict (ict_subcontracting_duties_complete/3) of each subject:
+%   full_arrangement_all_duties_performed            complete
+%   full_arrangement_objection_not_made              incomplete      (near-miss)
+%   minimal_arrangement_all_duties_performed         complete
+%   minimal_arrangement_size_not_taken_into_account  incomplete      (near-miss)
+%   arrangement_supports_no_critical_function        no_critical_or_important_function_supported
+%   arrangement_scope_not_stated                     indeterminate([supports_critical_or_important_function])
+%   minimal_arrangement_size_judgement_unsure        needs_legal_review(open_textured(size key, art_1))
+%   scope_unsure_all_else_settled                    needs_legal_review(open_textured(scope key, art_30_5))
+%   scope_unsure_nothing_else_stated                 indeterminate([size key])
+%   group_duty_failed_trigger_not_stated             indeterminate([parent trigger])
+%   group_duty_failed_trigger_true                   incomplete      (near-miss)
+%   key_of_another_order                             input_problems([unknown_key(dora_entity_type)])
+%   trigger_given_unsure                             input_problems([wrong_type(permission trigger)])
+%   trigger_given_twice                              input_problems([duplicate_key(permission trigger)])
+% Article 6 record subjects (minimal arrangement plus record keys, so the facade
+% says complete; the termination queries read the record keys):
+%   record_points_a_and_b                            cases_occurred([a, b])
+%   record_point_a_only                              cases_occurred([a]) (near-miss: approved)
+%   record_nothing_implemented                       no_case_occurred
+%   record_point_c_only                              cases_occurred([c]) (near-miss)
+%   record_materiality_unsure                        needs_legal_review(material key, art_6)
+%   record_objection_not_stated                      indeterminate([objected key])
 % =====================================================================
 
 :- module(fixtures, [
@@ -32,34 +42,74 @@
 :- use_module(eu/dora_ict_subcontracting_rts/dora_ict_subcontracting_rts, [decide_dora_ict_subcontracting_rts/2]).
 
 % ---- Subject registry ------------------------------------------------
-dora_ict_subcontracting_rts_subject(full_all_performed).
-dora_ict_subcontracting_rts_subject(termination_term_missing).
-dora_ict_subcontracting_rts_subject(minimal_all_performed).
-dora_ict_subcontracting_rts_subject(minimal_size_not_taken_into_account).
-dora_ict_subcontracting_rts_subject(scope_false).
-dora_ict_subcontracting_rts_subject(scope_absent).
-dora_ict_subcontracting_rts_subject(always_duty_absent).
-dora_ict_subcontracting_rts_subject(trigger_named_when_governed_key_false).
-dora_ict_subcontracting_rts_subject(trigger_not_named_when_governed_key_true).
-dora_ict_subcontracting_rts_subject(scope_unsure_otherwise_complete).
-dora_ict_subcontracting_rts_subject(duty_unsure).
-dora_ict_subcontracting_rts_subject(permitted_false_due_diligence_false).
-dora_ict_subcontracting_rts_subject(permitted_true_due_diligence_false).
-dora_ict_subcontracting_rts_subject(bad_input).
-dora_ict_subcontracting_rts_subject(unknown_key_only).
+dora_ict_subcontracting_rts_subject(full_arrangement_all_duties_performed).
+dora_ict_subcontracting_rts_subject(full_arrangement_objection_not_made).
+dora_ict_subcontracting_rts_subject(minimal_arrangement_all_duties_performed).
+dora_ict_subcontracting_rts_subject(minimal_arrangement_size_not_taken_into_account).
+dora_ict_subcontracting_rts_subject(arrangement_supports_no_critical_function).
+dora_ict_subcontracting_rts_subject(arrangement_scope_not_stated).
+dora_ict_subcontracting_rts_subject(minimal_arrangement_size_judgement_unsure).
+dora_ict_subcontracting_rts_subject(scope_unsure_all_else_settled).
+dora_ict_subcontracting_rts_subject(scope_unsure_nothing_else_stated).
+dora_ict_subcontracting_rts_subject(group_duty_failed_trigger_not_stated).
+dora_ict_subcontracting_rts_subject(group_duty_failed_trigger_true).
+dora_ict_subcontracting_rts_subject(key_of_another_order).
+dora_ict_subcontracting_rts_subject(trigger_given_unsure).
+dora_ict_subcontracting_rts_subject(trigger_given_twice).
+dora_ict_subcontracting_rts_subject(record_points_a_and_b).
+dora_ict_subcontracting_rts_subject(record_point_a_only).
+dora_ict_subcontracting_rts_subject(record_nothing_implemented).
+dora_ict_subcontracting_rts_subject(record_point_c_only).
+dora_ict_subcontracting_rts_subject(record_materiality_unsure).
+dora_ict_subcontracting_rts_subject(record_objection_not_stated).
 
-% ---- profile plumbing ---------------------------------------------------
-contract_keys([supports_critical_or_important_function, financial_entity_is_responsible_parent_undertaking, subcontracting_of_critical_or_important_function_services_permitted, provider_subcontracts_critical_or_important_function_services, contract_changes_needed_to_comply_with_subcontracting_standards, financial_entity_considers_material_changes_exceed_risk_tolerance, financial_entity_takes_into_account_size_risk_profile_and_complexity, parent_ensures_subcontracting_conditions_implemented_consistently_across_group, permission_to_subcontract_decided_before_entering_into_arrangement, assessed_provider_due_diligence_selects_and_assesses_subcontractors, assessed_provider_identifies_and_informs_on_all_subcontractors, assessed_provider_subcontracts_enable_entity_compliance, assessed_subcontractor_grants_same_access_and_inspection_rights, assessed_provider_able_to_monitor_ict_risks_of_subcontractors, assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, assessed_impact_of_possible_subcontractor_failure, assessed_risks_of_location_of_potential_subcontractors, assessed_ict_concentration_risks_at_entity_level, assessed_obstacles_to_audit_inspection_and_access_rights, risk_assessment_of_points_f_to_j_periodically_carried_out, contract_identifies_services_eligible_for_subcontracting_and_conditions, contract_specifies_provider_responsible_for_subcontracted_services, contract_specifies_provider_monitors_all_subcontracted_services, contract_specifies_provider_monitoring_and_reporting_obligations, contract_specifies_provider_assesses_subcontractor_location_risks, contract_specifies_location_of_data_processed_or_stored_by_subcontractor, contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, contract_specifies_provider_ensures_continuity_throughout_chain, contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, contract_specifies_subcontracts_specify_ict_security_standards, contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, contract_specifies_provider_notifies_material_subcontracting_changes, contract_specifies_financial_entity_right_to_terminate, contract_changes_implemented_in_timely_manner, planned_implementation_timeline_documented, contract_provides_information_on_intended_material_changes_well_in_time, contract_contains_reasonable_notice_period_to_approve_or_object, provider_informed_that_changes_exceed_risk_tolerance, changes_objected_to_and_modifications_requested]).
+% ---- Base profiles ---------------------------------------------------
 
-true_attribute(Key, attribute(Key, true)).
+% Every trigger true and every duty key true: all thirty-three duties apply.
+full_arrangement([
+    attribute(supports_critical_or_important_function, true),
+    attribute(financial_entity_is_responsible_parent_undertaking, true),
+    attribute(subcontracting_of_critical_or_important_function_services_permitted, true),
+    attribute(provider_subcontracts_critical_or_important_function_services, true),
+    attribute(contract_changes_needed_to_comply_with_subcontracting_standards, true),
+    attribute(financial_entity_considers_material_changes_exceed_risk_tolerance, true),
+    attribute(financial_entity_takes_into_account_size_risk_profile_and_complexity, true),
+    attribute(parent_ensures_subcontracting_conditions_implemented_consistently_across_group, true),
+    attribute(permission_to_subcontract_decided_before_entering_into_arrangement, true),
+    attribute(assessed_provider_due_diligence_selects_and_assesses_subcontractors, true),
+    attribute(assessed_provider_identifies_and_informs_on_all_subcontractors, true),
+    attribute(assessed_provider_subcontracts_enable_entity_compliance, true),
+    attribute(assessed_subcontractor_grants_same_access_and_inspection_rights, true),
+    attribute(assessed_provider_able_to_monitor_ict_risks_of_subcontractors, true),
+    attribute(assessed_entity_able_to_monitor_ict_risks_of_subcontracted_service, true),
+    attribute(assessed_impact_of_possible_subcontractor_failure, true),
+    attribute(assessed_risks_of_location_of_potential_subcontractors, true),
+    attribute(assessed_ict_concentration_risks_at_entity_level, true),
+    attribute(assessed_obstacles_to_audit_inspection_and_access_rights, true),
+    attribute(risk_assessment_of_points_f_to_j_periodically_carried_out, true),
+    attribute(contract_identifies_services_eligible_for_subcontracting_and_conditions, true),
+    attribute(contract_specifies_provider_responsible_for_subcontracted_services, true),
+    attribute(contract_specifies_provider_monitors_all_subcontracted_services, true),
+    attribute(contract_specifies_provider_monitoring_and_reporting_obligations, true),
+    attribute(contract_specifies_provider_assesses_subcontractor_location_risks, true),
+    attribute(contract_specifies_location_of_data_processed_or_stored_by_subcontractor, true),
+    attribute(contract_specifies_provider_sets_subcontractor_monitoring_and_reporting_obligations, true),
+    attribute(contract_specifies_provider_ensures_continuity_throughout_chain, true),
+    attribute(contract_specifies_subcontracts_contain_contingency_plans_and_service_levels, true),
+    attribute(contract_specifies_subcontracts_specify_ict_security_standards, true),
+    attribute(contract_specifies_subcontractor_grants_access_inspection_and_audit_rights, true),
+    attribute(contract_specifies_provider_notifies_material_subcontracting_changes, true),
+    attribute(contract_specifies_financial_entity_right_to_terminate, true),
+    attribute(contract_changes_implemented_in_timely_manner, true),
+    attribute(planned_implementation_timeline_documented, true),
+    attribute(contract_provides_information_on_intended_material_changes_well_in_time, true),
+    attribute(contract_contains_reasonable_notice_period_to_approve_or_object, true),
+    attribute(provider_informed_that_changes_exceed_risk_tolerance, true),
+    attribute(changes_objected_to_and_modifications_requested, true)
+]).
 
-% Every one of the thirty-nine keys true: every trigger, every duty performed.
-full_profile(Profile) :-
-    contract_keys(Keys),
-    maplist(true_attribute, Keys, Profile).
-
-% Scope true, every trigger false, the three unconditional duties performed.
-minimal_profile([
+% Every trigger false: only the three unconditional duties apply, all performed.
+minimal_arrangement([
     attribute(supports_critical_or_important_function, true),
     attribute(financial_entity_is_responsible_parent_undertaking, false),
     attribute(subcontracting_of_critical_or_important_function_services_permitted, false),
@@ -71,102 +121,125 @@ minimal_profile([
     attribute(contract_identifies_services_eligible_for_subcontracting_and_conditions, true)
 ]).
 
-with_value(Profile, Key, Value, Edited) :-
-    maplist(set_attribute(Key, Value), Profile, Edited).
-
-set_attribute(Key, Value, attribute(Key, _), attribute(Key, Value)).
-set_attribute(Key, _, attribute(Other, Old), attribute(Other, Old)) :-
-    dif(Other, Key).
+% Article 6 records (keys (40) to (46)).
+record_attributes(record_points_a_and_b, [
+    attribute(recorded_changes_are_material_changes_to_subcontracting_arrangements, true),
+    attribute(provider_implemented_recorded_changes, true),
+    attribute(financial_entity_objected_to_recorded_changes, true),
+    attribute(financial_entity_requested_modifications_to_subcontracting_arrangements, true),
+    attribute(recorded_changes_implemented_before_end_of_notice_period, true),
+    attribute(financial_entity_approved_recorded_changes, false),
+    attribute(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, false)
+]).
+record_attributes(record_point_a_only, [
+    attribute(recorded_changes_are_material_changes_to_subcontracting_arrangements, true),
+    attribute(provider_implemented_recorded_changes, true),
+    attribute(financial_entity_objected_to_recorded_changes, true),
+    attribute(financial_entity_requested_modifications_to_subcontracting_arrangements, true),
+    attribute(recorded_changes_implemented_before_end_of_notice_period, true),
+    attribute(financial_entity_approved_recorded_changes, true),
+    attribute(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, false)
+]).
+record_attributes(record_nothing_implemented, [
+    attribute(provider_implemented_recorded_changes, false),
+    attribute(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, false)
+]).
+record_attributes(record_point_c_only, [
+    attribute(provider_implemented_recorded_changes, false),
+    attribute(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, true)
+]).
+record_attributes(record_materiality_unsure, [
+    attribute(recorded_changes_are_material_changes_to_subcontracting_arrangements, unsure),
+    attribute(provider_implemented_recorded_changes, true),
+    attribute(financial_entity_objected_to_recorded_changes, true),
+    attribute(financial_entity_requested_modifications_to_subcontracting_arrangements, true),
+    attribute(recorded_changes_implemented_before_end_of_notice_period, false),
+    attribute(provider_subcontracts_critical_or_important_function_service_not_explicitly_permitted, false)
+]).
+record_attributes(record_objection_not_stated, [
+    attribute(recorded_changes_are_material_changes_to_subcontracting_arrangements, true),
+    attribute(provider_implemented_recorded_changes, true)
+]).
 
 % ---- Profiles --------------------------------------------------------
-dora_ict_subcontracting_rts_profile_for(full_all_performed, Profile) :-
-    full_profile(Profile).
-% Control of full_all_performed: RTS Art 4(1)(l) term missing.
-dora_ict_subcontracting_rts_profile_for(termination_term_missing, Profile) :-
-    full_profile(Full),
-    with_value(Full, contract_specifies_financial_entity_right_to_terminate, false, Profile).
-dora_ict_subcontracting_rts_profile_for(minimal_all_performed, Profile) :-
-    minimal_profile(Profile).
-% Control of minimal_all_performed: RTS Article 1 not taken into account.
-dora_ict_subcontracting_rts_profile_for(minimal_size_not_taken_into_account, Profile) :-
-    minimal_profile(Minimal),
-    with_value(Minimal, financial_entity_takes_into_account_size_risk_profile_and_complexity, false, Profile).
-% One key off minimal_all_performed: the scope judgement false.
-dora_ict_subcontracting_rts_profile_for(scope_false, Profile) :-
-    minimal_profile(Minimal),
-    with_value(Minimal, supports_critical_or_important_function, false, Profile).
-% One attribute off minimal_all_performed: the scope judgement absent.
-dora_ict_subcontracting_rts_profile_for(scope_absent, [
-    attribute(financial_entity_is_responsible_parent_undertaking, false),
-    attribute(subcontracting_of_critical_or_important_function_services_permitted, false),
-    attribute(provider_subcontracts_critical_or_important_function_services, false),
-    attribute(contract_changes_needed_to_comply_with_subcontracting_standards, false),
-    attribute(financial_entity_considers_material_changes_exceed_risk_tolerance, false),
-    attribute(financial_entity_takes_into_account_size_risk_profile_and_complexity, true),
-    attribute(permission_to_subcontract_decided_before_entering_into_arrangement, true),
-    attribute(contract_identifies_services_eligible_for_subcontracting_and_conditions, true)
-]).
-% Only the scope key: an unconditional duty key decides alone.
-dora_ict_subcontracting_rts_profile_for(always_duty_absent, [
-    attribute(supports_critical_or_important_function, true)
-]).
-% A false RTS Art 4(1)(l) key makes its absent trigger decide alone.
-dora_ict_subcontracting_rts_profile_for(trigger_named_when_governed_key_false, [
-    attribute(supports_critical_or_important_function, true),
-    attribute(permission_to_subcontract_decided_before_entering_into_arrangement, true),
-    attribute(contract_identifies_services_eligible_for_subcontracting_and_conditions, true),
-    attribute(contract_specifies_financial_entity_right_to_terminate, false)
-]).
-% Control: the same key true, so the trigger is behind the Article 1 key.
-dora_ict_subcontracting_rts_profile_for(trigger_not_named_when_governed_key_true, [
-    attribute(supports_critical_or_important_function, true),
-    attribute(permission_to_subcontract_decided_before_entering_into_arrangement, true),
-    attribute(contract_identifies_services_eligible_for_subcontracting_and_conditions, true),
-    attribute(contract_specifies_financial_entity_right_to_terminate, true)
-]).
-dora_ict_subcontracting_rts_profile_for(scope_unsure_otherwise_complete, Profile) :-
-    minimal_profile(Minimal),
-    with_value(Minimal, supports_critical_or_important_function, unsure, Profile).
-dora_ict_subcontracting_rts_profile_for(duty_unsure, Profile) :-
-    minimal_profile(Minimal),
-    with_value(Minimal, permission_to_subcontract_decided_before_entering_into_arrangement, unsure, Profile).
-% A false Art 3(1)(a) key with its trigger false: the duty is defeated.
-dora_ict_subcontracting_rts_profile_for(permitted_false_due_diligence_false, Profile) :-
-    full_profile(Full),
-    with_value(Full, subcontracting_of_critical_or_important_function_services_permitted, false, Permitted),
-    with_value(Permitted, assessed_provider_due_diligence_selects_and_assesses_subcontractors, false, Profile).
-% Control: the trigger true, so the duty applies and fails.
-dora_ict_subcontracting_rts_profile_for(permitted_true_due_diligence_false, Profile) :-
-    full_profile(Full),
-    with_value(Full, assessed_provider_due_diligence_selects_and_assesses_subcontractors, false, Profile).
-dora_ict_subcontracting_rts_profile_for(bad_input, [
-    attribute(supports_critical_or_important_function, true),
-    attribute(subcontracting_of_critical_or_important_function_services_permitted, true),
-    attribute(subcontracting_of_critical_or_important_function_services_permitted, false),
-    attribute(provider_subcontracts_critical_or_important_function_services, unsure),
-    attribute(dora_entity_type, bank)
-]).
-% One attribute added to minimal_all_performed: a key of another DORA order.
-dora_ict_subcontracting_rts_profile_for(unknown_key_only, Profile) :-
-    minimal_profile(Minimal),
-    append(Minimal, [attribute(dora_entity_type, bank)], Profile).
+dora_ict_subcontracting_rts_profile_for(full_arrangement_all_duties_performed, Profile) :-
+    full_arrangement(Profile).
+dora_ict_subcontracting_rts_profile_for(full_arrangement_objection_not_made, Profile) :-
+    full_arrangement(Base),
+    with_attribute(Base, changes_objected_to_and_modifications_requested, false, Profile).
+dora_ict_subcontracting_rts_profile_for(minimal_arrangement_all_duties_performed, Profile) :-
+    minimal_arrangement(Profile).
+dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_not_taken_into_account, Profile) :-
+    minimal_arrangement(Base),
+    with_attribute(Base, financial_entity_takes_into_account_size_risk_profile_and_complexity, false, Profile).
+dora_ict_subcontracting_rts_profile_for(arrangement_supports_no_critical_function, Profile) :-
+    minimal_arrangement(Base),
+    with_attribute(Base, supports_critical_or_important_function, false, Profile).
+dora_ict_subcontracting_rts_profile_for(arrangement_scope_not_stated, Profile) :-
+    minimal_arrangement(Base),
+    without_attribute(Base, supports_critical_or_important_function, Profile).
+dora_ict_subcontracting_rts_profile_for(minimal_arrangement_size_judgement_unsure, Profile) :-
+    minimal_arrangement(Base),
+    with_attribute(Base, financial_entity_takes_into_account_size_risk_profile_and_complexity, unsure, Profile).
+dora_ict_subcontracting_rts_profile_for(scope_unsure_all_else_settled, Profile) :-
+    minimal_arrangement(Base),
+    with_attribute(Base, supports_critical_or_important_function, unsure, Profile).
+dora_ict_subcontracting_rts_profile_for(scope_unsure_nothing_else_stated, Profile) :-
+    Profile = [attribute(supports_critical_or_important_function, unsure)].
+dora_ict_subcontracting_rts_profile_for(group_duty_failed_trigger_not_stated, Profile) :-
+    Profile = [
+        attribute(supports_critical_or_important_function, true),
+        attribute(parent_ensures_subcontracting_conditions_implemented_consistently_across_group, false)
+    ].
+dora_ict_subcontracting_rts_profile_for(group_duty_failed_trigger_true, Profile) :-
+    Profile = [
+        attribute(supports_critical_or_important_function, true),
+        attribute(financial_entity_is_responsible_parent_undertaking, true),
+        attribute(parent_ensures_subcontracting_conditions_implemented_consistently_across_group, false)
+    ].
+dora_ict_subcontracting_rts_profile_for(key_of_another_order, Profile) :-
+    minimal_arrangement(Base),
+    append(Base, [attribute(dora_entity_type, bank)], Profile).
+dora_ict_subcontracting_rts_profile_for(trigger_given_unsure, Profile) :-
+    minimal_arrangement(Base),
+    with_attribute(Base, subcontracting_of_critical_or_important_function_services_permitted, unsure, Profile).
+dora_ict_subcontracting_rts_profile_for(trigger_given_twice, Profile) :-
+    minimal_arrangement(Base),
+    append(Base, [attribute(subcontracting_of_critical_or_important_function_services_permitted, false)], Profile).
+dora_ict_subcontracting_rts_profile_for(record_points_a_and_b, Profile) :-
+    record_profile(record_points_a_and_b, Profile).
+dora_ict_subcontracting_rts_profile_for(record_point_a_only, Profile) :-
+    record_profile(record_point_a_only, Profile).
+dora_ict_subcontracting_rts_profile_for(record_nothing_implemented, Profile) :-
+    record_profile(record_nothing_implemented, Profile).
+dora_ict_subcontracting_rts_profile_for(record_point_c_only, Profile) :-
+    record_profile(record_point_c_only, Profile).
+dora_ict_subcontracting_rts_profile_for(record_materiality_unsure, Profile) :-
+    record_profile(record_materiality_unsure, Profile).
+dora_ict_subcontracting_rts_profile_for(record_objection_not_stated, Profile) :-
+    record_profile(record_objection_not_stated, Profile).
+
+record_profile(Subject, Profile) :-
+    minimal_arrangement(Base),
+    record_attributes(Subject, Record),
+    append(Base, Record, Profile).
+
+% ---- Attribute-list plumbing (no statutory content) -------------------
+with_attribute(Base, AttributeKey, NewValue, Profile) :-
+    without_attribute(Base, AttributeKey, Rest),
+    append(Rest, [attribute(AttributeKey, NewValue)], Profile).
+
+without_attribute(Base, AttributeKey, Rest) :-
+    tfilter(other_attribute_t(AttributeKey), Base, Rest).
+
+other_attribute_t(AttributeKey, attribute(ElementKey, _), false) :-
+    ElementKey == AttributeKey.
+other_attribute_t(AttributeKey, attribute(ElementKey, _), true) :-
+    ElementKey \== AttributeKey.
 
 % ---- Convenience wrapper ---------------------------------------------
 dora_ict_subcontracting_rts_assess(Subject, Result) :-
     dora_ict_subcontracting_rts_profile_for(Subject, Profile),
     decide_dora_ict_subcontracting_rts(Profile, Result).
-
-% ---- tests -------------------------------------------------------------
-has_one_profile(Subject) :-
-    findall(Profile, dora_ict_subcontracting_rts_profile_for(Subject, Profile), Profiles),
-    length(Profiles, 1).
-
-test(every_subject_has_exactly_one_profile) :-
-    findall(Subject, dora_ict_subcontracting_rts_subject(Subject), Subjects),
-    maplist(has_one_profile, Subjects).
-
-test(the_full_profile_has_all_thirty_nine_keys) :-
-    full_profile(Profile),
-    length(Profile, 39).
 
 :- end_module(fixtures).

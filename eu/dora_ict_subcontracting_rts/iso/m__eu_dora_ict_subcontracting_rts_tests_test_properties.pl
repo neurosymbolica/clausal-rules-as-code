@@ -4,92 +4,143 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [subtract/3]).
-:- use_module(m__eu_dora_ict_subcontracting_rts_dora_ict_subcontracting_rts, [ict_subcontracting_duties_required/3, ict_subcontracting_duties_complete/3, ict_subcontracting_duties_outstanding/3, decide_dora_ict_subcontracting_rts/2]).
+:- use_module(clausal_lists_extra, [clausal_msort/2]).
+:- use_module(m__eu_dora_ict_subcontracting_rts_dora_ict_subcontracting_rts, [decide_dora_ict_subcontracting_rts/2, ict_subcontracting_duties_required/3, ict_subcontracting_duties_complete/3, ict_subcontracting_duties_outstanding/3, ict_subcontracting_termination_grounds/3, ict_subcontracting_termination_cases_occurred/3]).
 :- use_module(m__eu_dora_ict_subcontracting_rts_fixtures, [dora_ict_subcontracting_rts_subject/1, dora_ict_subcontracting_rts_profile_for/2]).
+
+contract_query(ict_subcontracting_duties_required).
+contract_query(ict_subcontracting_duties_complete).
+contract_query(ict_subcontracting_duties_outstanding).
+contract_query(ict_subcontracting_termination_grounds).
+contract_query(ict_subcontracting_termination_cases_occurred).
 
 subject_classifies(Subject) :-
     dora_ict_subcontracting_rts_subject(Subject),
     dora_ict_subcontracting_rts_profile_for(Subject, Profile),
     decide_dora_ict_subcontracting_rts(Profile, _Verdict).
 
-all_subjects(Subjects) :-
-    findall(Subject, dora_ict_subcontracting_rts_subject(Subject), Subjects).
+subject_query(Subject - Query) :-
+    dora_ict_subcontracting_rts_subject(Subject),
+    contract_query(Query).
 
-query_name(ict_subcontracting_duties_required).
-query_name(ict_subcontracting_duties_complete).
-query_name(ict_subcontracting_duties_outstanding).
-
-single_fitting_answer(Subject, Query) :-
+single_answer(Subject - Query) :-
     dora_ict_subcontracting_rts_profile_for(Subject, Profile),
     findall(Result - Citations, call(Query, Profile, Result, Citations), Answers),
-    Answers = [OnlyResult - OnlyCitations],
-    citations_fit(OnlyResult, OnlyCitations).
+    length(Answers, 1).
 
-subject_is_determinate(Subject) :-
-    findall(Query, query_name(Query), Queries),
-    maplist(single_fitting_answer(Subject), Queries).
-
-fixed_citation_set(Citations) :-
-    sort(Citations, Sorted),
-    sort([cite(eu_reg_2025_532_art_1), cite(eu_reg_2025_532_art_2), cite(eu_reg_2025_532_art_3_1), cite(eu_reg_2025_532_art_3_2), cite(eu_reg_2025_532_art_4_1), cite(eu_reg_2025_532_art_4_2), cite(eu_reg_2025_532_art_5_1), cite(eu_reg_2025_532_art_5_2), cite(eu_reg_2025_532_art_5_4)], Sorted).
-
-citations_fit(complete, Citations) :-
-    fixed_citation_set(Citations).
-citations_fit(incomplete, Citations) :-
-    fixed_citation_set(Citations).
-citations_fit(none_outstanding, Citations) :-
-    fixed_citation_set(Citations).
-citations_fit(no_critical_or_important_function_supported, [cite(eu_reg_2022_2554_art_30_5)]).
-citations_fit(required([_|_]), [_|_]).
-citations_fit(outstanding([_|_]), [_|_]).
-citations_fit(indeterminate([_]), []).
-citations_fit(needs_legal_review(open_textured(_, cite(_)), [inputs_relied_on(_)]), []).
-citations_fit(input_problems([_|_]), []).
-
-agrees(complete, none_outstanding).
-agrees(incomplete, outstanding(_)).
-agrees(incomplete, indeterminate(_)).
-agrees(incomplete, needs_legal_review(_, _)).
-agrees(no_critical_or_important_function_supported, no_critical_or_important_function_supported).
-agrees(indeterminate(_), _).
-agrees(needs_legal_review(_, _), _).
-agrees(input_problems(Problems), input_problems(Problems)).
-
-subject_agrees(Subject) :-
+single_verdict(Subject) :-
     dora_ict_subcontracting_rts_profile_for(Subject, Profile),
-    ict_subcontracting_duties_complete(Profile, CompleteResult, _),
-    ict_subcontracting_duties_outstanding(Profile, OutstandingResult, _),
-    agrees(CompleteResult, OutstandingResult).
+    findall(Verdict, decide_dora_ict_subcontracting_rts(Profile, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+answer(Subject, Query, Result, Citations) :-
+    dora_ict_subcontracting_rts_subject(Subject),
+    contract_query(Query),
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    call(Query, Profile, Result, Citations).
+
+status_result(indeterminate(_)).
+status_result(needs_legal_review(_, _)).
+status_result(input_problems(_)).
+
+final_result(required(_)).
+final_result(complete).
+final_result(incomplete).
+final_result(none_outstanding).
+final_result(outstanding(_)).
+final_result(no_critical_or_important_function_supported).
+final_result(permitted_termination_grounds(_)).
+final_result(cases_occurred(_)).
+final_result(no_case_occurred).
+
+result_classified(Result) :-
+    status_result(Result).
+result_classified(Result) :-
+    final_result(Result).
+
+canonical_citation(cite(Key)) :-
+    atom(Key),
+    sub_atom(Key, 0, _, _, eu_reg_).
+
+one_bare_key([Key]) :-
+    atom(Key).
+
+nonempty_citation_list([_|_]).
+
+none_outstanding_for(Subject) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_duties_outstanding(Profile, none_outstanding, _Citations).
+
+permitted_grounds_for(Subject) :-
+    dora_ict_subcontracting_rts_profile_for(Subject, Profile),
+    ict_subcontracting_termination_grounds(Profile, Result, _Citations),
+    Result == permitted_termination_grounds([material_changes_implemented_despite_objection, material_changes_implemented_before_end_of_notice_period_without_approval, subcontracting_of_service_not_explicitly_permitted]).
+
+record_subject(record_points_a_and_b).
+record_subject(record_point_a_only).
+record_subject(record_nothing_implemented).
+record_subject(record_point_c_only).
+record_subject(record_materiality_unsure).
+record_subject(record_objection_not_stated).
 
 test(totality_every_subject_classifies) :-
-    all_subjects(Subjects),
+    findall(Subject, dora_ict_subcontracting_rts_subject(Subject), Subjects),
     sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_query_answers_once_with_fitting_citations) :-
-    all_subjects(Subjects),
-    maplist(subject_is_determinate, Subjects).
-test(complete_agrees_with_outstanding_on_every_subject) :-
-    all_subjects(Subjects),
-    maplist(subject_agrees, Subjects).
-test(more_triggers_never_require_fewer_duties) :-
-    dora_ict_subcontracting_rts_profile_for(minimal_all_performed, MinimalProfile),
-    dora_ict_subcontracting_rts_profile_for(full_all_performed, FullProfile),
-    ict_subcontracting_duties_required(MinimalProfile, required(MinimalDuties), _),
-    ict_subcontracting_duties_required(FullProfile, required(FullDuties), _),
-    subtract(MinimalDuties, FullDuties, Missing),
-    Missing == [].
+test(determinism_the_facade_yields_one_verdict_per_subject) :-
+    findall(Subject, dora_ict_subcontracting_rts_subject(Subject), Subjects),
+    Subjects = [_|_],
+    maplist(single_verdict, Subjects).
+test(determinism_every_query_yields_one_answer_per_subject) :-
+    findall(Case, subject_query(Case), Cases),
+    length(Cases, CaseCount),
+    CaseCount == 100,
+    maplist(single_answer, Cases).
+test(every_answer_is_a_final_answer_or_a_status) :-
+    findall(Result, answer(_, _, Result, _), Results),
+    Results = [_|_],
+    maplist(result_classified, Results).
+test(a_status_carries_no_citation) :-
+    findall(Citations, (answer(_, _, Result, Citations), status_result(Result)), CitationLists),
+    CitationLists = [_|_],
+    maplist(==([]), CitationLists).
+test(a_final_answer_carries_a_citation) :-
+    findall(Citations, (answer(_, _, Result, Citations), final_result(Result)), CitationLists),
+    CitationLists = [_|_],
+    maplist(nonempty_citation_list, CitationLists).
+test(every_citation_is_a_canonical_cite_term) :-
+    findall(Citation, (answer(_, _, _, Citations), member(Citation, Citations)), AllCitations),
+    AllCitations = [_|_],
+    maplist(canonical_citation, AllCitations).
+test(every_citation_list_names_each_key_once) :-
+    findall(Citations, answer(_, _, _, Citations), CitationLists),
+    maplist(without_repeats, CitationLists).
+test(indeterminate_names_exactly_one_bare_key) :-
+    findall(Keys, answer(_, _, indeterminate(Keys), _), KeyLists),
+    KeyLists = [_|_],
+    maplist(one_bare_key, KeyLists).
+test(complete_implies_none_outstanding) :-
+    findall(Subject, answer(Subject, ict_subcontracting_duties_complete, complete, _), CompleteSubjects),
+    CompleteSubjects = [_|_],
+    maplist(none_outstanding_for, CompleteSubjects).
+test(termination_grounds_read_no_record_key) :-
+    findall(Subject, record_subject(Subject), Subjects),
+    maplist(permitted_grounds_for, Subjects).
+test(required_reads_no_duty_key) :-
+    dora_ict_subcontracting_rts_profile_for(full_arrangement_all_duties_performed, PerformedProfile),
+    dora_ict_subcontracting_rts_profile_for(full_arrangement_objection_not_made, FailedProfile),
+    ict_subcontracting_duties_required(PerformedProfile, PerformedResult, PerformedCitations),
+    ict_subcontracting_duties_required(FailedProfile, FailedResult, FailedCitations),
+    PerformedResult == FailedResult,
+    PerformedCitations == FailedCitations.
 
-test(a_final_answer_without_citations_does_not_fit, fail) :-
-    citations_fit(complete, []).
-test(a_status_with_citations_does_not_fit, fail) :-
-    citations_fit(indeterminate([supports_critical_or_important_function]), [cite(eu_reg_2025_532_art_1)]).
-test(complete_and_outstanding_duties_do_not_agree, fail) :-
-    agrees(complete, outstanding([periodic_risk_assessment])).
+without_repeats(Citations) :-
+    clausal_msort(Citations, Sorted),
+    sort(Citations, Sorted).
 
-cp_test_names([totality_every_subject_classifies, determinism_every_query_answers_once_with_fitting_citations, complete_agrees_with_outstanding_on_every_subject, more_triggers_never_require_fewer_duties]).
-cp_test_fail_names([a_final_answer_without_citations_does_not_fit, a_status_with_citations_does_not_fit, complete_and_outstanding_duties_do_not_agree]).
+cp_test_names([totality_every_subject_classifies, determinism_the_facade_yields_one_verdict_per_subject, determinism_every_query_yields_one_answer_per_subject, every_answer_is_a_final_answer_or_a_status, a_status_carries_no_citation, a_final_answer_carries_a_citation, every_citation_is_a_canonical_cite_term, every_citation_list_names_each_key_once, indeterminate_names_exactly_one_bare_key, complete_implies_none_outstanding, termination_grounds_read_no_record_key, required_reads_no_duty_key]).
+cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).
