@@ -2,7 +2,7 @@
 
 Digital Operational Resilience Act, Regulation (EU) 2022/2554
 
-39 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
+40 rule sets cite this act. Generated from `catalog.json`; do not edit by hand.
 
 | Rule set | Articles cited |
 |---|---|
@@ -22,6 +22,7 @@ Digital Operational Resilience Act, Regulation (EU) 2022/2554
 | [`eu/dora_incident_report_deadlines`](../../eu/dora_incident_report_deadlines/) | 19 |
 | [`eu/dora_incident_reporting`](../../eu/dora_incident_reporting/) | 18, 19 |
 | [`eu/dora_information_sharing_arrangements`](../../eu/dora_information_sharing_arrangements/) | 45 |
+| [`eu/dora_oversight_followup_fees_and_cooperation`](../../eu/dora_oversight_followup_fees_and_cooperation/) | 42, 43 |
 | [`eu/dora_oversight_information_and_investigations`](../../eu/dora_oversight_information_and_investigations/) | 36, 37, 38, 39, 40 |
 | [`eu/dora_payment_related_incidents`](../../eu/dora_payment_related_incidents/) | 2, 3, 18, 19, 23 |
 | [`eu/dora_penalties`](../../eu/dora_penalties/) | 50, 51, 52 |
@@ -43,5 +44,5 @@ Digital Operational Resilience Act, Regulation (EU) 2022/2554
 | [`eu/dora_rts_simplified_testing_continuity_and_report`](../../eu/dora_rts_simplified_testing_continuity_and_report/) | 16 |
 | [`eu/dora_rts_vulnerability_and_data_security`](../../eu/dora_rts_vulnerability_and_data_security/) | 16 |
 | [`eu/dora_scope_and_entity_types`](../../eu/dora_scope_and_entity_types/) | 2, 3 |
-| [`eu/dora_tlpt`](../../eu/dora_tlpt/) | 26 |
+| [`eu/dora_tlpt`](../../eu/dora_tlpt/) | 26, 27 |
 | [`eu/nis2_lex_specialis_and_definitions`](../../eu/nis2_lex_specialis_and_definitions/) | 1 |

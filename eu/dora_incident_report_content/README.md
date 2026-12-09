@@ -4,7 +4,7 @@
 
 ## Scope
 
-Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I to IV (original OJ text, CELEX 32025R0302): the content of the reports a financial entity makes on a major ICT-related incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA) and of the notification of a significant cyber threat. Decided here, from caller facts and caller judgements, for one entity and one incident or cyber threat: which data field of the Annex I template each report must or may complete (the three Mandatory-for columns of Annex II), the field type of each of the 96 fields, the duties of each report (Art 1, Art 7(3)), joint submission (Art 2), recurring incidents (Art 3), the secure electronic channels (Art 4), reclassification as non-major (Art 5), outsourcing of the reporting (Art 6), aggregated reporting (Art 7(1) and (2)), and the Annex III template and Annex IV fields for significant cyber threats (Art 8). Out of scope: any clock or time limit (Delegated Regulation (EU) 2025/301, not pinned; the caller states time_limits_met), whether an incident is major or a threshold of Delegated Regulation (EU) 2024/1772 is met (caller judgements; unsure is referred to a lawyer), who ...
+The content of the reports a financial entity makes on a major ICT-related incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA), as set by Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I to IV: which data field of the Annex I template a report must or may complete (the three Mandatory for columns of Annex II), the field type of each data field, the duties of each report, joint submission, recurring incidents, the secure electronic channels, reclassification as non-major, outsourcing of the reporting, aggregated reporting, and the notification of significant cyber threats (Annexes III and IV); plus which information Articles 1 to 4 and 6 of Commission Delegated Regulation (EU) 2025/301 list for each document. Out of scope: any clock or time limit (Article 5 of Delegated Regulation (EU) 2025/301, sibling order dora-incident-report-deadlines), whether an incident is major or a threat significant (Delegated Regulation (EU) 2024/1772, caller facts and judgements; unsure judgements are handed to a lawyer), who is a financial entity, and whether a value entered in a field is right.
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I
 
 ## What was checked
 
-- 264 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 233 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

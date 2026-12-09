@@ -1,484 +1,397 @@
 # SIGNATURE — je/je_data_protection_law_2018_art_20_breach_notification
 
-This is the authoring plan for the later phases. Package prefix: `je_data_protection_law_2018_art_20_breach_notification_`.
+Shape family: deontic. Layout:
 
-Files and modules are kept exactly as scaffolded:
+kernel -> citations -> parameters -> breach_notification_verdict -> queries -> fixtures -> package facade
 
-- `kernel.clausal`
-- `citations.clausal`
-- `parameters.clausal`
-- `breach_notification_verdict.clausal`
-- `queries.clausal`
-- `fixtures.clausal`
-- the package facade
-- `tests/`
+Keep every file name and module name. The predicate prefix is `je_data_protection_law_2018_art_20_breach_notification_`.
 
-Seven test modes; v2 manifest.
+**Answer rules for every query**
 
-## Public query surface
-
-Six contract queries plus the input check, all with EXACTLY ONE solution per call (COUNTING):
-
-- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations)`
-- `notification_obligation(Profile, Obligation)`
-- `authority_notification_content_check(Profile, Result)`
-- `data_subject_communication_check(Profile, Result)`
-- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`
-- `notification_period_end_other_reading(AwarenessDate, AwarenessHour, Reading, PeriodEnd)`
-- `je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems)`
-
-The scaffold facade predicates wrap the verdict over a request term `notification_request(Profile, HoursElapsed)`:
-
-- `decide_breach_notification_verdict/2`
-- `breach_notification_verdict_status/2`
-- `breach_notification_verdict_checklist/2`
-- `je_data_protection_law_2018_art_20_breach_notification_what_if/4`
-- the fixtures
-
-Totality: every query yields exactly one answer for every input, including malformed ones. Malformed input gives `input_problems(...)`. Determinism: the route clauses are mutually exclusive.
-
-Imported figures: none. The only statutory figure, 72, is declared once in the verdict slice.
+- Every query yields EXACTLY ONE solution (COUNTING).
+- Disjoint clause guards are used instead of `!`, `->` or `*->`.
+- Ground outputs are folded into clause heads (C17).
 
 ## Verdict STATUS atoms
 
 These replace the placeholder `{ required, permitted, not_applicable }`.
 
-**VERDICT** (`breach_notification_verdict/4`, facade status), final values:
+**VERDICT of `breach_notification_verdict/4`** is exactly one of:
 
 - `eligible`
 - `ineligible`
-- `notification_requirement_not_met(in_writing | without_undue_delay | reasons_for_delay)`
+- `notification_requirement_not_met(in_writing)`
+- `notification_requirement_not_met(without_undue_delay)`
+- `notification_requirement_not_met(reasons_for_delay)`
 - `not_a_personal_data_breach`
-
-**VERDICT**, non-final values:
-
 - `indeterminate([Key])`
 - `needs_legal_review(open_textured(Key, cite(CitationKey)), Context)`
 - `input_problems(Problems)`
 
-**OBLIGATION** (`notification_obligation/2`) is one of:
+**STATUS of `breach_notification_verdict_status/2`** is the projection to one bare atom:
 
-- a three-term controller list;
-- the processor list `[notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]`;
-- the bare atom `not_a_personal_data_breach`;
-- `indeterminate/1`;
-- `needs_legal_review/2`;
-- `input_problems/1`.
-
-The duty constructors are:
-
-- `no_notification_required/1`
-- `notify_supervisory_authority/1`
-- `notify_controller/1`
-- `document_breach/1`
-- `communicate_to_data_subject/1`
-- `no_communication_required/1`
-- `public_communication_or_similar_measure/1`
-
-**RESULT** (the content checks) is one of:
-
-- `all_requirements_met`
+- `eligible`
+- `ineligible`
+- `notification_requirement_not_met`
 - `not_a_personal_data_breach`
-- `requirements_not_met(Items)`
-- `information_to_follow_in_phases(Items)` (notification check only)
-- `indeterminate/1`, `needs_legal_review/2` or `input_problems/1`
+- `indeterminate`
+- `needs_legal_review`
+- `input_problems`
 
-The item atoms are:
+**Other outputs**
 
-- Notification: `nature_of_breach`, `categories_and_approximate_numbers`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
-- Communication: `without_undue_delay`, `nature_of_breach_in_clear_and_plain_language`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
+- **OBLIGATION** is one of:
+  - a list of duty terms built from: `no_notification_required/1`, `notify_supervisory_authority/1`, `notify_controller/1`, `document_breach/1`, `communicate_to_data_subject/1`, `no_communication_required/1`, `public_communication_or_similar_measure/1`;
+  - `not_a_personal_data_breach`;
+  - `indeterminate/1`, `needs_legal_review/2` or `input_problems/1`.
+- **RESULT** is one of:
+  - `all_requirements_met`;
+  - `not_a_personal_data_breach`;
+  - `requirements_not_met(Items)`;
+  - `information_to_follow_in_phases(Items)` (notification check only);
+  - a status.
+- **PERIOD_END** is `period_end(date(Year, Month, Day), EndHour)` or `input_problems(Problems)`.
+- **READING** is always `drafters_reading(start_of_hour)`.
+- **POSITION** is `within_72_hours`, `after_72_hours` or `input_problems([wrong_type(hours_elapsed)])`.
 
-**PERIOD_END** is `period_end(date(Year, Month, Day), EndHour)` or `input_problems(Problems)`. **READING** is always `drafters_reading(start_of_hour)`.
+**Item atoms**
 
-**PROBLEMS** items are:
+- Notification check: `nature_of_breach`, `categories_and_approximate_numbers`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
+- Communication check: `without_undue_delay`, `nature_of_breach_in_clear_and_plain_language`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`.
 
-- `duplicate_key/1`
-- `wrong_type/1`
-- `unknown_key/1`
-- `contradictory_inputs/1`
+**Problem terms:** `duplicate_key/1`, `wrong_type/1`, `unknown_key/1`, `contradictory_inputs/1`.
 
-The non-key names used in `wrong_type/1` are `profile`, `hours_elapsed`, `awareness_date` and `awareness_hour`.
-
-Result constructors are exported and never called as queries:
-
-- the seven duty constructors above;
-- `notification_requirement_not_met/1`, `period_end/2`, `drafters_reading/1`;
-- `requirements_not_met/1`, `information_to_follow_in_phases/1`;
-- `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`;
-- `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`, `contradictory_inputs/1`.
-
-The atoms `true` and `false` are never listed in `verdict_vocabulary` or `root_exports`.
+**Context terms:** `inputs_relied_on/1` and the optional, unscored `provenance/2`.
 
 ## Profile keys
 
-PROFILE is `[attribute(Key, Value), ...]`, read ONLY with `profile_get/3`, `profile_has/2` and `profile_lacks/2`. Every key is optional and none is defaulted. There are TWENTY-SEVEN keys, listed here in root_exports / input_contract order. That order is load-bearing for MISSING_KEYS and PAIRS.
+There are twenty-seven keys, in root_exports / input_contract order. PROFILE is `[attribute(Key, Value), ...]` and is read only with `profile_get/3`. Every key is optional.
 
-| # | Key | Type | Source |
-|---|---|---|---|
-| 1 | `personal_data_breach_occurred` | judgement (true/false/unsure), OPTIONAL gate | Art 1(1) def |
-| 2 | `breach_unlikely_to_result_in_risk` (J1) | judgement | Art 20(1) |
-| 3 | `breach_likely_to_result_in_high_risk` (J2) | judgement | Art 20(6) |
-| 4 | `delay_justified_by_reasons` | judgement | Art 20(2) |
-| 5 | `party_role` | enumeration: `controller`, `processor` | Art 20 / Art 22(1)(g) |
-| 6 | `notification_made_without_undue_delay` | judgement | Art 20(1) |
-| 7 | `notification_accompanied_by_reasons_for_delay` | crisp (true/false) | Art 20(2) |
-| 8 | `notification_made_in_writing` | crisp | Art 20(1) |
-| 9 | `supervisory_authority_decision_on_communication` (AUTHORITY) | enumeration: `no_decision`, `required_communication`, `decided_point_a_condition_met`, `decided_point_b_condition_met`, `decided_point_c_condition_met` | Art 20(8) |
-| 10 | `proportionate_protection_measures_applied_to_affected_data` (A) | judgement | Art 20(7)(a) |
-| 11 | `subsequent_measures_ensure_high_risk_no_longer_likely` (B) | judgement | Art 20(7)(b) |
-| 12 | `communication_would_involve_disproportionate_effort` (C) | judgement | Art 20(7)(c) |
-| 13 | `notification_describes_nature_of_breach` | crisp | Art 20(3)(a) |
-| 14 | `notification_gives_categories_and_approximate_numbers` | crisp | Art 20(3)(a) |
-| 15 | `categories_and_approximate_numbers_possible` | judgement | Art 20(3)(a) |
-| 16 | `notification_gives_contact_point` | crisp | Art 20(3)(b) |
-| 17 | `notification_describes_likely_consequences` | crisp | Art 20(3)(c) |
-| 18 | `notification_describes_measures_taken_or_proposed` | crisp | Art 20(3)(d) |
-| 19 | `notification_describes_mitigation_measures` | crisp | Art 20(3)(d) |
-| 20 | `mitigation_measures_appropriate` | judgement | Art 20(3)(d) |
-| 21 | `information_not_possible_to_provide_at_the_same_time` | judgement | Art 20(4) |
-| 22 | `communication_made_without_undue_delay` | judgement | Art 20(6)(a) |
-| 23 | `communication_describes_nature_in_clear_and_plain_language` | judgement | Art 20(6)(b) |
-| 24 | `communication_gives_contact_point` | crisp | Art 20(6)(c)+(3)(b) |
-| 25 | `communication_describes_likely_consequences` | crisp | Art 20(6)(c)+(3)(c) |
-| 26 | `communication_describes_measures_taken_or_proposed` | crisp | Art 20(6)(c)+(3)(d) |
-| 27 | `communication_describes_mitigation_measures` | crisp | Art 20(6)(c)+(3)(d) |
+Type legend:
 
-There are thirteen judgements, twelve crisp keys and two enumerations. No money and no measured quantities live in PROFILE.
+- **judgement**: true | false | unsure
+- **crisp**: true | false
 
-The arguments that are NOT profile keys are:
+| # | Key | Type |
+|---|-----|------|
+| 1 | `personal_data_breach_occurred` | judgement; optional per the behind test |
+| 2 | `breach_unlikely_to_result_in_risk` | judgement (J1) |
+| 3 | `breach_likely_to_result_in_high_risk` | judgement (J2) |
+| 4 | `delay_justified_by_reasons` | judgement |
+| 5 | `party_role` | enumeration: controller, processor |
+| 6 | `notification_made_without_undue_delay` | judgement |
+| 7 | `notification_accompanied_by_reasons_for_delay` | crisp |
+| 8 | `notification_made_in_writing` | crisp |
+| 9 | `supervisory_authority_decision_on_communication` | enumeration: no_decision, required_communication, decided_point_a_condition_met, decided_point_b_condition_met, decided_point_c_condition_met |
+| 10 | `proportionate_protection_measures_applied_to_affected_data` | judgement (A) |
+| 11 | `subsequent_measures_ensure_high_risk_no_longer_likely` | judgement (B) |
+| 12 | `communication_would_involve_disproportionate_effort` | judgement (C) |
+| 13 | `notification_describes_nature_of_breach` | crisp |
+| 14 | `notification_gives_categories_and_approximate_numbers` | crisp |
+| 15 | `categories_and_approximate_numbers_possible` | judgement |
+| 16 | `notification_gives_contact_point` | crisp |
+| 17 | `notification_describes_likely_consequences` | crisp |
+| 18 | `notification_describes_measures_taken_or_proposed` | crisp |
+| 19 | `notification_describes_mitigation_measures` | crisp |
+| 20 | `mitigation_measures_appropriate` | judgement |
+| 21 | `information_not_possible_to_provide_at_the_same_time` | judgement |
+| 22 | `communication_made_without_undue_delay` | judgement |
+| 23 | `communication_describes_nature_in_clear_and_plain_language` | judgement |
+| 24 | `communication_gives_contact_point` | crisp |
+| 25 | `communication_describes_likely_consequences` | crisp |
+| 26 | `communication_describes_measures_taken_or_proposed` | crisp |
+| 27 | `communication_describes_mitigation_measures` | crisp |
 
-- `HoursElapsed`: a non-negative integer, whole hours with a partial hour rounded UP. Its name is `hours_elapsed`.
-- `AwarenessDate`: a `date(Year, Month, Day)` term with bare integers, the UTC calendar day of awareness. Its name is `awareness_date`.
-- `AwarenessHour`: an integer 0..23, the UTC clock hour of awareness. Its name is `awareness_hour`.
+**Arguments that are not profile keys.** Their names appear only in `wrong_type/1` and in the TIMING CONTEXT.
 
-There are no attested outside facts. Values are never strings or Python booleans.
+- `hours_elapsed`: a non-negative integer of whole hours, with a partial hour rounded UP. No upper bound.
+- `awareness_date`: a `date(Year, Month, Day)` term of bare integers. It must be a real Gregorian day in years 1 to 9999 whose third following day is also in range.
+- `awareness_hour`: an integer from 0 to 23. The bound 23 is an ADDED check.
+
+No key is numeric money; no unit suffix applies.
 
 ## Citation-key atoms
 
-These are registered in `citations.clausal` (`citation_vocabulary`). They use the canonical lexicon scheme and are never shortened.
+These live in `citations.clausal`, with canonical lexicon scheme, as `cite(Key)` terms. Never invent a short form.
 
-**Emitted in answers:**
+**Data Protection (Jersey) Law 2018, Art 20**
 
 - `je_dp_law_2018_art_20_p_1`
 - `je_dp_law_2018_art_20_p_2`
+- `je_dp_law_2018_art_20_p_3`
 - `je_dp_law_2018_art_20_p_3_a`
+- `je_dp_law_2018_art_20_p_3_b`
+- `je_dp_law_2018_art_20_p_3_c`
 - `je_dp_law_2018_art_20_p_3_d`
 - `je_dp_law_2018_art_20_p_4`
 - `je_dp_law_2018_art_20_p_5`
 - `je_dp_law_2018_art_20_p_6`
 - `je_dp_law_2018_art_20_p_6_a`
 - `je_dp_law_2018_art_20_p_6_b`
+- `je_dp_law_2018_art_20_p_6_c`
 - `je_dp_law_2018_art_20_p_7`
 - `je_dp_law_2018_art_20_p_7_a`
 - `je_dp_law_2018_art_20_p_7_b`
 - `je_dp_law_2018_art_20_p_7_c`
 - `je_dp_law_2018_art_20_p_8`
-- `je_dp_law_2018_art_22_p_1_g`
-- `je_dp_law_2018_art_1_p_1_def_personaldatabreach`
 
-**Registered for traceability and the checklist view, never emitted by the six queries:**
+**Art 22**
 
-- `je_dp_law_2018_art_20_p_3`
-- `je_dp_law_2018_art_20_p_3_b`
-- `je_dp_law_2018_art_20_p_3_c`
-- `je_dp_law_2018_art_20_p_6_c`
 - `je_dp_law_2018_art_22_p_1`
+- `je_dp_law_2018_art_22_p_1_g`
+
+**Art 1(1)**
+
+- `je_dp_law_2018_art_1_p_1_def_personaldatabreach`
 - `je_dp_law_2018_art_1_p_1_def_authority`
-- `eu_regulation_1971_1182_article_3` (counting reading)
+- `je_dp_law_2018_art_1_p_1_def_authoritylaw`
+- `je_dp_law_2018_art_1_p_1_def_supervisoryauthority`
+- `je_dp_law_2018_art_1_p_1_def_controller` (deferred)
+- `je_dp_law_2018_art_1_p_1_def_processor` (deferred)
 
-Each registry row carries:
+**Regulation (EEC, Euratom) No 1182/71, counting reading only**
 
-- the pinned unit id (for example `jersey-dpl-2018-art20#art20_p1`, `31971R1182#parag_003.001`);
-- the consolidated-version label ('Showing the law from 2 October 2026 to Current');
-- the fetch date (2026-11-27, or 2026-11-05 for the Formex extract).
+- `eu_regulation_1971_1182_art_3_p_1`
+- `eu_regulation_1971_1182_art_3_p_2_a`
+- `eu_regulation_1971_1182_art_3_p_3`
+- `eu_regulation_1971_1182_art_3_p_4`
 
-## Public predicates (one line each)
+**Load-bearing citations** (appear in answers):
 
-- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Citations)`: scores the controller's Art 20(1) notification to the Authority through steps V0–V5. It returns one VERDICT and its CITES. Cites `je_dp_law_2018_art_20_p_1`, `je_dp_law_2018_art_20_p_2`, `je_dp_law_2018_art_1_p_1_def_personaldatabreach`.
-- `notification_obligation(Profile, Obligation)`: returns the duties of a controller (three terms in article order) or a processor (one term), through steps O0–O6. Cites Art 20(1), (5), (6), (7), (7)(c), (8) and Art 22(1)(g).
-- `authority_notification_content_check(Profile, Result)`: checks a notification against Art 20(3)(a)–(d) and Art 20(4), through steps N0–N5. Cites `je_dp_law_2018_art_20_p_3_a`, `_p_3_d`, `_p_4`.
-- `data_subject_communication_check(Profile, Result)`: checks a communication against Art 20(6)(a)–(c), through steps S0–S3. Cites `je_dp_law_2018_art_20_p_6_a`, `_p_6_b`, `_p_3_d`.
-- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`: the own legal end of the 72 hours. That is day +3 at `AwarenessHour + 1` UTC, through steps P0–P1. Cites Art 20(1), with Reg 1182/71 Art 3 as the counting reading.
-- `notification_period_end_other_reading(AwarenessDate, AwarenessHour, Reading, PeriodEnd)`: the end counted from the start of the hour of awareness, through steps R0–R2. It is exactly one hour earlier. `Reading` is `drafters_reading(start_of_hour)`. Cites Art 20(1) (drafter's reading).
-- `je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems)`: the typed input check, which never fails. Cites the input contract.
-- `decide_breach_notification_verdict(Request, je_data_protection_law_2018_art_20_breach_notification_verdict(Verdict, Citations))`: facade over `breach_notification_verdict/4` for `Request = notification_request(Profile, HoursElapsed)`. Cites Art 20(1), (2).
-- `breach_notification_verdict_status(Request, Verdict)`: facade that returns the VERDICT only. Cites Art 20(1), (2).
-- `breach_notification_verdict_checklist(Request, Checklist)`: an explanatory checklist of `item(RequirementId, Status, cite(Key))` built with `eval_requirements/4`. It is for display only and is NEVER used to decide the verdict. Cites Art 20(1), (2).
-- `je_data_protection_law_2018_art_20_breach_notification_what_if(Request, Key, Value, Verdict)`: the verdict after overriding one profile key, via `what_if/5`. Cites as the verdict.
-- Fixtures: `fixture(Name, Request)` and `expected_verdict(Name, Verdict, Citations)` in `fixtures.clausal`, plus obligation, content and period fixtures with their expectations.
+- Art 20: p_1, p_2, p_3_a, p_3_d, p_4, p_5, p_6, p_6_a, p_6_b, p_7, p_7_a, p_7_b, p_7_c, p_8
+- Art 22: p_1_g
+- Art 1(1): def_personaldatabreach
 
-If Request is not `notification_request(Profile, HoursElapsed)`, the facade answers `input_problems([wrong_type(profile)])` with CITES `[]`. The facade stays total.
+The rest are pinned for `citation_vocabulary` and provenance.
+
+## Public predicates
+
+**Contract queries**
+
+- `breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites)`: scores the controller's Art 20(1) notification to the Authority. Steps V0, V0a, V1 to V5 in that order. Cites:
+  - `[]` for statuses;
+  - `[cite(je_dp_law_2018_art_20_p_1)]` for final verdicts of V2, V3 and V4;
+  - `[cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]` for final verdicts of V5;
+  - `[cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)]` for `not_a_personal_data_breach`.
+  - Grounds: Art 20(1), Art 20(2), Art 1(1).
+- `notification_obligation(Profile, Obligation)`: one list of exactly three controller duty terms in article order, or the one-term processor list, or `not_a_personal_data_breach`, or a status. Steps O0, O0a, O1 to O6. Grounds: Art 20(1), (5), (6), (7), (8) and Art 22(1)(g).
+- `authority_notification_content_check(Profile, Result)`: checks a notification against Art 20(3)(a) to (d) and Art 20(4). Steps N0, N0a, N1 to N5.
+- `data_subject_communication_check(Profile, Result)`: checks a communication against Art 20(6)(a) to (c), with Art 20(3)(b) to (d). Steps S0, S0a, S1 to S3.
+- `je_data_protection_law_2018_art_20_breach_notification_input_problems(Profile, Problems)`: THE INPUT CHECK. One solution, never fails; `[]` when the profile is well-formed. Ground: the typed input_contract.
+- `authority_notification_period_end(AwarenessDate, AwarenessHour, PeriodEnd)`: the order's own legal end (reading (17)), `period_end(ThirdDayAfter, AwarenessHour + 1)`, or `input_problems`. Grounds: Art 20(1), with the counting reading of Regulation 1182/71 Art 3(1) first subparagraph, 3(2)(a), 3(3) and 3(4).
+- `notification_period_end_other_reading(AwarenessDate, AwarenessHour, Reading, PeriodEnd)`: Reading is always `drafters_reading(start_of_hour)`. The end is one hour before the own end. Hour 0 gives `period_end(SecondDayAfter, 24)`. Ground: Art 20(1), reading (19).
+- `notification_position(HoursElapsed, Position, Cites)`:
+  - `within_72_hours` with `[cite(je_dp_law_2018_art_20_p_1)]`;
+  - `after_72_hours` with `[cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]`;
+  - or `input_problems([wrong_type(hours_elapsed)])` with `[]`.
+  - Grounds: Art 20(1), (2), reading (21).
+
+**Package facade** (scaffold names kept)
+
+- `decide_breach_notification_verdict(Request, breach_notification_verdict(Verdict, Cites))`: Request is `verdict_request(Profile, HoursElapsed)`. Delegates to `breach_notification_verdict/4`. Grounds: Art 20(1), (2).
+- `breach_notification_verdict_status(Request, Status)`: projects the verdict to its STATUS atom. Grounds: Art 20(1), (2).
+- `breach_notification_verdict_checklist(Request, Checklist)`: an explanatory cited checklist of `item(StepIdentifier, Status, cite(Key))` rows.
+  - Steps: `input_check`, `breach_key`, `risk_judgement`, `in_writing`, `timing`.
+  - Built with `eval_requirements/4` over the closure `verdict_requirement`, called as `verdict_requirement(RequirementIdentifier, Profile, Status, Citation)`.
+  - The verdict governs; the checklist never changes it.
+- `je_data_protection_law_2018_art_20_breach_notification_what_if(Request, Key, Value, Verdict)`: re-runs the verdict with Key set to Value. Uses `what_if/5` with closure `verdict_of_profile(HoursElapsed)`, called as `verdict_of_profile(HoursElapsed, Profile, Verdict)`.
+- `fixtures`: `fixture(FixtureName, Request)` and `fixture_expectation(FixtureName, Verdict, Cites)`. Covers the processor, controller final lists, every V-step, the boundaries 72/73, the breach key (false/unsure/absent), the period-end calendar examples of readings (17) and (19), and the date-range refusals.
 
 ## Planned reuse (manifest `uses:`)
 
-**`formalize_lib`**:
+**formalize_lib**
 
-- `profile_get/3`, `profile_has/2`, `profile_lacks/2`
-- `profile_set/3`, `profile_keys/2`
-- `memberd/2`, `not_member/2`
-- `check_tri/4`, `check_true/4`, `check_false/4`
-- `eval_requirements/4`
-- `attribute/2`, `item/3`
+- `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_keys/2`: presence first, then value.
+- `memberd/2`, `not_member/2`.
+- `eval_requirements/4` and `item/3`: checklist facade only.
+- `missing_keys/3`: not used for naming, because exactly one key is named by gating order.
+- `check_tri/4` is NOT used in the limbs: the tri-state handling is ordered and step-specific, but no clone of it is written.
 
-`check_tri/4` and `check_true/4` are used only for the facade checklist rows, so there is no hand-rolled clone (C15). `eval_requirements/4` is used instead of a findall row-helper (R1). `assess/6` and `decide_labeled/3` are deliberately NOT used to decide the verdict. The verdict has more than three outcomes, and a stepwise precedence that a three-label checklist cannot express.
+**library(datetime)**: `timedelta/3` and `date_add/3`, with the `date/4` constructor to build and decompose date objects.
 
-**`library(datetime)`**: `timedelta/3` and `date_add/3`. A day is built with `date/4` and the object is carried; `date/3` construction is not used until it lands. Components are read back for the `date(Y, M, D)` answer term.
+**kit/deadline_lib**: `month_last_day/3`, for AWARE validation before any date object is built.
 
-**`kit/deadline_lib`**: `month_last_day/3`, used by the AWARE validity check, including leap years. `deadline/4` is not used: its period is in days, while Art 20(1) counts hours.
+**kit/query_combinators**: `what_if/5`.
 
-**`kit/query_combinators`**: `what_if/5` for the facade what-if. The closure is `verdict_for_hours(HoursElapsed)`.
-
-**`validate_props`** (tests only):
+**validate_props** (tests):
 
 - `run_props/1`
-- `prop_totality/3`
-- `prop_determinism/3`
-- `prop_citation_complete/3`
-- `prop_boundary_coverage/2` for HoursElapsed 72/73, hour 0/23/24, day 9999-12-28/29
+- `prop_totality/3`, `prop_determinism/3`: exactly one solution.
+- `prop_boundary_coverage/2`: HOURS_ELAPSED 72 and 73; AWARENESS_HOUR 0, 23 and 24; 28 December 9999 vs 29 December 9999.
 - `prop_missing_key_coverage/3`
+- `prop_citation_complete/3`
 
-List positions use the built-in `list_item/3`; there is no nth helper.
+**Not used:** kit/compliance_lib (reason in NOTES), rolling_window, currency_vocab, vat_category, country.
 
-The following are NOT used, and need no import:
+## kernel.clausal — shared floor
 
-- `compliance_lib`: the modality lattice does not fit the stepwise precedence.
-- `rolling_window`.
-- `currency_vocab`, `vat_category`, `country`.
+Only predicates shared by the slice and queries/fixtures belong here.
 
-## Shared kernel (`kernel.clausal`): only predicates shared by more than one module
+- **`je_data_protection_law_2018_art_20_breach_notification_input_problems/2`**:
+  - `wrong_type(profile)` alone for a non-attribute list. This covers a variable, a partial list, a non-`attribute/2` element, an unbound element, or a compound key holding a variable.
+  - Otherwise, per contract key in key order: `duplicate_key` (its values not read) or else `wrong_type`.
+  - Then `unknown_key(Key)` in order of first occurrence. Identity is `==`, so distinct variables are distinct keys. The value is never checked.
+  - Then `contradictory_inputs` for the two pairs, only when each key occurs once with a well-typed value.
+- **`key_type/2` and `contract_key_order/1`**: the 27 keys and their types.
+- **`breach_key_step/2`**: classifies K as `continue` (absent or true), `final_not_breach` (false) or `refer_unless_missing` (unsure).
+- **`judgement_pairs/3`**: builds PAIRS from the judgement keys read, in root_exports order. K enters only in its own referral.
+- **`hours_elapsed_well_typed/1`**: bare integer >= 0. Shared by the verdict and the position query.
+- **`awareness_arguments_problems/3`**: shared by both period queries.
 
-These predicates are shared by the slice, `queries.clausal` and the facade:
+## parameters.clausal
 
-- `profile_problems(Profile, Problems)`: the input check (THE INPUT CHECK).
-  - Not an attribute list gives `[wrong_type(profile)]`. This covers a variable, a partial list, a non-`attribute/2` element, an unbound element, and a compound key holding a variable.
-  - Otherwise the problems are listed in this order:
-    1. per contract key in key order: `duplicate_key(Key)` if it repeats (values not read), else `wrong_type(Key)` if it is ill-typed or holds a variable;
-    2. `unknown_key(Key)`, as given, in first-occurrence order. Keys are compared with `==`, so two distinct variables are two keys. The value is never checked.
-    3. `contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])`, then `contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])`. Each is listed when both keys occur once with well-typed values true/true or true/false respectively.
-  - The facade input-check query delegates here.
-- `argument_problems(AwarenessDate, AwarenessHour, Problems)`: `wrong_type(awareness_date)`, then `wrong_type(awareness_hour)`. It is shared by both period queries. Disjoint clauses cover 'well-formed' and each fault.
-- `hours_elapsed_problems(HoursElapsed, Problems)`: `[]`, or `[wrong_type(hours_elapsed)]` for a non-integer, a negative or an unbound value.
-- `breach_key_state(Profile, State)`: `absent_or_true`, `false` or `unsure`, by presence then value.
-- `breach_key_wrap(Inner, Outer)`: applies the unsure-K rule. `indeterminate(Keys)` passes through. Any other answer kind becomes `needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])])`. It works through `answer_kind/2`, with one clause per answer constructor, so there is no negation and no cut.
-- `judgement_pairs(Profile, ReadKeys, Pairs)`: the Key-Value pairs of the judgement keys read, in root_exports order (filtered through `root_key_order/1`). K is never included.
-- `referral_context(Pairs, Context)` gives `[inputs_relied_on(Pairs)]`. `timing_context(HoursElapsed, Pairs, Context)` gives `[inputs_relied_on([hours_elapsed-HoursElapsed | Pairs])]`.
-- `root_key_order(Keys)`: the twenty-seven keys in order. It is read from `parameters.clausal`.
+Holds no statutory figure; the figures live in the slice. Holds only the enumeration vocabularies:
 
-`parameters.clausal` holds the typed input contract, not statutory figures:
+- `party_role` atoms;
+- the five decision atoms;
+- the item atoms;
+- the three `notification_requirement_not_met` reasons.
 
-- `contract_key(Key, Type)`, in order;
-- `judgement_value/1`: `true`, `false`, `unsure`;
-- `crisp_value/1`: `true`, `false`;
-- `party_role_value/1`;
-- `authority_decision_value/1`;
-- `contradictory_combination(KeyOne, ValueOne, KeyTwo, ValueTwo)`.
+## Slice: breach_notification_verdict.clausal
 
-The date-range and hour-range bounds are type bounds, kept in the kernel next to `argument_problems/3`:
+This slice is self-contained for the legal concept 'notification of a personal data breach under Art 20 / Art 22(1)(g)'. It hosts all eight contract queries' logic. `queries.clausal` re-exports them by query type: #2 verdict, #14 obligation, #15 period end, other reading and position.
 
-- `:- constant_value(first_year, 1).`
-- `:- constant_value(last_year, 9999).`
-- `:- constant_value(last_clock_hour, 23).`
+### Statutory value facts (declared here only)
 
-## Slice: `breach_notification_verdict.clausal`
+Each is declared as `:- constant_value(Name, Value).` and read with `#Name`.
 
-This slice is self-contained for the Art 20 breach-notification determination. It owns the verdict and also the obligation, content and period determinations that share its value facts. `queries.clausal` re-exports them under the contract names and adds no logic.
+| Name | Value | Meaning |
+|------|-------|---------|
+| `notification_period_hours` | 72 | Art 20(1). Within means HOURS_ELAPSED =< #notification_period_hours; after means HOURS_ELAPSED > #notification_period_hours, so 73 is first. |
+| `notification_period_calendar_days` | 3 | 72 / 24. The own end is on day AWARE + 3, built with `timedelta(#notification_period_calendar_days, 0, Delta)`. |
+| `other_reading_hour_zero_calendar_days` | 2 | Hour 0 in the other reading: AWARE + 2 at hour 24. |
+| `first_clock_hour` | 0 | Bound on AWARENESS_HOUR. |
+| `last_clock_hour` | 23 | Added bound on AWARENESS_HOUR. |
+| `end_of_day_hour` | 24 | Written end of a day. |
+| `first_calendar_year` | 1 | Date range. |
+| `last_calendar_year` | 9999 | Date range. |
+| `last_admissible_december_day_of_last_year` | 28 | 29 to 31 December 9999 are refused. |
 
-### Value facts owned here (never in a shared constants file)
+### Rules / requirements
 
-- `:- constant_value(notification_period_hours, 72).` Art 20(1); boundary `HoursElapsed =< #notification_period_hours` is in time.
-- `:- constant_value(period_end_day_offset, 3).` 72 hours = 3 calendar days, so the own end falls on AWARE + 3 days.
-- `:- constant_value(other_reading_midnight_day_offset, 2).` For hour 0, the other reading gives AWARE + 2 days at hour 24.
-- `:- constant_value(end_hour_after_awareness_hour, 1).` The own end is at `AwarenessHour + 1`.
-- `:- constant_value(midnight_end_hour, 24).`
+**V: verdict**
 
-The days are computed with `timedelta(Days, 0, Delta)` and `date_add/3`.
+1. **V0**: input problems. Profile problems, then `wrong_type(hours_elapsed)`. Cites `[]`.
+2. **V0a**: breach key.
+   - False gives `not_a_personal_data_breach` with Art 1(1) cite.
+   - Unsure: if a true K would give `indeterminate`, that stands; otherwise refer on K with context `[inputs_relied_on([personal_data_breach_occurred-unsure])]` and cites `[]`.
+3. **V1**: J1 absent gives `indeterminate([breach_unlikely_to_result_in_risk])`.
+4. **V2**: J1 true gives `ineligible` with `[p_1]`.
+5. **V3**: written form.
+   - `notification_made_in_writing` absent gives `indeterminate`.
+   - False with J1 unsure refers on J1.
+   - False with J1 false gives `notification_requirement_not_met(in_writing)` with `[p_1]`.
+6. **V4**: HOURS_ELAPSED =< 72.
+   - `notification_made_without_undue_delay` absent gives `indeterminate`.
+   - J1 unsure refers on J1.
+   - Unsure refers with TIMING CONTEXT `[inputs_relied_on([hours_elapsed-HoursElapsed | Pairs])]`.
+   - True gives `eligible` with `[p_1]`.
+   - False gives `notification_requirement_not_met(without_undue_delay)` with `[p_1]`.
+7. **V5**: HOURS_ELAPSED > 72.
+   - Reasons key absent gives `indeterminate`.
+   - False refers on J1 when J1 is unsure, or gives `notification_requirement_not_met(reasons_for_delay)` with `[p_1, p_2]`.
+   - True: `delay_justified_by_reasons` absent gives `indeterminate`.
+   - Then J1 unsure refers on J1.
+   - True gives `eligible` with `[p_1, p_2]`.
+   - False or unsure refers on `delay_justified_by_reasons` with cite `p_2` and TIMING CONTEXT.
 
-### Rules: `breach_notification_verdict/4`
+**O: obligation**
 
-Each row is one clause per disjoint route, with ground outputs in the head. The verdict never reads J2, `party_role`, AUTHORITY or the Art 20(6) and (7) keys.
+1. **O0**: input problems.
+2. **O0a**: breach key.
+3. **O1**: `party_role`.
+   - Absent gives `indeterminate([party_role])`.
+   - Processor gives `[notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]`.
+4. **O2**: J1 absent, otherwise the decision key absent.
+5. **O3**: J2 is read only when the decision is `no_decision` and J1 is false or unsure.
+   - J2 absent gives `indeterminate`.
+   - J2 false skips O4.
+6. **O4**: the Art 20(7) conditions.
+   - A or B true gives `no_communication_required(cite(p_7))`.
+   - Otherwise the first absent of A, B, C is named.
+   - Otherwise any unsure goes on to O5.
+   - C true gives `public_communication_or_similar_measure(cite(p_7_c))`.
+   - C false gives `communicate_to_data_subject(cite(p_6))`.
+7. **O5**: refer on the first unsure judgement read, in the order J1 (`p_1`), J2 (`p_6`), A (`p_7_a`), B (`p_7_b`), C (`p_7_c`).
+8. **O6**: the final list.
+   - First term: `no_notification_required(p_1)` or `notify_supervisory_authority(p_1)`.
+   - Second term: `document_breach(p_5)`.
+   - Third term, the communication:
+     - from the decision: `required_communication` gives `communicate_to_data_subject(p_8)`; the (a) or (b) decision gives `no_communication_required(p_8)`; the (c) decision gives `public_communication_or_similar_measure(p_8)`;
+     - with `no_decision`: `no_communication_required(p_6)` when J1 is true or J2 is false, or the O4 term.
 
-| Step | Guard | VERDICT | CITES |
-|---|---|---|---|
-| V0 | profile problems ++ hours problems non-empty | `input_problems(P)` | `[]` |
-| V0a | K false | `not_a_personal_data_breach` | `[cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)]` |
-| V0a | K unsure, inner not indeterminate | K referral | `[]` |
-| V1 | J1 absent | `indeterminate([breach_unlikely_to_result_in_risk])` | `[]` |
-| V2 | J1 true (any hours) | `ineligible` | `[cite(je_dp_law_2018_art_20_p_1)]` |
-| V3 | J1 false/unsure, writing absent | `indeterminate([notification_made_in_writing])` | `[]` |
-| V3 | J1 unsure, writing false | referral on J1, CONTEXT `[inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]` | `[]` |
-| V3 | J1 false, writing false | `notification_requirement_not_met(in_writing)` | `[cite(p_1)]` |
-| V4 | writing true, H =< 72, undue-delay absent | `indeterminate([notification_made_without_undue_delay])` | `[]` |
-| V4 | J1 unsure (undue-delay present) | referral on J1 | `[]` |
-| V4 | J1 false, undue-delay unsure | referral on `notification_made_without_undue_delay` (p_1), TIMING CONTEXT `[hours_elapsed-H, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure]` | `[]` |
-| V4 | J1 false, undue-delay true | `eligible` | `[cite(p_1)]` |
-| V4 | J1 false, undue-delay false | `notification_requirement_not_met(without_undue_delay)` | `[cite(p_1)]` |
-| V5 | writing true, H > 72, reasons absent | `indeterminate([notification_accompanied_by_reasons_for_delay])` | `[]` |
-| V5 | reasons false, J1 unsure | referral on J1 | `[]` |
-| V5 | reasons false, J1 false | `notification_requirement_not_met(reasons_for_delay)` | `[cite(p_1), cite(p_2)]` |
-| V5 | reasons true, justified absent | `indeterminate([delay_justified_by_reasons])` | `[]` |
-| V5 | reasons true, justified present, J1 unsure | referral on J1 | `[]` |
-| V5 | J1 false, justified true | `eligible` | `[cite(p_1), cite(p_2)]` |
-| V5 | J1 false, justified false/unsure | referral on `delay_justified_by_reasons` (p_2), TIMING CONTEXT `[hours_elapsed-H, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-V]` | `[]` |
+**N: notification content**
 
-Note: the V5 row 'reasons false, J1 false' is unreachable with justified true, because the input check refuses that pair.
+1. **N0, N0a**: input problems, then the breach key.
+2. **N1**: name the first absent key in root_exports order among the independently read keys, under the could-be-included / already-included conditions.
+3. **N2**: the phases key for a single item waiting on an unsure judgement.
+4. **N3**: refer on the first unsure needed judgement. Cite `p_3_a` for categories and `p_3_d` for mitigation.
+5. **N4**: build Items.
+6. **N5**: read the phases judgement.
+   - Unsure refers with cite `p_4`.
+   - True gives `information_to_follow_in_phases(Items)`.
+   - False gives `requirements_not_met(Items)`.
+   - Items empty gives `all_requirements_met`.
 
-### Rules: `notification_obligation/2` (O0–O6)
+**S: communication content**
 
-**O0** is the input check. **O0a** is the K gate.
+1. **S0, S0a**: input problems, then the breach key.
+2. **S1**: name the first absent key; the mitigation judgement is behind its crisp key.
+3. **S2**: refer on the first unsure judgement. Cites: `p_3_d` (mitigation), `p_6_a` (undue delay), `p_6_b` (clear and plain).
+4. **S3**: `requirements_not_met(Items)` or `all_requirements_met`.
 
-**O1** reads `party_role`:
+**P, R: period ends**
 
-- absent gives `indeterminate([party_role])`;
-- `processor` gives `[notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]`;
-- `controller` goes on.
+1. **P0 / R1**: argument problems, `wrong_type(awareness_date)` then `wrong_type(awareness_hour)`.
+2. **P1 / R2**:
+   - Validate AWARE with integer checks, the year range and `month_last_day/3`.
+   - Build `date(Year, Month, Day, AwareObject)`.
+   - Build `timedelta(Days, 0, Delta)`.
+   - `date_add(AwareObject, Delta, EndObject)`.
+   - Decompose with `date(EndYear, EndMonth, EndDay, EndObject)`.
+   - P1: Days 3, EndHour = AwarenessHour + 1.
+   - R2, hours 1 to 23: Days 3, EndHour = AwarenessHour.
+   - R2, hour 0: Days 2, EndHour 24.
+   - R0: Reading is always `drafters_reading(start_of_hour)`.
 
-**O2** reads J1, then AUTHORITY:
+**H: position**
 
-- J1 absent gives `indeterminate([breach_unlikely_to_result_in_risk])`;
-- otherwise AUTHORITY absent gives `indeterminate([supervisory_authority_decision_on_communication])`.
+1. **H0**: bad argument gives `input_problems([wrong_type(hours_elapsed)])` with `[]`.
+2. **H1**: =< 72 gives `within_72_hours`.
+3. **H2**: > 72 gives `after_72_hours`.
 
-**O3** decides whether J2 is read:
+### PAIRS rule
 
-- AUTHORITY is a decision, or AUTHORITY is `no_decision` with J1 true: skip J2 and the Art 20(7) keys.
-- Otherwise J2 absent gives `indeterminate([breach_likely_to_result_in_high_risk])`.
-- J2 false skips O4.
-- J2 true or unsure goes to O4.
+- PAIRS holds the judgement keys read, in root_exports order, up to and including the unsure one that refers.
+- Crisp and enumeration keys never enter PAIRS.
+- The TIMING CONTEXT never carries provenance.
+- The CONTEXT may end with one unscored `provenance(Clause, Citations)`.
 
-**O4** (`art_20_7_term/2`) reads the Art 20(7) conditions:
+### Verdict atoms of this slice
 
-- A true or B true gives the term `no_communication_required(cite(p_7))`.
-- Otherwise the first absent of A, B, C gives `indeterminate([Key])`.
-- Otherwise any unsure one gives no term.
-- Otherwise C true gives `public_communication_or_similar_measure(cite(p_7_c))`.
-- Otherwise (C false) gives `communicate_to_data_subject(cite(p_6))`.
+All atoms listed under 'Verdict STATUS atoms' above.
 
-**O5** refers on the first unsure judgement read, in the order J1, J2, A, B, C. The citations are:
+### Shared with other files (kernel only)
 
-| Judgement | Citation |
-|---|---|
-| J1 | `p_1` |
-| J2 | `p_6` |
-| A | `p_7_a` |
-| B | `p_7_b` |
-| C | `p_7_c` |
-
-A, B and C count only if O4 read them and no true A or B decided. PAIRS hold the judgements read up to and including the referring one.
-
-**O6** builds the final list `[Art20_1_Term, document_breach(cite(p_5)), CommunicationTerm]`. The Art 20(1) term is:
-
-- `no_notification_required(cite(p_1))` when J1 is true;
-- `notify_supervisory_authority(cite(p_1))` when J1 is false.
-
-The communication term follows AUTHORITY:
-
-| AUTHORITY | Condition | Communication term |
-|---|---|---|
-| `required_communication` | | `communicate_to_data_subject(cite(p_8))` |
-| `decided_point_a_condition_met` or `decided_point_b_condition_met` | | `no_communication_required(cite(p_8))` |
-| `decided_point_c_condition_met` | | `public_communication_or_similar_measure(cite(p_8))` |
-| `no_decision` | J1 true, or J2 false | `no_communication_required(cite(p_6))` |
-| `no_decision` | J2 true | the O4 term |
-
-### Rules: `authority_notification_content_check/2` (N0–N5)
-
-The helper `notification_item_state(Profile, Item, State)` gives the state of each item: `already_included`, `could_be_included` or `ruled_out`.
-
-**N1** finds the needed keys, and the first absent one in root order. The needed keys are:
-
-- the four plain crisp keys, always;
-- the categories crisp key, unless `categories_and_approximate_numbers_possible` is present and false;
-- the mitigation crisp key, unless `mitigation_measures_appropriate` is present and false;
-- each judgement, when its crisp key is false;
-- the phases key, when at least one item is already included or at least two items could be included.
-
-The phases key is not named when only one item could be included and that item needs an absent key.
-
-**N2** names the phases key when it is absent and the lone possible item waits on an unsure judgement.
-
-**N3** refers on the first unsure needed judgement:
-
-- `categories_and_approximate_numbers_possible` cites `p_3_a`;
-- `mitigation_measures_appropriate` cites `p_3_d`.
-
-**N4** builds ITEMS in this fixed order: `nature_of_breach`, `categories_and_approximate_numbers`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`. An empty list gives `all_requirements_met`.
-
-**N5** reads the phases key (`p_4`) when ITEMS is not empty:
-
-- unsure gives a referral;
-- true gives `information_to_follow_in_phases(Items)`;
-- false gives `requirements_not_met(Items)`.
-
-### Rules: `data_subject_communication_check/2` (S0–S3)
-
-**S1** finds the needed keys, and the first absent one in root order. The needed keys are keys 22–26, always; key 27, unless `mitigation_measures_appropriate` is present and false; and key 20, when key 27 is false. Key 20 comes BEFORE 22–27 in root order.
-
-**S2** refers on the first unsure needed judgement in root order, which is also 20, 22, 23:
-
-- `mitigation_measures_appropriate` cites `p_3_d`;
-- `communication_made_without_undue_delay` cites `p_6_a`;
-- `communication_describes_nature_in_clear_and_plain_language` cites `p_6_b`.
-
-**S3** builds ITEMS in this order: `without_undue_delay`, `nature_of_breach_in_clear_and_plain_language`, `contact_point`, `likely_consequences`, `measures_taken_or_proposed`, `mitigation_measures`. The result is `all_requirements_met` or `requirements_not_met(Items)`.
-
-Neither check reads J1, J2, `party_role`, AUTHORITY or writing.
-
-### Rules: the period ends
-
-Neither period query has a PROFILE, CITES, indeterminate or referral.
-
-**P0** gives `input_problems(P)` when the arguments are malformed. **P1** gives `period_end(Day3, AwarenessHour + 1)`, where Day3 = AWARE + `timedelta(3, 0, _)`.
-
-**R0** sets Reading to `drafters_reading(start_of_hour)` always. **R1** gives `input_problems(P)`, as in P0. **R2** has two clauses:
-
-- Hour 1..23: `period_end(Day3, AwarenessHour)`.
-- Hour 0: `period_end(Day2, 24)`.
-
-Worked expectations:
-
-| Awareness | Own legal end (P1) | Other reading (R2) |
-|---|---|---|
-| 2025-10-31 hour 10 | `period_end(date(2025,11,3), 11)` | `period_end(date(2025,11,3), 10)` |
-| 2032-02-27 hour 10 | `period_end(date(2032,3,1), 11)` | |
-| 2025-12-30 hour 23 | `period_end(date(2026,1,2), 24)` | `period_end(date(2026,1,2), 23)` |
-| 2032-02-27 hour 0 | | `period_end(date(2032,2,29), 24)` |
-| 2032-02-29 hour 5 | | `period_end(date(2032,3,3), 5)` |
-| 2025-12-30 hour 0 | | `period_end(date(2026,1,1), 24)` |
-| 9999-12-29 (any hour) | `input_problems([wrong_type(awareness_date)])` | the same |
-
-### Shared with other modules (and therefore in kernel only)
-
-The slice shares exactly these kernel predicates:
-
-- `profile_problems/2`
-- `hours_elapsed_problems/2`
-- `argument_problems/3`
-- `breach_key_state/2`
-- `breach_key_wrap/2`
+- `je_data_protection_law_2018_art_20_breach_notification_input_problems/2`
+- `breach_key_step/2`
 - `judgement_pairs/3`
-- `referral_context/2`
-- `timing_context/3`
-- `root_key_order/1`
+- `hours_elapsed_well_typed/1`
+- `awareness_arguments_problems/3`
+- `key_type/2`
 
-Nothing else in this slice is shared. `queries.clausal` and the facade only re-export or wrap.
+Nothing else is shared.
 
-## Facade checklist requirement ids (display only)
+## Test modes (v2 manifest, seven modes)
 
-`requirement(RequirementId, Profile, Status, Citation)` has one clause set per requirement id:
-
-- `notification_duty_arises` (J1 via `check_tri_neg`-style reading, `p_1`)
-- `made_in_writing` (`p_1`)
-- `made_without_undue_delay` (`p_1`)
-- `reasons_for_delay_given` (`p_2`)
-- `delay_justified` (`p_2`)
-
-The items are built with `eval_requirements/4`. The checklist never changes the verdict.
-
-## Tests and fixtures plan (seven modes)
-
-1. **load**
-2. **per-rule unit tests.** One positive and one paired negative per route row above.
-3. **fixtures.** All worked examples of readings (17) and (19), and the boundary cases at H = 72 and 73.
-4. **COUNTING.** `findall` length is 1 for every query and fixture.
-5. **properties.** Via `validate_props`: totality, determinism, citation completeness, missing-key coverage, and boundaries.
-6. **input-check cases.** Duplicate key, unbound key, distinct unbound keys, compound key with a variable, unknown key with an ill-typed value, both contradictory pairs, K false plus a problem.
-7. **what-if / facade.** Including the rule that K absent equals K true, for every fixture.
+1. Load.
+2. Per-rule unit tests per step, V0 to V5, O0 to O6, N0 to N5, S0 to S3, P, R, H. Each negative test is paired with a positive test on the same case.
+3. Fixtures against expectations.
+4. Properties: totality, single-solution determinism counted with `findall` + `length(Solutions, 1)`, and citation completeness.
+5. Boundaries:
+   - HOURS_ELAPSED 72 and 73;
+   - hours 0 and 23 vs 24;
+   - 31 October 2025, 27 and 29 February 2032, 30 December 2025;
+   - 28 vs 29 December 9999.
+6. Input check: duplicates, unbound keys and values, unknown keys, the contradictory pairs, `wrong_type(profile)`.
+7. Breach-key regression: absent and true K reproduce every answer of order 9f1cf637; false gives `not_a_personal_data_breach`; unsure refers or names the missing key.

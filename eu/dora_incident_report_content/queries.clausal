@@ -4,36 +4,22 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% The declared query types are served by the slice's public predicates,
-% which the package facade re-exports (manifest.yaml query_interface):
-%   #14 obligation surfacing : incident_report_duties/4 (also
-%                              cyber_threat_notification_duties/3,
-%                              outsourcing_notification_status/3,
-%                              reclassification_status/3)
-%   #3  status determination : joint_submission_status/3 (also
-%                              recurring_incidents_status/3,
-%                              secure_channel_status/3,
-%                              aggregated_reporting_status/3,
-%                              incident_field_requirement/5,
-%                              cyber_threat_field_requirement/4)
-%   #1  factual lookup       : report_field_type/3
-%   #7  justification        : dora_incident_report_content_checklist/2
-%                              (one item per determination, each with its
-%                              cite(...) provenance)
-%   #2  overall status       : dora_incident_report_content_status/2
-% Open-textured judgements are handed to the user as
-% needs_legal_review(open_textured(...), ...); no crisp test is invented.
+% The query types the order declares are served by public predicates of the
+% determination slice, registered in manifest.yaml query_interface:
+%   #1  factual_lookup        report_field_type/3 (what the Annex II / IV cell says)
+%   #3  status_determination  dora_incident_report_content_status/2
+%   #7  justification         dora_incident_report_content_checklist/2 (cite(...) per item)
+%   #14 obligation_surfacing  incident_report_duties/4
+% This layer adds:
+%   dora_incident_report_content_what_if/4      (#16 what-if): override one key -> re-evaluate
+%   dora_incident_report_content_profile_keys/1: top-level profile key schema
+%   dora_incident_report_content_input_problems/2: the problems a profile has ([] = none)
 %
-% This file adds:
-% dora_incident_report_content_what_if/4      (#16 what-if): override one key -> re-evaluate
-% dora_incident_report_content_profile_keys/1: top-level profile key schema
-% dora_incident_report_content_input_problems/2: the problems a profile has ([] = none),
-%                                                re-exported from the kernel
-%
-% The profile is an ATTRIBUTE LIST, not a dict, so kit/query_combinators'
-% override_key/4 (a dict operation) does not apply: the override below drops
-% every attribute of the key (by term identity) and adds the new one. This
-% is list plumbing and decides nothing statutory.
+% The profile is an ATTRIBUTE LIST [attribute(Key, Value), ...], not a dict,
+% so the what-if replaces every attribute of the key with the one new
+% attribute (kit override_key/4 works on dicts only and is not used here).
+% The thirteen contract queries live in the determination slice and are
+% exported by the package facade from there.
 % =====================================================================
 
 :- module(queries, [
@@ -50,30 +36,30 @@ dora_incident_report_content_profile_keys([accurate_data_available, previously_p
 
 % #16 what-if: re-evaluate with one key hypothetically overridden
 dora_incident_report_content_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    exclude(attribute_has_key(OverriddenKey), Profile, KeptAttributes),
-    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
     dora_incident_report_content_status(Hypothesis, NewStatus).
 
-attribute_has_key(Key, attribute(ElementKey, _)) :-
-    ElementKey == Key.
+% override_attribute(Profile, Key, Value, Hypothesis): every attribute of Key
+% is dropped and attribute(Key, Value) is added at the end (list plumbing).
+override_attribute([], Key, Value, [attribute(Key, Value)]).
+override_attribute([attribute(ElementKey, _OldValue)|Elements], Key, Value, Hypothesis) :-
+    ElementKey == Key,
+    override_attribute(Elements, Key, Value, Hypothesis).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Hypothesis]) :-
+    ElementKey \== Key,
+    override_attribute(Elements, Key, Value, Hypothesis).
 
-test(what_if_repairs_a_wrong_value) :-
-    dora_incident_report_content_status([attribute(time_limits_met, unsure)], refused),
-    dora_incident_report_content_what_if([attribute(time_limits_met, unsure)], time_limits_met, false, open).
-test(what_if_can_introduce_a_wrong_value) :-
-    dora_incident_report_content_what_if([], time_limits_met, unsure, refused).
-test(what_if_does_not_leave_a_duplicate) :-
-    dora_incident_report_content_what_if([attribute(time_limits_met, true), attribute(time_limits_met, false)], time_limits_met, true, open).
-test(what_if_does_not_give_refused_for_a_repaired_profile, fail) :-
-    dora_incident_report_content_what_if([attribute(time_limits_met, unsure)], time_limits_met, false, refused).
-test(what_if_yields_one_status) :-
-    findall(Status, dora_incident_report_content_what_if([], notifying_significant_cyber_threat, true, Status), Statuses),
-    Statuses == [open].
-test(profile_keys_has_fifty_four_keys) :-
+% ---- tests ----------------------------------------------------------
+test(what_if_an_unsure_fact_rejects_the_profile) :-
+    dora_incident_report_content_what_if([], time_limits_met, unsure, profile_rejected).
+test(what_if_replaces_a_bad_value) :-
+    dora_incident_report_content_what_if([attribute(time_limits_met, unsure)], time_limits_met, true, facts_missing).
+test(what_if_replacement_is_not_still_rejected, fail) :-
+    dora_incident_report_content_what_if([attribute(time_limits_met, unsure)], time_limits_met, true, profile_rejected).
+test(what_if_drops_a_duplicate) :-
+    dora_incident_report_content_what_if([attribute(time_limits_met, true), attribute(time_limits_met, false)], time_limits_met, false, facts_missing).
+test(the_schema_has_fifty_four_keys) :-
     dora_incident_report_content_profile_keys(Keys),
     length(Keys, 54).
-test(re_exported_input_check_accepts_the_empty_profile) :-
-    dora_incident_report_content_input_problems([], Problems),
-    Problems == [].
 
 :- end_module(queries).

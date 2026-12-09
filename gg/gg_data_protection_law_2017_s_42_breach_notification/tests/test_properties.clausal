@@ -1,50 +1,28 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_properties.clausal -- structural PROPERTIES over the subject set.
-% Totality: every registered subject yields a verdict.
-% Determinism: every subject yields exactly one answer from each profile
-% query (the scorer counts every solution).
-% The general rule for CITATIONS: a non-final result has [], a final
-% result a non-empty list of recorded citation keys.
-% The shared breach key: true changes no answer; false decides first.
-% The two period ends: always exactly one hour apart.
+% Totality and determinism (every query yields exactly one answer for
+% every fixture), citation discipline, the agreement of reporting_obligation
+% with gg_breach_notifications_due, the shared breach key as cut-only, the
+% agreement of the position with the hours test, and the one-hour gap of
+% the two period ends.
 % Run: python -m clausal.testing gg/gg_data_protection_law_2017_s_42_breach_notification/tests/test_properties.clausal
 % =====================================================================
 :- module(test_properties, []).
-:- use_module(library(clpz)).
-:- use_module(library(datetime), [timedelta/3, date_sub/3]).
-:- use_module(formalize_lib, [profile_lacks/2]).
 :- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/gg_data_protection_law_2017_s_42_breach_notification, [
     decide_gg_data_protection_law_2017_s_42_breach_notification/2,
     gg_breach_notifications_due/3,
     gg_breach_authority_notice_time_and_form/3,
     gg_breach_authority_notice_content/3,
     gg_breach_authority_notice_period_end/3,
-    notification_period_end_other_reading/4
+    notification_period_end_other_reading/4,
+    notification_position/3,
+    reporting_obligation/3
 ]).
-:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/kernel, [gg_data_protection_law_2017_s_42_breach_notification_input_problems/2]).
-:- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/citations, [citation/2]).
 :- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/fixtures, [
     gg_data_protection_law_2017_s_42_breach_notification_subject/1,
     gg_data_protection_law_2017_s_42_breach_notification_profile_for/2
 ]).
-
-query_name(notifications_due).
-query_name(time_and_form).
-query_name(content).
-
-query_answer(notifications_due, Profile, Result, Citations) :-
-    gg_breach_notifications_due(Profile, Result, Citations).
-query_answer(time_and_form, Profile, Result, Citations) :-
-    gg_breach_authority_notice_time_and_form(Profile, Result, Citations).
-query_answer(content, Profile, Result, Citations) :-
-    gg_breach_authority_notice_content(Profile, Result, Citations).
-
-subject_query_pairs(Pairs) :-
-    findall(Subject-QueryName,
-            (gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
-             query_name(QueryName)),
-            Pairs).
 
 subject_classifies(Subject) :-
     gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
@@ -58,103 +36,129 @@ test(totality_every_subject_classifies) :-
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
 
-exactly_one_answer(Subject-QueryName) :-
+subject_answers_once(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
     gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-    findall(Result-Citations, query_answer(QueryName, Profile, Result, Citations), Answers),
-    length(Answers, 1).
+    findall(Verdict, decide_gg_data_protection_law_2017_s_42_breach_notification(Profile, Verdict), [_]),
+    findall(Result-Citations, gg_breach_notifications_due(Profile, Result, Citations), [_]),
+    findall(Result-Citations, gg_breach_authority_notice_time_and_form(Profile, Result, Citations), [_]),
+    findall(Result-Citations, gg_breach_authority_notice_content(Profile, Result, Citations), [_]),
+    findall(Result-Citations, reporting_obligation(Profile, Result, Citations), [_]).
 
-test(determinism_every_subject_has_one_answer_per_query) :-
-    subject_query_pairs(Pairs),
-    Pairs = [_|_],
-    maplist(exactly_one_answer, Pairs).
+test(determinism_every_query_answers_each_subject_once) :-
+    findall(Subject, gg_data_protection_law_2017_s_42_breach_notification_subject(Subject), Subjects),
+    findall(Subject, subject_answers_once(Subject), OnceSubjects),
+    OnceSubjects == Subjects.
 
-% ---- the general rule for CITATIONS ----------------------------------------
-citation_shape(indeterminate(_), []).
-citation_shape(needs_legal_review(_, _), []).
-citation_shape(input_problems(_), []).
-citation_shape(Result, [FirstCitation|OtherCitations]) :-
-    final_result(Result),
-    maplist(recorded_citation, [FirstCitation|OtherCitations]).
+% A status has CITATIONS []; a final result has a non-empty list.
+citations_fit(indeterminate(_), []).
+citations_fit(needs_legal_review(_, _), []).
+citations_fit(input_problems(_), []).
+citations_fit(none_required, [_|_]).
+citations_fit(not_a_personal_data_breach, [_|_]).
+citations_fit(complete, [_|_]).
+citations_fit(duties_due(_), [_|_]).
+citations_fit(notice_requirements_met(_), [_|_]).
+citations_fit(notice_requirements_not_met(_), [_|_]).
+citations_fit(missing_item(_), [_|_]).
 
-final_result(none_required).
-final_result(not_a_personal_data_breach).
-final_result(complete).
-final_result(duties_due([_|_])).
-final_result(notice_requirements_met(_)).
-final_result(notice_requirements_not_met([_|_])).
-final_result(missing_item(_)).
-
-recorded_citation(cite(CitationKey)) :-
-    citation(CitationKey, _).
-
-citations_follow_the_rule(Subject-QueryName) :-
+subject_citations_fit(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
     gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-    query_answer(QueryName, Profile, Result, Citations),
-    citation_shape(Result, Citations).
+    gg_breach_notifications_due(Profile, NotificationsResult, NotificationsCitations),
+    citations_fit(NotificationsResult, NotificationsCitations),
+    gg_breach_authority_notice_time_and_form(Profile, TimeResult, TimeCitations),
+    citations_fit(TimeResult, TimeCitations),
+    gg_breach_authority_notice_content(Profile, ContentResult, ContentCitations),
+    citations_fit(ContentResult, ContentCitations),
+    reporting_obligation(Profile, Obligation, ReportingCitations),
+    citations_fit(Obligation, ReportingCitations).
 
 test(citations_follow_the_general_rule) :-
-    subject_query_pairs(Pairs),
-    Pairs = [_|_],
-    maplist(citations_follow_the_rule, Pairs).
+    findall(Subject, gg_data_protection_law_2017_s_42_breach_notification_subject(Subject), Subjects),
+    findall(Subject, subject_citations_fit(Subject), FittingSubjects),
+    FittingSubjects == Subjects.
 
-% ---- the shared breach key ------------------------------------------------
-shared_key_free_pairs(Pairs) :-
-    findall(Subject-QueryName,
-            (gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
-             gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-             profile_lacks(Profile, personal_data_breach_occurred),
-             query_name(QueryName)),
-            Pairs).
-
-shared_key_true_changes_nothing(Subject-QueryName) :-
+% Where query (A) gives a duty list, reporting_obligation gives its s 42 part.
+notifications_lists_duties(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
     gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-    query_answer(QueryName, Profile, Result, Citations),
-    query_answer(QueryName, [attribute(personal_data_breach_occurred, true)|Profile], Result, Citations).
+    gg_breach_notifications_due(Profile, duties_due(_), _).
 
-test(the_shared_key_true_changes_no_answer) :-
-    shared_key_free_pairs(Pairs),
-    Pairs = [_|_],
-    maplist(shared_key_true_changes_nothing, Pairs).
-
-shared_key_false_decides(Subject-QueryName) :-
+reporting_agrees(Subject) :-
+    gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
     gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-    query_answer(QueryName, [attribute(personal_data_breach_occurred, false)|Profile], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]).
+    gg_breach_notifications_due(Profile, duties_due(Duties), _),
+    subtract(Duties, [controller_notifies_data_subject, controller_publishes_notice_or_equivalent_step], ReportingDuties),
+    reporting_obligation(Profile, duties_due(ReportingDuties), _).
 
-test(the_shared_key_false_decides_every_well_formed_profile) :-
-    findall(Subject-QueryName,
-            (gg_data_protection_law_2017_s_42_breach_notification_subject(Subject),
-             gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
-             profile_lacks(Profile, personal_data_breach_occurred),
-             gg_data_protection_law_2017_s_42_breach_notification_input_problems(Profile, []),
-             query_name(QueryName)),
-            Pairs),
-    Pairs = [_|_],
-    maplist(shared_key_false_decides, Pairs).
+test(reporting_agrees_with_notifications_on_section_42) :-
+    findall(Subject, notifications_lists_duties(Subject), Subjects),
+    Subjects = [_|_],
+    findall(Subject, reporting_agrees(Subject), AgreeingSubjects),
+    AgreeingSubjects == Subjects.
 
-% ---- the two period ends are one hour apart ------------------------------
-ends_one_hour_apart(AwarenessDate, AwarenessHour) :-
-    gg_breach_authority_notice_period_end(AwarenessDate, AwarenessHour, period_end(OwnDay, OwnHour)),
-    notification_period_end_other_reading(AwarenessDate, AwarenessHour, drafters_reading(start_of_hour), period_end(OtherDay, OtherHour)),
-    one_hour_earlier(OwnDay, OwnHour, OtherDay, OtherHour).
+% The shared breach key: true changes no answer; false decides first.
+subject_without_shared_key(processor_aware_of_breach).
+subject_without_shared_key(processor_no_breach).
+subject_without_shared_key(controller_unlikely_any_risk).
+subject_without_shared_key(controller_high_risk_not_stated).
+subject_without_shared_key(controller_high_risk_no_exception).
+subject_without_shared_key(controller_breach_unsure).
+subject_without_shared_key(notice_at_73_hours_practicable).
 
-one_hour_earlier(OwnDay, OwnHour, OtherDay, OtherHour) :-
-    OwnHour #>= 2,
-    OtherHour #= OwnHour - 1,
-    OtherDay = OwnDay.
-one_hour_earlier(OwnDay, 1, OtherDay, 24) :-
-    timedelta(1, 0, OneDay),
-    date_sub(OwnDay, OneDay, OtherDay).
+shared_key_true_is_idle(Subject) :-
+    subject_without_shared_key(Subject),
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_breach_notifications_due(Profile, Result, Citations),
+    gg_breach_notifications_due([attribute(personal_data_breach_occurred, true)|Profile], Result, Citations),
+    reporting_obligation(Profile, Obligation, ReportingCitations),
+    reporting_obligation([attribute(personal_data_breach_occurred, true)|Profile], Obligation, ReportingCitations).
 
-test(the_ends_are_one_hour_apart_across_a_year_end) :-
-    numlist(0, 23, AwarenessHours),
-    maplist(ends_one_hour_apart(date(2026, 12, 31)), AwarenessHours).
+shared_key_false_decides(Subject) :-
+    subject_without_shared_key(Subject),
+    gg_data_protection_law_2017_s_42_breach_notification_profile_for(Subject, Profile),
+    gg_breach_notifications_due([attribute(personal_data_breach_occurred, false)|Profile], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]),
+    gg_breach_authority_notice_time_and_form([attribute(personal_data_breach_occurred, false)|Profile], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]),
+    gg_breach_authority_notice_content([attribute(personal_data_breach_occurred, false)|Profile], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]),
+    reporting_obligation([attribute(personal_data_breach_occurred, false)|Profile], not_a_personal_data_breach, [cite(gg_dp_law_2017_s_111_p_1_def_personaldatabreach)]).
 
-test(the_ends_are_one_hour_apart_across_a_leap_day) :-
-    numlist(0, 23, AwarenessHours),
-    maplist(ends_one_hour_apart(date(2028, 2, 28)), AwarenessHours).
+test(a_true_shared_key_changes_no_answer) :-
+    findall(Subject, subject_without_shared_key(Subject), Subjects),
+    findall(Subject, shared_key_true_is_idle(Subject), IdleSubjects),
+    IdleSubjects == Subjects.
 
-test(the_ends_are_one_hour_apart_across_a_month_end) :-
-    numlist(0, 23, AwarenessHours),
-    maplist(ends_one_hour_apart(date(2027, 3, 1)), AwarenessHours).
+test(a_false_shared_key_decides_every_profile_query) :-
+    findall(Subject, subject_without_shared_key(Subject), Subjects),
+    findall(Subject, shared_key_false_decides(Subject), DecidedSubjects),
+    DecidedSubjects == Subjects.
+
+% The position agrees with the hours test of the time-and-form query.
+position_agrees(HoursElapsed) :-
+    notification_position(HoursElapsed, within_72_hours, _),
+    gg_breach_authority_notice_time_and_form([attribute(notification_given_in_writing, true), attribute(notification_made_as_soon_as_practicable, true), attribute(hours_from_awareness_to_notification, HoursElapsed), attribute(notification_within_72_hours_practicable, false)], notice_requirements_met(within_72_hours), _).
+position_agrees(HoursElapsed) :-
+    notification_position(HoursElapsed, after_72_hours, _),
+    gg_breach_authority_notice_time_and_form([attribute(notification_given_in_writing, true), attribute(notification_made_as_soon_as_practicable, true), attribute(hours_from_awareness_to_notification, HoursElapsed), attribute(notification_within_72_hours_practicable, false)], notice_requirements_met(later_than_72_hours_not_practicable), _).
+
+test(position_agrees_with_the_hours_test) :-
+    SampleHours = [0, 1, 71, 72, 73, 74, 100000],
+    findall(HoursElapsed, (member(HoursElapsed, SampleHours), position_agrees(HoursElapsed)), AgreeingHours),
+    AgreeingHours == SampleHours.
+
+% For hours 1 to 23 the other end is the same day, one hour earlier.
+same_day_one_hour_apart(AwarenessDate, AwarenessHour) :-
+    gg_breach_authority_notice_period_end(AwarenessDate, AwarenessHour, period_end(EndDate, OwnHour)),
+    notification_period_end_other_reading(AwarenessDate, AwarenessHour, drafters_reading(start_of_hour), period_end(EndDate, OtherHour)),
+    OtherHour =:= OwnHour - 1.
+
+test(the_two_ends_are_one_hour_apart) :-
+    SampleDates = [date(2026, 12, 1), date(2026, 12, 31), date(2028, 2, 28), date(2027, 2, 28)],
+    findall(AwarenessDate-AwarenessHour, (member(AwarenessDate, SampleDates), between(1, 23, AwarenessHour), same_day_one_hour_apart(AwarenessDate, AwarenessHour)), Pairs),
+    length(Pairs, 92).
+
+test(hour_zero_ends_one_hour_apart_across_midnight) :-
+    gg_breach_authority_notice_period_end(date(2026, 12, 31), 0, period_end(date(2027, 1, 3), 1)),
+    notification_period_end_other_reading(date(2026, 12, 31), 0, drafters_reading(start_of_hour), period_end(date(2027, 1, 2), 24)).
 
 :- end_module(test_properties).

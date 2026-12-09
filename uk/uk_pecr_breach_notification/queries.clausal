@@ -4,24 +4,29 @@
 % A TOP-LAYER consumer: it imports the determination slice's PUBLIC
 % predicates it calls, and nothing else.
 %
-% The declared query types are served by the slice's contract queries,
-% re-exported through the package facade:
-%   #2  eligibility          breach_notification_verdict/4
-%   #14 obligation surfacing personal_data_breach_notification_status/3,
-%                            authority_notification_content_check/3,
-%                            subscriber_or_user_notification_check/3
-%   #15 deadline             authority_notification_period_end/3 (own legal end),
-%                            notification_period_end_other_reading/4 (drafters reading)
+% The seven contract queries of the order (status, verdict, the two content
+% checks, the two period ends and the position) are defined and exported by
+% the determination slice uk_pecr_breach_notification.clausal and reach the
+% package facade from there. manifest.yaml query_interface registers:
+%   #2  eligibility           breach_notification_verdict/4
+%                             (with authority_notification_content_check/3 and
+%                             subscriber_or_user_notification_check/3 as checklists)
+%   #14 obligation surfacing  personal_data_breach_notification_status/3
+%   #15 deadline              authority_notification_period_end/3
+%                             (with notification_period_end_other_reading/4 and
+%                             notification_position/3)
+%   #16 what-if               uk_pecr_breach_notification_what_if/4
 % This layer adds:
-%   uk_pecr_breach_notification_what_if/4      (#16 what-if): override one key -> re-evaluate
+%   uk_pecr_breach_notification_what_if/4      (#16 what-if): override one key -> re-decide
 %   uk_pecr_breach_notification_profile_keys/1: top-level profile key schema
-%   uk_pecr_breach_notification_input_problems/2: the problems a profile has ([] = none),
-%     re-exported from the kernel as the scaffold wrote it
+%   uk_pecr_breach_notification_input_problems/2: the problems a profile has ([] = none)
 %
-% The what-if overrides a key of an ATTRIBUTE LIST profile. The kit's
-% override_key/4 works on dicts, and this order's profile is an attribute
-% list read with profile_get/3, so the override is local list plumbing
-% (it decides nothing statutory and carries no marker).
+% The what-if override works on the order's ATTRIBUTE LIST profile: every
+% occurrence of the overridden key is dropped and one attribute(Key, Value)
+% is added, so the hypothesis never carries a duplicate key of its own making.
+% The hypothesis goes through the same input check and the same steps (0) to
+% (3) of THE LIMBS as any profile, so a value outside the key's type is
+% refused and an unsure judgement may refer.
 % =====================================================================
 
 :- module(queries, [
@@ -36,42 +41,38 @@
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 uk_pecr_breach_notification_profile_keys([breach_provider_of_public_electronic_communications_service, personal_data_breach_occurred, authority_required_individual_notification, breach_likely_to_adversely_affect_subscriber_or_user, protection_measures_demonstrated_to_authority, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, delay_justified_by_reasons, notification_describes_nature_of_breach, notification_describes_consequences_of_breach, notification_describes_measures_taken_or_proposed, communication_made_without_undue_delay, communication_describes_nature_of_breach, communication_gives_contact_point, communication_recommends_mitigation_measures]).
 
-% #16 what-if: re-evaluate the status query with one key hypothetically
-% overridden. A profile that is not an attribute list cannot be overridden;
-% it is evaluated as given, so it is refused as input_problems([wrong_type(profile)]).
-% Exactly one solution for every input.
+% #16 what-if: re-decide which notifications are due with one key hypothetically set.
 uk_pecr_breach_notification_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    uk_pecr_breach_notification_input_problems(Profile, Problems),
-    hypothesis_for(Problems, Profile, OverriddenKey, NewValue, Hypothesis),
+    profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis),
     uk_pecr_breach_notification_status(Hypothesis, NewStatus).
 
-hypothesis_for([wrong_type(profile)], Profile, _, _, Profile).
-hypothesis_for(Problems, Profile, OverriddenKey, NewValue, Hypothesis) :-
-    dif(Problems, [wrong_type(profile)]),
-    without_key(Profile, OverriddenKey, KeptElements),
-    append(KeptElements, [attribute(OverriddenKey, NewValue)], Hypothesis).
+% Profile plumbing (no statutory content): replace every occurrence of Key.
+profile_with_value(Profile, OverriddenKey, NewValue, Hypothesis) :-
+    include(other_key(OverriddenKey), Profile, KeptAttributes),
+    append(KeptAttributes, [attribute(OverriddenKey, NewValue)], Hypothesis).
 
-% without_key(Elements, Key, Kept): Elements with every item of Key removed,
-% keys compared by identity so an unbound key is never bound.
-without_key([], _, []).
-without_key([attribute(ElementKey, _)|Elements], Key, KeptElements) :-
-    ElementKey == Key,
-    without_key(Elements, Key, KeptElements).
-without_key([attribute(ElementKey, Value)|Elements], Key, [attribute(ElementKey, Value)|KeptElements]) :-
-    ElementKey \== Key,
-    without_key(Elements, Key, KeptElements).
+other_key(OverriddenKey, attribute(ElementKey, _Value)) :-
+    ElementKey \== OverriddenKey.
 
-test(what_if_lifts_the_protection_exception) :-
-    findall(Status, uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(authority_required_individual_notification, false), attribute(breach_likely_to_adversely_affect_subscriber_or_user, true), attribute(protection_measures_demonstrated_to_authority, true)], protection_measures_demonstrated_to_authority, false, Status), Statuses),
-    Statuses == [authority_and_individual_notification_due].
-test(what_if_replaces_a_duplicated_key) :-
-    findall(Status, uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, false), attribute(breach_provider_of_public_electronic_communications_service, true)], breach_provider_of_public_electronic_communications_service, false, Status), Statuses),
-    Statuses == [not_applicable].
-test(what_if_on_a_non_list_is_refused) :-
-    findall(Status, uk_pecr_breach_notification_what_if(not_a_profile, personal_data_breach_occurred, true, Status), Statuses),
-    Statuses == [input_problems([wrong_type(profile)])].
-test(profile_keys_has_fifteen_keys) :-
+% ---- tests ----
+test(the_schema_lists_fifteen_keys) :-
     uk_pecr_breach_notification_profile_keys(ProfileKeys),
     length(ProfileKeys, 15).
+
+test(what_if_withdrawn_protection_owes_both) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(authority_required_individual_notification, false), attribute(breach_likely_to_adversely_affect_subscriber_or_user, true), attribute(protection_measures_demonstrated_to_authority, true)], protection_measures_demonstrated_to_authority, false, authority_and_individual_notification_due).
+
+test(what_if_withdrawn_protection_is_not_commission_only, fail) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true), attribute(personal_data_breach_occurred, true), attribute(authority_required_individual_notification, false), attribute(breach_likely_to_adversely_affect_subscriber_or_user, true), attribute(protection_measures_demonstrated_to_authority, true)], protection_measures_demonstrated_to_authority, false, authority_notification_due).
+
+test(what_if_adds_an_absent_key) :-
+    uk_pecr_breach_notification_what_if([attribute(breach_provider_of_public_electronic_communications_service, true)], personal_data_breach_occurred, false, not_applicable).
+
+test(what_if_replaces_a_duplicated_key) :-
+    uk_pecr_breach_notification_what_if([attribute(personal_data_breach_occurred, true), attribute(personal_data_breach_occurred, true)], personal_data_breach_occurred, false, not_applicable).
+
+test(what_if_has_exactly_one_answer) :-
+    findall(NewStatus, uk_pecr_breach_notification_what_if([attribute(personal_data_breach_occurred, true)], breach_provider_of_public_electronic_communications_service, false, NewStatus), Answers),
+    Answers == [not_applicable].
 
 :- end_module(queries).

@@ -12,7 +12,7 @@ dora_tlpt_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, dora_entity_type, credit_institution_is_or_is_part_of_g_sii_or_o_sii, payment_transactions_total_value_eur_first_preceding_calendar_year, payment_transactions_total_value_eur_second_preceding_calendar_year, outstanding_electronic_money_eur_first_preceding_calendar_year, outstanding_electronic_money_eur_second_preceding_calendar_year, trading_venue_has_electronic_trading_system, trading_venue_has_highest_national_turnover_share_in_both_preceding_years, trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years, insurance_undertaking_activities, gross_written_premium_eur, technical_provisions_eur, total_assets_share_of_member_state_insurance_sector_basis_points, identified_by_tlpt_authority_as_required_to_perform_tlpt, tlpt_frequency_changed_by_competent_authority],
+    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, dora_entity_type, credit_institution_is_or_is_part_of_g_sii_or_o_sii, payment_transactions_total_value_eur_first_preceding_calendar_year, payment_transactions_total_value_eur_second_preceding_calendar_year, outstanding_electronic_money_eur_first_preceding_calendar_year, outstanding_electronic_money_eur_second_preceding_calendar_year, trading_venue_has_electronic_trading_system, trading_venue_has_highest_national_turnover_share_in_both_preceding_years, trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years, insurance_undertaking_activities, gross_written_premium_eur, technical_provisions_eur, total_assets_share_of_member_state_insurance_sector_basis_points, identified_by_tlpt_authority_as_required_to_perform_tlpt, tlpt_frequency_changed_by_competent_authority, tlpt_tester_kind, testers_are_of_highest_suitability_and_reputability, testers_possess_capabilities_and_demonstrate_specific_expertise, testers_are_certified_by_accreditation_body_in_member_state, testers_adhere_to_formal_codes_of_conduct_or_ethical_frameworks, testers_provided_independent_assurance_or_audit_report, testers_are_duly_and_fully_covered_by_professional_indemnity_insurances, use_of_internal_testers_approved_by_authority, competent_authority_verified_resources_and_avoidance_of_conflicts_of_interest, threat_intelligence_provider_is_external_to_financial_entity, contracts_with_external_testers_require_sound_management_of_tlpt_results, contracts_with_external_testers_require_that_processing_of_tlpt_results_creates_no_risks],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -33,6 +33,18 @@ key_type(technical_provisions_eur, non_negative_integer).
 key_type(total_assets_share_of_member_state_insurance_sector_basis_points, non_negative_integer).
 key_type(identified_by_tlpt_authority_as_required_to_perform_tlpt, boolean).
 key_type(tlpt_frequency_changed_by_competent_authority, boolean).
+key_type(tlpt_tester_kind, enum([external_testers, internal_testers])).
+key_type(testers_are_of_highest_suitability_and_reputability, judgement).
+key_type(testers_possess_capabilities_and_demonstrate_specific_expertise, judgement).
+key_type(testers_are_certified_by_accreditation_body_in_member_state, boolean).
+key_type(testers_adhere_to_formal_codes_of_conduct_or_ethical_frameworks, boolean).
+key_type(testers_provided_independent_assurance_or_audit_report, boolean).
+key_type(testers_are_duly_and_fully_covered_by_professional_indemnity_insurances, judgement).
+key_type(use_of_internal_testers_approved_by_authority, boolean).
+key_type(competent_authority_verified_resources_and_avoidance_of_conflicts_of_interest, boolean).
+key_type(threat_intelligence_provider_is_external_to_financial_entity, boolean).
+key_type(contracts_with_external_testers_require_sound_management_of_tlpt_results, judgement).
+key_type(contracts_with_external_testers_require_that_processing_of_tlpt_results_creates_no_risks, judgement).
 
 attribute_list_t(Term, false) :-
     var(Term).
@@ -122,15 +134,28 @@ ground_value_in_type_t([_|_], _, _, false).
 ground_value_in_type_t([], Type, Value, T) :-
     in_type_t(Type, Value, T).
 
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
 in_type_t(boolean, Value, T) :-
     memberd_t(Value, [true, false], T).
 in_type_t(enum(Values), Value, T) :-
     memberd_t(Value, Values, T).
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
 in_type_t(non_negative_integer, Value, T) :-
     non_negative_integer_t(Value, T).
 
 truth_and(true, T, T).
 truth_and(false, _, false).
+
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
 
 integer_t(Value, true) :-
     integer(Value).
@@ -150,3 +175,35 @@ not_below_zero_t(true, Value, true) :-
     Value >= 0.
 not_below_zero_t(true, Value, false) :-
     Value < 0.
+
+test(an_empty_profile_has_no_problem) :-
+    dora_tlpt_input_problems([], Problems),
+    Problems == [].
+test(a_well_formed_profile_has_no_problem) :-
+    dora_tlpt_input_problems([attribute(dora_entity_type, credit_institution), attribute(gross_written_premium_eur, 1500000001), attribute(testers_are_of_highest_suitability_and_reputability, unsure)], Problems),
+    Problems == [].
+test(a_float_figure_is_wrong_type) :-
+    FloatPremium is float(1500000000),
+    dora_tlpt_input_problems([attribute(gross_written_premium_eur, FloatPremium)], Problems),
+    Problems == [wrong_type(gross_written_premium_eur)].
+test(a_negative_figure_is_wrong_type) :-
+    dora_tlpt_input_problems([attribute(technical_provisions_eur, -1)], Problems),
+    Problems == [wrong_type(technical_provisions_eur)].
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    dora_tlpt_input_problems([attribute(financial_entity_is_microenterprise, unsure)], Problems),
+    Problems == [wrong_type(financial_entity_is_microenterprise)].
+test(a_duplicate_key_is_named_once_and_never_wrong_type) :-
+    dora_tlpt_input_problems([attribute(tlpt_tester_kind, external_testers), attribute(tlpt_tester_kind, bad_value)], Problems),
+    Problems == [duplicate_key(tlpt_tester_kind)].
+test(unknown_keys_come_after_typed_problems) :-
+    dora_tlpt_input_problems([attribute(foreign_key, 1), attribute(dora_entity_type, bank)], Problems),
+    Problems == [wrong_type(dora_entity_type), unknown_key(foreign_key)].
+test(a_term_that_is_not_a_list_is_wrong_type_profile) :-
+    dora_tlpt_input_problems(profile_term, Problems),
+    Problems == [wrong_type(profile)].
+test(a_partial_list_is_wrong_type_profile) :-
+    dora_tlpt_input_problems([attribute(dora_entity_type, trading_venue)|_], Problems),
+    Problems == [wrong_type(profile)].
+test(the_input_check_has_one_solution) :-
+    findall(Problems, dora_tlpt_input_problems([attribute(foreign_key, 1)], Problems), Solutions),
+    Solutions == [[unknown_key(foreign_key)]].

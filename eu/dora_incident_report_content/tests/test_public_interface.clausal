@@ -2,9 +2,8 @@
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
 % through the generated package facade (what an external caller sees).
-% Each fixture subject resolves to its expected overall status, and the
-% route each subject exercises gives its concrete answer; every near-miss
-% control gets the opposite answer of its route.
+% Each fixture subject resolves to its expected facade status; each
+% near-miss control (a one-key flip) gets the opposite status or answer.
 % Run: python -m clausal.testing eu/dora_incident_report_content/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
@@ -17,6 +16,7 @@
     dora_incident_report_content_subject/1,
     dora_incident_report_content_profile_for/2,
     dora_incident_report_content_assess/2,
+    dora_incident_report_content_input_problems/2,
     incident_field_requirement/5,
     report_field_type/3,
     incident_report_duties/4,
@@ -28,343 +28,328 @@
     aggregated_reporting_status/3,
     cyber_threat_notification_duties/3,
     cyber_threat_field_requirement/4,
-    dora_incident_report_content_input_problems/2,
+    report_information_requirement/4,
+    report_information_items/3,
+    alphanumeric/0,
+    choice_single/0,
+    choice_multiple/0,
+    choice_multiple_iso_3166_country_codes/0,
+    lei_code/0,
     iso_8601_utc_date_time/0,
-    boolean_yes_or_no/0
+    boolean_yes_or_no/0,
+    numerical_integer/0,
+    percentage/0,
+    monetary/0,
+    duration_days_hours_minutes/0,
+    provide_estimated_values/0,
+    no_reclassification_notification/0
 ]).
 
-% ---- expected overall status of every fixture subject ------------------
-expected_status(settled_baseline, determined).
-expected_status(joint_may_combine_by_root_cause, determined).
-expected_status(joint_near_miss_neither_recovered, determined).
-expected_status(joint_time_limits_missed, determined).
-expected_status(joint_time_limits_absent, open).
-expected_status(recurring_aggregated_form, determined).
-expected_status(recurring_near_miss_conditions_not_met, determined).
-expected_status(recurring_unsure_referred, open).
-expected_status(recurring_providing_absent, open).
-expected_status(secure_resubmit, determined).
-expected_status(secure_near_miss_not_yet_able, determined).
-expected_status(secure_able_absent, open).
-expected_status(reclassification_notify, determined).
-expected_status(reclassification_near_miss_not_concluded, determined).
-expected_status(outsourcing_inform, determined).
-expected_status(outsourcing_ended_informed, determined).
-expected_status(outsourcing_ended_absent, open).
-expected_status(aggregation_permitted, determined).
-expected_status(aggregation_near_miss_excluded_type, determined).
-expected_status(aggregation_near_miss_permission_absent, open).
-expected_status(cyber_threat_notified, determined).
-expected_status(cyber_field_second_contact_available, determined).
-expected_status(cyber_field_second_contact_unavailable, determined).
-expected_status(field_geographical_spread_unsure, determined).
-expected_status(field_geographical_spread_met, determined).
-expected_status(field_reference_code_provided, determined).
-expected_status(field_reference_code_not_provided, determined).
-expected_status(duties_intermediate_with_estimates, determined).
-expected_status(duties_intermediate_near_miss_accurate, determined).
-expected_status(refused_fact_given_unsure, refused).
-expected_status(refused_undeclared_key, refused).
+% ---- helpers ----------------------------------------------------------
+subject_status(Subject, Status) :-
+    dora_incident_report_content_profile_for(Subject, Profile),
+    dora_incident_report_content_status(Profile, Status).
 
-profile_of(Subject, Profile) :-
-    dora_incident_report_content_profile_for(Subject, Profile).
+subject_checklist_item(Subject, Name, Result) :-
+    dora_incident_report_content_profile_for(Subject, Profile),
+    dora_incident_report_content_checklist(Profile, Checklist),
+    member(item(Name, Result, _Citations), Checklist).
 
-% ---- the whole fixture set -----------------------------------------------
-test(every_subject_resolves_to_its_expected_status) :-
-    findall(Subject-Status, (dora_incident_report_content_subject(Subject), dora_incident_report_content_assess(Subject, dora_incident_report_content_verdict(Status, _))), Actual),
-    findall(Subject-Status, expected_status(Subject, Status), Expected),
-    msort(Actual, SortedActual),
-    msort(Expected, SortedExpected),
-    SortedActual == SortedExpected.
+has_checklist(Subject) :-
+    dora_incident_report_content_profile_for(Subject, Profile),
+    dora_incident_report_content_checklist(Profile, [_FirstItem|_OtherItems]).
 
-test(every_status_is_in_the_status_values) :-
+has_one_verdict(Subject) :-
+    findall(Verdict, dora_incident_report_content_assess(Subject, Verdict), Verdicts),
+    length(Verdicts, 1).
+
+has_known_status(Subject) :-
+    subject_status(Subject, Status),
     dora_incident_report_content_status_values(StatusValues),
-    findall(Status, (dora_incident_report_content_subject(Subject), dora_incident_report_content_assess(Subject, dora_incident_report_content_verdict(Status, _))), Statuses),
-    sort(Statuses, DistinctStatuses),
-    msort(StatusValues, SortedValues),
-    DistinctStatuses == SortedValues.
+    member(Status, StatusValues).
 
+% ---- every subject: one verdict, a known status, a checklist ----------
+test(every_subject_has_exactly_one_verdict) :-
+    findall(Subject, dora_incident_report_content_subject(Subject), Subjects),
+    length(Subjects, 12),
+    maplist(has_one_verdict, Subjects).
+test(every_subject_has_a_known_status) :-
+    findall(Subject, dora_incident_report_content_subject(Subject), Subjects),
+    maplist(has_known_status, Subjects).
 test(every_subject_has_a_non_empty_checklist) :-
-    findall(Subject, (dora_incident_report_content_subject(Subject), profile_of(Subject, Profile), dora_incident_report_content_checklist(Profile, [_|_])), WithChecklist),
-    findall(Subject, dora_incident_report_content_subject(Subject), AllSubjects),
-    WithChecklist == AllSubjects.
-
+    findall(Subject, dora_incident_report_content_subject(Subject), Subjects),
+    maplist(has_checklist, Subjects).
 test(every_subject_is_resolvable) :-
-    findall(Subject, (dora_incident_report_content_subject(Subject), profile_of(Subject, Profile), dora_incident_report_content_decision_resolvable(Profile)), Resolvable),
-    findall(Subject, dora_incident_report_content_subject(Subject), AllSubjects),
-    Resolvable == AllSubjects.
+    findall(Subject, dora_incident_report_content_subject(Subject), Subjects),
+    findall(Profile, (member(Subject, Subjects), dora_incident_report_content_profile_for(Subject, Profile)), Profiles),
+    maplist(dora_incident_report_content_decision_resolvable, Profiles).
 
-test(determined_verdicts_carry_citations) :-
-    dora_incident_report_content_assess(settled_baseline, dora_incident_report_content_verdict(determined, [_|_])).
+% ---- obligations determined: the baseline -----------------------------
+test(baseline_is_obligations_determined) :-
+    dora_incident_report_content_assess(baseline_all_obligations_determined, dora_incident_report_content_verdict(obligations_determined, [_|_])).
+test(baseline_is_not_facts_missing, fail) :-
+    subject_status(baseline_all_obligations_determined, facts_missing).
+test(baseline_profile_has_no_input_problem) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    dora_incident_report_content_input_problems(Profile, []).
+test(baseline_reclassification_is_notified) :-
+    subject_checklist_item(baseline_all_obligations_determined, reclassification, notify_reclassification([incident_field_1_1, incident_field_2_10])).
+test(baseline_outsourcing_is_notified) :-
+    subject_checklist_item(baseline_all_obligations_determined, outsourcing_notification, inform_of_outsourcing([third_party_name, third_party_contact_details, third_party_identification_code])).
+test(baseline_cyber_threat_duties) :-
+    subject_checklist_item(baseline_all_obligations_determined, cyber_threat_notification, duties([use_annex_iii_template, follow_annex_iv_glossary, ensure_complete_and_accurate])).
+test(baseline_excluded_type_bars_aggregation) :-
+    subject_checklist_item(baseline_all_obligations_determined, aggregated_reporting, may_not_aggregate).
+test(baseline_joint_submission_may_combine) :-
+    subject_checklist_item(baseline_all_obligations_determined, joint_submission, may_combine).
+test(baseline_uses_the_secure_channel) :-
+    subject_checklist_item(baseline_all_obligations_determined, secure_channel, use_secure_electronic_channel).
+test(baseline_checklist_items_carry_citations) :-
+    subject_checklist_item(baseline_all_obligations_determined, recurring_incidents, provide_in_aggregated_form),
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    dora_incident_report_content_checklist(Profile, Checklist),
+    member(item(recurring_incidents, provide_in_aggregated_form, [cite(eu_reg_2025_302_art_3)]), Checklist).
 
-test(the_settled_baseline_status_is_determined) :-
-    profile_of(settled_baseline, Profile),
-    findall(Status, dora_incident_report_content_status(Profile, Status), Statuses),
-    Statuses == [determined].
+% ---- referral and its control ----------------------------------------
+test(unsure_cumulative_judgement_is_referred) :-
+    subject_status(recurring_judgement_unsure, referred_to_lawyer).
+test(unsure_cumulative_judgement_is_not_determined, fail) :-
+    subject_status(recurring_judgement_unsure, obligations_determined).
+test(the_referral_carries_its_pairs) :-
+    subject_checklist_item(recurring_judgement_unsure, recurring_incidents, needs_legal_review(open_textured(recurring_incidents_cumulatively_meet_major_conditions, cite(eu_reg_2025_302_art_3)), [inputs_relied_on([providing_information_on_non_major_recurring_incidents-true, recurring_incidents_cumulatively_meet_major_conditions-unsure])])).
+test(settled_false_judgement_control_is_determined) :-
+    subject_status(recurring_judgement_settled_false, obligations_determined).
+test(settled_false_judgement_control_is_not_referred, fail) :-
+    subject_status(recurring_judgement_settled_false, referred_to_lawyer).
+test(settled_false_judgement_has_no_aggregation_duty) :-
+    subject_checklist_item(recurring_judgement_settled_false, recurring_incidents, no_aggregation_duty).
 
-test(the_checklist_items_carry_citations) :-
-    profile_of(settled_baseline, Profile),
-    dora_incident_report_content_checklist(Profile, Items),
-    member(item(joint_submission, may_combine, [cite(eu_reg_2025_302_art_2)]), Items).
+% ---- a missing fact and its control -----------------------------------
+test(missing_cyber_threat_fact_is_facts_missing) :-
+    subject_status(cyber_threat_fact_missing, facts_missing).
+test(missing_cyber_threat_fact_names_its_key) :-
+    subject_checklist_item(cyber_threat_fact_missing, cyber_threat_notification, indeterminate([notifying_significant_cyber_threat])).
+test(cyber_threat_fact_given_false_control_is_determined) :-
+    subject_status(cyber_threat_fact_given_false, obligations_determined).
+test(cyber_threat_fact_given_false_control_is_not_missing, fail) :-
+    subject_status(cyber_threat_fact_given_false, facts_missing).
+test(cyber_threat_fact_given_false_lays_no_duty) :-
+    subject_checklist_item(cyber_threat_fact_given_false, cyber_threat_notification, no_cyber_threat_template_duty).
 
-% ---- Article 2 -------------------------------------------------------
-test(joint_may_combine_by_root_cause) :-
-    profile_of(joint_may_combine_by_root_cause, Profile),
-    findall(Result-Citations, joint_submission_status(Profile, Result, Citations), Answers),
-    Answers == [may_combine-[cite(eu_reg_2025_302_art_2)]].
-test(joint_near_miss_neither_recovered_may_not_combine) :-
-    profile_of(joint_near_miss_neither_recovered, Profile),
-    findall(Result, joint_submission_status(Profile, Result, _), Results),
-    Results == [may_not_combine].
-test(joint_near_miss_is_not_may_combine, fail) :-
-    profile_of(joint_near_miss_neither_recovered, Profile),
-    joint_submission_status(Profile, may_combine, _).
-test(joint_time_limits_missed_decides_alone) :-
-    profile_of(joint_time_limits_missed, Profile),
-    findall(Result, joint_submission_status(Profile, Result, _), Results),
-    Results == [may_not_combine].
-test(joint_time_limits_absent_is_named) :-
-    profile_of(joint_time_limits_absent, Profile),
-    findall(Result-Citations, joint_submission_status(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([time_limits_met])-[]].
+% ---- a missing fact comes before a referral --------------------
+test(missing_fact_before_referral_is_facts_missing) :-
+    subject_status(missing_fact_before_referral, facts_missing).
+test(missing_fact_before_referral_is_not_referred, fail) :-
+    subject_status(missing_fact_before_referral, referred_to_lawyer).
+test(missing_fact_before_referral_names_the_fact) :-
+    subject_checklist_item(missing_fact_before_referral, recurring_incidents, indeterminate([providing_information_on_non_major_recurring_incidents])).
 
-% ---- Article 3 -------------------------------------------------------
-test(recurring_aggregated_form) :-
-    profile_of(recurring_aggregated_form, Profile),
-    findall(Result-Citations, recurring_incidents_status(Profile, Result, Citations), Answers),
-    Answers == [provide_in_aggregated_form-[cite(eu_reg_2025_302_art_3)]].
-test(recurring_near_miss_has_no_aggregation_duty) :-
-    profile_of(recurring_near_miss_conditions_not_met, Profile),
-    findall(Result, recurring_incidents_status(Profile, Result, _), Results),
-    Results == [no_aggregation_duty].
-test(recurring_near_miss_is_not_aggregated, fail) :-
-    profile_of(recurring_near_miss_conditions_not_met, Profile),
-    recurring_incidents_status(Profile, provide_in_aggregated_form, _).
-test(recurring_unsure_is_referred) :-
-    profile_of(recurring_unsure_referred, Profile),
-    findall(Result-Citations, recurring_incidents_status(Profile, Result, Citations), Answers),
-    Answers == [needs_legal_review(open_textured(recurring_incidents_cumulatively_meet_major_conditions, cite(eu_reg_2025_302_art_3)), [inputs_relied_on([providing_information_on_non_major_recurring_incidents-true, recurring_incidents_cumulatively_meet_major_conditions-unsure])])-[]].
-test(recurring_missing_fact_named_before_referral) :-
-    profile_of(recurring_providing_absent, Profile),
-    findall(Result, recurring_incidents_status(Profile, Result, _), Results),
-    Results == [indeterminate([providing_information_on_non_major_recurring_incidents])].
+% ---- rejected profiles and their control ------------------------------
+test(unsure_fact_rejects_the_profile) :-
+    dora_incident_report_content_assess(fact_key_given_unsure, dora_incident_report_content_verdict(profile_rejected, [])).
+test(unsure_fact_is_wrong_type) :-
+    dora_incident_report_content_profile_for(fact_key_given_unsure, Profile),
+    dora_incident_report_content_input_problems(Profile, [wrong_type(time_limits_met)]).
+test(unsure_judgement_control_is_not_rejected, fail) :-
+    subject_status(recurring_judgement_unsure, profile_rejected).
+test(duplicate_key_rejects_the_profile) :-
+    subject_status(duplicate_key_profile, profile_rejected).
+test(duplicate_key_is_named_once) :-
+    dora_incident_report_content_profile_for(duplicate_key_profile, Profile),
+    dora_incident_report_content_input_problems(Profile, [duplicate_key(time_limits_met)]).
+test(rejected_checklist_carries_the_problems) :-
+    subject_checklist_item(duplicate_key_profile, input_check, input_problems([duplicate_key(time_limits_met)])).
 
-% ---- Article 4 -------------------------------------------------------
-test(secure_channel_used_on_the_baseline) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result-Citations, secure_channel_status(Profile, Result, Citations), Answers),
-    Answers == [use_secure_electronic_channel-[cite(eu_reg_2025_302_art_4_1)]].
-test(secure_resubmit) :-
-    profile_of(secure_resubmit, Profile),
-    findall(Result-Citations, secure_channel_status(Profile, Result, Citations), Answers),
-    Answers == [resubmit_through_secure_electronic_channel-[cite(eu_reg_2025_302_art_4_1), cite(eu_reg_2025_302_art_4_2)]].
-test(secure_near_miss_informs_by_other_means) :-
-    profile_of(secure_near_miss_not_yet_able, Profile),
-    findall(Result, secure_channel_status(Profile, Result, _), Results),
-    Results == [inform_through_other_agreed_secure_means].
-test(secure_near_miss_does_not_resubmit, fail) :-
-    profile_of(secure_near_miss_not_yet_able, Profile),
-    secure_channel_status(Profile, resubmit_through_secure_electronic_channel, _).
-test(secure_able_absent_names_only_the_leading_key) :-
-    profile_of(secure_able_absent, Profile),
-    findall(Result, secure_channel_status(Profile, Result, _), Results),
-    Results == [indeterminate([able_to_use_secure_electronic_channel])].
+% ---- per-query near-miss pairs ----------------------------------------
+test(aggregation_permitted_may_aggregate) :-
+    subject_checklist_item(aggregation_permitted, aggregated_reporting, may_aggregate).
+test(aggregation_permitted_is_not_barred, fail) :-
+    subject_checklist_item(aggregation_permitted, aggregated_reporting, may_not_aggregate).
+test(aggregation_permitted_is_determined) :-
+    subject_status(aggregation_permitted, obligations_determined).
+test(missed_time_limits_may_not_combine) :-
+    subject_checklist_item(joint_submission_time_limits_missed, joint_submission, may_not_combine).
+test(missed_time_limits_do_not_combine, fail) :-
+    subject_checklist_item(joint_submission_time_limits_missed, joint_submission, may_combine).
+test(unable_then_able_resubmits) :-
+    subject_checklist_item(secure_channel_resubmission, secure_channel, resubmit_through_secure_electronic_channel).
+test(unable_then_able_is_determined) :-
+    subject_status(secure_channel_resubmission, obligations_determined).
+test(absent_channel_ability_is_named_first) :-
+    subject_checklist_item(secure_channel_ability_absent, secure_channel, indeterminate([able_to_use_secure_electronic_channel])).
+test(absent_channel_ability_is_facts_missing) :-
+    subject_status(secure_channel_ability_absent, facts_missing).
+test(absent_channel_ability_is_not_determined, fail) :-
+    subject_status(secure_channel_ability_absent, obligations_determined).
 
-% ---- Article 5 -------------------------------------------------------
-test(reclassification_notify) :-
-    profile_of(reclassification_notify, Profile),
-    findall(Result-Citations, reclassification_status(Profile, Result, Citations), Answers),
-    Answers == [notify_reclassification([incident_field_1_1, incident_field_2_10])-[cite(eu_reg_2025_302_art_5)]].
-test(reclassification_near_miss_no_notification) :-
-    profile_of(reclassification_near_miss_not_concluded, Profile),
-    findall(Result, reclassification_status(Profile, Result, _), Results),
-    Results == [no_reclassification_notification].
-test(reclassification_near_miss_is_not_notified, fail) :-
-    profile_of(reclassification_near_miss_not_concluded, Profile),
-    reclassification_status(Profile, notify_reclassification(_), _).
+% ---- contract queries through the facade ------------------------------
+test(field_two_six_required_when_threshold_met) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    incident_field_requirement(Profile, intermediate_report, incident_field_2_6, required, [cite(eu_reg_2025_302_art_1_1), cite(eu_reg_2025_302_art_1_1_b), cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_i_2_6), cite(eu_reg_2025_302_annex_ii_2_6)]).
+test(field_three_twenty_one_not_required_when_no_data_losses) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    incident_field_requirement(Profile, final_report, incident_field_3_21, not_required, _).
+test(field_three_twenty_one_not_required_is_not_required_answer, fail) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    incident_field_requirement(Profile, final_report, incident_field_3_21, required, _).
+test(field_four_one_may_be_completed_early) :-
+    incident_field_requirement([], initial_notification, incident_field_4_1, may_complete_where_information_held, _).
+test(field_requirement_has_one_answer) :-
+    findall(Result, incident_field_requirement([], initial_notification, incident_field_4_1, Result, _), Results),
+    length(Results, 1).
+test(currency_field_type) :-
+    report_field_type(incident_field_1_15, choice_iso_4217_currency_code, [cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_ii_1_15)]).
+test(intermediate_report_duties_on_the_baseline) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    incident_report_duties(Profile, intermediate_report, duties([use_annex_i_template, complete_required_fields, ensure_complete_and_accurate, update_previously_provided_information, follow_annex_ii_glossary, submit_individual_report_on_request]), _).
+test(cyber_threat_field_eleven_not_required_on_the_baseline) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    cyber_threat_field_requirement(Profile, cyber_threat_field_11, not_required, _).
+test(cyber_threat_field_ten_required_on_the_baseline) :-
+    dora_incident_report_content_profile_for(baseline_all_obligations_determined, Profile),
+    cyber_threat_field_requirement(Profile, cyber_threat_field_10, required, _).
+test(origin_not_named_for_the_intermediate_report) :-
+    report_information_requirement(intermediate_report, origin_of_incident, not_named_for_this_document, Citations),
+    Citations == [cite(eu_reg_2025_301_art_1), cite(eu_reg_2025_301_art_3)].
+test(origin_named_for_the_initial_notification) :-
+    report_information_requirement(initial_notification, origin_of_incident, required_where_available, [cite(eu_reg_2025_301_art_2), cite(eu_reg_2025_301_art_2_g)]).
+test(voluntary_notification_has_ten_items) :-
+    report_information_items(voluntary_notification, items(List), _),
+    length(List, 10).
+test(intermediate_report_items_are_a_minimum_of_nineteen) :-
+    report_information_items(intermediate_report, minimum_items(List), _),
+    length(List, 19).
 
-% ---- Article 6 -------------------------------------------------------
-test(outsourcing_inform) :-
-    profile_of(outsourcing_inform, Profile),
-    findall(Result-Citations, outsourcing_notification_status(Profile, Result, Citations), Answers),
-    Answers == [inform_of_outsourcing([third_party_name, third_party_contact_details, third_party_identification_code])-[cite(eu_reg_2025_302_art_6_1), cite(eu_reg_2025_302_art_6_2)]].
-test(outsourcing_ended_informed) :-
-    profile_of(outsourcing_ended_informed, Profile),
-    findall(Result-Citations, outsourcing_notification_status(Profile, Result, Citations), Answers),
-    Answers == [inform_of_end_of_outsourcing-[cite(eu_reg_2025_302_art_6_3)]].
-test(outsourcing_baseline_has_no_notification) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, outsourcing_notification_status(Profile, Result, _), Results),
-    Results == [no_outsourcing_notification].
-test(outsourcing_ended_absent_is_named) :-
-    profile_of(outsourcing_ended_absent, Profile),
-    findall(Result, outsourcing_notification_status(Profile, Result, _), Results),
-    Results == [indeterminate([outsourcing_ended])].
+% ---- joint_submission_status/3, every outcome -------------------------
+test(joint_submission_status_may_combine) :-
+    joint_submission_status([attribute(time_limits_met, true), attribute(regular_activities_recovered, true)], may_combine, [cite(eu_reg_2025_302_art_2)]).
+test(joint_submission_status_may_not_combine) :-
+    joint_submission_status([attribute(time_limits_met, false)], may_not_combine, [cite(eu_reg_2025_302_art_2)]).
+test(joint_submission_status_missed_limits_do_not_combine, fail) :-
+    joint_submission_status([attribute(time_limits_met, false)], may_combine, _).
+test(joint_submission_status_names_the_time_limits) :-
+    joint_submission_status([], indeterminate([time_limits_met]), []).
+test(joint_submission_status_rejects_a_bad_profile) :-
+    joint_submission_status(profile_term, input_problems([wrong_type(profile)]), []).
+test(joint_submission_status_has_one_answer) :-
+    findall(Result, joint_submission_status([attribute(time_limits_met, true), attribute(regular_activities_recovered, true)], Result, _), Results),
+    length(Results, 1).
 
-% ---- Article 7 -------------------------------------------------------
-test(aggregation_permitted) :-
-    profile_of(aggregation_permitted, Profile),
-    findall(Result, aggregated_reporting_status(Profile, Result, _), Results),
-    Results == [may_aggregate].
-test(aggregation_near_miss_excluded_type_may_not_aggregate) :-
-    profile_of(aggregation_near_miss_excluded_type, Profile),
-    findall(Result, aggregated_reporting_status(Profile, Result, _), Results),
-    Results == [may_not_aggregate].
-test(aggregation_near_miss_excluded_type_is_not_permitted, fail) :-
-    profile_of(aggregation_near_miss_excluded_type, Profile),
-    aggregated_reporting_status(Profile, may_aggregate, _).
-test(aggregation_permission_absent_is_named) :-
-    profile_of(aggregation_near_miss_permission_absent, Profile),
-    findall(Result-Citations, aggregated_reporting_status(Profile, Result, Citations), Answers),
-    Answers == [indeterminate([authorities_explicitly_permitted_aggregation])-[]].
+% ---- recurring_incidents_status/3, every outcome ----------------------
+test(recurring_incidents_status_provide_in_aggregated_form) :-
+    recurring_incidents_status([attribute(providing_information_on_non_major_recurring_incidents, true), attribute(recurring_incidents_cumulatively_meet_major_conditions, true)], provide_in_aggregated_form, [cite(eu_reg_2025_302_art_3)]).
+test(recurring_incidents_status_no_aggregation_duty) :-
+    recurring_incidents_status([attribute(providing_information_on_non_major_recurring_incidents, false)], no_aggregation_duty, [cite(eu_reg_2025_302_art_3)]).
+test(recurring_incidents_status_not_providing_is_not_aggregated, fail) :-
+    recurring_incidents_status([attribute(providing_information_on_non_major_recurring_incidents, false)], provide_in_aggregated_form, _).
+test(recurring_incidents_status_refers_an_unsure_judgement) :-
+    recurring_incidents_status([attribute(providing_information_on_non_major_recurring_incidents, true), attribute(recurring_incidents_cumulatively_meet_major_conditions, unsure)], needs_legal_review(open_textured(recurring_incidents_cumulatively_meet_major_conditions, cite(eu_reg_2025_302_art_3)), [inputs_relied_on([providing_information_on_non_major_recurring_incidents-true, recurring_incidents_cumulatively_meet_major_conditions-unsure])]), []).
+test(recurring_incidents_status_names_the_judgement) :-
+    recurring_incidents_status([attribute(providing_information_on_non_major_recurring_incidents, true)], indeterminate([recurring_incidents_cumulatively_meet_major_conditions]), []).
 
-% ---- Article 8 -------------------------------------------------------
-test(cyber_threat_notified_duties) :-
-    profile_of(cyber_threat_notified, Profile),
-    findall(Result-Citations, cyber_threat_notification_duties(Profile, Result, Citations), Answers),
-    Answers == [duties([use_annex_iii_template, follow_annex_iv_glossary, ensure_complete_and_accurate])-[cite(eu_reg_2025_302_art_8_1), cite(eu_reg_2025_302_art_8_2)]].
-test(cyber_threat_baseline_has_no_duty) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, cyber_threat_notification_duties(Profile, Result, _), Results),
-    Results == [no_cyber_threat_template_duty].
-test(cyber_field_9_required_when_available) :-
-    profile_of(cyber_field_second_contact_available, Profile),
-    findall(Result-Citations, cyber_threat_field_requirement(Profile, cyber_threat_field_9, Result, Citations), Answers),
-    Answers == [required-[cite(eu_reg_2025_302_art_8_1), cite(eu_reg_2025_302_annex_iii_9), cite(eu_reg_2025_302_annex_iv_9)]].
-test(cyber_field_9_near_miss_not_required) :-
-    profile_of(cyber_field_second_contact_unavailable, Profile),
-    findall(Result, cyber_threat_field_requirement(Profile, cyber_threat_field_9, Result, _), Results),
-    Results == [not_required].
-test(cyber_field_9_near_miss_is_not_required, fail) :-
-    profile_of(cyber_field_second_contact_unavailable, Profile),
-    cyber_threat_field_requirement(Profile, cyber_threat_field_9, required, _).
-test(cyber_field_1_always_required) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, cyber_threat_field_requirement(Profile, cyber_threat_field_1, Result, _), Results),
-    Results == [required].
+% ---- secure_channel_status/3, every outcome ---------------------------
+test(secure_channel_status_use_the_channel) :-
+    secure_channel_status([attribute(able_to_use_secure_electronic_channel, true)], use_secure_electronic_channel, [cite(eu_reg_2025_302_art_4_1)]).
+test(secure_channel_status_inform_by_other_means) :-
+    secure_channel_status([attribute(able_to_use_secure_electronic_channel, false), attribute(competent_authority_requires_resubmission, false)], inform_through_other_agreed_secure_means, [cite(eu_reg_2025_302_art_4_1), cite(eu_reg_2025_302_art_4_2)]).
+test(secure_channel_status_resubmit) :-
+    secure_channel_status([attribute(able_to_use_secure_electronic_channel, false), attribute(competent_authority_requires_resubmission, true), attribute(now_able_to_use_secure_electronic_channel, true)], resubmit_through_secure_electronic_channel, _).
+test(secure_channel_status_unable_does_not_use_the_channel, fail) :-
+    secure_channel_status([attribute(able_to_use_secure_electronic_channel, false), attribute(competent_authority_requires_resubmission, false)], use_secure_electronic_channel, _).
+test(secure_channel_status_names_the_ability) :-
+    secure_channel_status([], indeterminate([able_to_use_secure_electronic_channel]), []).
 
-% ---- Article 1, Article 5 and the Annex II columns ---------------------
-test(field_2_6_unsure_is_referred) :-
-    profile_of(field_geographical_spread_unsure, Profile),
-    findall(Result-Citations, incident_field_requirement(Profile, final_report, incident_field_2_6, Result, Citations), Answers),
-    Answers == [needs_legal_review(open_textured(geographical_spread_threshold_met, cite(eu_reg_2025_302_annex_ii_2_6)), [inputs_relied_on([geographical_spread_threshold_met-unsure])])-[]].
-test(field_2_6_required_when_threshold_met) :-
-    profile_of(field_geographical_spread_met, Profile),
-    findall(Result-Citations, incident_field_requirement(Profile, final_report, incident_field_2_6, Result, Citations), Answers),
-    Answers == [required-[cite(eu_reg_2025_302_art_1_1), cite(eu_reg_2025_302_art_1_1_c), cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_i_2_6), cite(eu_reg_2025_302_annex_ii_2_6)]].
-test(field_3_1_initial_may_complete_when_code_provided) :-
-    profile_of(field_reference_code_provided, Profile),
-    findall(Result, incident_field_requirement(Profile, initial_notification, incident_field_3_1, Result, _), Results),
-    Results == [may_complete_where_information_held].
-test(field_3_1_initial_near_miss_not_required) :-
-    profile_of(field_reference_code_not_provided, Profile),
-    findall(Result, incident_field_requirement(Profile, initial_notification, incident_field_3_1, Result, _), Results),
-    Results == [not_required].
-test(field_3_1_initial_near_miss_is_not_may_complete, fail) :-
-    profile_of(field_reference_code_not_provided, Profile),
-    incident_field_requirement(Profile, initial_notification, incident_field_3_1, may_complete_where_information_held, _).
-test(field_3_1_absent_key_is_named) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, incident_field_requirement(Profile, intermediate_report, incident_field_3_1, Result, _), Results),
-    Results == [indeterminate([competent_authority_reference_code_provided])].
-test(field_4_1_intermediate_may_complete) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, incident_field_requirement(Profile, intermediate_report, incident_field_4_1, Result, _), Results),
-    Results == [may_complete_where_information_held].
-test(reclassification_requires_field_1_1) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result-Citations, incident_field_requirement(Profile, major_incident_reclassified_as_non_major, incident_field_1_1, Result, Citations), Answers),
-    Answers == [required-[cite(eu_reg_2025_302_art_5), cite(eu_reg_2025_302_annex_i_1_1), cite(eu_reg_2025_302_annex_ii_1_1)]].
-test(reclassification_does_not_name_field_1_2) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, incident_field_requirement(Profile, major_incident_reclassified_as_non_major, incident_field_1_2, Result, _), Results),
-    Results == [not_named_for_reclassification].
-test(field_requirement_refuses_bad_arguments) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result-Citations, incident_field_requirement(Profile, weekly_report, cyber_threat_field_1, Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(report_type), wrong_type(incident_field)])-[]].
+% ---- reclassification_status/3, every outcome -------------------------
+test(reclassification_status_notifies) :-
+    reclassification_status([attribute(incident_previously_reported_as_major, true), attribute(entity_concluded_criteria_never_fulfilled, true)], notify_reclassification([incident_field_1_1, incident_field_2_10]), [cite(eu_reg_2025_302_art_5)]).
+test(reclassification_status_no_notification) :-
+    reclassification_status([attribute(incident_previously_reported_as_major, false)], no_reclassification_notification, [cite(eu_reg_2025_302_art_5)]).
+test(reclassification_status_not_reported_is_not_notified, fail) :-
+    reclassification_status([attribute(incident_previously_reported_as_major, false)], notify_reclassification(_), _).
+test(reclassification_status_names_the_conclusion) :-
+    reclassification_status([attribute(incident_previously_reported_as_major, true)], indeterminate([entity_concluded_criteria_never_fulfilled]), []).
+test(no_reclassification_notification_is_a_result_atom) :-
+    no_reclassification_notification.
 
-% ---- Article 1 duties -------------------------------------------------
-test(intermediate_duties_with_estimates) :-
-    profile_of(duties_intermediate_with_estimates, Profile),
-    findall(Result, incident_report_duties(Profile, intermediate_report, Result, _), Results),
-    Results == [duties([use_annex_i_template, complete_required_fields, ensure_complete_and_accurate, provide_estimated_values, update_previously_provided_information, follow_annex_ii_glossary, submit_individual_report_on_request])].
-test(intermediate_duties_near_miss_without_estimates) :-
-    profile_of(duties_intermediate_near_miss_accurate, Profile),
-    findall(Result, incident_report_duties(Profile, intermediate_report, Result, _), Results),
-    Results == [duties([use_annex_i_template, complete_required_fields, ensure_complete_and_accurate, follow_annex_ii_glossary])].
-test(intermediate_duties_near_miss_has_no_estimate_duty, fail) :-
-    profile_of(duties_intermediate_near_miss_accurate, Profile),
-    incident_report_duties(Profile, intermediate_report, duties(Duties), _),
-    member(provide_estimated_values, Duties).
-test(initial_duties_name_the_first_missing_key) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result, incident_report_duties(Profile, initial_notification, Result, _), Results),
-    Results == [indeterminate([accurate_data_available])].
-test(reclassification_duties) :-
-    profile_of(settled_baseline, Profile),
-    findall(Result-Citations, incident_report_duties(Profile, major_incident_reclassified_as_non_major, Result, Citations), Answers),
-    Answers == [duties([use_annex_i_template, complete_reclassification_fields, follow_annex_ii_glossary])-[cite(eu_reg_2025_302_art_5), cite(eu_reg_2025_302_art_1_5)]].
+% ---- outsourcing_notification_status/3, every outcome -----------------
+test(outsourcing_notification_status_inform_of_outsourcing) :-
+    outsourcing_notification_status([attribute(reporting_obligation_outsourced, true)], inform_of_outsourcing([third_party_name, third_party_contact_details, third_party_identification_code]), [cite(eu_reg_2025_302_art_6_1), cite(eu_reg_2025_302_art_6_2)]).
+test(outsourcing_notification_status_inform_of_end) :-
+    outsourcing_notification_status([attribute(reporting_obligation_outsourced, false), attribute(outsourcing_ended, true)], inform_of_end_of_outsourcing, [cite(eu_reg_2025_302_art_6_3)]).
+test(outsourcing_notification_status_no_notification) :-
+    outsourcing_notification_status([attribute(reporting_obligation_outsourced, false), attribute(outsourcing_ended, false)], no_outsourcing_notification, [cite(eu_reg_2025_302_art_6_1), cite(eu_reg_2025_302_art_6_3)]).
+test(outsourcing_notification_status_no_notification_is_not_end, fail) :-
+    outsourcing_notification_status([attribute(reporting_obligation_outsourced, false), attribute(outsourcing_ended, false)], inform_of_end_of_outsourcing, _).
+test(outsourcing_notification_status_names_the_outsourcing) :-
+    outsourcing_notification_status([attribute(outsourcing_ended, true)], indeterminate([reporting_obligation_outsourced]), []).
 
-% ---- field types (factual lookup) ------------------------------------
-test(field_type_of_incident_field_1_15) :-
-    findall(Result-Citations, report_field_type(incident_field_1_15, Result, Citations), Answers),
-    Answers == [choice_iso_4217_currency_code-[cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_ii_1_15)]].
-test(field_type_of_incident_field_4_13) :-
-    findall(Result, report_field_type(incident_field_4_13, Result, _), Results),
-    Results == [monetary].
-test(field_type_of_cyber_threat_field_16) :-
-    findall(Result-Citations, report_field_type(cyber_threat_field_16, Result, Citations), Answers),
-    Answers == [choice_single-[cite(eu_reg_2025_302_art_8_1), cite(eu_reg_2025_302_annex_iv_16)]].
-test(field_type_of_an_unknown_field) :-
-    findall(Result-Citations, report_field_type(incident_field_9_9, Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(report_field)])-[]].
-test(the_iso_8601_utc_date_time_atom_is_exported) :-
-    iso_8601_utc_date_time.
-test(field_type_of_incident_field_2_2_is_iso_8601_utc_date_time) :-
-    findall(Result-Citations, report_field_type(incident_field_2_2, Result, Citations), Answers),
-    Answers == [iso_8601_utc_date_time-[cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_ii_2_2)]].
-test(field_type_of_cyber_threat_field_12_is_iso_8601_utc_date_time) :-
-    findall(Result, report_field_type(cyber_threat_field_12, Result, _), Results),
-    Results == [iso_8601_utc_date_time].
-test(field_type_of_incident_field_2_2_is_not_alphanumeric, fail) :-
-    report_field_type(incident_field_2_2, alphanumeric, _).
-test(the_boolean_yes_or_no_atom_is_exported) :-
-    boolean_yes_or_no.
-test(field_type_of_incident_field_2_9_is_boolean_yes_or_no) :-
-    findall(Result-Citations, report_field_type(incident_field_2_9, Result, Citations), Answers),
-    Answers == [boolean_yes_or_no-[cite(eu_reg_2025_302_art_1_5), cite(eu_reg_2025_302_annex_ii_2_9)]].
-test(field_type_of_incident_field_3_33_is_boolean_yes_or_no) :-
-    findall(Result, report_field_type(incident_field_3_33, Result, _), Results),
-    Results == [boolean_yes_or_no].
-test(field_type_of_incident_field_2_1_is_not_boolean_yes_or_no, fail) :-
-    report_field_type(incident_field_2_1, boolean_yes_or_no, _).
+% ---- aggregated_reporting_status/3, every outcome ---------------------
+test(aggregated_reporting_status_may_aggregate) :-
+    aggregated_reporting_status([attribute(provider_reporting_obligations_outsourced, true), attribute(incident_originates_from_third_party_ict_service_provider, true), attribute(provider_serves_more_than_one_entity_or_group, true), attribute(classified_major_by_each_covered_entity, true), attribute(affected_entities_in_single_member_state, true), attribute(covered_entities_supervised_by_same_authority, true), attribute(authorities_explicitly_permitted_aggregation, true), attribute(covered_entities_include_excluded_type, false)], may_aggregate, _).
+test(aggregated_reporting_status_may_not_aggregate) :-
+    aggregated_reporting_status([attribute(authorities_explicitly_permitted_aggregation, false)], may_not_aggregate, [cite(eu_reg_2025_302_art_7_1), cite(eu_reg_2025_302_art_7_1_a), cite(eu_reg_2025_302_art_7_1_b), cite(eu_reg_2025_302_art_7_1_c), cite(eu_reg_2025_302_art_7_1_d), cite(eu_reg_2025_302_art_7_1_e), cite(eu_reg_2025_302_art_7_2)]).
+test(aggregated_reporting_status_not_permitted_does_not_aggregate, fail) :-
+    aggregated_reporting_status([attribute(authorities_explicitly_permitted_aggregation, false)], may_aggregate, _).
+test(aggregated_reporting_status_names_the_first_key) :-
+    aggregated_reporting_status([], indeterminate([provider_reporting_obligations_outsourced]), []).
 
-% ---- the result constructors (data terms) -------------------------------
-test(the_provenance_item_may_follow_the_inputs_relied_on) :-
-    Context = [inputs_relied_on([geographical_spread_threshold_met-unsure]), provenance(condition_test, [cite(eu_reg_2025_302_annex_ii_2_6)])],
-    Context = [_, provenance(Clause, Citations)],
-    Clause == condition_test,
-    Citations == [cite(eu_reg_2025_302_annex_ii_2_6)].
+% ---- cyber_threat_notification_duties/3, every outcome ----------------
+test(cyber_threat_notification_duties_when_notifying) :-
+    cyber_threat_notification_duties([attribute(notifying_significant_cyber_threat, true)], duties([use_annex_iii_template, follow_annex_iv_glossary, ensure_complete_and_accurate]), [cite(eu_reg_2025_302_art_8_1), cite(eu_reg_2025_302_art_8_2)]).
+test(cyber_threat_notification_duties_when_not_notifying) :-
+    cyber_threat_notification_duties([attribute(notifying_significant_cyber_threat, false)], no_cyber_threat_template_duty, [cite(eu_reg_2025_302_art_8_1)]).
+test(cyber_threat_notification_duties_not_notifying_has_no_duties, fail) :-
+    cyber_threat_notification_duties([attribute(notifying_significant_cyber_threat, false)], duties(_), _).
+test(cyber_threat_notification_duties_names_its_key) :-
+    cyber_threat_notification_duties([], indeterminate([notifying_significant_cyber_threat]), []).
 
-% ---- the input check ---------------------------------------------------
-test(settled_baseline_has_no_input_problem) :-
-    profile_of(settled_baseline, Profile),
-    findall(Problems, dora_incident_report_content_input_problems(Profile, Problems), Answers),
-    Answers == [[]].
-test(fact_given_unsure_is_wrong_type) :-
-    profile_of(refused_fact_given_unsure, Profile),
-    findall(Problems, dora_incident_report_content_input_problems(Profile, Problems), Answers),
-    Answers == [[wrong_type(time_limits_met)]].
-test(undeclared_key_is_unknown_key) :-
-    profile_of(refused_undeclared_key, Profile),
-    findall(Problems, dora_incident_report_content_input_problems(Profile, Problems), Answers),
-    Answers == [[unknown_key(undeclared_extra_key)]].
-test(refused_profile_gets_input_problems_from_a_query) :-
-    profile_of(refused_fact_given_unsure, Profile),
-    findall(Result-Citations, joint_submission_status(Profile, Result, Citations), Answers),
-    Answers == [input_problems([wrong_type(time_limits_met)])-[]].
-test(refused_profile_is_not_determined, fail) :-
-    dora_incident_report_content_assess(refused_undeclared_key, dora_incident_report_content_verdict(determined, _)).
+% ---- report_field_type/3, every field type atom -----------------------
+test(field_type_alphanumeric) :-
+    alphanumeric,
+    report_field_type(incident_field_1_2, alphanumeric, _).
+test(field_type_choice_single) :-
+    choice_single,
+    report_field_type(incident_field_1_1, choice_single, _).
+test(field_type_choice_multiple) :-
+    choice_multiple,
+    report_field_type(incident_field_1_4, choice_multiple, _).
+test(field_type_choice_multiple_iso_3166_country_codes) :-
+    choice_multiple_iso_3166_country_codes,
+    report_field_type(incident_field_2_6, choice_multiple_iso_3166_country_codes, _).
+test(field_type_lei_code) :-
+    lei_code,
+    report_field_type(incident_field_1_6, lei_code, _).
+test(field_type_iso_8601_utc_date_time) :-
+    iso_8601_utc_date_time,
+    report_field_type(incident_field_2_2, iso_8601_utc_date_time, _).
+test(field_type_boolean_yes_or_no) :-
+    boolean_yes_or_no,
+    report_field_type(incident_field_2_9, boolean_yes_or_no, _).
+test(field_type_numerical_integer) :-
+    numerical_integer,
+    report_field_type(incident_field_3_4, numerical_integer, _).
+test(field_type_percentage) :-
+    percentage,
+    report_field_type(incident_field_3_5, percentage, _).
+test(field_type_monetary) :-
+    monetary,
+    report_field_type(incident_field_3_11, monetary, _).
+test(field_type_duration_days_hours_minutes) :-
+    duration_days_hours_minutes,
+    report_field_type(incident_field_3_16, duration_days_hours_minutes, _).
+test(field_type_of_field_three_four_is_not_percentage, fail) :-
+    report_field_type(incident_field_3_4, percentage, _).
+
+% ---- provide_estimated_values and provenance --------------------------
+test(provide_estimated_values_when_accurate_data_missing) :-
+    provide_estimated_values,
+    incident_report_duties([attribute(accurate_data_available, false), attribute(previously_provided_information_changed, false), attribute(competent_authority_requested_individual_report, false)], intermediate_report, duties([use_annex_i_template, complete_required_fields, ensure_complete_and_accurate, provide_estimated_values, follow_annex_ii_glossary]), _).
+test(no_estimated_values_when_accurate_data_available) :-
+    incident_report_duties([attribute(accurate_data_available, true), attribute(competent_authority_requested_individual_report, false)], initial_notification, duties([use_annex_i_template, complete_required_fields, ensure_complete_and_accurate, follow_annex_ii_glossary]), _).
+test(provenance_is_a_data_term) :-
+    Term = provenance(recurring_incidents_status, [cite(eu_reg_2025_302_art_3)]),
+    Term = provenance(Clause, Citations),
+    Clause == recurring_incidents_status,
+    Citations == [cite(eu_reg_2025_302_art_3)].
 
 :- end_module(test_public_interface).

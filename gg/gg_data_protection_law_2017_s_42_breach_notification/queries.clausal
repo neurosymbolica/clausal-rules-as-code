@@ -8,186 +8,69 @@
 % gg_data_protection_law_2017_s_42_breach_notification_profile_keys/1: top-level profile key schema
 % gg_data_protection_law_2017_s_42_breach_notification_input_problems/2: the problems a profile has ([] = none)
 %
-% The declared query types are served by the slice's public predicates:
-%   #2 eligibility   -- gg_breach_notifications_due/3 through the facade
-%                       decide/status (notification_duties_arise,
-%                       no_notification_duty, not_a_personal_data_breach,
-%                       facts_missing, referred_to_lawyer, input_rejected);
-%   #7 justification -- the facade checklist: one cite(...) per duty item;
-%   #15 deadline     -- gg_breach_authority_notice_period_end/3 (the
-%                       order's own end of the 72 hours of s 42(2)(b)) and
-%                       notification_period_end_other_reading/4 (the
-%                       drafter's start-of-hour precaution); the consequence
-%                       of missing the 72 hours is read by
-%                       gg_breach_authority_notice_time_and_form/3
-%                       (later_than_72_hours_although_practicable) and
-%                       gg_breach_authority_notice_content/3
-%                       (missing_item(item_e_reasons_for_delay)).
+% The declared query types are served by the determination slice and
+% reach the caller through the package facade:
+%   #2 eligibility   gg_breach_notifications_due/3, reporting_obligation/3
+%                    and the facade verdict decide_.../2 and status/2;
+%   #7 justification the facade checklist/2 (one cite(...) per duty) and
+%                    the CITATIONS output of every profile query;
+%   #15 deadline     gg_breach_authority_notice_period_end/3 (the own legal
+%                    end), notification_period_end_other_reading/4 (the
+%                    drafter's precaution) and notification_position/3 (the
+%                    consequence of missing the 72 hours: after_72_hours
+%                    cites s 42(3)(e), the explanation of the delay).
 %
-% THE WHAT-IF. The profile is an ATTRIBUTE LIST, not a dict, so the
-% override is list plumbing over attribute(Key, Value) items: every item of
-% the overridden key is dropped (identity ==, so an unbound key is never
-% bound) and attribute(Key, Value) is added at the end. A term that is not
-% an attribute list is passed on unchanged, so the input check of the
-% facade answers it (input_rejected). Plumbing only: no statutory marker.
-%
-% THE RESULT VOCABULARY. The order's result atoms and result constructors
-% are exported from the package root (root_exports). The atoms are DATA
-% facts; the result constructors are data terms with NO clauses (declared
-% below with their field names); none is ever called as a query, and none
-% decides a statutory condition.
+% The profile is an ATTRIBUTE LIST [attribute(Key, Value), ...], so the
+% what-if override is written here over that list (every earlier
+% attribute of the key is dropped and the new one appended); the kit's
+% dictionary override does not read an attribute list.
 % =====================================================================
 
 :- module(queries, [
     gg_data_protection_law_2017_s_42_breach_notification_profile_keys/1,
     gg_data_protection_law_2017_s_42_breach_notification_input_problems/2,
-    gg_data_protection_law_2017_s_42_breach_notification_what_if/4,
-    none_required/0,
-    not_a_personal_data_breach/0,
-    processor_notifies_controller/0,
-    controller_notifies_authority/0,
-    controller_keeps_written_record/0,
-    controller_notifies_data_subject/0,
-    controller_publishes_notice_or_equivalent_step/0,
-    within_72_hours/0,
-    later_than_72_hours_not_practicable/0,
-    not_in_writing/0,
-    not_as_soon_as_practicable/0,
-    later_than_72_hours_although_practicable/0,
-    complete/0,
-    item_a_nature_of_breach/0,
-    item_b_contact_point/0,
-    item_c_likely_consequences/0,
-    item_d_measures_taken_or_proposed/0,
-    item_e_reasons_for_delay/0,
-    start_of_hour/0,
-    duties_due/1,
-    notice_requirements_met/1,
-    notice_requirements_not_met/1,
-    missing_item/1,
-    period_end/2,
-    drafters_reading/1,
-    indeterminate/1,
-    needs_legal_review/2,
-    open_textured/2,
-    inputs_relied_on/1,
-    provenance/2,
-    input_problems/1,
-    unknown_key/1,
-    wrong_type/1,
-    duplicate_key/1
+    gg_data_protection_law_2017_s_42_breach_notification_what_if/4
 ]).
 
 :- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/kernel, [gg_data_protection_law_2017_s_42_breach_notification_input_problems/2]).
 :- use_module(gg/gg_data_protection_law_2017_s_42_breach_notification/gg_data_protection_law_2017_s_42_breach_notification, [gg_data_protection_law_2017_s_42_breach_notification_status/2]).
 
-% The result constructors: data terms with named fields, no clauses.
-:- constructors([
-    duties_due(list),
-    notice_requirements_met(how),
-    notice_requirements_not_met(failures),
-    missing_item(item),
-    period_end(day, end_hour),
-    drafters_reading(reading),
-    indeterminate(missing_keys),
-    needs_legal_review(reason, context),
-    open_textured(input, citation),
-    inputs_relied_on(pairs),
-    provenance(clause, citations),
-    input_problems(problems),
-    unknown_key(key),
-    wrong_type(key),
-    duplicate_key(key)
-]).
-
 % schema of top-level profile keys: the keys of the order's typed input contract, in its order
 gg_data_protection_law_2017_s_42_breach_notification_profile_keys([personal_data_breach_occurred, personal_data_breach, party_role, breach_unlikely_to_result_in_any_risk_to_significant_interests, breach_likely_to_pose_high_risk_to_significant_interests, appropriate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort, notification_given_in_writing, notification_made_as_soon_as_practicable, hours_from_awareness_to_notification, notification_within_72_hours_practicable, notification_describes_nature_of_breach, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_explains_reasons_for_delay]).
 
-% #16 what-if: re-evaluate with one key hypothetically overridden
+% #16 what-if: re-evaluate with one key hypothetically overridden.
+% Defined for a proper list of attribute(_, _) items; the status of the
+% hypothesis still passes through the input check first.
 gg_data_protection_law_2017_s_42_breach_notification_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
-    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    is_list(Profile),
+    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
     gg_data_protection_law_2017_s_42_breach_notification_status(Hypothesis, NewStatus).
 
-% override_attribute(Profile, Key, Value, Hypothesis): exactly one answer
-% for every term; complementary clauses on the shape of Profile.
-override_attribute(Profile, _, _, Profile) :-
-    var(Profile).
-override_attribute([], Key, Value, [attribute(Key, Value)]).
-override_attribute([Element|Elements], Key, Value, [Element|Hypothesis]) :-
-    kept_element(Element, Key),
-    override_attribute(Elements, Key, Value, Hypothesis).
-override_attribute([Element|Elements], Key, Value, Hypothesis) :-
-    overridden_element(Element, Key),
-    override_attribute(Elements, Key, Value, Hypothesis).
-override_attribute(Profile, _, _, Profile) :-
-    nonvar(Profile),
-    Profile \== [],
-    Profile \= [_|_].
-
-kept_element(Element, _) :-
-    var(Element).
-kept_element(Element, Key) :-
+% attribute_override(Elements, OverriddenKey, NewValue, Hypothesis): list
+% plumbing, no statutory condition. Keys are compared by identity (==).
+attribute_override([], OverriddenKey, NewValue, [attribute(OverriddenKey, NewValue)]).
+attribute_override([Element|Elements], OverriddenKey, NewValue, Hypothesis) :-
     nonvar(Element),
     Element = attribute(ElementKey, _),
-    ElementKey \== Key.
-kept_element(Element, _) :-
-    nonvar(Element),
-    Element \= attribute(_, _).
-
-overridden_element(Element, Key) :-
+    ElementKey == OverriddenKey,
+    attribute_override(Elements, OverriddenKey, NewValue, Hypothesis).
+attribute_override([Element|Elements], OverriddenKey, NewValue, [Element|Hypothesis]) :-
     nonvar(Element),
     Element = attribute(ElementKey, _),
-    ElementKey == Key.
+    ElementKey \== OverriddenKey,
+    attribute_override(Elements, OverriddenKey, NewValue, Hypothesis).
 
-% ---- the result vocabulary (data, exported from the package root) ------
-% Final atoms of queries (A), (B) and (C).
-none_required.
-not_a_personal_data_breach.
-complete.
-% The five duties of ss 42 and 43, in the fixed order of reading (11).
-processor_notifies_controller.
-controller_notifies_authority.
-controller_keeps_written_record.
-controller_notifies_data_subject.
-controller_publishes_notice_or_equivalent_step.
-% HOW of notice_requirements_met/1.
-within_72_hours.
-later_than_72_hours_not_practicable.
-% FAILURES of notice_requirements_not_met/1, in their fixed order.
-not_in_writing.
-not_as_soon_as_practicable.
-later_than_72_hours_although_practicable.
-% ITEM of missing_item/1, s 42(3)(a) to (e).
-item_a_nature_of_breach.
-item_b_contact_point.
-item_c_likely_consequences.
-item_d_measures_taken_or_proposed.
-item_e_reasons_for_delay.
-% READING argument of query (F).
-start_of_hour.
-
+test(what_if_a_breach_makes_the_processor_notify) :-
+    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, false), attribute(party_role, processor)], personal_data_breach, true, required).
+test(what_if_no_breach_needs_nothing) :-
+    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], personal_data_breach, false, not_required).
+test(what_if_has_one_answer) :-
+    findall(NewStatus, gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], party_role, controller, NewStatus), Statuses),
+    Statuses == [indeterminate].
+test(what_if_a_wrong_value_is_an_input_problem) :-
+    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], party_role, unsure, input_problems).
 test(the_schema_has_seventeen_keys) :-
-    gg_data_protection_law_2017_s_42_breach_notification_profile_keys(Keys),
-    length(Keys, 17).
-test(a_processor_turned_controller_needs_the_risk_fact) :-
-    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], party_role, controller, facts_missing).
-test(a_processor_keeps_its_duty_without_the_override) :-
-    gg_data_protection_law_2017_s_42_breach_notification_status([attribute(personal_data_breach, true), attribute(party_role, processor)], notification_duties_arise).
-test(no_breach_by_hypothesis_needs_no_duty) :-
-    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], personal_data_breach, false, no_notification_duty).
-test(an_added_key_is_read) :-
-    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(party_role, processor)], personal_data_breach_occurred, false, not_a_personal_data_breach).
-test(a_bad_override_value_is_rejected) :-
-    gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], party_role, banana, input_rejected).
-test(a_profile_that_is_not_a_list_is_rejected) :-
-    gg_data_protection_law_2017_s_42_breach_notification_what_if(not_a_profile, party_role, controller, input_rejected).
-test(the_what_if_has_one_answer) :-
-    findall(Status, gg_data_protection_law_2017_s_42_breach_notification_what_if([attribute(personal_data_breach, true), attribute(party_role, processor)], party_role, controller, Status), Statuses),
-    Statuses == [facts_missing].
-test(the_result_vocabulary_is_defined) :-
-    none_required,
-    not_a_personal_data_breach,
-    complete,
-    start_of_hour.
+    gg_data_protection_law_2017_s_42_breach_notification_profile_keys(ProfileKeys),
+    length(ProfileKeys, 17).
 
 :- end_module(queries).

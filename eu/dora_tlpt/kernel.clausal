@@ -2,45 +2,53 @@
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_tlpt (eligibility family).
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL.
-% Exception: the scaffold writes the order's input check
-% dora_tlpt_input_problems/2 here, exported, for the slice and the queries
-% to import:
+% PREDICATES that two or more files CALL. The package has one
+% determination slice (dora_tlpt.clausal); every statutory helper
+% (the list table, the thresholds, the completion engine, the tester
+% duty table) lives in that slice. The one exception is the order's
+% input check dora_tlpt_input_problems/2, written here by the scaffold
+% from the typed input contract and exported for the slice and the
+% queries facade to import:
 %   :- use_module(eu/dora_tlpt/kernel, [dora_tlpt_input_problems/2]).
 %
-% Source: Regulation (EU) 2022/2554 (DORA) Art 26(1) and Art 26(8), third
-% subparagraph, points (a) to (c); Commission Delegated Regulation (EU)
+% Sources: Regulation (EU) 2022/2554 (DORA) Art 26(1), Art 26(8) third
+% subparagraph, Art 27(1) to (3); Commission Delegated Regulation (EU)
 % 2025/1190 (THE TLPT RTS) Art 2(1) and (2). The input check itself
-% applies no provision: its basis is INTERFACE - THE INPUT CHECK of the
-% order, so it carries no implements/1 marker.
+% decides no statutory condition: it applies INTERFACE - THE INPUT CHECK
+% of the order.
 %
 % Atoms and data terms need NO declaration and NO import. The comment
 % block below only RECORDS the result terms so every file spells them
 % alike.
 %
-% Result terms of the one determination slice (dora_tlpt.clausal):
-%   dora_tlpt_verdict(Status, Citations)
-%     Status    -- exactly the RESULT of tlpt_duty/3:
-%                  no_tlpt_duty(Ground), Ground one of article_16_1_entity,
-%                  microenterprise, not_identified;
-%                  tlpt_required(Frequency), Frequency one of
-%                  at_least_every_three_years,
-%                  frequency_set_by_competent_authority;
-%                  indeterminate([Key]) (exactly one bare key atom);
-%                  input_problems(Problems).
-%     Citations -- a set-like list of cite(Key) terms, each key once;
-%                  [] for every status compound.
-%   The RESULT of tlpt_identification_basis/3 is one of
-%     excluded_from_tlpt(Ground), Ground article_16_1_entity or
-%     microenterprise; listed_for_tlpt(Point), Point one of point_a,
-%     point_b, point_c, point_d, point_e, point_f, point_g; the bare atom
-%     not_listed_for_tlpt; indeterminate([Key]); input_problems(Problems).
-%   Problems is [] or a list of duplicate_key(Key), wrong_type(Key) and
-%   unknown_key(Key) terms, in the order the input check below fixes.
-%   The bare atom indeterminate is never written.
-%
-% Nothing else is shared: the list table, the thresholds and the
-% completion search stay in dora_tlpt.clausal.
+% Result terms. Every query takes PROFILE (an attribute list
+% [attribute(Key, Value), ...]) and returns RESULT and CITATIONS, a list
+% of cite(Key) terms ([] for every status compound):
+%   tlpt_identification_basis/3 RESULT:
+%     excluded_from_tlpt(Ground)   Ground: article_16_1_entity | microenterprise
+%     listed_for_tlpt(Point)       Point: point_a .. point_g
+%     not_listed_for_tlpt          (atom)
+%   tlpt_duty/3 RESULT:
+%     no_tlpt_duty(Ground)         Ground: article_16_1_entity | microenterprise | not_identified
+%     tlpt_required(Frequency)     Frequency: at_least_every_three_years
+%                                  | frequency_set_by_competent_authority
+%   tlpt_tester_requirements_required/3 RESULT:
+%     required(Duties)             Duties: duty atoms in DUTY ORDER
+%   tlpt_tester_requirements_complete/3 RESULT:
+%     complete | incomplete        (atoms)
+%   tlpt_tester_requirements_outstanding/3 RESULT:
+%     none_outstanding             (atom)
+%     outstanding(Duties)          Duties: duty atoms in DUTY ORDER
+%   Status compounds (never written bare):
+%     indeterminate([Key])         exactly one missing key
+%     input_problems(Problems)     duplicate_key(Key) | wrong_type(Key) | unknown_key(Key)
+%     needs_legal_review(open_textured(Input, cite(Citation)),
+%                        [inputs_relied_on(Pairs)])
+%                                  complete and outstanding tester queries only;
+%                                  Pairs: Key-Value in root_exports order
+%   Facade verdict of the slice:
+%     dora_tlpt_verdict(Status, Citations)  Status: the RESULT of tlpt_duty/3,
+%                                           Citations: its CITATIONS
 % =====================================================================
 
 :- module(kernel, [dora_tlpt_input_problems/2]).
@@ -74,7 +82,7 @@ dora_tlpt_input_problems(Profile, Problems) :-
 
 profile_problems(false, _, [wrong_type(profile)]).
 profile_problems(true, Profile, Problems) :-
-    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, dora_entity_type, credit_institution_is_or_is_part_of_g_sii_or_o_sii, payment_transactions_total_value_eur_first_preceding_calendar_year, payment_transactions_total_value_eur_second_preceding_calendar_year, outstanding_electronic_money_eur_first_preceding_calendar_year, outstanding_electronic_money_eur_second_preceding_calendar_year, trading_venue_has_electronic_trading_system, trading_venue_has_highest_national_turnover_share_in_both_preceding_years, trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years, insurance_undertaking_activities, gross_written_premium_eur, technical_provisions_eur, total_assets_share_of_member_state_insurance_sector_basis_points, identified_by_tlpt_authority_as_required_to_perform_tlpt, tlpt_frequency_changed_by_competent_authority],
+    Keys = [financial_entity_is_article_16_1_entity, financial_entity_is_microenterprise, dora_entity_type, credit_institution_is_or_is_part_of_g_sii_or_o_sii, payment_transactions_total_value_eur_first_preceding_calendar_year, payment_transactions_total_value_eur_second_preceding_calendar_year, outstanding_electronic_money_eur_first_preceding_calendar_year, outstanding_electronic_money_eur_second_preceding_calendar_year, trading_venue_has_electronic_trading_system, trading_venue_has_highest_national_turnover_share_in_both_preceding_years, trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years, insurance_undertaking_activities, gross_written_premium_eur, technical_provisions_eur, total_assets_share_of_member_state_insurance_sector_basis_points, identified_by_tlpt_authority_as_required_to_perform_tlpt, tlpt_frequency_changed_by_competent_authority, tlpt_tester_kind, testers_are_of_highest_suitability_and_reputability, testers_possess_capabilities_and_demonstrate_specific_expertise, testers_are_certified_by_accreditation_body_in_member_state, testers_adhere_to_formal_codes_of_conduct_or_ethical_frameworks, testers_provided_independent_assurance_or_audit_report, testers_are_duly_and_fully_covered_by_professional_indemnity_insurances, use_of_internal_testers_approved_by_authority, competent_authority_verified_resources_and_avoidance_of_conflicts_of_interest, threat_intelligence_provider_is_external_to_financial_entity, contracts_with_external_testers_require_sound_management_of_tlpt_results, contracts_with_external_testers_require_that_processing_of_tlpt_results_creates_no_risks],
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
@@ -96,6 +104,18 @@ key_type(technical_provisions_eur, non_negative_integer).
 key_type(total_assets_share_of_member_state_insurance_sector_basis_points, non_negative_integer).
 key_type(identified_by_tlpt_authority_as_required_to_perform_tlpt, boolean).
 key_type(tlpt_frequency_changed_by_competent_authority, boolean).
+key_type(tlpt_tester_kind, enum([external_testers, internal_testers])).
+key_type(testers_are_of_highest_suitability_and_reputability, judgement).
+key_type(testers_possess_capabilities_and_demonstrate_specific_expertise, judgement).
+key_type(testers_are_certified_by_accreditation_body_in_member_state, boolean).
+key_type(testers_adhere_to_formal_codes_of_conduct_or_ethical_frameworks, boolean).
+key_type(testers_provided_independent_assurance_or_audit_report, boolean).
+key_type(testers_are_duly_and_fully_covered_by_professional_indemnity_insurances, judgement).
+key_type(use_of_internal_testers_approved_by_authority, boolean).
+key_type(competent_authority_verified_resources_and_avoidance_of_conflicts_of_interest, boolean).
+key_type(threat_intelligence_provider_is_external_to_financial_entity, boolean).
+key_type(contracts_with_external_testers_require_sound_management_of_tlpt_results, judgement).
+key_type(contracts_with_external_testers_require_that_processing_of_tlpt_results_creates_no_risks, judgement).
 
 % attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
 % items, whatever each Key is; false for anything else, an unbound Term or item included.
@@ -198,17 +218,33 @@ ground_value_in_type_t([], Type, Value, T) :-
     in_type_t(Type, Value, T).
 
 % in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
 in_type_t(boolean, Value, T) :-
     memberd_t(Value, [true, false], T).
 
 in_type_t(enum(Values), Value, T) :-
     memberd_t(Value, Values, T).
 
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
 in_type_t(non_negative_integer, Value, T) :-
     non_negative_integer_t(Value, T).
 
 truth_and(true, T, T).
 truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
 
 % integer_t(Value, T): for a ground Value, T is true when it is an integer and false when it is a
 % float, an atom or a compound term.
@@ -232,5 +268,38 @@ not_below_zero_t(true, Value, true) :-
     Value >= 0.
 not_below_zero_t(true, Value, false) :-
     Value < 0.
+
+% ---- tests of the input check -----------------------------------
+test(an_empty_profile_has_no_problem) :-
+    dora_tlpt_input_problems([], Problems),
+    Problems == [].
+test(a_well_formed_profile_has_no_problem) :-
+    dora_tlpt_input_problems([attribute(dora_entity_type, credit_institution), attribute(gross_written_premium_eur, 1500000001), attribute(testers_are_of_highest_suitability_and_reputability, unsure)], Problems),
+    Problems == [].
+test(a_float_figure_is_wrong_type) :-
+    FloatPremium is float(1500000000),
+    dora_tlpt_input_problems([attribute(gross_written_premium_eur, FloatPremium)], Problems),
+    Problems == [wrong_type(gross_written_premium_eur)].
+test(a_negative_figure_is_wrong_type) :-
+    dora_tlpt_input_problems([attribute(technical_provisions_eur, -1)], Problems),
+    Problems == [wrong_type(technical_provisions_eur)].
+test(unsure_for_a_crisp_key_is_wrong_type) :-
+    dora_tlpt_input_problems([attribute(financial_entity_is_microenterprise, unsure)], Problems),
+    Problems == [wrong_type(financial_entity_is_microenterprise)].
+test(a_duplicate_key_is_named_once_and_never_wrong_type) :-
+    dora_tlpt_input_problems([attribute(tlpt_tester_kind, external_testers), attribute(tlpt_tester_kind, bad_value)], Problems),
+    Problems == [duplicate_key(tlpt_tester_kind)].
+test(unknown_keys_come_after_typed_problems) :-
+    dora_tlpt_input_problems([attribute(foreign_key, 1), attribute(dora_entity_type, bank)], Problems),
+    Problems == [wrong_type(dora_entity_type), unknown_key(foreign_key)].
+test(a_term_that_is_not_a_list_is_wrong_type_profile) :-
+    dora_tlpt_input_problems(profile_term, Problems),
+    Problems == [wrong_type(profile)].
+test(a_partial_list_is_wrong_type_profile) :-
+    dora_tlpt_input_problems([attribute(dora_entity_type, trading_venue)|_], Problems),
+    Problems == [wrong_type(profile)].
+test(the_input_check_has_one_solution) :-
+    findall(Problems, dora_tlpt_input_problems([attribute(foreign_key, 1)], Problems), Solutions),
+    Solutions == [[unknown_key(foreign_key)]].
 
 :- end_module(kernel).

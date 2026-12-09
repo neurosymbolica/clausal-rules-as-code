@@ -1,0 +1,41 @@
+% SPDX-License-Identifier: EUPL-1.2
+:- module(m__eu_dora_ctpp_information_to_lead_overseer_fixtures, [dora_ctpp_information_to_lead_overseer_subject/1, dora_ctpp_information_to_lead_overseer_profile_for/2, dora_ctpp_information_to_lead_overseer_assess/2]).
+:- use_module(library(lists)).
+:- use_module(library(iso_ext)).
+:- use_module(library(between)).
+:- use_module(library(dif)).
+:- use_module(m__eu_dora_ctpp_information_to_lead_overseer_dora_ctpp_information_to_lead_overseer, [decide_dora_ctpp_information_to_lead_overseer/2]).
+
+dora_ctpp_information_to_lead_overseer_subject(template_all_met).
+dora_ctpp_information_to_lead_overseer_subject(template_off_annex).
+dora_ctpp_information_to_lead_overseer_subject(remediation_all_met).
+dora_ctpp_information_to_lead_overseer_subject(remediation_timeline_missing).
+dora_ctpp_information_to_lead_overseer_subject(request_language_unsure).
+dora_ctpp_information_to_lead_overseer_subject(request_language_true).
+dora_ctpp_information_to_lead_overseer_subject(final_channel_false_language_unsure).
+dora_ctpp_information_to_lead_overseer_subject(final_channel_true_language_unsure).
+dora_ctpp_information_to_lead_overseer_subject(interim_absent_before_unsure).
+dora_ctpp_information_to_lead_overseer_subject(interim_channel_given_unsure).
+dora_ctpp_information_to_lead_overseer_subject(application_no_duty).
+dora_ctpp_information_to_lead_overseer_subject(application_bad_profile).
+dora_ctpp_information_to_lead_overseer_subject(template_bad_profile).
+dora_ctpp_information_to_lead_overseer_subject(template_irrelevant_group_key).
+
+dora_ctpp_information_to_lead_overseer_profile_for(template_all_met, submission(subcontracting_template, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(template_off_annex, submission(subcontracting_template, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, false)])).
+dora_ctpp_information_to_lead_overseer_profile_for(remediation_all_met, submission(remediation_plan_report, [attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(consistent_with_timeline_set_by_lead_overseer, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(remediation_timeline_missing, submission(remediation_plan_report, [attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(request_language_unsure, submission(information_on_request, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, unsure)])).
+dora_ctpp_information_to_lead_overseer_profile_for(request_language_true, submission(information_on_request, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(final_channel_false_language_unsure, submission(final_report, [attribute(provided_through_channel_indicated_in_request, false), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, unsure)])).
+dora_ctpp_information_to_lead_overseer_profile_for(final_channel_true_language_unsure, submission(final_report, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, unsure)])).
+dora_ctpp_information_to_lead_overseer_profile_for(interim_absent_before_unsure, submission(interim_progress_report, [attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, unsure), attribute(in_language_customary_in_international_finance, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(interim_channel_given_unsure, submission(interim_progress_report, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, unsure), attribute(in_language_customary_in_international_finance, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(application_no_duty, submission(designation_application, [attribute(provider_belongs_to_a_group, true), attribute(provided_through_channel_indicated_in_request, false)])).
+dora_ctpp_information_to_lead_overseer_profile_for(application_bad_profile, submission(designation_application, [attribute(provider_belongs_to_a_group, true), attribute(provided_through_channel_indicated_in_request, unsure)])).
+dora_ctpp_information_to_lead_overseer_profile_for(template_bad_profile, submission(subcontracting_template, [attribute(provider_belongs_to_a_group, unsure), attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, true)])).
+dora_ctpp_information_to_lead_overseer_profile_for(template_irrelevant_group_key, submission(subcontracting_template, [attribute(provider_belongs_to_a_group, false), attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, true)])).
+
+dora_ctpp_information_to_lead_overseer_assess(Subject, Result) :-
+    dora_ctpp_information_to_lead_overseer_profile_for(Subject, Request),
+    decide_dora_ctpp_information_to_lead_overseer(Request, Result).

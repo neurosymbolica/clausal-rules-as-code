@@ -1,68 +1,76 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for eu/dora_incident_report_content (deontic family).
-% Source: Commission Implementing Regulation (EU) 2025/302 (CELEX 32025R0302,
-% original OJ text; no consolidated version pinned), Articles 1 to 8 with
-% Annexes I to IV: the standard forms, templates and procedures for reporting
-% major ICT-related incidents (Art 19(4) of Regulation (EU) 2022/2554, DORA)
-% and for notifying significant cyber threats (Art 19(2) DORA).
 %
-% DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This domain has ONE
-% determination slice (dora_incident_report_content.clausal), so the only
-% shared predicate is the order's input check,
-% dora_incident_report_content_input_problems/2, which the scaffold writes
-% here from the typed input contract (input_contract.types.profile:
-% attribute_list) and which the slice and the queries layer import:
-%   :- use_module(eu/dora_incident_report_content/kernel,
-%                 [dora_incident_report_content_input_problems/2]).
-% Nothing statutory lives here: THE FIELD TABLE, the limbs and every
-% value fact belong to the slice.
+% Source: Commission Implementing Regulation (EU) 2025/302 (CELEX 32025R0302,
+% original OJ text), Articles 1 to 8 with Annexes I to IV, and Commission
+% Delegated Regulation (EU) 2025/301 (CELEX 32025R0301, original OJ text),
+% Articles 1 to 4 and 6. The input check below types the PROFILE that the
+% profile queries of the order read (INTERFACE - THE INPUT CHECK).
+%
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> dora_incident_report_content
+%          -> queries -> fixtures -> package facade
+% This domain has ONE determination slice (dora_incident_report_content.clausal).
+% So nothing is shared here except the input check, which that slice and the
+% facade both call. The field table, the information table, the referral
+% rows and every helper stay in the slice, the one file that calls them.
 %
 % Atoms and data terms need NO declaration and NO import. The comment block
-% below only RECORDS the result terms so every file spells them alike.
+% below only RECORDS the result terms, so every file spells them alike. Each
+% atom is spelled exactly as the order pins it: an atom spelled differently
+% is a DIFFERENT atom, and nothing will warn you.
 %
-% RESULT TERMS (built by the slice; every public query yields ONE solution,
-% RESULT then CITATIONS, CITATIONS a flat list of cite(Key) terms, [] for
-% every status compound):
-%   final atoms of incident_field_requirement/5:
-%     required | may_complete_where_information_held | not_required
-%     | not_named_for_reclassification
-%   final atoms of report_field_type/3 (the twelve field type atoms):
-%     alphanumeric | choice_single | choice_multiple
-%     | choice_multiple_iso_3166_country_codes | choice_iso_4217_currency_code
-%     | lei_code | iso_8601_utc_date_time | boolean_yes_or_no
-%     | numerical_integer | percentage | monetary | duration_days_hours_minutes
-%   duties(Duties): Duties a proper list of duty atoms in the fixed order
-%     use_annex_i_template, complete_required_fields,
-%     complete_reclassification_fields, ensure_complete_and_accurate,
-%     provide_estimated_values, update_previously_provided_information,
-%     follow_annex_ii_glossary, submit_individual_report_on_request
-%     (incident_report_duties/4), or exactly
-%     [use_annex_iii_template, follow_annex_iv_glossary,
-%      ensure_complete_and_accurate] (cyber_threat_notification_duties/3).
-%   notify_reclassification(Fields): Fields = [incident_field_1_1, incident_field_2_10].
-%   inform_of_outsourcing(Items): Items = [third_party_name,
-%     third_party_contact_details, third_party_identification_code].
-%   other final atoms: may_combine | may_not_combine | provide_in_aggregated_form
-%     | no_aggregation_duty | use_secure_electronic_channel
-%     | inform_through_other_agreed_secure_means
-%     | resubmit_through_secure_electronic_channel
-%     | no_reclassification_notification | inform_of_end_of_outsourcing
-%     | no_outsourcing_notification | may_aggregate | may_not_aggregate
-%     | no_cyber_threat_template_duty
-%   STATUS COMPOUNDS (never final, CITATIONS []):
-%     indeterminate([Key])            -- exactly one bare missing key atom;
-%                                        the bare atom indeterminate is never written
-%     needs_legal_review(open_textured(Key, cite(CitationKey)),
-%                        [inputs_relied_on(Pairs)])
-%                                     -- Pairs a list of Key-Value in root_exports order
-%     input_problems(Problems)        -- Problems from the check below, followed by
-%                                        the query's argument problems
-%                                        (wrong_type(report_type), wrong_type(incident_field),
-%                                        wrong_type(cyber_threat_field), wrong_type(report_field))
-%   Facade verdict of the slice:
-%     dora_incident_report_content_verdict(Result, Citations)
+% RESULT TERMS built by the slice (each query yields exactly ONE solution,
+% RESULT then CITATIONS; CITATIONS is a flat list of cite(Key), [] for a status):
+%   incident_field_requirement(Profile, ReportType, IncidentField, Result, Citations)
+%     Result: required | may_complete_where_information_held | not_required
+%             | not_named_for_reclassification | a status compound.
+%   report_field_type(ReportField, Result, Citations)
+%     Result: alphanumeric | choice_single | choice_multiple
+%             | choice_multiple_iso_3166_country_codes | choice_iso_4217_currency_code
+%             | lei_code | iso_8601_utc_date_time | boolean_yes_or_no
+%             | numerical_integer | percentage | monetary
+%             | duration_days_hours_minutes | input_problems(Problems).
+%   incident_report_duties(Profile, ReportType, Result, Citations)
+%     Result: duties(Duties), Duties in this scored order: use_annex_i_template,
+%             complete_required_fields, complete_reclassification_fields,
+%             ensure_complete_and_accurate, provide_estimated_values,
+%             update_previously_provided_information, follow_annex_ii_glossary,
+%             submit_individual_report_on_request; or a status compound.
+%   joint_submission_status/3:          may_combine | may_not_combine
+%   recurring_incidents_status/3:       provide_in_aggregated_form | no_aggregation_duty
+%   secure_channel_status/3:            use_secure_electronic_channel
+%                                       | inform_through_other_agreed_secure_means
+%                                       | resubmit_through_secure_electronic_channel
+%   reclassification_status/3:          notify_reclassification([incident_field_1_1, incident_field_2_10])
+%                                       | no_reclassification_notification
+%   outsourcing_notification_status/3:  inform_of_outsourcing([third_party_name,
+%                                         third_party_contact_details,
+%                                         third_party_identification_code])
+%                                       | inform_of_end_of_outsourcing
+%                                       | no_outsourcing_notification
+%   aggregated_reporting_status/3:      may_aggregate | may_not_aggregate
+%   cyber_threat_notification_duties/3: duties([use_annex_iii_template,
+%                                         follow_annex_iv_glossary,
+%                                         ensure_complete_and_accurate])
+%                                       | no_cyber_threat_template_duty
+%   cyber_threat_field_requirement/4:   required | not_required
+%   report_information_requirement/4:   required | required_where_applicable
+%                                       | required_where_available
+%                                       | not_named_for_this_document
+%   report_information_items/3:         minimum_items(List) | items(List),
+%                                       List of item(InformationItem, Qualifier)
+% STATUS COMPOUNDS (never written as bare atoms):
+%   indeterminate([Key])                         the one first missing key
+%   needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                      [inputs_relied_on(Pairs)]) Pairs of Key-Value, root_exports order
+%   input_problems(Problems)                     Problems of duplicate_key/1,
+%                                                wrong_type/1, unknown_key/1
+% FACADE VERDICT (the slice's summary over the seven profile-only queries):
+%   dora_incident_report_content_verdict(Status, Citations)
+%     Status: profile_rejected | facts_missing | referred_to_lawyer
+%             | obligations_determined; Citations a list of cite(Key).
 % =====================================================================
 
 :- module(kernel, [dora_incident_report_content_input_problems/2]).
@@ -284,5 +292,23 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+% ---- tests of the input check ------------------------------------
+test(an_empty_profile_has_no_problem) :-
+    dora_incident_report_content_input_problems([], []).
+test(a_non_list_is_not_a_profile) :-
+    dora_incident_report_content_input_problems(profile_term, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_incident_report_content_input_problems(_, [wrong_type(profile)]).
+test(an_unsure_fact_is_wrong_type) :-
+    dora_incident_report_content_input_problems([attribute(time_limits_met, unsure)], [wrong_type(time_limits_met)]).
+test(an_unsure_judgement_is_accepted) :-
+    dora_incident_report_content_input_problems([attribute(data_losses_threshold_met, unsure)], []).
+test(an_unsure_judgement_is_not_wrong_type, fail) :-
+    dora_incident_report_content_input_problems([attribute(data_losses_threshold_met, unsure)], [wrong_type(data_losses_threshold_met)]).
+test(a_duplicate_comes_before_an_unknown_key) :-
+    dora_incident_report_content_input_problems([attribute(unlisted_key, 1), attribute(time_limits_met, true), attribute(time_limits_met, maybe)], [duplicate_key(time_limits_met), unknown_key(unlisted_key)]).
+test(an_unbound_value_is_wrong_type) :-
+    dora_incident_report_content_input_problems([attribute(outsourcing_ended, _)], [wrong_type(outsourcing_ended)]).
 
 :- end_module(kernel).

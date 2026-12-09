@@ -1,0 +1,248 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for eu/dora_ctpp_information_to_lead_overseer (deontic family).
+% DAG root of the determination-slices layout:
+%   kernel -> citations -> parameters -> dora_ctpp_information_to_lead_overseer
+%          -> queries -> fixtures -> package facade
+%
+% Source: Commission Delegated Regulation (EU) 2025/295 (32025R0295, the
+% original OJ text as published), Articles 1 to 5 and the Annex: Art 1(2)
+% (provider_belongs_to_a_group), Art 4(1), Art 4(2)(a), Art 4(2)(b),
+% Art 4(3), Art 3(1) second sentence and Art 5 (the seven submission keys).
+% Every reading is the drafter's reading, not a lawyer's (NOTES.md S3).
+%
+% WHAT LIVES HERE. Only the order's input check
+% dora_ctpp_information_to_lead_overseer_input_problems/2, written by the
+% scaffold from the typed input contract (input_contract.types.profile:
+% attribute_list) and exported for the slice, the queries module and the
+% facade to import. The domain has ONE determination slice
+% (dora_ctpp_information_to_lead_overseer.clausal), and every statutory
+% table (documents, content cells, Annex categories, duties, referral rows)
+% lives in that slice. Nothing single-caller lives here.
+%
+% Atoms and data terms need NO declaration and NO import. This block only
+% RECORDS the result terms so every file spells them alike.
+%
+% RESULT TERMS (each query yields exactly ONE solution; RESULT is one atom,
+% one result compound or one status compound, never wrapped in a list):
+%   document_content_requirement(Document, ContentItem, Result, Citations)
+%     Result: required | required_where_applicable | required_where_available
+%             | required_on_request | not_named_for_this_document
+%             | input_problems(Problems)
+%   document_content_items(Document, Result, Citations)
+%     Result: items(List) | minimum_items(List) (information_on_request only)
+%             | input_problems(Problems)
+%     List holds item(ContentItem, Qualifier) terms in ITEM ORDER, Qualifier
+%     one of required, required_where_applicable, required_where_available,
+%     required_on_request.
+%   template_information_category(ContentItem, Result, Citations)
+%     Result: category(Category) | not_a_template_item | input_problems(Problems)
+%     Category: general_information | overview_of_subcontracting_arrangements
+%       | subcontractors_information
+%       | description_of_services_provided_by_subcontractors
+%       | subcontracting_governance_and_oversight | risk_management_and_compliance
+%       | business_continuity_and_contingency_planning | reporting
+%       | remediation_and_incident_management | certifications_and_audits
+%   application_information_scope(Profile, Result, Citations)
+%     Result: ict_services_of_the_group_as_a_whole | ict_services_of_the_provider
+%             | indeterminate([provider_belongs_to_a_group]) | input_problems(Problems)
+%   submission_duties(Document, Result, Citations)
+%     Result: duties(List) | no_submission_duty_in_this_regulation
+%             | input_problems(Problems)
+%     List holds duty atoms in DUTY ORDER:
+%       use_dedicated_secure_electronic_channel_indicated_in_request,
+%       use_form_set_out_by_lead_overseer,
+%       follow_structure_indicated_in_information_request,
+%       clearly_locate_relevant_information,
+%       use_language_customary_in_international_finance,
+%       be_consistent_with_timeline_set_by_lead_overseer, use_annex_template
+%   submission_compliance(Document, Profile, Result, Citations)
+%     Result: compliant | not_compliant | no_submission_duty_in_this_regulation
+%             | indeterminate([Key])
+%             | needs_legal_review(open_textured(Key, cite(CitationKey)),
+%                                  [inputs_relied_on(Pairs)])
+%             | input_problems(Problems)
+%     Pairs: Key-Value terms of the document's keys, in KEY ORDER.
+%   Citations: a flat list of cite(Key) terms, [] for every status compound.
+%   Problems: duplicate_key(Key), wrong_type(Key), unknown_key(Key) terms.
+%
+% Slice verdict term (the scaffold facade):
+%   dora_ctpp_information_to_lead_overseer_verdict(Status, Citations)
+%   Status holds the Result of submission_compliance/4; Citations its list.
+% =====================================================================
+
+:- module(kernel, [dora_ctpp_information_to_lead_overseer_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% dora_ctpp_information_to_lead_overseer_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+dora_ctpp_information_to_lead_overseer_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [provider_belongs_to_a_group, provided_through_channel_indicated_in_request, provided_in_form_set_out_by_lead_overseer, follows_structure_indicated_in_request, relevant_information_clearly_located, in_language_customary_in_international_finance, consistent_with_timeline_set_by_lead_overseer, provided_according_to_annex_template],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(provider_belongs_to_a_group, fact).
+key_type(provided_through_channel_indicated_in_request, fact).
+key_type(provided_in_form_set_out_by_lead_overseer, fact).
+key_type(follows_structure_indicated_in_request, fact).
+key_type(relevant_information_clearly_located, judgement).
+key_type(in_language_customary_in_international_finance, judgement).
+key_type(consistent_with_timeline_set_by_lead_overseer, fact).
+key_type(provided_according_to_annex_template, fact).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(fact, Value, T) :-
+    in_type_t(boolean, Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).

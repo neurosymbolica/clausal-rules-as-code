@@ -63,30 +63,29 @@ attribute_list_t(Term, false) :-
 
 attribute_t(Element, false) :-
     var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(Key, _),
+    var(Key).
 attribute_t(Element, T) :-
     nonvar(Element),
     Element = attribute(Key, _),
-    key_shape_t(Key, T).
-attribute_t(Element, false) :-
-    nonvar(Element),
-    Element \= attribute(_, _).
-
-key_shape_t(Key, true) :-
-    var(Key).
-key_shape_t(Key, T) :-
     nonvar(Key),
     term_variables(Key, Variables),
     no_variables_t(Variables, T).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
 
 no_variables_t([], true).
 no_variables_t([_|_], false).
 
 identical_member_t(_, [], false).
-identical_member_t(Term, [Item|_], true) :-
-    Term == Item.
-identical_member_t(Term, [Item|Items], T) :-
-    Term \== Item,
-    identical_member_t(Term, Items, T).
+identical_member_t(Item, [Element|_], true) :-
+    Item == Element.
+identical_member_t(Item, [Element|Elements], T) :-
+    Item \== Element,
+    identical_member_t(Item, Elements, T).
 
 unknown_keys([], _, []).
 unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
@@ -167,39 +166,76 @@ truth_or(true, _, true).
 truth_or(false, T, T).
 
 contradiction_problems(Profile, Problems) :-
-    contradiction_t(Profile, breach_unlikely_to_result_in_risk, true, breach_likely_to_result_in_high_risk, true, RiskContradiction),
-    contradiction_t(Profile, delay_justified_by_reasons, true, notification_accompanied_by_reasons_for_delay, false, ReasonsContradiction),
-    add_contradiction(ReasonsContradiction, [delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay], [], LaterProblems),
-    add_contradiction(RiskContradiction, [breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk], LaterProblems, Problems).
+    pair_problems(Profile, breach_unlikely_to_result_in_risk, true, breach_likely_to_result_in_high_risk, true, RiskProblems),
+    pair_problems(Profile, delay_justified_by_reasons, true, notification_accompanied_by_reasons_for_delay, false, ReasonsProblems),
+    append(RiskProblems, ReasonsProblems, Problems).
 
-add_contradiction(false, _, Problems, Problems).
-add_contradiction(true, Keys, Problems, [contradictory_inputs(Keys)|Problems]).
+pair_problems(Profile, FirstKey, FirstValue, SecondKey, SecondValue, Problems) :-
+    single_value_t(Profile, FirstKey, FirstValue, FirstHolds),
+    single_value_t(Profile, SecondKey, SecondValue, SecondHolds),
+    truth_and(FirstHolds, SecondHolds, BothHold),
+    name_contradiction(BothHold, FirstKey, SecondKey, Problems).
 
-contradiction_t(Profile, FirstKey, FirstValue, SecondKey, SecondValue, T) :-
-    single_value_is_t(Profile, FirstKey, FirstValue, FirstHolds),
-    single_value_is_t(Profile, SecondKey, SecondValue, SecondHolds),
-    truth_and(FirstHolds, SecondHolds, T).
+name_contradiction(true, FirstKey, SecondKey, [contradictory_inputs([FirstKey, SecondKey])]).
+name_contradiction(false, _, _, []).
 
-single_value_is_t(Profile, Key, Wanted, T) :-
+single_value_t(Profile, Key, Wanted, T) :-
     key_occurrences(Profile, Key, Occurrences),
-    occurrence_value_is_t(Occurrences, Profile, Key, Wanted, T).
+    occurrence_value_t(Occurrences, Profile, Key, Wanted, T).
 
-occurrence_value_is_t(none, _, _, _, false).
-occurrence_value_is_t(many, _, _, _, false).
-occurrence_value_is_t(one, Profile, Key, Wanted, T) :-
-    values_identical_t(Profile, Key, Wanted, T).
+occurrence_value_t(none, _, _, _, false).
+occurrence_value_t(many, _, _, _, false).
+occurrence_value_t(one, Profile, Key, Wanted, T) :-
+    single_key_value(Profile, Key, Value),
+    identical_t(Value, Wanted, T).
 
-values_identical_t([], _, _, true).
-values_identical_t([attribute(ElementKey, Value)|Elements], Key, Wanted, T) :-
-    ElementKey == Key,
-    identical_t(Value, Wanted, ValueIdentical),
-    values_identical_t(Elements, Key, Wanted, RestIdentical),
-    truth_and(ValueIdentical, RestIdentical, T).
-values_identical_t([attribute(ElementKey, _)|Elements], Key, Wanted, T) :-
+single_key_value([attribute(ElementKey, Value)|_], Key, Value) :-
+    ElementKey == Key.
+single_key_value([attribute(ElementKey, _)|Elements], Key, Value) :-
     ElementKey \== Key,
-    values_identical_t(Elements, Key, Wanted, T).
+    single_key_value(Elements, Key, Value).
 
 identical_t(Value, Wanted, true) :-
     Value == Wanted.
 identical_t(Value, Wanted, false) :-
     Value \== Wanted.
+
+test(an_empty_profile_has_no_problem) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([], Problems),
+    Problems == [].
+test(a_well_formed_profile_has_no_problem) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(party_role, controller)], Problems),
+    Problems == [].
+test(the_risk_pair_is_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_likely_to_result_in_high_risk, true)], Problems),
+    Problems == [contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])].
+test(the_reasons_pair_is_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(notification_accompanied_by_reasons_for_delay, false), attribute(delay_justified_by_reasons, true)], Problems),
+    Problems == [contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])].
+test(an_unsure_judgement_is_not_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, unsure), attribute(breach_likely_to_result_in_high_risk, true)], Problems),
+    Problems == [].
+test(a_duplicated_key_is_neither_wrong_type_nor_contradictory) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(breach_unlikely_to_result_in_risk, true), attribute(breach_unlikely_to_result_in_risk, banana), attribute(breach_likely_to_result_in_high_risk, true)], Problems),
+    Problems == [duplicate_key(breach_unlikely_to_result_in_risk)].
+test(an_unbound_value_is_wrong_type) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, _)], Problems),
+    Problems == [wrong_type(party_role)].
+test(an_unbound_key_is_an_unknown_key_as_given) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(Key, anything)], Problems),
+    Problems = [unknown_key(Named)],
+    Named == Key.
+test(two_different_unbound_keys_are_two_unknown_keys) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(FirstKey, one), attribute(SecondKey, two), attribute(FirstKey, three)], Problems),
+    Problems = [unknown_key(FirstNamed), unknown_key(SecondNamed)],
+    FirstNamed == FirstKey,
+    SecondNamed == SecondKey.
+test(a_compound_key_holding_a_variable_is_not_an_attribute_list) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(compound_key(_), true)], Problems),
+    Problems == [wrong_type(profile)].
+test(a_partial_list_is_not_an_attribute_list) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, controller)|_], Problems),
+    Problems == [wrong_type(profile)].
+test(an_unknown_key_value_is_never_checked) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(colour, _)], Problems),
+    Problems == [unknown_key(colour)].

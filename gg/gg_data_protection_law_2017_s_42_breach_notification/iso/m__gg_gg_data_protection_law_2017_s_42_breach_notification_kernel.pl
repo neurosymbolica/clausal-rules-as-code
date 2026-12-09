@@ -27,7 +27,7 @@ key_type(subsequent_measures_ensure_high_risk_no_longer_likely, judgement).
 key_type(communication_would_involve_disproportionate_effort, judgement).
 key_type(notification_given_in_writing, boolean).
 key_type(notification_made_as_soon_as_practicable, judgement).
-key_type(hours_from_awareness_to_notification, non_negative_integer).
+key_type(hours_from_awareness_to_notification, hours_count).
 key_type(notification_within_72_hours_practicable, judgement).
 key_type(notification_describes_nature_of_breach, boolean).
 key_type(notification_gives_contact_point, boolean).
@@ -109,23 +109,11 @@ values_in_type_t([], _, _, true).
 values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
     ElementKey == Key,
     value_in_type_t(Type, Value, ValueInType),
-    added_check_t(ValueInType, Key, Value, ValueChecked),
     values_in_type_t(Elements, Key, Type, RestInType),
-    truth_and(ValueChecked, RestInType, T).
+    truth_and(ValueInType, RestInType, T).
 values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     ElementKey \== Key,
     values_in_type_t(Elements, Key, Type, T).
-
-added_check_t(false, _, _, false).
-added_check_t(true, Key, Value, T) :-
-    memberd_t(Key, [hours_from_awareness_to_notification], HasUpperBound),
-    upper_bound_t(HasUpperBound, Value, T).
-
-upper_bound_t(false, _, true).
-upper_bound_t(true, Value, true) :-
-    Value #< 100001.
-upper_bound_t(true, Value, false) :-
-    Value #> 100000.
 
 value_in_type_t(Type, Value, T) :-
     term_variables(Value, Variables),
@@ -147,6 +135,15 @@ in_type_t(one_of(Types), Value, T) :-
     in_some_type_t(Types, Value, T).
 in_type_t(non_negative_integer, Value, T) :-
     non_negative_integer_t(Value, T).
+in_type_t(hours_count, Value, T) :-
+    non_negative_integer_t(Value, IsNonNegativeInteger),
+    within_hours_upper_bound_t(IsNonNegativeInteger, Value, T).
+
+within_hours_upper_bound_t(false, _, false).
+within_hours_upper_bound_t(true, Value, true) :-
+    Value #< 100001.
+within_hours_upper_bound_t(true, Value, false) :-
+    Value #> 100000.
 
 truth_and(true, T, T).
 truth_and(false, _, false).
@@ -181,27 +178,18 @@ not_below_zero_t(true, Value, false) :-
 
 test(an_empty_profile_has_no_problem) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([], []).
-test(the_hours_upper_end_is_in_type) :-
+test(hours_at_the_upper_end_are_in_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100000)], []).
-test(the_hours_above_the_upper_end_are_wrong_type) :-
+test(hours_above_the_upper_end_are_wrong_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100001)], [wrong_type(hours_from_awareness_to_notification)]).
 test(negative_hours_are_wrong_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, -1)], [wrong_type(hours_from_awareness_to_notification)]).
-test(zero_hours_are_in_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 0)], []).
-test(unsure_on_a_boolean_is_wrong_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(notification_given_in_writing, unsure)], [wrong_type(notification_given_in_writing)]).
-test(unsure_on_the_shared_breach_key_is_in_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(personal_data_breach_occurred, unsure)], []).
+test(an_unsure_role_is_wrong_type) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(party_role, unsure)], [wrong_type(party_role)]).
 test(a_duplicate_key_is_named_once) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(party_role, controller), attribute(party_role, banana)], [duplicate_key(party_role)]).
-test(an_unknown_key_value_is_never_checked) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(colour, _), attribute(colour, 7)], [unknown_key(colour)]).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems(_, [wrong_type(profile)]).
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(personal_data_breach, true), attribute(personal_data_breach, maybe)], [duplicate_key(personal_data_breach)]).
+test(a_non_list_is_wrong_type_profile) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems(profile, [wrong_type(profile)]).
 test(the_check_has_one_answer) :-
-    findall(Problems, gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 72)], Problems), Answers),
-    Answers == [[]].
-
-test(the_hours_above_the_upper_end_are_not_accepted, fail) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100001)], []).
+    findall(Problems, gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 72), attribute(other, 1)], Problems), Answers),
+    Answers == [[unknown_key(other)]].

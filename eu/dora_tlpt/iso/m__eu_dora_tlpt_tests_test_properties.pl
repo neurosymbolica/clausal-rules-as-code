@@ -5,112 +5,114 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__eu_dora_tlpt_dora_tlpt, [decide_dora_tlpt/2, dora_tlpt_checklist/2, tlpt_identification_basis/3, tlpt_duty/3]).
-:- use_module(m__eu_dora_tlpt_kernel, [dora_tlpt_input_problems/2]).
+:- use_module(m__eu_dora_tlpt_dora_tlpt, [decide_dora_tlpt/2, tlpt_identification_basis/3, tlpt_duty/3, tlpt_tester_requirements_required/3, tlpt_tester_requirements_complete/3, tlpt_tester_requirements_outstanding/3]).
 :- use_module(m__eu_dora_tlpt_fixtures, [dora_tlpt_subject/1, dora_tlpt_profile_for/2]).
+
+query_name(tlpt_identification_basis).
+query_name(tlpt_duty).
+query_name(tlpt_tester_requirements_required).
+query_name(tlpt_tester_requirements_complete).
+query_name(tlpt_tester_requirements_outstanding).
 
 subject_classifies(Subject) :-
     dora_tlpt_subject(Subject),
     dora_tlpt_profile_for(Subject, Profile),
     decide_dora_tlpt(Profile, _Verdict).
 
-identification_answer_count(Subject, AnswerCount) :-
+solution_count(Query, Subject, Count) :-
     dora_tlpt_profile_for(Subject, Profile),
-    findall(Result - Citations, tlpt_identification_basis(Profile, Result, Citations), Answers),
-    length(Answers, AnswerCount).
+    findall(Result - Citations, call(Query, Profile, Result, Citations), Solutions),
+    length(Solutions, Count).
 
-duty_answer_count(Subject, AnswerCount) :-
+subject_answer(Subject, Query, Result, Citations) :-
+    dora_tlpt_subject(Subject),
     dora_tlpt_profile_for(Subject, Profile),
-    findall(Result - Citations, tlpt_duty(Profile, Result, Citations), Answers),
-    length(Answers, AnswerCount).
+    query_name(Query),
+    call(Query, Profile, Result, Citations).
 
-identification_of(Subject, Result, Citations) :-
-    dora_tlpt_profile_for(Subject, Profile),
-    tlpt_identification_basis(Profile, Result, Citations).
+status_result(indeterminate(_)).
+status_result(input_problems(_)).
+status_result(needs_legal_review(_, _)).
 
-duty_of(Subject, Result, Citations) :-
-    dora_tlpt_profile_for(Subject, Profile),
-    tlpt_duty(Profile, Result, Citations).
-
-answer_shape(excluded_from_tlpt(_), [_|_]).
-answer_shape(listed_for_tlpt(_), [_|_]).
-answer_shape(not_listed_for_tlpt, [_|_]).
-answer_shape(no_tlpt_duty(_), [_|_]).
-answer_shape(tlpt_required(_), [_|_]).
-answer_shape(indeterminate([MissingKey]), []) :-
-    atom(MissingKey).
-answer_shape(input_problems([_|_]), []).
-
-citations_once(Citations) :-
-    clausal_msort(Citations, SortedCitations),
-    sort(Citations, SortedCitations).
-
-all_subjects(Subjects) :-
-    findall(Subject, dora_tlpt_subject(Subject), Subjects).
+final_result(excluded_from_tlpt(_)).
+final_result(listed_for_tlpt(_)).
+final_result(not_listed_for_tlpt).
+final_result(no_tlpt_duty(_)).
+final_result(tlpt_required(_)).
+final_result(required(_)).
+final_result(complete).
+final_result(incomplete).
+final_result(none_outstanding).
+final_result(outstanding(_)).
 
 test(totality_every_subject_classifies) :-
-    all_subjects(Subjects),
+    findall(Subject, dora_tlpt_subject(Subject), Subjects),
     sort(Subjects, SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_identification_one_answer_per_subject) :-
-    all_subjects(Subjects),
-    findall(Subject, (dora_tlpt_subject(Subject), identification_answer_count(Subject, 1)), OneAnswerSubjects),
-    OneAnswerSubjects == Subjects.
-test(determinism_duty_one_answer_per_subject) :-
-    all_subjects(Subjects),
-    findall(Subject, (dora_tlpt_subject(Subject), duty_answer_count(Subject, 1)), OneAnswerSubjects),
-    OneAnswerSubjects == Subjects.
-test(every_identification_answer_has_its_shape) :-
-    all_subjects(Subjects),
-    findall(Subject, (identification_of(Subject, Result, Citations), answer_shape(Result, Citations)), ShapedSubjects),
-    ShapedSubjects == Subjects.
-test(every_duty_answer_has_its_shape) :-
-    all_subjects(Subjects),
-    findall(Subject, (duty_of(Subject, Result, Citations), answer_shape(Result, Citations)), ShapedSubjects),
-    ShapedSubjects == Subjects.
-test(every_citation_is_written_once) :-
-    all_subjects(Subjects),
-    findall(Subject, (identification_of(Subject, _, IdentificationCitations), citations_once(IdentificationCitations), duty_of(Subject, _, DutyCitations), citations_once(DutyCitations)), OnceSubjects),
-    OnceSubjects == Subjects.
-test(a_carve_out_answers_both_queries_alike) :-
-    findall(Subject - Ground, (dora_tlpt_subject(Subject), identification_of(Subject, excluded_from_tlpt(Ground), _)), Excluded),
-    findall(Subject - Ground, (dora_tlpt_subject(Subject), duty_of(Subject, no_tlpt_duty(Ground), _), dif(Ground, not_identified)), NoDuty),
-    Excluded = [_|_],
-    Excluded == NoDuty.
-test(the_list_is_not_the_duty) :-
-    identification_of(trade_repository_identified, not_listed_for_tlpt, _),
-    duty_of(trade_repository_identified, tlpt_required(at_least_every_three_years), _),
-    identification_of(central_counterparty_not_identified, listed_for_tlpt(point_e), _),
-    duty_of(central_counterparty_not_identified, no_tlpt_duty(not_identified), _).
-test(every_well_formed_subject_has_a_checklist) :-
-    findall(Subject, (dora_tlpt_subject(Subject), dora_tlpt_profile_for(Subject, Profile), dora_tlpt_input_problems(Profile, [])), WellFormedSubjects),
-    findall(Subject, (dora_tlpt_subject(Subject), dora_tlpt_profile_for(Subject, Profile), dora_tlpt_checklist(Profile, _)), ChecklistSubjects),
-    WellFormedSubjects = [_|_],
-    ChecklistSubjects == WellFormedSubjects.
+test(a_subject_has_exactly_one_answer) :-
+    solution_count(tlpt_duty, identified_entity, 1).
+test(a_final_answer_is_recognised) :-
+    subject_answer(identified_entity, tlpt_duty, Result, _),
+    final_result(Result).
+test(a_status_answer_is_recognised) :-
+    subject_answer(empty_profile, tlpt_duty, Result, _),
+    status_result(Result).
+test(a_status_compound_has_no_citation) :-
+    subject_answer(empty_profile, tlpt_identification_basis, Result, Citations),
+    status_result(Result),
+    Citations == [].
+test(a_final_answer_has_citations) :-
+    subject_answer(central_counterparty, tlpt_identification_basis, Result, [_|_]),
+    final_result(Result).
+test(a_carve_out_excludes_in_both_queries) :-
+    dora_tlpt_profile_for(article_16_entity, Profile),
+    tlpt_identification_basis(Profile, excluded_from_tlpt(article_16_1_entity), _),
+    tlpt_duty(Profile, no_tlpt_duty(article_16_1_entity), _).
+test(the_tester_queries_answer_the_same_without_entity_keys) :-
+    findall(Query - Result, tester_answer_on_entity_keys(Query, Result), WithEntityKeys),
+    findall(Query - Result, (query_name(Query), dif(Query, tlpt_identification_basis), dif(Query, tlpt_duty), call(Query, [], Result, _)), WithoutEntityKeys),
+    WithEntityKeys == WithoutEntityKeys.
 
-test(no_subject_has_two_identification_answers, fail) :-
+test(no_subject_has_other_than_one_answer_to_any_query, fail) :-
     dora_tlpt_subject(Subject),
-    identification_answer_count(Subject, AnswerCount),
-    AnswerCount > 1.
-test(no_subject_has_two_duty_answers, fail) :-
-    dora_tlpt_subject(Subject),
-    duty_answer_count(Subject, AnswerCount),
-    AnswerCount > 1.
-test(the_shape_rejects_a_status_with_a_citation, fail) :-
-    answer_shape(indeterminate([dora_entity_type]), [cite(eu_reg_2022_2554_art_26_1)]).
-test(the_shape_rejects_a_final_answer_without_citation, fail) :-
-    answer_shape(listed_for_tlpt(point_a), []).
-test(the_shape_rejects_two_missing_keys, fail) :-
-    answer_shape(indeterminate([dora_entity_type, financial_entity_is_microenterprise]), []).
-test(a_repeated_citation_is_detected, fail) :-
-    citations_once([cite(eu_reg_2022_2554_art_26_1), cite(eu_reg_2022_2554_art_26_1)]).
-test(a_subject_with_input_problems_has_no_checklist, fail) :-
-    dora_tlpt_profile_for(float_premium_figure, Profile),
-    dora_tlpt_checklist(Profile, _).
+    query_name(Query),
+    solution_count(Query, Subject, Count),
+    Count =\= 1.
+test(no_status_compound_carries_citations, fail) :-
+    subject_answer(_, _, Result, [_|_]),
+    status_result(Result).
+test(no_final_answer_lacks_citations, fail) :-
+    subject_answer(_, _, Result, []),
+    final_result(Result).
+test(no_citation_is_outside_cite, fail) :-
+    subject_answer(_, _, _, Citations),
+    member(Citation, Citations),
+    Citation \= cite(_).
+test(no_citation_is_written_twice, fail) :-
+    subject_answer(_, _, _, Citations),
+    clausal_msort(Citations, Sorted),
+    sort(Citations, Set),
+    Sorted \== Set.
+test(no_carve_out_disagrees_across_the_two_first_queries, fail) :-
+    carve_out_disagreement(_).
 
-cp_test_names([totality_every_subject_classifies, determinism_identification_one_answer_per_subject, determinism_duty_one_answer_per_subject, every_identification_answer_has_its_shape, every_duty_answer_has_its_shape, every_citation_is_written_once, a_carve_out_answers_both_queries_alike, the_list_is_not_the_duty, every_well_formed_subject_has_a_checklist]).
-cp_test_fail_names([no_subject_has_two_identification_answers, no_subject_has_two_duty_answers, the_shape_rejects_a_status_with_a_citation, the_shape_rejects_a_final_answer_without_citation, the_shape_rejects_two_missing_keys, a_repeated_citation_is_detected, a_subject_with_input_problems_has_no_checklist]).
+carve_out_disagreement(Subject) :-
+    dora_tlpt_subject(Subject),
+    dora_tlpt_profile_for(Subject, Profile),
+    tlpt_identification_basis(Profile, excluded_from_tlpt(Ground), _),
+    tlpt_duty(Profile, DutyResult, _),
+    dif(DutyResult, no_tlpt_duty(Ground)).
+
+tester_answer_on_entity_keys(Query, Result) :-
+    dora_tlpt_profile_for(credit_institution_systemic, Profile),
+    query_name(Query),
+    dif(Query, tlpt_identification_basis),
+    dif(Query, tlpt_duty),
+    call(Query, Profile, Result, _).
+
+cp_test_names([totality_every_subject_classifies, a_subject_has_exactly_one_answer, a_final_answer_is_recognised, a_status_answer_is_recognised, a_status_compound_has_no_citation, a_final_answer_has_citations, a_carve_out_excludes_in_both_queries, the_tester_queries_answer_the_same_without_entity_keys]).
+cp_test_fail_names([no_subject_has_other_than_one_answer_to_any_query, no_status_compound_carries_citations, no_final_answer_lacks_citations, no_citation_is_outside_cite, no_citation_is_written_twice, no_carve_out_disagrees_across_the_two_first_queries]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

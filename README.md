@@ -32,7 +32,7 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-198 domains and 40,232 tests (40,201 in the domains, 31 in the shared procurement vocabulary),
+200 domains and 40,634 tests (40,603 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
@@ -46,7 +46,7 @@ all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in 
 | EU: anti-money laundering (AMLR beneficial ownership) | 2 |
 | EU: CBAM (de minimis, origin exclusions) | 2 |
 | EU: ePrivacy Directive | 4 |
-| EU: Digital Operational Resilience Act (DORA) | 38 |
+| EU: Digital Operational Resilience Act (DORA) | 40 |
 | EU: Cyber Resilience Act (Art 14 reporting, administrative fines, manufacturer duties) | 3 |
 | EU: Digital Markets Act (Art 3, Art 5(2), Arts 6(9) and 6(10)) | 3 |
 | EU: Digital Services Act (Art 14 terms and conditions, Art 28 minors, Arts 20 and 21 complaints, Arts 25 and 26 interface and advertising) | 4 |

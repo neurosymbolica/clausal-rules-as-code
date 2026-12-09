@@ -1,411 +1,347 @@
 # SIGNATURE — eu/dora_tlpt
 
-## 0 Public query surface (one paragraph)
-
-The contract predicates are:
-
-- `tlpt_identification_basis(Profile, Result, Citations)`
-- `tlpt_duty(Profile, Result, Citations)`
-- `dora_tlpt_input_problems(Profile, Problems)`
-
-They are exported from `queries.clausal` and re-exported by the package facade. Each call yields EXACTLY ONE solution for every term, whether ground, unbound or malformed. There is no cut, no `->` and no `*->`. Determinism comes from mutually exclusive guards, with ground verdicts folded into the clause heads (C17).
-
-The scaffold facade wraps the duty answer as the eligibility verdict:
-
-- `decide_dora_tlpt(Profile, dora_tlpt_verdict(Status, Citations))`
-- `dora_tlpt_status(Profile, Status)`
-
-`Status` is exactly the `Result` of `tlpt_duty/3`. It replaces the scaffold placeholders `eligible` / `ineligible`.
-
-`Citations` is a set-like list of `cite(Key)` terms, with each key written once. It is `[]` for every status compound.
-
-Profile values are bare atoms or non-negative integers. There are no floats, strings, Python booleans or dates.
-
-No figure is imported. Every statutory figure is declared once, with `constant_value/2`, in `dora_tlpt.clausal`.
-
-## 1 Status atoms (replace the scaffold placeholders)
-
-### Final results of `tlpt_identification_basis/3`
-
-- `excluded_from_tlpt(Ground)`, where `Ground` is one of:
-  - `article_16_1_entity`
-  - `microenterprise`
-- `listed_for_tlpt(Point)`, where `Point` is one of: `point_a`, `point_b`, `point_c`, `point_d`, `point_e`, `point_f`, `point_g`
-- `not_listed_for_tlpt` (a bare atom)
-
-### Final results of `tlpt_duty/3` (the eligibility verdict)
-
-- `no_tlpt_duty(Ground)`, where `Ground` is one of:
-  - `article_16_1_entity`
-  - `microenterprise`
-  - `not_identified`
-- `tlpt_required(Frequency)`, where `Frequency` is one of:
-  - `at_least_every_three_years`
-  - `frequency_set_by_competent_authority`
-
-### Status compounds (both queries)
-
-- `indeterminate([Key])`: exactly one bare key. The bare atom `indeterminate` is never written.
-- `input_problems(Problems)`: `Problems` is a list of `duplicate_key(Key)`, `wrong_type(Key)` and `unknown_key(Key)` terms.
-
-### Result constructors
-
-These are exported and never called as queries: `excluded_from_tlpt/1`, `listed_for_tlpt/1`, `no_tlpt_duty/1`, `tlpt_required/1`, `indeterminate/1`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
-
-The atoms `true` and `false` are never pinned in `verdict_vocabulary` or `root_exports`.
-
-## 2 Profile keys
-
-The profile is an attribute list `[attribute(Key, Value), ...]`, read only with `profile_get/3`. The keys are given in contract order, which is also `root_exports` and `input_contract` order. No date key exists: the order reads no date.
-
-| # | Key | Type |
-|---|---|---|
-| 1 | `financial_entity_is_article_16_1_entity` | crisp: `true` / `false` |
-| 2 | `financial_entity_is_microenterprise` | crisp |
-| 3 | `dora_entity_type` | enumeration: the 28 atoms of THE SHARED TYPE SET plus `none_of_the_listed_types` |
-| 4 | `credit_institution_is_or_is_part_of_g_sii_or_o_sii` | crisp |
-| 5 | `payment_transactions_total_value_eur_first_preceding_calendar_year` | non-negative integer, whole euro |
-| 6 | `payment_transactions_total_value_eur_second_preceding_calendar_year` | non-negative integer, whole euro |
-| 7 | `outstanding_electronic_money_eur_first_preceding_calendar_year` | non-negative integer, whole euro |
-| 8 | `outstanding_electronic_money_eur_second_preceding_calendar_year` | non-negative integer, whole euro |
-| 9 | `trading_venue_has_electronic_trading_system` | crisp |
-| 10 | `trading_venue_has_highest_national_turnover_share_in_both_preceding_years` | crisp |
-| 11 | `trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years` | crisp |
-| 12 | `insurance_undertaking_activities` | enumeration: `life_only`, `life_and_non_life`, `non_life_only` |
-| 13 | `gross_written_premium_eur` | non-negative integer, whole euro |
-| 14 | `technical_provisions_eur` | non-negative integer, whole euro |
-| 15 | `total_assets_share_of_member_state_insurance_sector_basis_points` | non-negative integer, basis points |
-| 16 | `identified_by_tlpt_authority_as_required_to_perform_tlpt` | crisp |
-| 17 | `tlpt_frequency_changed_by_competent_authority` | crisp |
-
-THE SHARED TYPE SET, in order:
-
-- `credit_institution`
-- `institution_exempted_pursuant_to_directive_2013_36`
-- `payment_institution`
-- `exempted_payment_institution`
-- `account_information_service_provider`
-- `electronic_money_institution`
-- `exempted_electronic_money_institution`
-- `investment_firm`
-- `crypto_asset_service_provider`
-- `issuer_of_asset_referenced_tokens`
-- `central_securities_depository`
-- `central_counterparty`
-- `trading_venue`
-- `trade_repository`
-- `manager_of_alternative_investment_funds`
-- `management_company`
-- `data_reporting_service_provider`
-- `insurance_undertaking`
-- `reinsurance_undertaking`
-- `insurance_intermediary`
-- `reinsurance_intermediary`
-- `ancillary_insurance_intermediary`
-- `institution_for_occupational_retirement_provision`
-- `credit_rating_agency`
-- `administrator_of_critical_benchmarks`
-- `crowdfunding_service_provider`
-- `securitisation_repository`
-- `ict_third_party_service_provider`
-
-## 3 Citation-key atoms (canonical lexicon scheme; never shortened)
-
-| Key | Pinned units |
-|---|---|
-| `eu_reg_2022_2554_art_26_1` | 32022R2554#parag_026.001 |
-| `eu_reg_2022_2554_art_26_8` | 32022R2554#parag_026.008 and points _a, _b, _c (third subparagraph) |
-| `eu_reg_2025_1190_art_2_1` | 32025R1190#parag_002.001 and all its points |
-| `eu_reg_2025_1190_art_2_2` | 32025R1190#parag_002.002 lead words and closing subparagraphs |
-| `eu_reg_2025_1190_art_2_2_a` | point_002.002_a~1, a_i, a_ii, a_iii |
-| `eu_reg_2025_1190_art_2_2_b` | point_002.002_b~1 |
-| `eu_reg_2025_1190_art_2_2_c` | point_002.002_c~1 |
-| `eu_reg_2025_1190_art_2_2_d` | point_002.002_d |
-| `eu_reg_2025_1190_art_2_2_e` | point_002.002_e |
-| `eu_reg_2025_1190_art_2_2_f` | point_002.002_f, f_i, f_i_1..5, f_ii, f_ii_1..5, and the closing subparagraph on (f)(ii) |
-| `eu_reg_2025_1190_art_2_2_g` | point_002.002_g, g_i, g_ii, g_iii, and THE SECOND LIST point_002.002_a~2, b~2, c~2 |
-
-The unit ids are recorded as facts in `citations.clausal`: `citation_unit(Key, UnitId)`.
-
-Fixed citations per final answer:
-
-| Answer | Citations |
-|---|---|
-| `excluded_from_tlpt(_)` | `[cite(eu_reg_2022_2554_art_26_1)]` |
-| `no_tlpt_duty(article_16_1_entity)` | `[cite(eu_reg_2022_2554_art_26_1)]` |
-| `no_tlpt_duty(microenterprise)` | `[cite(eu_reg_2022_2554_art_26_1)]` |
-| `listed_for_tlpt(P)` | `[cite(eu_reg_2025_1190_art_2_2), cite(PointKey)]` |
-| `not_listed_for_tlpt` | `[cite(eu_reg_2022_2554_art_26_8), cite(eu_reg_2025_1190_art_2_1), cite(eu_reg_2025_1190_art_2_2)]` |
-| `no_tlpt_duty(not_identified)` | `[cite(eu_reg_2022_2554_art_26_1), cite(eu_reg_2022_2554_art_26_8)]` |
-| `tlpt_required(_)` | `[cite(eu_reg_2022_2554_art_26_1), cite(eu_reg_2022_2554_art_26_8)]` |
-| every status compound | `[]` |
-
-## 4 Public predicates
-
-- `tlpt_identification_basis(Profile, Result, Citations)`: whether Art 26(1) excludes the entity, or else how Art 2(2) of THE TLPT RTS places it. Limbs (A0) to (A8). Cites as in section 3.
-- `tlpt_duty(Profile, Result, Citations)`: whether the entity must carry out TLPT, and how often. Limbs (B0) to (B8). Cites `eu_reg_2022_2554_art_26_1` and `eu_reg_2022_2554_art_26_8`.
-- `dora_tlpt_input_problems(Profile, Problems)`: THE INPUT CHECK against the typed input_contract. It is total, never fails and never raises. Its basis is INTERFACE - THE INPUT CHECK; it has no legal citation.
-- `decide_dora_tlpt(Profile, Verdict)`: `Verdict` is `dora_tlpt_verdict(Status, Citations)`, where `Status` and `Citations` are those of `tlpt_duty/3`. This is query type #2, eligibility. Cites `eu_reg_2022_2554_art_26_1` and `eu_reg_2022_2554_art_26_8`.
-- `dora_tlpt_status(Profile, Status)`: `Status` is the `Result` of `tlpt_duty/3`. Cites as `tlpt_duty/3`.
-- `dora_tlpt_checklist(Profile, Checklist)`: query type #7, justification. `Checklist` is a list of formalize_lib `item(RequirementId, Status, cite(Key))` terms, built by `eval_requirements/4` with the closure `dora_tlpt_requirement`. Every item, met items included, carries its cite. The items are, in this order:
-  1. `article_16_1_carve_out_does_not_apply`, cite `eu_reg_2022_2554_art_26_1`. Met when the key is false, `unmet(article_16_1_entity)` when true, `unknown([financial_entity_is_article_16_1_entity])` when absent.
-  2. `microenterprise_carve_out_does_not_apply`, cite `eu_reg_2022_2554_art_26_1`. Same pattern on `financial_entity_is_microenterprise`.
-  3. `identified_by_tlpt_authority`, cite `eu_reg_2022_2554_art_26_8`. Met when the key is true, `unmet(not_identified)` when false, `unknown([identified_by_tlpt_authority_as_required_to_perform_tlpt])` when absent.
-
-  A profile with input problems gives the checklist `[]`. The checklist explains; it never decides. Consistency property: `tlpt_required(_)` holds iff every item is met.
-- `dora_tlpt_what_if(Profile, Key, Value, Verdict)`: sets `attribute(Key, Value)` with formalize_lib `profile_set/3` (the key replaced, not duplicated), then gives `decide_dora_tlpt/2` on the new profile. Exactly one solution. Cites as `decide_dora_tlpt/2`.
-- `dora_tlpt_fixture(Name, Profile)` and `dora_tlpt_fixture_expected(Name, IdentificationResult, DutyResult)` (fixtures): named golden profiles, from section 7.
-
-## 5 Planned reuse (manifest `uses:`)
-
-### formalize_lib
-
-Imports:
-
-- `profile_get/3`
-- `profile_has/2`
-- `profile_lacks/2`
-- `profile_set/3`
-- `eval_requirements/4`
-- `item/3`
-- `unmet/1`
-- `unknown/1`
-- `attribute/2`
-- `memberd/2`
-
-It also uses the vocabulary atom `met`.
-
-**Not used:**
-
-- `check_gte`: it is `>=`, but the order needs strictly `>`.
-- `ratio_bps`: the share is the caller's figure, not computed.
-- `check_tri`: no tri-valued judgement keys.
-
-### validate_props
-
-Used in the property tests:
-
-- `run_props/1`
-- `prop_totality/3`
-- `prop_determinism/3`
-- `prop_citation_complete/3`
-- `prop_boundary_coverage/2`
-- `prop_missing_key_coverage/3`
-- `bad_citation/1`
-
-### Not used
-
-These are not used because the order reads no dates, does no planning and computes no money:
-
-- `deadline_lib`
-- `date_time`
-- `rolling_window`
-- `compliance_lib`
-- `currency_vocab`
-- `country`
-
-`query_combinators` is also not used, because `what_if` is a single `profile_set/3`.
-
-## 6 Package layout (unchanged file and module names)
-
-The chain is: `kernel` -> `citations` -> `parameters` -> `dora_tlpt` -> `queries` -> `fixtures` -> facade.
-
-- **`kernel.clausal`** holds only what the slice and the queries/facade share:
-  - `input_contract_key/2`, which gives the 17 contract keys with their position.
-  - `input_contract_key_type(Key, Type)`, where `Type` is `crisp`, `entity_type`, `insurance_activities` or `non_negative_integer`.
-  - `dora_entity_type_atom/1`, the 29 atoms.
-  - `insurance_undertaking_activities_atom/1`, the 3 atoms.
-  - The total input check `dora_tlpt_input_problems/2` and its helpers:
-    - list shape: `proper`, `partial` or `improper`, decided by `var/nonvar` guards;
-    - the element shape test;
-    - occurrence counting by `==`;
-    - the value-type tests (crisp: `V == true` or `V == false`; figure: `integer(V)` and `V >= 0`).
-
-  Neither the key nor the value is ever unified during the check.
-- **`citations.clausal`** holds the citation-key facts of section 3.
-- **`parameters.clausal`** holds no domain figure. By the slice rule, the figures live in `dora_tlpt.clausal`. It keeps its module, which exports nothing domain-numeric.
-- **`queries.clausal`** exports the three contract predicates. It delegates to the slice.
-- **`fixtures.clausal`** holds the section 7 rows.
-- **The facade** exports `decide_dora_tlpt/2`, `dora_tlpt_status/2`, `dora_tlpt_checklist/2` and `dora_tlpt_what_if/4`, plus the contract predicates and the result constructors.
-
-## 7 Slice — dora_tlpt.clausal (self-contained determination)
-
-### 7.1 Value facts owned (declared once, read with `constant(Name)`)
-
-| Constant | Value | Source |
-|---|---|---|
-| `payment_institution_payment_transactions_threshold_eur` | 150000000000 | (b), (c) |
-| `electronic_money_institution_outstanding_electronic_money_threshold_eur` | 40000000000 | (c) |
-| `insurance_subset_gross_written_premium_threshold_eur` | 1500000000 | (g)(i) |
-| `insurance_subset_technical_provisions_threshold_eur` | 10000000000 | (g)(ii) |
-| `insurance_subset_total_assets_share_threshold_basis_points` | 350 | (g)(iii) |
-| `insurance_second_list_gross_written_premium_threshold_eur` | 3000000000 | second list (a) |
-| `insurance_second_list_technical_provisions_threshold_eur` | 30000000000 | second list (b) |
-| `insurance_second_list_total_assets_share_threshold_basis_points` | 1000 | second list (c) |
-
-Every comparison is strictly `>`.
-
-THE LIST TABLE is a total fact table with one row per atom of the 29: `type_point(Type, point(Point, PointCitationKey, PointKeys))` or `type_point(Type, no_point)`. The rows with a point are:
-
-| Type | Point | Citation key | Point keys (root order) |
-|---|---|---|---|
-| `credit_institution` | `point_a` | `eu_reg_2025_1190_art_2_2_a` | `[credit_institution_is_or_is_part_of_g_sii_or_o_sii]` |
-| `payment_institution` | `point_b` | `eu_reg_2025_1190_art_2_2_b` | `[payment_transactions_total_value_eur_first_preceding_calendar_year, payment_transactions_total_value_eur_second_preceding_calendar_year]` |
-| `electronic_money_institution` | `point_c` | `eu_reg_2025_1190_art_2_2_c` | the two payment keys, then the two outstanding-electronic-money keys |
-| `central_securities_depository` | `point_d` | `eu_reg_2025_1190_art_2_2_d` | `[]` |
-| `central_counterparty` | `point_e` | `eu_reg_2025_1190_art_2_2_e` | `[]` |
-| `trading_venue` | `point_f` | `eu_reg_2025_1190_art_2_2_f` | keys 9, 10, 11 |
-| `insurance_undertaking` | `point_g` | `eu_reg_2025_1190_art_2_2_g` | keys 12, 13, 14, 15 |
-| `reinsurance_undertaking` | `point_g` | `eu_reg_2025_1190_art_2_2_g` | keys 13, 14, 15 |
-
-Every other type has `no_point`.
-
-### 7.2 Rules and requirements
-
-**MET conditions.** Each one is `point_met(Type, Assignment)` over a complete assignment of the point keys:
-
-- **`point_a`:** the key is `true`.
-- **`point_b`:** P1 > 150e9 and P2 > 150e9.
-- **`point_c`:** (P1 > 150e9 or E1 > 40e9) and (P2 > 150e9 or E2 > 40e9).
-- **`point_d`, `point_e`:** always met.
-- **`point_f`:** the electronic-trading-system key is `true`, and the national key or the Union key is `true`.
-- **`point_g`, `insurance_undertaking`:** the undertaking is in the subset and on THE SECOND LIST.
-  - Subset: GWP > 1.5e9 and TP > 1e10, and either the activities are `non_life_only` or SHARE > 350.
-  - Second list: GWP > 3e9 or TP > 3e10 or SHARE > 1000.
-- **`point_g`, `reinsurance_undertaking`:** subset GWP > 1.5e9 and TP > 1e10, and THE SECOND LIST as above.
-
-**Completions (limb A7).** An absent key is completed over FINITE REPRESENTATIVES, one value per threshold interval. This is exact because MET depends only on the interval class.
-
-| Key | Representatives |
-|---|---|
-| crisp | `true`, `false` |
-| activities | the 3 atoms |
-| P1, P2 | 150000000000, 150000000001 |
-| E1, E2 | 40000000000, 40000000001 |
-| GWP | 1500000000, 3000000000, 3000000001 |
-| TP | 10000000000, 30000000000, 30000000001 |
-| SHARE | 350, 1000, 1001 |
-
-`point_outcome(Type, Profile, Outcome)` works as follows:
-
-1. Collect `findall` of MET or not-MET over all completions, then `sort` it.
-2. `[met]` gives `settled(met)`.
-3. `[not_met]` gives `settled(not_met)`.
-4. `[met, not_met]` gives `unsettled(Key)`, where `Key` is:
-   - the first absent key, in root order, that DECIDES ALONE (some value of it gives one outcome in all completions);
-   - otherwise, the first absent key that CAN CHANGE the answer.
-
-   This is equivalent to the 'not behind another' rule: a key that decides alone always can change an unsettled point.
-
-**Identification basis clauses.** Each limb is one clause with the result in the head. Every limb after (A0) is guarded by `dora_tlpt_input_problems(Profile, [])`.
-
-| Limb | Condition | Result |
-|---|---|---|
-| (A0) | `Problems = [_|_]` | `input_problems(Problems)` |
-| (A1) | key 1 `true` | `excluded_from_tlpt(article_16_1_entity)` |
-| (A2) | key 1 absent | `indeterminate([financial_entity_is_article_16_1_entity])` |
-| (A3) | key 1 `false`, key 2 `true` | `excluded_from_tlpt(microenterprise)` |
-| (A4) | key 1 `false`, key 2 absent | `indeterminate([financial_entity_is_microenterprise])` |
-| (A5) | keys 1 and 2 `false`, type absent | `indeterminate([dora_entity_type])` |
-| (A6) | `type_point(Type, no_point)` | `not_listed_for_tlpt` |
-| (A7) | `unsettled(Key)` | `indeterminate([Key])` |
-| (A8) | `settled(met)` | `listed_for_tlpt(Point)` |
-| (A8) | `settled(not_met)` | `not_listed_for_tlpt` |
-
-The input check guarantees that no key repeats and that no key or value is a variable. So `profile_get/3` and `profile_lacks/2` are single-solution and safe.
-
-**Duty clauses.** Each limb is one clause with the result in the head. (B0) to (B4) mirror (A0) to (A4), with `no_tlpt_duty/1` as the result. The later limbs, all with keys 1 and 2 `false`, are:
-
-| Limb | Condition | Result |
-|---|---|---|
-| (B5) | identification `false` | `no_tlpt_duty(not_identified)` |
-| (B6) | identification absent | `indeterminate([identified_by_tlpt_authority_as_required_to_perform_tlpt])` |
-| (B7) | identification `true`, frequency absent | `indeterminate([tlpt_frequency_changed_by_competent_authority])` |
-| (B8) | identification `true`, frequency `true` | `tlpt_required(frequency_set_by_competent_authority)` |
-| (B8) | identification `true`, frequency `false` | `tlpt_required(at_least_every_three_years)` |
-
-The duty clauses read no key of the list.
-
-**Requirements for the checklist.** These are the three `dora_tlpt_requirement(RequirementId, Profile, Status, Citation)` rows of section 4. The id comes FIRST. Each requirement has three exclusive clauses: met, unmet and unknown.
-
-### 7.3 Verdict atoms
-
-This slice owns all the atoms of section 1.
-
-### 7.4 Shared with another slice
-
-The slice consumes `dora_tlpt_input_problems/2` and the contract-key and type facts from `kernel.clausal`. It shares nothing else: `type_point`, `point_outcome` and the constants stay in this slice.
-
-### 7.5 Per-rule tests
-
-The seven test modes are: load, unit, golden fixture, boundary, missing-key, input-check and property.
-
-Unless a row says otherwise, the base profile has keys 1 and 2 `false`. Threshold figures are written below as `150e9` and so on; the fixtures write each one as the full integer, for example 150000000000. Some rows give the expected result for one query only.
-
-| Case | Profile beyond the base | `identification_basis` | `tlpt_duty` |
-|---|---|---|---|
-| G1 | key 1 `true`, identification `true` | `excluded_from_tlpt(article_16_1_entity)` | `no_tlpt_duty(article_16_1_entity)` |
-| G2 | key 1 absent, key 2 `true` | `indeterminate([financial_entity_is_article_16_1_entity])` | the same |
-| G3 | key 1 `false`, key 2 absent | `indeterminate([financial_entity_is_microenterprise])` | — |
-| G4 | key 2 `true` | `excluded_from_tlpt(microenterprise)` | `no_tlpt_duty(microenterprise)` |
-| G5 | no type | `indeterminate([dora_entity_type])` | — |
-| G6 | `investment_firm` | `not_listed_for_tlpt` | — |
-| G7 | `ict_third_party_service_provider` | `not_listed_for_tlpt` | — |
-| G8 | `credit_institution`, point (a) absent | `indeterminate([credit_institution_is_or_is_part_of_g_sii_or_o_sii])` | — |
-| G9 | `credit_institution`, point (a) `true` | `listed_for_tlpt(point_a)` | — |
-| G10 | `payment_institution`, nothing else | `indeterminate([payment_transactions_total_value_eur_first_preceding_calendar_year])` | — |
-| G11 | `payment_institution`, P1 = 150e9 (equal) | `not_listed_for_tlpt` | — |
-| G12 | `payment_institution`, P1 = 150e9 + 1, P2 absent | `indeterminate([payment_transactions_total_value_eur_second_preceding_calendar_year])` | — |
-| G13 | `payment_institution`, P1 = P2 = 150e9 + 1 | `listed_for_tlpt(point_b)` | — |
-| G14 | `electronic_money_institution`, all absent | `indeterminate([payment_transactions_total_value_eur_first_preceding_calendar_year])` | — |
-| G15 | `electronic_money_institution`, P1 = 0 | `indeterminate([outstanding_electronic_money_eur_first_preceding_calendar_year])` | — |
-| G16 | `electronic_money_institution`, P1 = 0, E1 = 40e9 + 1 | `indeterminate([payment_transactions_total_value_eur_second_preceding_calendar_year])` | — |
-| G17 | `electronic_money_institution`, P1 = 150e9 + 1, E1 = 0, P2 = 0, E2 = 40e9 + 1 (Q3) | `listed_for_tlpt(point_c)` | — |
-| G18 | `electronic_money_institution`, P2 = 0, E2 = 40e9 (equal), others absent | `not_listed_for_tlpt` | — |
-| G19 | `central_counterparty`, no other key | `listed_for_tlpt(point_e)` | — |
-| G20 | `trading_venue`, all absent | `indeterminate([trading_venue_has_electronic_trading_system])` | — |
-| G21 | `trading_venue`, ETS `true` | `indeterminate([trading_venue_has_highest_national_turnover_share_in_both_preceding_years])` | — |
-| G22 | `trading_venue`, ETS `true`, national `false` | `indeterminate([trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years])` | — |
-| G23 | `trading_venue`, ETS `false` | `not_listed_for_tlpt` | — |
-| G24 | `trading_venue`, ETS absent, national `true` | `indeterminate([trading_venue_has_electronic_trading_system])` | — |
-| G25 | `insurance_undertaking`, all absent | `indeterminate([gross_written_premium_eur])` | — |
-| G26 | `insurance_undertaking`, GWP = 3e9 + 1 | `indeterminate([technical_provisions_eur])` | — |
-| G27 | `insurance_undertaking`, GWP = 3e9 + 1, TP = 10e9 + 1 | `indeterminate([insurance_undertaking_activities])` | — |
-| G28 | as G27, plus `life_only` | `indeterminate([total_assets_share_of_member_state_insurance_sector_basis_points])` | — |
-| G29 | as G28, SHARE = 350 | `not_listed_for_tlpt` | — |
-| G30 | as G28, SHARE = 351 | `listed_for_tlpt(point_g)` | — |
-| G31 | `insurance_undertaking`, `non_life_only`, GWP = 2e9, TP = 20e9, SHARE absent | `indeterminate([total_assets_share_of_member_state_insurance_sector_basis_points])` | — |
-| G32 | as G31, SHARE = 1000 | `not_listed_for_tlpt` | — |
-| G33 | as G31, SHARE = 1001 | `listed_for_tlpt(point_g)` | — |
-| G34 | `reinsurance_undertaking`, GWP = 2e9, TP = 40e9 | `listed_for_tlpt(point_g)` | — |
-| G35 | a listed CSD, identification absent | `listed_for_tlpt(point_d)` | `indeterminate([identified_by_tlpt_authority_as_required_to_perform_tlpt])` |
-| G36 | identification `false` | — | `no_tlpt_duty(not_identified)` |
-| G37 | identification `true`, frequency absent | — | `indeterminate([tlpt_frequency_changed_by_competent_authority])` |
-| G38 | identification `true`, frequency `false` | — | `tlpt_required(at_least_every_three_years)` |
-| G39 | identification `true`, frequency `true` | — | `tlpt_required(frequency_set_by_competent_authority)` |
-| G40 | a non-identified listed CSD (Q1) | `listed_for_tlpt(point_d)` | `no_tlpt_duty(not_identified)` |
-
-**Input-check cases.**
-
-| Case | Profile | Problems |
-|---|---|---|
-| I1 | `[attribute(gross_written_premium_eur, 1500000000.0)]` | `[wrong_type(gross_written_premium_eur)]` |
-| I2 | `[attribute(foo, 1), attribute(dora_entity_type, bank), attribute(financial_entity_is_microenterprise, unsure), attribute(foo, 2), attribute(financial_entity_is_article_16_1_entity, true), attribute(financial_entity_is_article_16_1_entity, false)]` | `[duplicate_key(financial_entity_is_article_16_1_entity), wrong_type(financial_entity_is_microenterprise), wrong_type(dora_entity_type), unknown_key(foo)]` |
-| I3 | a profile holding the variable key `X` | `unknown_key(X)`, with `X` that same variable |
-| I4 | the profile `[a]` | `[wrong_type(profile)]` |
-| I5 | an unbound profile | `[wrong_type(profile)]` |
-| I6 | a partial list | `[wrong_type(profile)]` |
-| I7 | a negative figure | `wrong_type` |
-| I8 | `[]` | `[]` |
-
-When the problems are non-empty, each query gives `input_problems(Problems)` with `[]` citations.
-
-Pair every `test(_, fail)` with a positive test over the same case. Count the solutions with `findall`: every query must give `length(Results, 1)`.
-
-**Property tests (validate_props).** These run over generated profiles:
-
-- totality and determinism (exactly one solution);
-- citation completeness (every final answer has its fixed cites; status compounds have `[]`);
-- boundary coverage at every threshold and at threshold + 1;
-- missing-key coverage (every absent key named somewhere);
-- consistency of checklist and verdict.
+## Public query surface
+
+The public query surface is the six contract predicates plus the scaffold facade.
+
+**The facade:**
+- `decide_dora_tlpt(Profile, dora_tlpt_verdict(Status, Citations))` and `dora_tlpt_status(Profile, Status)` give the eligibility-style answer on the TLPT DUTY. `Status` and `Citations` are exactly the `RESULT` and `CITATIONS` of `tlpt_duty/3`.
+- `dora_tlpt_checklist/2` is the cited justification.
+- `dora_tlpt_what_if/4` re-decides the duty with one key overridden.
+- `dora_tlpt_compliance_check/3` answers query type #13.
+
+**The profile.** `Profile` is an attribute list `[attribute(Key, Value), ...]` of the 29 keys below. It is read only with `formalize_lib:profile_get/3`, and only after the input check returns `[]`. There are no dates.
+
+**Figures** are non-negative integers:
+- whole euro, rounded up, suffix `_eur`;
+- or whole basis points, rounded up, suffix `_basis_points`.
+
+Floats are `wrong_type`. All thresholds are integer `constant_value`s owned by the slice `dora_tlpt.clausal` and read with `#Name`.
+
+**Totality and determinism.**
+- Every public predicate yields EXACTLY ONE solution for every term, `Profile` unbound included.
+- The input check never fails and never raises.
+- Steps are mutually exclusive clauses; there is no `!`, no `->` and no `*->`.
+- Ground result constants are folded into clause heads (C17).
+
+## Verdict status atoms
+
+These replace the scaffold placeholders `eligible` / `ineligible`.
+
+**`tlpt_identification_basis`:**
+- `excluded_from_tlpt(article_16_1_entity)`
+- `excluded_from_tlpt(microenterprise)`
+- `listed_for_tlpt(POINT)`, where `POINT` is one of `point_a`, `point_b`, `point_c`, `point_d`, `point_e`, `point_f`, `point_g`
+- `not_listed_for_tlpt`
+
+**`tlpt_duty`** (this is also the facade `Status`):
+- `no_tlpt_duty(article_16_1_entity)`
+- `no_tlpt_duty(microenterprise)`
+- `no_tlpt_duty(not_identified)`
+- `tlpt_required(at_least_every_three_years)`
+- `tlpt_required(frequency_set_by_competent_authority)`
+
+**`tlpt_tester_requirements_required`:**
+- `required(DUTIES)`
+
+**`tlpt_tester_requirements_complete`:**
+- `complete`
+- `incomplete`
+
+**`tlpt_tester_requirements_outstanding`:**
+- `none_outstanding`
+- `outstanding(DUTIES)`
+
+**Status compounds:**
+- `indeterminate([KEY])` (exactly one key; the bare atom `indeterminate` is never written).
+- `input_problems(PROBLEMS)`, where `PROBLEMS` holds `duplicate_key(KEY)`, `wrong_type(KEY)` and `unknown_key(KEY)` terms.
+- `needs_legal_review(open_textured(INPUT, cite(CITATION)), [inputs_relied_on(PAIRS)])`. This arises ONLY in the complete and outstanding queries.
+
+**The nine duty atoms, in DUTY ORDER:**
+1. `use_testers_of_highest_suitability_and_reputability`
+2. `use_testers_with_capabilities_and_specific_expertise`
+3. `use_testers_certified_or_adhering_to_codes_of_conduct`
+4. `use_testers_providing_independent_assurance_or_audit_report`
+5. `use_testers_covered_by_professional_indemnity_insurances`
+6. `obtain_approval_for_use_of_internal_testers`
+7. `have_resources_and_conflicts_of_interest_verified_by_competent_authority`
+8. `use_external_threat_intelligence_provider`
+9. `ensure_contracts_with_external_testers_protect_tlpt_results`
+
+**Compliance-check verdict atoms (facade, #13):**
+- `permitted`
+- `not_permitted`
+- or the status compound passed through.
+
+**Result constructors** (exported, never called as queries): `excluded_from_tlpt/1`, `listed_for_tlpt/1`, `no_tlpt_duty/1`, `tlpt_required/1`, `required/1`, `outstanding/1`, `indeterminate/1`, `needs_legal_review/2`, `open_textured/2`, `inputs_relied_on/1`, `provenance/2`, `input_problems/1`, `unknown_key/1`, `wrong_type/1`, `duplicate_key/1`.
+
+## Profile keys
+
+These are listed in root_exports and input_contract order. Here `boolean` means the atoms `true` / `false`, and `judgement` means `true` / `false` / `unsure`.
+
+| # | key | type | provision |
+|---|-----|------|-----------|
+| 1 | `financial_entity_is_article_16_1_entity` | boolean | DORA Art 26(1) |
+| 2 | `financial_entity_is_microenterprise` | boolean | DORA Art 26(1) |
+| 3 | `dora_entity_type` | one of the 28 shared type atoms or `none_of_the_listed_types` | RTS Art 2(2) |
+| 4 | `credit_institution_is_or_is_part_of_g_sii_or_o_sii` | boolean | RTS Art 2(2)(a) |
+| 5 | `payment_transactions_total_value_eur_first_preceding_calendar_year` | non_negative_integer (EUR) | RTS Art 2(2)(b), (c) |
+| 6 | `payment_transactions_total_value_eur_second_preceding_calendar_year` | non_negative_integer (EUR) | RTS Art 2(2)(b), (c) |
+| 7 | `outstanding_electronic_money_eur_first_preceding_calendar_year` | non_negative_integer (EUR) | RTS Art 2(2)(c) |
+| 8 | `outstanding_electronic_money_eur_second_preceding_calendar_year` | non_negative_integer (EUR) | RTS Art 2(2)(c) |
+| 9 | `trading_venue_has_electronic_trading_system` | boolean | RTS Art 2(2)(f) |
+| 10 | `trading_venue_has_highest_national_turnover_share_in_both_preceding_years` | boolean | RTS Art 2(2)(f)(i) |
+| 11 | `trading_venue_union_turnover_share_exceeds_5_percent_in_both_preceding_years` | boolean | RTS Art 2(2)(f)(ii) |
+| 12 | `insurance_undertaking_activities` | `life_only` / `life_and_non_life` / `non_life_only` | RTS Art 2(2)(g)(iii) |
+| 13 | `gross_written_premium_eur` | non_negative_integer (EUR) | RTS Art 2(2)(g) |
+| 14 | `technical_provisions_eur` | non_negative_integer (EUR) | RTS Art 2(2)(g) |
+| 15 | `total_assets_share_of_member_state_insurance_sector_basis_points` | non_negative_integer (bp) | RTS Art 2(2)(g) |
+| 16 | `identified_by_tlpt_authority_as_required_to_perform_tlpt` | boolean | DORA Art 26(1), (8) |
+| 17 | `tlpt_frequency_changed_by_competent_authority` | boolean | DORA Art 26(1), second sentence |
+| 18 | `tlpt_tester_kind` | `external_testers` / `internal_testers` | DORA Art 27(2), (3) |
+| 19 | `testers_are_of_highest_suitability_and_reputability` | judgement | DORA Art 27(1)(a) |
+| 20 | `testers_possess_capabilities_and_demonstrate_specific_expertise` | judgement | DORA Art 27(1)(b) |
+| 21 | `testers_are_certified_by_accreditation_body_in_member_state` | boolean | DORA Art 27(1)(c) |
+| 22 | `testers_adhere_to_formal_codes_of_conduct_or_ethical_frameworks` | boolean | DORA Art 27(1)(c) |
+| 23 | `testers_provided_independent_assurance_or_audit_report` | boolean | DORA Art 27(1)(d) |
+| 24 | `testers_are_duly_and_fully_covered_by_professional_indemnity_insurances` | judgement | DORA Art 27(1)(e) |
+| 25 | `use_of_internal_testers_approved_by_authority` | boolean | DORA Art 27(2)(a) |
+| 26 | `competent_authority_verified_resources_and_avoidance_of_conflicts_of_interest` | boolean | DORA Art 27(2)(b) |
+| 27 | `threat_intelligence_provider_is_external_to_financial_entity` | boolean | DORA Art 27(2)(c) |
+| 28 | `contracts_with_external_testers_require_sound_management_of_tlpt_results` | judgement | DORA Art 27(3) |
+| 29 | `contracts_with_external_testers_require_that_processing_of_tlpt_results_creates_no_risks` | judgement | DORA Art 27(3) |
+
+**THE SHARED TYPE SET** (28 atoms, in order): `credit_institution`, `institution_exempted_pursuant_to_directive_2013_36`, `payment_institution`, `exempted_payment_institution`, `account_information_service_provider`, `electronic_money_institution`, `exempted_electronic_money_institution`, `investment_firm`, `crypto_asset_service_provider`, `issuer_of_asset_referenced_tokens`, `central_securities_depository`, `central_counterparty`, `trading_venue`, `trade_repository`, `manager_of_alternative_investment_funds`, `management_company`, `data_reporting_service_provider`, `insurance_undertaking`, `reinsurance_undertaking`, `insurance_intermediary`, `reinsurance_intermediary`, `ancillary_insurance_intermediary`, `institution_for_occupational_retirement_provision`, `credit_rating_agency`, `administrator_of_critical_benchmarks`, `crowdfunding_service_provider`, `securitisation_repository`, `ict_third_party_service_provider`. Outside the set is the atom `none_of_the_listed_types`.
+
+The atoms `true` and `false` are never pinned in `verdict_vocabulary` or `root_exports`. No attested wrapper is used (ruling 2).
+
+## Citation keys
+
+These are canonical lexicon keys, always written as `cite(KEY)`. No shortened forms are used.
+
+**DORA Art 26:**
+- `eu_reg_2022_2554_art_26_1` — DORA Art 26(1)
+- `eu_reg_2022_2554_art_26_8` — DORA Art 26(8), third subparagraph, (a) to (c)
+
+**TLPT RTS Art 2:**
+- `eu_reg_2025_1190_art_2_1` — RTS Art 2(1)
+- `eu_reg_2025_1190_art_2_2` — RTS Art 2(2), lead words
+- `eu_reg_2025_1190_art_2_2_a` to `eu_reg_2025_1190_art_2_2_g` — RTS Art 2(2), points (a) to (g). Point (g) also covers THE SECOND LIST and the closing words.
+
+**DORA Art 27:**
+- `eu_reg_2022_2554_art_27_1` — paragraph 1
+- `eu_reg_2022_2554_art_27_1_a` to `eu_reg_2022_2554_art_27_1_e` — points (a) to (e) of paragraph 1
+- `eu_reg_2022_2554_art_27_2` — paragraph 2
+- `eu_reg_2022_2554_art_27_2_a` to `eu_reg_2022_2554_art_27_2_c` — points (a) to (c) of paragraph 2
+- `eu_reg_2022_2554_art_27_3` — paragraph 3
+
+## Public predicates
+
+**The six contract predicates:**
+- `tlpt_identification_basis(Profile, Result, Citations)`: carve-outs, then type, then the point of RTS Art 2(2), by steps (A0) to (A8). Cites Art 26(1) / Art 2(2) plus the point / Art 26(8), Art 2(1) and Art 2(2).
+- `tlpt_duty(Profile, Result, Citations)`: the Art 26(1) duty and its frequency, by steps (B0) to (B8). Cites Art 26(1), plus Art 26(8) for `not_identified` and for `tlpt_required`.
+- `dora_tlpt_input_problems(Profile, Problems)`: THE INPUT CHECK.
+  - Problems are listed in contract key order: `duplicate_key`, otherwise `wrong_type`. Then `unknown_key` follows, in first-occurrence order, by `==`.
+  - A malformed profile gives `[wrong_type(profile)]`.
+- `tlpt_tester_requirements_required(Profile, Result, Citations)`: the Art 27 duties for the stated kind, by steps (D0) to (D2). Cites the point key of each listed duty and its paragraph key.
+- `tlpt_tester_requirements_complete(Profile, Result, Citations)`: steps (E0) to (E4). Cites Art 27(1), (2) and (3) for both final answers.
+- `tlpt_tester_requirements_outstanding(Profile, Result, Citations)`: steps (F0) to (F3).
+  - `none_outstanding` cites Art 27(1), (2) and (3).
+  - `outstanding(DUTIES)` cites the point key of each failed duty and its paragraph key.
+
+**The facade predicates:**
+- `decide_dora_tlpt(Profile, Verdict)`: `Verdict = dora_tlpt_verdict(Result, Citations)`, from `tlpt_duty/3`. Query type #2; DORA Art 26(1), (8).
+- `dora_tlpt_status(Profile, Status)`: `Status` is the `Result` of `tlpt_duty/3`. DORA Art 26(1).
+- `dora_tlpt_checklist(Profile, Checklist)`: query type #7.
+  - Built with `formalize_lib:eval_requirements/4` over the injected `dora_tlpt_requirement/4`.
+  - The three Art 26(1) conditions come first:
+    - `not_article_16_1_entity`: `check_false`, `cite(eu_reg_2022_2554_art_26_1)`;
+    - `not_microenterprise`: `check_false`, `cite(eu_reg_2022_2554_art_26_1)`;
+    - `identified_by_tlpt_authority`: `check_true`, `cite(eu_reg_2022_2554_art_26_8)`.
+  - The nine tester duties follow, each an `item(Duty, Status, cite(PointKey))`:
+    - duties 1, 2 and 5 use `check_tri`;
+    - duty 3 uses `or_status`;
+    - duty 9 uses `and_status`;
+    - a duty that does not apply to the stated kind has status `inapplicable`.
+  - Each item carries its `cite(...)`; met items do too.
+- `dora_tlpt_what_if(Profile, Key, Value, Result)`: `formalize_lib:profile_set/3` replaces `attribute(Key, _)` with `attribute(Key, Value)`, then `dora_tlpt_status/2` runs. The result can be `input_problems` if `Value` is ill-typed. DORA Art 26(1).
+- `dora_tlpt_compliance_check(Profile, Action, Verdict)`: query type #13. It answers one solution per call.
+  - `Action` `use_testers_for_tlpt`:
+    - `permitted` when the tester requirements are `complete`;
+    - `not_permitted` when they are `incomplete`;
+    - otherwise the status compound;
+    - DORA Art 27(1) to (3).
+  - `Action` `omit_tlpt`:
+    - `permitted` on `no_tlpt_duty(_)`;
+    - `not_permitted` on `tlpt_required(_)`;
+    - otherwise the status compound;
+    - DORA Art 26(1).
+  - Any other `Action` gives `input_problems([unknown_key(Action)])`.
+- `dora_tlpt_fixture(Name, Profile)`: the named fixtures, which the tests and evals use.
+
+## Package layout
+
+The layout is unchanged: kernel, citations, parameters, `dora_tlpt`, queries, fixtures, package facade.
+
+- **`kernel.clausal`** is the shared floor. It holds only generic predicates that more than one module calls:
+  - `dora_tlpt_identical_member(Term, List)`, membership by `==`;
+  - `dora_tlpt_attribute_list(Profile)`, the well-formedness test: a proper list of `attribute(_, _)` with no unbound element and no partial tail;
+  - `dora_tlpt_non_negative_integer(Value)`: `integer(Value)` and `Value >= 0`, so floats are rejected;
+  - `dora_tlpt_first_in_order(Order, Candidates, First)`.
+  - These are used by the slice, by queries (the facade guards) and by fixtures (sanity checks).
+- **`citations.clausal`** holds `citation_vocabulary` with the 21 keys above, together with their unit ids.
+- **`parameters.clausal`** holds NO statutory figure. The value facts live in the slice, so this file keeps only its scaffold role: re-export or metadata, no `constant_value`.
+- **`queries.clausal`** holds the facade: `decide`, `status`, `checklist`, `what_if` and `compliance_check`.
+- **`fixtures.clausal`** holds `dora_tlpt_fixture/2`.
+- **The package facade** re-exports the six contract predicates, the facade predicates and the result constructors.
+
+## Determination slice — dora_tlpt.clausal
+
+The slice is self-contained for the TLPT identification, the duty and the Art 27 tester requirements.
+
+### Value facts owned (constant_value, read with #Name)
+
+**Thresholds:**
+- `point_b_payment_transactions_threshold_eur` = 150000000000 (RTS Art 2(2)(b))
+- `point_c_payment_transactions_threshold_eur` = 150000000000 (RTS Art 2(2)(c))
+- `point_c_outstanding_electronic_money_threshold_eur` = 40000000000 (RTS Art 2(2)(c))
+- `point_g_subset_gross_written_premium_threshold_eur` = 1500000000 (RTS Art 2(2)(g)(i))
+- `point_g_subset_technical_provisions_threshold_eur` = 10000000000 (RTS Art 2(2)(g)(ii))
+- `point_g_subset_total_assets_share_threshold_basis_points` = 350 (RTS Art 2(2)(g)(iii))
+- `point_g_second_list_gross_written_premium_threshold_eur` = 3000000000 (RTS Art 2(2), closing criterion (a))
+- `point_g_second_list_technical_provisions_threshold_eur` = 30000000000 (RTS Art 2(2), closing criterion (b))
+- `point_g_second_list_total_assets_share_threshold_basis_points` = 1000 (RTS Art 2(2), closing criterion (c))
+
+Every comparison is strict, `Figure > #Threshold`.
+
+**Tables** (facts in the slice):
+- `dora_tlpt_contract_key(Position, Key, Type)`: the 29 rows, positions 1 to 29. `Type` is one of `boolean`, `judgement`, `non_negative_integer`, `entity_type`, `insurance_activities`, `tester_kind`.
+- `dora_tlpt_entity_type_atom(Atom)`: the 28 shared atoms plus `none_of_the_listed_types`.
+- `dora_tlpt_insurance_activities_atom(Atom)`: `life_only`, `life_and_non_life`, `non_life_only`.
+- `dora_tlpt_tester_kind_atom(Atom)`: `external_testers`, `internal_testers`.
+- `dora_tlpt_list_point(Type, Point, PointKeys)`: the eight rows of THE LIST TABLE, with keys in root_exports order. For example, `insurance_undertaking` has `[insurance_undertaking_activities, gross_written_premium_eur, technical_provisions_eur, total_assets_share_of_member_state_insurance_sector_basis_points]`, and `reinsurance_undertaking` has the same list without the activities key. `central_securities_depository` and `central_counterparty` have `[]`.
+- `dora_tlpt_point_citation(Point, CitationKey)`: 7 rows.
+- `dora_tlpt_figure_thresholds(Key, Thresholds)`: the thresholds each figure is compared with, which give the completion representatives `{0} ∪ {T, T+1}`.
+- `dora_tlpt_tester_duty(Order, Duty, PointCitation, ParagraphCitation, Keys, Join, AppliesTo)`: the 9 rows.
+  - `Join` is `single`, `any_of` (duty 3) or `all_of` (duty 9).
+  - `AppliesTo` is `both`, `internal_testers` or `external_testers`.
+  - For duty 9, `ParagraphCitation` is `eu_reg_2022_2554_art_27_3` and `PointCitation` is the same key, so it is written once.
+- `dora_tlpt_referral_citation(JudgementKey, CitationKey)`: 5 rows.
+
+### Rules / requirements
+
+**R1 Input check** (`dora_tlpt_input_problems/2`).
+- A malformed profile gives `[wrong_type(profile)]`.
+- Otherwise, for each contract key in position order:
+  - more than one occurrence by `==` gives `duplicate_key(Key)`;
+  - otherwise, a single value outside its type (an unbound value included) gives `wrong_type(Key)`;
+  - otherwise nothing is listed.
+- Then `unknown_key(Key)` is given for each distinct (by `==`) non-contract key, in first-occurrence order. Its value is never inspected.
+- Exactly one solution: the clauses are guarded by `dora_tlpt_attribute_list/1` and its negation.
+
+**R2 Point met** (`dora_tlpt_point_met(Type, Assignment)` and `dora_tlpt_point_not_met/2`). These are evaluated on a full assignment of the point's keys:
+- (a) `true`;
+- (b) both years above the threshold;
+- (c) each year, payments OR e-money above the threshold;
+- (d) and (e) always met;
+- (f) electronic system AND (national OR Union share);
+- (g) IN THE SUBSET AND ON THE SECOND LIST, with (g)(iii) only for an insurance undertaking whose activities are `life_only` or `life_and_non_life`.
+
+**R3 Completion engine** (local; see the NOTES reuse note). For a set of absent keys and an outcome closure it provides:
+- `dora_tlpt_completions/3`;
+- `dora_tlpt_settled/3`, which gives the outcome or `unsettled`;
+- `dora_tlpt_can_still_change/4`;
+- `dora_tlpt_decides_alone/4`;
+- `dora_tlpt_key_named/4`: the first key in root_exports order among the changers that are not BEHIND a decides-alone changer.
+
+It is finite: booleans and judgements range over `true` / `false`, enumerations over their atoms, figures over their representatives. It is deterministic: `findall` plus `dora_tlpt_first_in_order`.
+
+**R4 `tlpt_identification_basis`**, steps (A0) to (A8), as mutually exclusive clauses:
+- (A0) problems;
+- (A1) to (A4) the carve-outs, with Article 16(1) first;
+- (A5) type absent;
+- (A6) the type has no `dora_tlpt_list_point`;
+- (A7) unsettled: the key named;
+- (A8) settled, met or not met.
+
+The present point keys keep their values. Keys outside the type's point are never read.
+
+**R5 `tlpt_duty`**, steps (B0) to (B8):
+- (B0) problems;
+- (B1) to (B4) the carve-outs;
+- (B5) identified `false`;
+- (B6) identified absent;
+- (B7) frequency absent;
+- (B8) frequency `true` or `false`.
+
+**R6 Duty state** (`dora_tlpt_duty_state(Profile, Duty, State)`, with `State` one of `met`, `failed`, `open`):
+- single-key duties: `true` is met, `false` is failed, and absent or `unsure` is open;
+- duty 3 (OR): any `true` is met, both `false` is failed, otherwise open;
+- duty 9 (AND): any `false` is failed, both `true` is met, otherwise open.
+
+**R7 `tlpt_tester_requirements_required`**, steps (D0) to (D2). The DUTIES list comes from the duty table filtered by `AppliesTo`, in Order.
+
+**R8 `tlpt_tester_requirements_complete`**, steps (E0) to (E4):
+- (E1) and (E2) as stated in the limbs;
+- (E3) the key named, via R3 with the complete-outcome closure over the absent tester keys and the unsure judgements;
+- (E4) the first unsure judgement, in root_exports order, that can still change the answer, giving `open_textured(Key, cite(Referral))` with `PAIRS` = the present tester keys in root_exports order.
+
+**R9 `tlpt_tester_requirements_outstanding`**, steps (F0) to (F3):
+- (F1) the final list of failed applicable duties (with the kind absent: the failed paragraph 1 duties), with the citations rule;
+- (F2) the first absent changer in root_exports order;
+- (F3) the referral, as in (E4).
+
+**R10 Consistency property** (tests). The (E1)/(E2) and (F1) guards hold exactly when R3 reports the query SETTLED. This is checked exhaustively over the tester-key space with `validate_props:prop_consistency` and `prop_determinism`.
+
+### Verdict atoms produced by the slice
+
+The slice produces every atom and compound of the section *Verdict status atoms* except the facade's `permitted` / `not_permitted`.
+
+### Predicates shared with another slice
+
+There is no other determination slice. The only shared floor is `kernel.clausal`:
+- `dora_tlpt_identical_member/2`
+- `dora_tlpt_attribute_list/1`
+- `dora_tlpt_non_negative_integer/1`
+- `dora_tlpt_first_in_order/3`
+
+The queries facade and the fixtures also need them. Nothing statutory sits in the kernel.
+
+### Per-rule tests (seven test modes)
+
+- **Unit tests**, one per step (A0) to (A8), (B0) to (B8), (D0) to (D2), (E0) to (E4) and (F0) to (F3). Each negative test is paired with a positive test over the same case.
+- **Boundary tests** at T and T+1 for every threshold, using `prop_boundary_coverage`.
+- **Missing-key coverage**, using `prop_missing_key_coverage`. This includes:
+  - Article 16(1) absent with microenterprise `true`;
+  - identified absent with frequency absent;
+  - a paragraph 1 key absent with the kind absent.
+- **Input-check tests:**
+  - duplicates with unequal values;
+  - unbound keys, one variable used twice and two distinct variables;
+  - floats `1500000000.0`, negative integers and `unsure` for crisp keys;
+  - a partial list, an unbound profile, and a non-attribute element.
+- **Determinism:** `findall` and `length(Solutions, 1)` for every public predicate, through `prop_totality` and `prop_determinism`.
+- **Citation completeness:** `prop_citation_complete` against `citation_vocabulary`.
+- **Monotonicity:** `prop_monotone`. Raising a figure never turns `listed_for_tlpt` into `not_listed_for_tlpt`.
+
+## Planned reuse (manifest `uses:`)
+
+**Used:**
+- `formalize_lib`:
+  - `profile_get/3`, `profile_has/2`, `profile_lacks/2`, `profile_set/3`, `profile_keys/2`;
+  - `check_true/4`, `check_false/4`, `check_tri/4`, `or_status/2`, `and_status/2`;
+  - `eval_requirements/4`, `item/3`, `unmet/1`, `unknown/1`;
+  - `missing_keys/3`, `all_present/2`.
+- `validate_props`:
+  - `run_props/1`, `prop_totality/3`, `prop_determinism/3`, `prop_consistency/4`, `prop_citation_complete/3`, `prop_boundary_coverage/2`, `prop_missing_key_coverage/3`, `prop_monotone/5`.
+- `currency_vocab`: the atom `eur` is used in the unit notes of figure keys. No import is needed.
+- `list_item`: a built-in, used for positional reads of the key table where needed.
+
+**Not used** (and why):
+- `ratio_bps/4`: the share is a caller figure, not computed.
+- `kit.deadline_lib` and `date_time`: no dates are read (Q4, Q17).
+- `kit.compliance_lib`: each action has a single norm, so there is no modality conflict to resolve. The #13 check is a thin local mapping over the contract queries.
+- `kit.query_combinators` (`what_if/5`): its `override_key` acts on dicts, but the profile is an attribute list. `what_if` is built with `profile_set/3` instead.
+- `kit.rolling_window`, `country`, `vat_category`.
+
+**New local candidate for the kit:** the completion / settledness / key-named engine (R3).

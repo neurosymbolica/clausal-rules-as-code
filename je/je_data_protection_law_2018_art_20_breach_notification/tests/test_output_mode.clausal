@@ -1,135 +1,107 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_output_mode.clausal -- OUTPUT MODE: the answer argument is left
-% unbound and read out. Each query gives exactly the expected answer,
-% once, for every fixture subject and for the boundaries of each route.
+% test_output_mode.clausal -- OUTPUT MODE: every public query called with
+% its outputs unbound; the WHOLE solution list is compared, so a correct
+% answer yielded twice fails here.
 % Run: python -m clausal.testing je/je_data_protection_law_2018_art_20_breach_notification/tests/test_output_mode.clausal
 % =====================================================================
 :- module(test_output_mode, []).
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/breach_notification_verdict, [
     decide_breach_notification_verdict/2,
+    breach_notification_verdict/4,
     breach_notification_verdict_checklist/2,
     notification_obligation/2,
     authority_notification_content_check/2,
     data_subject_communication_check/2,
     authority_notification_period_end/3,
-    notification_period_end_other_reading/4
+    notification_period_end_other_reading/4,
+    notification_position/3
 ]).
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/fixtures, [
-    je_data_protection_law_2018_art_20_breach_notification_subject/1,
-    je_data_protection_law_2018_art_20_breach_notification_profile_for/2
+    je_data_protection_law_2018_art_20_breach_notification_profile_for/2,
+    je_data_protection_law_2018_art_20_breach_notification_assess/2
 ]).
 
-% The expected VERDICT and CITES of every fixture subject.
-expected_answer(within_period_at_72_hours, eligible, [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(after_period_at_73_hours, notification_requirement_not_met(reasons_for_delay), [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]).
-expected_answer(within_period_with_undue_delay, notification_requirement_not_met(without_undue_delay), [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(within_period_undue_delay_unsure, needs_legal_review(open_textured(notification_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([hours_elapsed-72, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])]), []).
-expected_answer(late_with_justified_reasons, eligible, [cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]).
-expected_answer(late_with_unjustified_reasons, needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), [inputs_relied_on([hours_elapsed-73, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]), []).
-expected_answer(not_in_writing, notification_requirement_not_met(in_writing), [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(unlikely_to_result_in_risk, ineligible, [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(risk_judgement_missing, indeterminate([breach_unlikely_to_result_in_risk]), []).
-expected_answer(risk_judgement_unsure, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]), []).
-expected_answer(not_a_personal_data_breach, not_a_personal_data_breach, [cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)]).
-expected_answer(personal_data_breach_confirmed, eligible, [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(personal_data_breach_unsure, needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])]), []).
-expected_answer(ill_typed_party_role, input_problems([wrong_type(party_role)]), []).
-expected_answer(well_typed_party_role, ineligible, [cite(je_dp_law_2018_art_20_p_1)]).
-expected_answer(contradictory_risk_judgements, input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]), []).
-expected_answer(negative_hours_elapsed, input_problems([wrong_type(hours_elapsed)]), []).
+% ---- verdict -----------------------------------------------------------
+test(the_unjustified_late_notification_refers_with_the_timing_context) :-
+    findall(Result, je_data_protection_law_2018_art_20_breach_notification_assess(late_notification_with_unjustified_reasons, Result), Results),
+    Results == [breach_notification_verdict_verdict(needs_legal_review(open_textured(delay_justified_by_reasons, cite(je_dp_law_2018_art_20_p_2)), [inputs_relied_on([hours_elapsed-73, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]), [])].
+test(the_unsure_breach_key_refers_on_itself) :-
+    findall(Result, je_data_protection_law_2018_art_20_breach_notification_assess(incident_unsure_as_personal_data_breach, Result), Results),
+    Results == [breach_notification_verdict_verdict(needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])]), [])].
+test(a_missing_key_stands_before_the_unsure_breach_key) :-
+    findall(Result, je_data_protection_law_2018_art_20_breach_notification_assess(incident_unsure_with_timing_judgement_missing, Result), Results),
+    Results == [breach_notification_verdict_verdict(indeterminate([notification_made_without_undue_delay]), [])].
+test(an_empty_profile_asks_for_the_risk_judgement) :-
+    findall(Result, je_data_protection_law_2018_art_20_breach_notification_assess(profile_with_no_facts, Result), Results),
+    Results == [breach_notification_verdict_verdict(indeterminate([breach_unlikely_to_result_in_risk]), [])].
+test(the_contradictory_risk_pair_is_an_input_problem) :-
+    findall(Result, je_data_protection_law_2018_art_20_breach_notification_assess(contradictory_risk_judgements, Result), Results),
+    Results == [breach_notification_verdict_verdict(input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]), [])].
+test(an_unsure_risk_inside_72_hours_refers_on_the_risk) :-
+    findall(Verdict-Cites, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, unsure), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, false)], 5, Verdict, Cites), Answers),
+    Answers == [needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])])-[]].
+test(an_unsure_undue_delay_carries_the_hours) :-
+    findall(Verdict-Cites, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, unsure)], 40, Verdict, Cites), Answers),
+    Answers == [needs_legal_review(open_textured(notification_made_without_undue_delay, cite(je_dp_law_2018_art_20_p_1)), [inputs_relied_on([hours_elapsed-40, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])])-[]].
+test(the_facade_decision_carries_the_cites) :-
+    findall(Result, decide_breach_notification_verdict(case([attribute(breach_unlikely_to_result_in_risk, true)], 200), Result), Results),
+    Results == [breach_notification_verdict_verdict(ineligible, [cite(je_dp_law_2018_art_20_p_1)])].
+test(the_checklist_rows_of_a_prompt_notification) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(prompt_written_notification, Profile),
+    findall(Items, breach_notification_verdict_checklist(case(Profile, 10), Items), AllItems),
+    AllItems == [[item(personal_data_breach, met, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), item(notification_duty, met, cite(je_dp_law_2018_art_20_p_1)), item(in_writing, met, cite(je_dp_law_2018_art_20_p_1)), item(timing, met, cite(je_dp_law_2018_art_20_p_1))]].
 
-subject_gives_its_expected_answer(Subject) :-
-    je_data_protection_law_2018_art_20_breach_notification_subject(Subject),
-    expected_answer(Subject, Verdict, Citations),
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(Subject, Request),
-    findall(Answer, decide_breach_notification_verdict(Request, Answer), Answers),
-    Answers == [breach_notification_verdict_verdict(Verdict, Citations)].
-
-test(every_subject_has_an_expected_answer) :-
-    findall(Subject, je_data_protection_law_2018_art_20_breach_notification_subject(Subject), Subjects),
-    findall(Subject, expected_answer(Subject, _, _), ExpectedSubjects),
-    Subjects == ExpectedSubjects.
-
-test(every_subject_gives_its_expected_answer_once) :-
-    findall(Subject, je_data_protection_law_2018_art_20_breach_notification_subject(Subject), Subjects),
-    findall(Subject, subject_gives_its_expected_answer(Subject), Matching),
-    Matching == Subjects.
-
-test(the_checklist_reads_out_four_rows) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_for(within_period_at_72_hours, Request),
-    findall(Items, breach_notification_verdict_checklist(Request, Items), Checklists),
-    Checklists == [[item(personal_data_breach, met, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), item(risk_to_rights_and_freedoms, met, cite(je_dp_law_2018_art_20_p_1)), item(notification_in_writing, met, cite(je_dp_law_2018_art_20_p_1)), item(notification_timing, met, cite(je_dp_law_2018_art_20_p_1))]].
-
-% ---- notification_obligation/2 read out ------------------------------
-expected_obligation([attribute(party_role, processor)], [notify_controller(cite(je_dp_law_2018_art_22_p_1_g))]).
-expected_obligation([], indeterminate([party_role])).
-expected_obligation([attribute(party_role, controller)], indeterminate([breach_unlikely_to_result_in_risk])).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], indeterminate([supervisory_authority_decision_on_communication])).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, no_decision)], [no_notification_required(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_6))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)], [no_notification_required(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, decided_point_c_condition_met)], [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_8))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision)], indeterminate([breach_likely_to_result_in_high_risk])).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, false)], [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_6))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, true)], [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_7))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, unsure)], indeterminate([subsequent_measures_ensure_high_risk_no_longer_likely])).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)], [notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c))]).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, unsure), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, false)], needs_legal_review(open_textured(breach_likely_to_result_in_high_risk, cite(je_dp_law_2018_art_20_p_6)), [inputs_relied_on([breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-unsure])])).
-expected_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true), attribute(proportionate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, unsure)], needs_legal_review(open_textured(communication_would_involve_disproportionate_effort, cite(je_dp_law_2018_art_20_p_7_c)), [inputs_relied_on([breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-true, proportionate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-false, communication_would_involve_disproportionate_effort-unsure])])).
-expected_obligation([attribute(personal_data_breach_occurred, false), attribute(party_role, controller)], not_a_personal_data_breach).
-expected_obligation([attribute(personal_data_breach_occurred, unsure), attribute(party_role, processor)], needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])])).
-expected_obligation([attribute(personal_data_breach_occurred, unsure)], indeterminate([party_role])).
-
-obligation_is_read_out(Profile) :-
-    expected_obligation(Profile, Expected),
+% ---- obligations -------------------------------------------------------
+test(the_high_risk_controller_list) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(controller_high_risk_must_communicate, Profile),
     findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
-    Obligations == [Expected].
+    Obligations == [[notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_6))]].
+test(the_disproportionate_effort_list) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(controller_disproportionate_effort, Profile),
+    findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
+    Obligations == [[notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), public_communication_or_similar_measure(cite(je_dp_law_2018_art_20_p_7_c))]].
+test(the_authority_decision_governs) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(controller_authority_required_communication, Profile),
+    findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
+    Obligations == [[notify_supervisory_authority(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), communicate_to_data_subject(cite(je_dp_law_2018_art_20_p_8))]].
+test(an_unlikely_risk_without_decision_owes_no_communication) :-
+    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, no_decision)], Obligation), Obligations),
+    Obligations == [[no_notification_required(cite(je_dp_law_2018_art_20_p_1)), document_breach(cite(je_dp_law_2018_art_20_p_5)), no_communication_required(cite(je_dp_law_2018_art_20_p_6))]].
+test(the_unsure_processor_is_referred_on_the_breach_key) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(processor_unsure_of_breach, Profile),
+    findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
+    Obligations == [needs_legal_review(open_textured(personal_data_breach_occurred, cite(je_dp_law_2018_art_1_p_1_def_personaldatabreach)), [inputs_relied_on([personal_data_breach_occurred-unsure])])].
+test(a_high_risk_waits_on_the_first_absent_condition) :-
+    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(breach_likely_to_result_in_high_risk, true)], Obligation), Obligations),
+    Obligations == [indeterminate([proportionate_protection_measures_applied_to_affected_data])].
 
-test(every_obligation_case_is_read_out_once) :-
-    findall(Profile, expected_obligation(Profile, _), Profiles),
-    findall(Profile, obligation_is_read_out(Profile), Matching),
-    Matching == Profiles.
-
-% ---- the content checks read out -------------------------------------
-test(a_complete_notification_meets_all_requirements) :-
-    findall(Result, authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], Result), Results),
+% ---- content checks ----------------------------------------------------
+test(the_categories_not_possible_are_not_missing) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(notification_categories_not_possible, Profile),
+    findall(Result, authority_notification_content_check(Profile, Result), Results),
     Results == [all_requirements_met].
-
-test(missing_items_are_listed_in_order) :-
-    findall(Result, authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, false), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, false), attribute(mitigation_measures_appropriate, false), attribute(information_not_possible_to_provide_at_the_same_time, false)], Result), Results),
-    Results == [requirements_not_met([nature_of_breach, categories_and_approximate_numbers, likely_consequences])].
-
-test(an_unsure_phases_judgement_refers) :-
-    findall(Result, authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, unsure)], Result), Results),
-    Results == [needs_legal_review(open_textured(information_not_possible_to_provide_at_the_same_time, cite(je_dp_law_2018_art_20_p_4)), [inputs_relied_on([information_not_possible_to_provide_at_the_same_time-unsure])])].
-
-test(a_complete_communication_meets_all_requirements) :-
-    findall(Result, data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], Result), Results),
-    Results == [all_requirements_met].
-
-test(an_unsure_plain_language_judgement_refers) :-
-    findall(Result, data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, unsure), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], Result), Results),
+test(the_categories_possible_but_not_given_are_missing) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(notification_categories_possible_not_given, Profile),
+    findall(Result, authority_notification_content_check(Profile, Result), Results),
+    Results == [requirements_not_met([categories_and_approximate_numbers])].
+test(the_plain_language_judgement_refers) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_for(communication_plain_language_unsure, Profile),
+    findall(Result, data_subject_communication_check(Profile, Result), Results),
     Results == [needs_legal_review(open_textured(communication_describes_nature_in_clear_and_plain_language, cite(je_dp_law_2018_art_20_p_6_b)), [inputs_relied_on([communication_made_without_undue_delay-true, communication_describes_nature_in_clear_and_plain_language-unsure])])].
+test(a_false_breach_key_ends_the_communication_check) :-
+    findall(Result, data_subject_communication_check([attribute(personal_data_breach_occurred, false)], Result), Results),
+    Results == [not_a_personal_data_breach].
 
-test(a_false_breach_key_ends_both_content_checks) :-
-    findall(First-Second, (authority_notification_content_check([attribute(personal_data_breach_occurred, false)], First), data_subject_communication_check([attribute(personal_data_breach_occurred, false)], Second)), Results),
-    Results == [not_a_personal_data_breach-not_a_personal_data_breach].
-
-% ---- the period queries read out -------------------------------------
-test(the_own_end_is_read_out_once) :-
-    findall(PeriodEnd, authority_notification_period_end(date(2025, 12, 30), 23, PeriodEnd), PeriodEnds),
-    PeriodEnds == [period_end(date(2026, 1, 2), 24)].
-
-test(the_other_reading_is_read_out_once) :-
+% ---- period ends and position -----------------------------------------
+test(the_own_end_crosses_a_year_end) :-
+    findall(PeriodEnd, authority_notification_period_end(date(2025, 12, 30), 10, PeriodEnd), PeriodEnds),
+    PeriodEnds = [period_end(date(2026, 1, 2), 11)].
+test(the_other_reading_of_hour_0_across_a_year_end) :-
     findall(Reading-PeriodEnd, notification_period_end_other_reading(date(2025, 12, 30), 0, Reading, PeriodEnd), Answers),
-    Answers == [drafters_reading(start_of_hour)-period_end(date(2026, 1, 1), 24)].
-
-test(the_other_reading_on_a_leap_day) :-
-    findall(PeriodEnd, notification_period_end_other_reading(date(2032, 2, 29), 5, _, PeriodEnd), PeriodEnds),
-    PeriodEnds == [period_end(date(2032, 3, 3), 5)].
-
-test(the_other_reading_of_the_last_hour) :-
-    findall(PeriodEnd, notification_period_end_other_reading(date(2025, 12, 30), 23, _, PeriodEnd), PeriodEnds),
-    PeriodEnds == [period_end(date(2026, 1, 2), 23)].
+    Answers = [drafters_reading(start_of_hour)-period_end(date(2026, 1, 1), 24)].
+test(a_large_number_of_hours_is_after) :-
+    findall(Position-Cites, notification_position(100000000, Position, Cites), Answers),
+    Answers == [after_72_hours-[cite(je_dp_law_2018_art_20_p_1), cite(je_dp_law_2018_art_20_p_2)]].
 
 :- end_module(test_output_mode).

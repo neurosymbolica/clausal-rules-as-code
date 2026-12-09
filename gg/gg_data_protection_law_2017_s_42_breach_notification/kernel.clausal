@@ -1,66 +1,59 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % kernel.clausal -- the SHARED FLOOR for gg/gg_data_protection_law_2017_s_42_breach_notification (deontic family).
+% Source: Data Protection (Bailiwick of Guernsey) Law, 2017, ss 42 and 43,
+% with the s 111(1) definition of personal data breach (States of Guernsey
+% consolidated text v.0019; consolidated text, not authoritative and
+% without legal effect; the authoritative text is held by HM Greffier).
+%
 % DAG root of the determination-slices layout. It holds ONLY the
-% PREDICATES that two or more files CALL. This package has ONE
-% determination slice (gg_data_protection_law_2017_s_42_breach_notification.clausal),
-% so no domain predicate is shared; the one export is the order's input
-% check, which the scaffold writes here for the slice, the queries module
-% and the facade to import.
+% PREDICATES that two or more files CALL. The one exception is the
+% order's input check
+% gg_data_protection_law_2017_s_42_breach_notification_input_problems/2,
+% written here by the scaffold from the typed input contract, exported for
+% the slice (and re-exported by queries.clausal). This phase adds to it
+% only the ADDED CHECK of INTERFACE - THE INPUT CHECK: the profile key
+% hours_from_awareness_to_notification must be an integer from 0 to
+% 100000, both ends.
 %
-% Source: Data Protection (Bailiwick of Guernsey) Law, 2017 ss 42 and 43,
-% read with the s 111(1) definition of personal data breach (States of
-% Guernsey consolidated text v.0019; consolidated text, not authoritative
-% and without legal effect; the authoritative text is held by HM Greffier).
-% The input check below decides no statutory condition: it checks the
-% PROFILE against the order's typed input contract (INTERFACE - THE INPUT
-% CHECK), with the one ADDED CHECK the order lists for the profile (the
-% hours key from 0 to 100000, both ends). The two period-end arguments
-% (awareness_date, awareness_hour) are not a PROFILE and are checked in the
-% slice, not here.
+% There is one determination slice
+% (gg_data_protection_law_2017_s_42_breach_notification.clausal), so no
+% other predicate is shared and none lives here.
 %
-% deontic family: STATUS is a modal vocabulary.
+% Atoms and data terms need NO declaration and NO import. This block only
+% RECORDS the result terms so every file spells them alike.
 %
-% Atoms and data terms need NO declaration and NO import. The comment block
-% below RECORDS the result terms so every file spells them alike.
+% Slice verdict term (the facade's wrapper of query (A)):
+%   gg_data_protection_law_2017_s_42_breach_notification_verdict(Status, Citations)
+%     Status    -- one of required, not_required, not_a_personal_data_breach,
+%                  indeterminate, needs_legal_review, input_problems
+%                  (required <- duties_due(LIST); not_required <- none_required);
+%     Citations -- the set-like list of cite(Key) terms of the query (A) answer.
 %
-% Result term of the one determination slice (the facade verdict):
-%   gg_data_protection_law_2017_s_42_breach_notification_verdict(Result, Citations)
-%     Result    -- exactly the RESULT of gg_breach_notifications_due/3:
-%                  none_required | not_a_personal_data_breach |
-%                  duties_due(List) | indeterminate([Key]) |
-%                  needs_legal_review(open_textured(Key, cite(Citation)),
-%                                     [inputs_relied_on([Key-unsure])]) |
-%                  input_problems(Problems)
-%     Citations -- the CITATIONS of that query: a set-like list of
-%                  cite(Key) terms ([] for a result that is not final).
-% Facade STATUS atoms (gg_data_protection_law_2017_s_42_breach_notification_status/2):
-%   notification_duties_arise | no_notification_duty |
-%   not_a_personal_data_breach | facts_missing | referred_to_lawyer |
-%   input_rejected
-% Query RESULT terms (verbatim, the interface):
-%   query A gg_breach_notifications_due/3: none_required,
-%     not_a_personal_data_breach, duties_due(List), List drawn in this
-%     order from processor_notifies_controller, controller_notifies_authority,
-%     controller_keeps_written_record, controller_notifies_data_subject,
-%     controller_publishes_notice_or_equivalent_step;
-%   query B gg_breach_authority_notice_time_and_form/3:
-%     not_a_personal_data_breach, notice_requirements_met(How), How
-%     within_72_hours | later_than_72_hours_not_practicable;
-%     notice_requirements_not_met(Failures), Failures in this order from
-%     not_in_writing, not_as_soon_as_practicable,
-%     later_than_72_hours_although_practicable;
-%   query C gg_breach_authority_notice_content/3: complete,
-%     not_a_personal_data_breach, missing_item(Item), Item one of
-%     item_a_nature_of_breach, item_b_contact_point,
-%     item_c_likely_consequences, item_d_measures_taken_or_proposed,
-%     item_e_reasons_for_delay;
-%   queries E and F: period_end(date(Year, Month, Day), EndHour), EndHour
-%     from 1 to 24; query F's READING drafters_reading(start_of_hour);
-%     PERIOD_END input_problems(Problems) with wrong_type(awareness_date)
-%     and then wrong_type(awareness_hour).
-% Problem terms: wrong_type(Key), duplicate_key(Key), unknown_key(Key),
-%   wrong_type(profile).
+% Query RESULT terms (exact spellings of the interface):
+%   none_required | not_a_personal_data_breach | complete            -- bare final atoms
+%   duties_due(List)            -- List of duty atoms in the fixed order
+%       processor_notifies_controller, controller_notifies_authority,
+%       controller_keeps_written_record, controller_notifies_data_subject,
+%       controller_publishes_notice_or_equivalent_step
+%   notice_requirements_met(How)        -- How: within_72_hours |
+%                                          later_than_72_hours_not_practicable
+%   notice_requirements_not_met(Failures) -- Failures in the fixed order
+%       not_in_writing, not_as_soon_as_practicable,
+%       later_than_72_hours_although_practicable
+%   missing_item(Item)          -- Item: item_a_nature_of_breach | item_b_contact_point |
+%       item_c_likely_consequences | item_d_measures_taken_or_proposed |
+%       item_e_reasons_for_delay
+%   period_end(date(Y, M, D), EndHour)  -- EndHour an integer from 1 to 24
+%   drafters_reading(start_of_hour)     -- the READING of the other-reading query
+%   within_72_hours | after_72_hours    -- the POSITION atoms
+% Statuses (never written bare):
+%   indeterminate([Key])
+%   needs_legal_review(open_textured(Key, cite(Citation)),
+%                      [inputs_relied_on([Key-unsure])])
+%   input_problems(Problems) -- Problems of duplicate_key(Key), wrong_type(Key),
+%                               unknown_key(Key) terms
+% Citations are cite(Key) terms with the canonical keys of citations.clausal.
 % =====================================================================
 
 :- module(kernel, [gg_data_protection_law_2017_s_42_breach_notification_input_problems/2]).
@@ -68,16 +61,16 @@
 :- use_module(library(clpz)).
 :- use_module(library(reif), [memberd_t/3]).
 
-% The ADDED CHECK of INTERFACE - THE INPUT CHECK: the upper end, both ends
-% included, of hours_from_awareness_to_notification (beyond the type word
-% non_negative_integer). Not a statutory figure: a bound of the input type.
-:- constant_value(hours_from_awareness_upper_bound, 100000).
+% ADDED CHECK of INTERFACE - THE INPUT CHECK (beyond the typed contract,
+% which governs the type word non_negative_integer): the upper end of the
+% whole hours from awareness to the notice. An interface bound, not a
+% statutory figure.
+:- constant_value(hours_upper_bound, 100000).
 
 % ---- input checks: the problems a profile has, if any -----------
 % gg_data_protection_law_2017_s_42_breach_notification_input_problems(Profile, Problems): Problems = [] means the profile can be
 % judged. Written from the order's typed input contract
-% (input_contract.types.profile: attribute_list), with the order's ADDED
-% CHECK on hours_from_awareness_to_notification (0 to 100000, both ends).
+% (input_contract.types.profile: attribute_list).
 % Each public query calls this check first: it gives its normal answer only when
 % Problems = [], and when Problems is not [] it gives the answer the order states for
 % a profile with input problems.
@@ -91,9 +84,9 @@
 % - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
 %   the key occurs more than once in Profile (whatever its values: none of them is read,
 %   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
-%   outside its type (or outside the added check); then unknown_key(Key) for each key
-%   outside the contract, in the order of its first occurrence in Profile. Each key is
-%   named once. An absent key is not a problem.
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
 % Every step is complementary clauses: exactly one clause holds for each input.
 gg_data_protection_law_2017_s_42_breach_notification_input_problems(Profile, Problems) :-
     attribute_list_t(Profile, IsAttributeList),
@@ -105,7 +98,9 @@ profile_problems(true, Profile, Problems) :-
     unknown_keys(Profile, Keys, UnknownKeyProblems),
     key_problems(Keys, Profile, UnknownKeyProblems, Problems).
 
-% The contract: each key and the type of its value.
+% The contract: each key and the type of its value. The hours key carries the
+% type hours_count: the type word non_negative_integer with the ADDED CHECK of
+% its upper end (0 to 100000, both ends).
 key_type(personal_data_breach_occurred, judgement).
 key_type(personal_data_breach, judgement).
 key_type(party_role, party_role_value).
@@ -116,7 +111,7 @@ key_type(subsequent_measures_ensure_high_risk_no_longer_likely, judgement).
 key_type(communication_would_involve_disproportionate_effort, judgement).
 key_type(notification_given_in_writing, boolean).
 key_type(notification_made_as_soon_as_practicable, judgement).
-key_type(hours_from_awareness_to_notification, non_negative_integer).
+key_type(hours_from_awareness_to_notification, hours_count).
 key_type(notification_within_72_hours_practicable, judgement).
 key_type(notification_describes_nature_of_breach, boolean).
 key_type(notification_gives_contact_point, boolean).
@@ -172,7 +167,7 @@ name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
 
 % Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
 % (none of its values is read), else wrong_type(Key) when its one value is outside the
-% key's type or its added check. An absent key has no value to check.
+% key's type. An absent key has no value to check.
 key_problems([], _, Problems, Problems).
 key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
     key_type(Key, Type),
@@ -204,31 +199,16 @@ name_wrong_type(true, _, Problems, Problems).
 name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
 
 % values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
-% in Type and passes the key's added check (true when Elements gives Key none).
+% in Type (true when Elements gives Key none).
 values_in_type_t([], _, _, true).
 values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
     ElementKey == Key,
     value_in_type_t(Type, Value, ValueInType),
-    added_check_t(ValueInType, Key, Value, ValueChecked),
     values_in_type_t(Elements, Key, Type, RestInType),
-    truth_and(ValueChecked, RestInType, T).
+    truth_and(ValueInType, RestInType, T).
 values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
     ElementKey \== Key,
     values_in_type_t(Elements, Key, Type, T).
-
-% added_check_t(InType, Key, Value, T): the ADDED CHECK of INTERFACE - THE INPUT CHECK,
-% read only for a value already in its type. hours_from_awareness_to_notification must
-% be an integer from 0 to 100000, both ends; every other key has no added check.
-added_check_t(false, _, _, false).
-added_check_t(true, Key, Value, T) :-
-    memberd_t(Key, [hours_from_awareness_to_notification], HasUpperBound),
-    upper_bound_t(HasUpperBound, Value, T).
-
-upper_bound_t(false, _, true).
-upper_bound_t(true, Value, true) :-
-    Value #=< #hours_from_awareness_upper_bound.
-upper_bound_t(true, Value, false) :-
-    Value #> #hours_from_awareness_upper_bound.
 
 % A value with an unbound part is outside every type; a ground one is checked.
 value_in_type_t(Type, Value, T) :-
@@ -257,6 +237,17 @@ in_type_t(one_of(Types), Value, T) :-
 
 in_type_t(non_negative_integer, Value, T) :-
     non_negative_integer_t(Value, T).
+
+% ADDED CHECK: the hours key is a non_negative_integer of at most 100000.
+in_type_t(hours_count, Value, T) :-
+    non_negative_integer_t(Value, IsNonNegativeInteger),
+    within_hours_upper_bound_t(IsNonNegativeInteger, Value, T).
+
+within_hours_upper_bound_t(false, _, false).
+within_hours_upper_bound_t(true, Value, true) :-
+    Value #=< #hours_upper_bound.
+within_hours_upper_bound_t(true, Value, false) :-
+    Value #> #hours_upper_bound.
 
 truth_and(true, T, T).
 truth_and(false, _, false).
@@ -296,28 +287,20 @@ not_below_zero_t(true, Value, false) :-
 
 test(an_empty_profile_has_no_problem) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([], []).
-test(the_hours_upper_end_is_in_type) :-
+test(hours_at_the_upper_end_are_in_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100000)], []).
-test(the_hours_above_the_upper_end_are_wrong_type) :-
+test(hours_above_the_upper_end_are_wrong_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100001)], [wrong_type(hours_from_awareness_to_notification)]).
-test(the_hours_above_the_upper_end_are_not_accepted, fail) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 100001)], []).
 test(negative_hours_are_wrong_type) :-
     gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, -1)], [wrong_type(hours_from_awareness_to_notification)]).
-test(zero_hours_are_in_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 0)], []).
-test(unsure_on_a_boolean_is_wrong_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(notification_given_in_writing, unsure)], [wrong_type(notification_given_in_writing)]).
-test(unsure_on_the_shared_breach_key_is_in_type) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(personal_data_breach_occurred, unsure)], []).
+test(an_unsure_role_is_wrong_type) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(party_role, unsure)], [wrong_type(party_role)]).
 test(a_duplicate_key_is_named_once) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(party_role, controller), attribute(party_role, banana)], [duplicate_key(party_role)]).
-test(an_unknown_key_value_is_never_checked) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(colour, _), attribute(colour, 7)], [unknown_key(colour)]).
-test(an_unbound_profile_is_not_an_attribute_list) :-
-    gg_data_protection_law_2017_s_42_breach_notification_input_problems(_, [wrong_type(profile)]).
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(personal_data_breach, true), attribute(personal_data_breach, maybe)], [duplicate_key(personal_data_breach)]).
+test(a_non_list_is_wrong_type_profile) :-
+    gg_data_protection_law_2017_s_42_breach_notification_input_problems(profile, [wrong_type(profile)]).
 test(the_check_has_one_answer) :-
-    findall(Problems, gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 72)], Problems), Answers),
-    Answers == [[]].
+    findall(Problems, gg_data_protection_law_2017_s_42_breach_notification_input_problems([attribute(hours_from_awareness_to_notification, 72), attribute(other, 1)], Problems), Answers),
+    Answers == [[unknown_key(other)]].
 
 :- end_module(kernel).

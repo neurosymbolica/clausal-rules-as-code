@@ -15,8 +15,8 @@ written in [Clausal Prolog](https://clausal.pl), a restricted subset of ISO Prol
 engines.</p>
 
 <div class="facts" markdown>
-<div><strong>198</strong><span>domains: 150 EU, 2 German, 5 Swiss, 11 UK, 3 Chinese, 5 Indian, 3 US, 6 Singapore, 7 UAE, 1 Jersey, 1 Guernsey, 1 Dutch, 1 Italian, 2 Slovenian</span></div>
-<div><strong>40,201</strong><span>domain tests, all passing</span></div>
+<div><strong>200</strong><span>domains: 152 EU, 2 German, 5 Swiss, 11 UK, 3 Chinese, 5 Indian, 3 US, 6 Singapore, 7 UAE, 1 Jersey, 1 Guernsey, 1 Dutch, 1 Italian, 2 Slovenian</span></div>
+<div><strong>40,603</strong><span>domain tests, all passing</span></div>
 <div><strong>121</strong><span>statute units tracked in the first eight domains: 65 formalized, 56 left out with a stated reason</span></div>
 <div><strong>EUPL-1.2</strong><span>open source, the EU's own licence</span></div>
 </div>

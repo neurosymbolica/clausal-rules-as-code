@@ -1,4 +1,4 @@
-# Who must carry out advanced testing by means of threat-led penetration testing (TLPT) under Regulation (EU) 2022/2554 (DORA), and how often: Article 26(1) and Article ...
+# Who must carry out advanced testing by means of threat-led penetration testing (TLPT) under Regulation (EU) 2022/2554 (DORA), and how often, from Article 26(1) and ...
 
 `eu/dora_tlpt`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 291/291 | none (no provision-tracking ledger) | pass | pass | pass |
+| 239/239 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Who must carry out advanced testing by means of threat-led penetration testing (TLPT) under Regulation (EU) 2022/2554 (DORA), and how often: Article 26(1) and Article 26(8), third subparagraph, points (a) to (c), of the Regulation, and Article 2(1) and (2) of Commission Delegated Regulation (EU) 2025/1190 (the TLPT RTS). For one financial entity, tlpt_identification_basis answers whether a carve-out of Art 26(1) (an Article 16(1) entity, a microenterprise) excludes it from TLPT and otherwise whether it falls within a point (a) to (g) of Article 2(2) of the TLPT RTS (listed_for_tlpt, which is not the duty: the authority shall require TLPT unless its assessment shows it is not justified); tlpt_duty answers whether the entity, once identified by the authority, must carry out TLPT at least every three years or at the frequency the competent authority has set. Out of scope: the requirements for the test and the testers (Art 26(2) to (8), first and second subparagraphs, Article 27, Articles 7 and 15 of the TLPT RTS; order eu/dora-tlpt-testers-and-tests), the steps of the testing process (Articles 4 to 6 and 8 to 13 of the TLPT RTS; order eu/dora-tlpt-process), the authority's own ...
+Who must carry out advanced testing by means of threat-led penetration testing (TLPT) under Regulation (EU) 2022/2554 (DORA), and how often, from Article 26(1) and Article 26(8), third subparagraph, points (a) to (c), and from Article 2(1) and (2) of Commission Delegated Regulation (EU) 2025/1190 (the TLPT RTS); and, since the amendment of 2026-12-08, the requirements of Article 27 DORA for the testers of one kind (external or internal) that a financial entity uses for one TLPT. Five questions about one financial entity: tlpt_identification_basis (the carve-outs of Art 26(1), then the point of Art 2(2) of the TLPT RTS that lists the entity); tlpt_duty (whether the entity, once identified by the authority, must carry out TLPT and at what frequency); tlpt_tester_requirements_required, tlpt_tester_requirements_complete and tlpt_tester_requirements_outstanding (which requirements of Art 27 apply, whether all are met, which are not). The authority's assessment under Art 26(8)(a) to (c) and Art 2(1) of the TLPT RTS is cited, not formalised; open judgements on the testers (suitability, expertise, insurance cover, contract terms) are referred to a lawyer. Out of scope: the requirements ...
 
 ## Pinned sources
 
@@ -43,9 +43,9 @@ Who must carry out advanced testing by means of threat-led penetration testing (
 
 ??? info "article_26_8_testers"
 
-    **Why:** Art 26(8), third subparagraph (the competent authorities identify the financial entities required to perform TLPT), with its points (a) to (c), is formalised (readings (2), (11), (13)). Not formalised here: the first subparagraph (financial entities contract testers in accordance with Article 27, and contract external testers every three tests where they use internal testers) and the second subparagraph (significant credit institutions use only external testers). They are requirements for the testers, left to the order eu/dora-tlpt-testers-and-tests.
+    **Why:** Art 26(8), third subparagraph (the competent authorities identify the financial entities required to perform TLPT), with its points (a) to (c), is formalised (readings (2), (11), (13)). Not formalised here: the first subparagraph (financial entities contract testers in accordance with Article 27, and contract external testers every three tests where they use internal testers) and the second subparagraph (significant credit institutions use only external testers). They are requirements for the testers that Article 27, formalised here since the amendment of 2026-12-08, does not state; the tester queries do not read them (reading (28)), and they remain for the order eu/dora-tlpt-testers-and-tests.
 
-    **Consequence for a user:** The answers say nothing on who may test; tlpt_required does not check the testers.
+    **Consequence for a user:** tlpt_required does not check the testers. The tester queries answer tlpt_tester_kind internal_testers as given: they do not check that external testers are contracted every three tests, nor that a significant credit institution uses only external testers.
 
 ??? info "rts_article_2_3_groups"
 
@@ -59,15 +59,15 @@ Who must carry out advanced testing by means of threat-led penetration testing (
 
     **Consequence for a user:** The answers take the TLPT RTS as in force (open question (Q17)).
 
-??? info "article_26_8_assessment_points"
+??? info "article_26_8_assessment_criteria"
 
-    **Why:** Art 26(8), third subparagraph, points (a) to (c): the impact-related factors, the financial stability concerns and the ICT risk profile on which the competent authority bases its identification. They are the authority's assessment, for which no key stands (reading (11), open question (Q12)); no citation key of the order names these points separately, and they are cited through cite(eu_reg_2022_2554_art_26_8).
+    **Why:** Art 26(8), third subparagraph, points (a) to (c): the impact-related factors, the financial stability concerns and the ICT risk profile on which the competent authority identifies the entities required to perform TLPT. They are the authority's assessment, for which no key stands (reading (11), open question (Q12)); the identification itself is the caller's fact identified_by_tlpt_authority_as_required_to_perform_tlpt, and the points are cited through cite(eu_reg_2022_2554_art_26_8). No citation key of the order names the points separately.
 
-    **Consequence for a user:** The assessment reaches tlpt_duty only through the caller's fact identified_by_tlpt_authority_as_required_to_perform_tlpt.
+    **Consequence for a user:** No answer weighs the factors of points (a) to (c): tlpt_duty takes the identification as given, and not_listed_for_tlpt leaves the authority free to identify the entity on its assessment.
 
 ??? info "rts_article_2_1_assessment_criteria"
 
-    **Why:** Art 2(1) of the TLPT RTS, points (a) and (b) with their sub-points and the points for the purposes of points (a)(i) and (a)(v): the criteria of the TLPT authority's assessment of impact, systemic character and ICT risk profile. They are the authority's assessment, for which no key stands (reading (11), open questions (Q10), (Q12)); they are cited through cite(eu_reg_2025_1190_art_2_1), which no citation key of the order splits by point.
+    **Why:** Art 2(1) of the TLPT RTS, points (a) and (b) with their sub-points and the points for the purposes of points (a)(i) and (a)(v): the impact-related, systemic and ICT risk-related criteria of the TLPT authority's assessment. The assessment is the authority's and no key stands for it (reading (11), open questions (Q10), (Q12)); Art 2(1) is cited as checked through cite(eu_reg_2025_1190_art_2_1) whenever an entity is not listed. No citation key of the order names the sub-points.
 
-    **Consequence for a user:** not_listed_for_tlpt does not mean that the entity need not carry out TLPT; the authority may still identify it on its assessment.
+    **Consequence for a user:** not_listed_for_tlpt does not mean the entity need not carry out TLPT: the authority may still identify it on these criteria, and that identification reaches tlpt_duty only through identified_by_tlpt_authority_as_required_to_perform_tlpt.
 

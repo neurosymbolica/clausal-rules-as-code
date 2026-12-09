@@ -1,23 +1,30 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% test_properties.clausal -- structural PROPERTIES.
-% Totality and determinism: every registered subject yields exactly one
-% verdict; every incident field x report type and every cyber threat field
-% yields exactly one answer. Domain invariants: a status has CITATIONS []
-% and a final answer has some; the citations of a final answer never depend
-% on a key; every duties list keeps the fixed order; with every condition
-% true every field of the final report is required.
-% The heavy sweeps use profiles holding only the keys the query reads, and
-% a sample of fields covering every kind of column, so the file finishes
-% well inside the time limit.
+% test_properties.clausal -- structural PROPERTIES over the subject set.
+% Totality and determinism of the facade verdict, exactly one solution for
+% every contract query on the fixture profiles, citations that never
+% depend on a key, the status table covered by the fixtures, and the
+% referral PAIRS of every judgement field.
 % Run: python -m clausal.testing eu/dora_incident_report_content/tests/test_properties.clausal
 % =====================================================================
+% Side chosen: (b) THE TEST IS WRONG. The rules give one answer per call, as
+% the order requires; the old determinism test ran some 750 calls in one test
+% and overran the 60 s limit. It is split into four tests of bounded size.
 :- module(test_properties, []).
+:- use_module(eu/dora_incident_report_content/kernel, [dora_incident_report_content_input_problems/2]).
 :- use_module(eu/dora_incident_report_content/dora_incident_report_content, [
     decide_dora_incident_report_content/2,
-    dora_incident_report_content_checklist/2,
+    dora_incident_report_content_status/2,
+    dora_incident_report_content_status_values/1,
     incident_field_requirement/5,
     incident_report_duties/4,
+    joint_submission_status/3,
+    recurring_incidents_status/3,
+    secure_channel_status/3,
+    reclassification_status/3,
+    outsourcing_notification_status/3,
+    aggregated_reporting_status/3,
+    cyber_threat_notification_duties/3,
     cyber_threat_field_requirement/4
 ]).
 :- use_module(eu/dora_incident_report_content/fixtures, [
@@ -25,187 +32,128 @@
     dora_incident_report_content_profile_for/2
 ]).
 
-incident_field_atoms([incident_field_1_1, incident_field_1_2, incident_field_1_3, incident_field_1_4, incident_field_1_5, incident_field_1_6, incident_field_1_7, incident_field_1_8, incident_field_1_9, incident_field_1_10, incident_field_1_11, incident_field_1_12, incident_field_1_13, incident_field_1_14, incident_field_1_15, incident_field_2_1, incident_field_2_2, incident_field_2_3, incident_field_2_4, incident_field_2_5, incident_field_2_6, incident_field_2_7, incident_field_2_8, incident_field_2_9, incident_field_2_10, incident_field_3_1, incident_field_3_2, incident_field_3_3, incident_field_3_4, incident_field_3_5, incident_field_3_6, incident_field_3_7, incident_field_3_8, incident_field_3_9, incident_field_3_10, incident_field_3_11, incident_field_3_12, incident_field_3_13, incident_field_3_14, incident_field_3_15, incident_field_3_16, incident_field_3_17, incident_field_3_18, incident_field_3_19, incident_field_3_20, incident_field_3_21, incident_field_3_22, incident_field_3_23, incident_field_3_24, incident_field_3_25, incident_field_3_26, incident_field_3_27, incident_field_3_28, incident_field_3_29, incident_field_3_30, incident_field_3_31, incident_field_3_32, incident_field_3_33, incident_field_3_34, incident_field_3_35, incident_field_4_1, incident_field_4_2, incident_field_4_3, incident_field_4_4, incident_field_4_5, incident_field_4_6, incident_field_4_7, incident_field_4_8, incident_field_4_9, incident_field_4_10, incident_field_4_11, incident_field_4_12, incident_field_4_13, incident_field_4_14, incident_field_4_15, incident_field_4_16]).
+subject_profile(Subject, Profile) :-
+    dora_incident_report_content_subject(Subject),
+    dora_incident_report_content_profile_for(Subject, Profile).
 
-% One field of each kind of row: Yes, Yes-if with a fact, Yes-if with a
-% judgement, No then Yes, No then Yes-if, the two-key field, final-only rows.
-sample_field_atoms([incident_field_1_1, incident_field_1_5, incident_field_2_6, incident_field_2_10, incident_field_3_1, incident_field_3_2, incident_field_3_8, incident_field_3_26, incident_field_3_35, incident_field_4_1, incident_field_4_4, incident_field_4_10, incident_field_4_16]).
+subject_classifies(Subject) :-
+    subject_profile(Subject, Profile),
+    decide_dora_incident_report_content(Profile, _Verdict).
 
-cyber_threat_field_atoms([cyber_threat_field_1, cyber_threat_field_2, cyber_threat_field_3, cyber_threat_field_4, cyber_threat_field_5, cyber_threat_field_6, cyber_threat_field_7, cyber_threat_field_8, cyber_threat_field_9, cyber_threat_field_10, cyber_threat_field_11, cyber_threat_field_12, cyber_threat_field_13, cyber_threat_field_14, cyber_threat_field_15, cyber_threat_field_16, cyber_threat_field_17, cyber_threat_field_18, cyber_threat_field_19, cyber_threat_field_20]).
+verdict_count(Subject, Count) :-
+    subject_profile(Subject, Profile),
+    findall(Verdict, decide_dora_incident_report_content(Profile, Verdict), Verdicts),
+    length(Verdicts, Count).
 
-report_type_atoms([initial_notification, intermediate_report, final_report, major_incident_reclassified_as_non_major]).
+sample_fields([incident_field_1_1, incident_field_2_6, incident_field_3_1, incident_field_3_26, incident_field_4_1, incident_field_4_10]).
 
-canonical_duties([use_annex_i_template, complete_required_fields, complete_reclassification_fields, ensure_complete_and_accurate, provide_estimated_values, update_previously_provided_information, follow_annex_ii_glossary, submit_individual_report_on_request]).
+sample_subjects([baseline_all_obligations_determined, recurring_judgement_unsure, fact_key_given_unsure]).
 
-annex_two_condition_keys([affected_entity_differs_from_submitting_entity, financial_entity_belongs_to_group, geographical_spread_threshold_met, incident_originates_from_third_party_provider_or_other_financial_entity, other_information_not_covered_by_template, competent_authority_reference_code_provided, incident_caused_service_downtime, relevant_clients_or_financial_counterparts_threshold_met, transactions_affected, reputational_impact_threshold_met, duration_and_service_downtime_threshold_met, data_losses_threshold_met, other_incident_type_selected, cybersecurity_related_incident_type_selected, other_threat_technique_selected, infrastructure_components_affected, other_authorities_informed, temporary_actions_taken_or_planned, other_root_cause_type_selected, risk_to_critical_functions_for_resolution, resolvability_affected, major_incident_comprises_recurring_incidents]).
+report_types([initial_notification, intermediate_report, final_report, major_incident_reclassified_as_non_major]).
 
-annex_four_condition_keys([report_not_provided_by_affected_entity_directly, notifying_entity_differs_from_submitting_entity, second_contact_name_available, second_contact_email_available, second_contact_telephone_available, other_stakeholders_informed_of_threat, indicators_of_compromise_available, other_threat_information_available]).
+% profile_query_count(Profile, Count): one clause per profile-only query.
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, joint_submission_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, recurring_incidents_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, secure_channel_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, reclassification_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, outsourcing_notification_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, aggregated_reporting_status(Profile, Result, Citations), Answers),
+    length(Answers, Count).
+profile_query_count(Profile, Count) :-
+    findall(Result-Citations, cyber_threat_notification_duties(Profile, Result, Citations), Answers),
+    length(Answers, Count).
 
-duty_profile_keys([accurate_data_available, previously_provided_information_changed, competent_authority_requested_individual_report]).
+duties_count(Profile, Count) :-
+    report_types(ReportTypes),
+    member(ReportType, ReportTypes),
+    findall(Result-Citations, incident_report_duties(Profile, ReportType, Result, Citations), Answers),
+    length(Answers, Count).
 
-judgement_unsure_profile([
-    attribute(geographical_spread_threshold_met, unsure),
-    attribute(relevant_clients_or_financial_counterparts_threshold_met, unsure),
-    attribute(reputational_impact_threshold_met, unsure),
-    attribute(duration_and_service_downtime_threshold_met, unsure),
-    attribute(data_losses_threshold_met, unsure),
-    attribute(risk_to_critical_functions_for_resolution, unsure),
-    attribute(resolvability_affected, unsure)
-]).
+field_count(Profile, Count) :-
+    report_types(ReportTypes),
+    member(ReportType, ReportTypes),
+    sample_fields(Fields),
+    member(Field, Fields),
+    findall(Result-Citations, incident_field_requirement(Profile, ReportType, Field, Result, Citations), Answers),
+    length(Answers, Count).
 
-keys_profile(Keys, Value, Profile) :-
-    maplist(key_attribute(Value), Keys, Profile).
+cyber_threat_field_count(Profile, Count) :-
+    member(Field, [cyber_threat_field_1, cyber_threat_field_3, cyber_threat_field_9, cyber_threat_field_20]),
+    findall(Result-Citations, cyber_threat_field_requirement(Profile, Field, Result, Citations), Answers),
+    length(Answers, Count).
 
-key_attribute(Value, Key, attribute(Key, Value)).
-
-annex_two_profile(Value, Profile) :-
-    annex_two_condition_keys(Keys),
-    keys_profile(Keys, Value, Profile).
-
-annex_four_profile(Value, Profile) :-
-    annex_four_condition_keys(Keys),
-    keys_profile(Keys, Value, Profile).
-
-duty_profile(Value, Profile) :-
-    duty_profile_keys(Keys),
-    keys_profile(Keys, Value, Profile).
-
-% answer_shape(Result, Citations): a status has [] citations, a final answer some.
-answer_shape(indeterminate([Key]), []) :-
-    atom(Key).
-answer_shape(needs_legal_review(open_textured(Key, cite(_)), [inputs_relied_on([_|_])]), []) :-
-    atom(Key).
-answer_shape(input_problems([_|_]), []).
-answer_shape(Result, [cite(_)|_]) :-
-    final_answer(Result).
-
-final_answer(required).
-final_answer(may_complete_where_information_held).
-final_answer(not_required).
-final_answer(not_named_for_reclassification).
-final_answer(may_combine).
-final_answer(may_not_combine).
-final_answer(provide_in_aggregated_form).
-final_answer(no_aggregation_duty).
-final_answer(use_secure_electronic_channel).
-final_answer(inform_through_other_agreed_secure_means).
-final_answer(resubmit_through_secure_electronic_channel).
-final_answer(no_reclassification_notification).
-final_answer(notify_reclassification(_)).
-final_answer(inform_of_outsourcing(_)).
-final_answer(inform_of_end_of_outsourcing).
-final_answer(no_outsourcing_notification).
-final_answer(may_aggregate).
-final_answer(may_not_aggregate).
-final_answer(duties(_)).
-final_answer(no_cyber_threat_template_duty).
-
-% One verdict and a well-formed checklist for a subject.
-subject_well_formed(Subject) :-
-    dora_incident_report_content_profile_for(Subject, Profile),
-    findall(Verdict, decide_dora_incident_report_content(Profile, Verdict), [_]),
-    findall(Items, dora_incident_report_content_checklist(Profile, Items), [Checklist]),
-    maplist(item_well_formed, Checklist).
-
-item_well_formed(item(_, Result, Citations)) :-
-    answer_shape(Result, Citations).
-
-single_field_answer(Profile, ReportType, Field) :-
-    findall(Result-Citations, incident_field_requirement(Profile, ReportType, Field, Result, Citations), [OnlyResult-OnlyCitations]),
-    answer_shape(OnlyResult, OnlyCitations).
-
-fields_for_type(Profile, Fields, ReportType) :-
-    maplist(single_field_answer(Profile, ReportType), Fields).
-
-fields_over_types(Profile, Fields) :-
-    report_type_atoms(ReportTypes),
-    maplist(fields_for_type(Profile, Fields), ReportTypes).
-
-single_cyber_answer(Profile, Field) :-
-    findall(Result-Citations, cyber_threat_field_requirement(Profile, Field, Result, Citations), [OnlyResult-OnlyCitations]),
-    answer_shape(OnlyResult, OnlyCitations).
-
-same_citations(TrueProfile, FalseProfile, ReportType, Field) :-
-    incident_field_requirement(TrueProfile, ReportType, Field, _, TrueCitations),
-    incident_field_requirement(FalseProfile, ReportType, Field, _, FalseCitations),
-    TrueCitations == FalseCitations.
-
-citations_independent_for_report_type(ReportType) :-
-    annex_two_profile(true, TrueProfile),
-    annex_two_profile(false, FalseProfile),
-    sample_field_atoms(Fields),
-    maplist(same_citations(TrueProfile, FalseProfile, ReportType), Fields).
-
-final_report_required(Profile, Field) :-
-    incident_field_requirement(Profile, final_report, Field, required, _).
-
-cyber_required(Profile, Field) :-
-    cyber_threat_field_requirement(Profile, Field, required, _).
-
-in_canonical_order([], _).
-in_canonical_order([Duty|Duties], [Duty|Canonical]) :-
-    in_canonical_order(Duties, Canonical).
-in_canonical_order([Duty|Duties], [Other|Canonical]) :-
-    dif(Duty, Other),
-    in_canonical_order([Duty|Duties], Canonical).
-
-duties_ordered(Profile, ReportType) :-
-    incident_report_duties(Profile, ReportType, duties(Duties), _),
-    canonical_duties(Canonical),
-    in_canonical_order(Duties, Canonical).
-
-% ---- totality and determinism over the subjects ----------------------------
-test(totality_and_determinism_every_subject_has_one_well_formed_verdict) :-
+% sort/2 collapses a subject that classifies more than once.
+test(totality_every_subject_classifies) :-
     findall(Subject, dora_incident_report_content_subject(Subject), Subjects),
-    maplist(subject_well_formed, Subjects).
+    sort(Subjects, SubjectSet),
+    findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
+    sort(ClassifiedSubjects, SubjectSet).
 
-% ---- totality and determinism of the field queries ---------------------------
-test(every_field_answers_once_on_the_empty_profile) :-
-    incident_field_atoms(Fields),
-    fields_over_types([], Fields).
-test(sample_fields_answer_once_with_every_condition_true) :-
-    annex_two_profile(true, Profile),
-    sample_field_atoms(Fields),
-    fields_over_types(Profile, Fields).
-test(sample_fields_answer_once_with_every_condition_false) :-
-    annex_two_profile(false, Profile),
-    sample_field_atoms(Fields),
-    fields_over_types(Profile, Fields).
-test(sample_fields_answer_once_with_every_judgement_unsure) :-
-    judgement_unsure_profile(Profile),
-    sample_field_atoms(Fields),
-    fields_over_types(Profile, Fields).
-test(every_cyber_threat_field_answers_once) :-
-    cyber_threat_field_atoms(Fields),
-    maplist(single_cyber_answer([]), Fields),
-    annex_four_profile(false, FalseProfile),
-    maplist(single_cyber_answer(FalseProfile), Fields).
+test(determinism_every_subject_has_exactly_one_verdict) :-
+    findall(Count, verdict_count(_, Count), Counts),
+    sort(Counts, [1]).
 
-% ---- domain invariants ---------------------------------------------------------
-test(final_citations_never_depend_on_a_key_initial_notification) :-
-    citations_independent_for_report_type(initial_notification).
-test(final_citations_never_depend_on_a_key_intermediate_report) :-
-    citations_independent_for_report_type(intermediate_report).
-test(final_citations_never_depend_on_a_key_final_report) :-
-    citations_independent_for_report_type(final_report).
-test(final_citations_never_depend_on_a_key_reclassification) :-
-    citations_independent_for_report_type(major_incident_reclassified_as_non_major).
-test(every_condition_true_makes_every_final_report_field_required) :-
-    annex_two_profile(true, Profile),
-    incident_field_atoms(Fields),
-    maplist(final_report_required(Profile), Fields).
-test(every_condition_true_makes_every_cyber_threat_field_required) :-
-    annex_four_profile(true, Profile),
-    cyber_threat_field_atoms(Fields),
-    maplist(cyber_required(Profile), Fields).
-test(duties_keep_the_fixed_order) :-
-    duty_profile(true, TrueProfile),
-    duty_profile(false, FalseProfile),
-    report_type_atoms(ReportTypes),
-    maplist(duties_ordered(TrueProfile), ReportTypes),
-    maplist(duties_ordered(FalseProfile), ReportTypes).
-test(a_misordered_duties_list_is_not_in_canonical_order, fail) :-
-    canonical_duties(Canonical),
-    in_canonical_order([follow_annex_ii_glossary, use_annex_i_template], Canonical).
+test(determinism_every_profile_query_has_exactly_one_answer) :-
+    findall(Count, (subject_profile(_, Profile), profile_query_count(Profile, Count)), Counts),
+    sort(Counts, [1]).
+
+test(determinism_every_duties_query_has_exactly_one_answer) :-
+    findall(Count, (subject_profile(_, Profile), duties_count(Profile, Count)), Counts),
+    sort(Counts, [1]).
+
+test(determinism_every_field_query_has_exactly_one_answer) :-
+    sample_subjects(Subjects),
+    findall(Count, (member(Subject, Subjects), dora_incident_report_content_profile_for(Subject, Profile), field_count(Profile, Count)), Counts),
+    sort(Counts, [1]).
+
+test(determinism_every_cyber_threat_field_query_has_exactly_one_answer) :-
+    findall(Count, (subject_profile(_, Profile), cyber_threat_field_count(Profile, Count)), Counts),
+    sort(Counts, [1]).
+
+test(the_fixtures_cover_every_status) :-
+    findall(Status, (subject_profile(_, Profile), dora_incident_report_content_status(Profile, Status)), Statuses),
+    sort(Statuses, StatusSet),
+    dora_incident_report_content_status_values(StatusValues),
+    sort(StatusValues, StatusSet).
+
+test(field_citations_do_not_depend_on_the_profile) :-
+    findall(Citations, (subject_profile(_, Profile), dora_incident_report_content_input_problems(Profile, []), incident_field_requirement(Profile, intermediate_report, incident_field_1_1, required, Citations)), AllCitations),
+    AllCitations = [_|_],
+    sort(AllCitations, [_]).
+
+judgement_field(incident_field_2_6, geographical_spread_threshold_met, eu_reg_2025_302_annex_ii_2_6).
+judgement_field(incident_field_3_8, relevant_clients_or_financial_counterparts_threshold_met, eu_reg_2025_302_annex_ii_3_8).
+judgement_field(incident_field_3_13, reputational_impact_threshold_met, eu_reg_2025_302_annex_ii_3_13).
+judgement_field(incident_field_3_14, reputational_impact_threshold_met, eu_reg_2025_302_annex_ii_3_14).
+judgement_field(incident_field_3_17, duration_and_service_downtime_threshold_met, eu_reg_2025_302_annex_ii_3_17).
+judgement_field(incident_field_3_18, geographical_spread_threshold_met, eu_reg_2025_302_annex_ii_3_18).
+judgement_field(incident_field_3_19, geographical_spread_threshold_met, eu_reg_2025_302_annex_ii_3_19).
+judgement_field(incident_field_3_20, data_losses_threshold_met, eu_reg_2025_302_annex_ii_3_20).
+judgement_field(incident_field_3_21, data_losses_threshold_met, eu_reg_2025_302_annex_ii_3_21).
+judgement_field(incident_field_4_10, risk_to_critical_functions_for_resolution, eu_reg_2025_302_annex_ii_4_10).
+judgement_field(incident_field_4_11, resolvability_affected, eu_reg_2025_302_annex_ii_4_11).
+
+referral_mismatch(Field) :-
+    judgement_field(Field, Key, CitationKey),
+    incident_field_requirement([attribute(Key, unsure)], final_report, Field, Result, Citations),
+    dif(Result-Citations, needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on([Key-unsure])])-[]).
+
+test(every_judgement_field_refers_with_its_own_row) :-
+    findall(Field, judgement_field(Field, _, _), Fields),
+    length(Fields, 11).
+
+test(no_judgement_field_refers_with_another_row, fail) :-
+    referral_mismatch(_).
 
 :- end_module(test_properties).

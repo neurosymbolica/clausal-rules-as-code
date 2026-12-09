@@ -1,4 +1,4 @@
-# Data Protection (Bailiwick of Guernsey) Law, 2017 ss 42 and 43, read with the s 111(1) definition of personal data breach (States of Guernsey consolidated text v.0019; ...
+# Data Protection (Bailiwick of Guernsey) Law, 2017, ss 42 and 43, with the s 111(1) definition of personal data breach (States of Guernsey consolidated text v.0019; not ...
 
 `gg/gg_data_protection_law_2017_s_42_breach_notification`
 
@@ -7,11 +7,11 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 224/224 | none (no provision-tracking ledger) | pass | pass | pass |
+| 231/231 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Data Protection (Bailiwick of Guernsey) Law, 2017 ss 42 and 43, read with the s 111(1) definition of personal data breach (States of Guernsey consolidated text v.0019; not authoritative; the authoritative text is held by HM Greffier). Decided here, for ONE party (controller or processor) and ONE breach of which it is aware: (A) which duties of ss 42(1), 42(2), 42(6), 43(1) and 43(5) the party has (gg_breach_notifications_due/3); (B) whether a controller's notice to the Authority met s 42(2) on form and time, from whole hours rounded up, 72 inclusive (gg_breach_authority_notice_time_and_form/3); (C) whether that notice included the information of s 42(3)(a) to (e), phases of s 42(4) taken together, else the first item missing (gg_breach_authority_notice_content/3); (E) the end of the 72 hours of s 42(2)(b) from the UTC day and hour of awareness, the order's own legal end (gg_breach_authority_notice_period_end/3); (F) the end counted from the start of the hour of awareness, one hour earlier, labelled as the drafter's reading (notification_period_end_other_reading/4). The shared optional judgement personal_data_breach_occurred cuts (A), (B) and (C) to not_a_personal_data_breach when ...
+Data Protection (Bailiwick of Guernsey) Law, 2017, ss 42 and 43, with the s 111(1) definition of personal data breach (States of Guernsey consolidated text v.0019; not authoritative). For one party (controller or processor) and one personal data breach of which it is aware: which duties of ss 42 and 43 it has (processor notice to the controller, s 42(1); controller written notice to the Authority, s 42(2) with the exception of s 42(5); the written record, s 42(6); the notice to the data subject, s 43(1), with the exceptions of s 43(3) and the published notice of s 43(5)); the s 42 reporting duties on their own; whether a notice to the Authority met s 42(2) on form and time and included the content of s 42(3)(a) to (e) (phases under s 42(4)); the end of the 72 hours of s 42(2)(b) from the UTC day and hour of awareness (own end, and the drafter's start-of-hour precaution, reading Regulation 1182/71 Art 3 by analogy only); and the position of a recorded notice against the 72 hours. Open-textured judgements (breach, risk, high risk, the s 43(3) exceptions, as soon as practicable, practicability) are the caller's; unsure is referred to a lawyer. Out of scope: the application and ...
 
 ## Sources
 

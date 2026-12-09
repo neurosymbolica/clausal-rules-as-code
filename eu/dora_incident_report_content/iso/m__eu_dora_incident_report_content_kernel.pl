@@ -181,3 +181,21 @@ in_some_type_t([Type|Types], Value, T) :-
 
 truth_or(true, _, true).
 truth_or(false, T, T).
+
+test(an_empty_profile_has_no_problem) :-
+    dora_incident_report_content_input_problems([], []).
+test(a_non_list_is_not_a_profile) :-
+    dora_incident_report_content_input_problems(profile_term, [wrong_type(profile)]).
+test(an_unbound_profile_is_not_a_profile) :-
+    dora_incident_report_content_input_problems(_, [wrong_type(profile)]).
+test(an_unsure_fact_is_wrong_type) :-
+    dora_incident_report_content_input_problems([attribute(time_limits_met, unsure)], [wrong_type(time_limits_met)]).
+test(an_unsure_judgement_is_accepted) :-
+    dora_incident_report_content_input_problems([attribute(data_losses_threshold_met, unsure)], []).
+test(a_duplicate_comes_before_an_unknown_key) :-
+    dora_incident_report_content_input_problems([attribute(unlisted_key, 1), attribute(time_limits_met, true), attribute(time_limits_met, maybe)], [duplicate_key(time_limits_met), unknown_key(unlisted_key)]).
+test(an_unbound_value_is_wrong_type) :-
+    dora_incident_report_content_input_problems([attribute(outsourcing_ended, _)], [wrong_type(outsourcing_ended)]).
+
+test(an_unsure_judgement_is_not_wrong_type, fail) :-
+    dora_incident_report_content_input_problems([attribute(data_losses_threshold_met, unsure)], [wrong_type(data_losses_threshold_met)]).

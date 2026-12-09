@@ -3,7 +3,11 @@ id: je/je_data_protection_law_2018_art_20_breach_notification
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,23 +15,22 @@ modules:
   - "breach_notification_verdict"
   - "queries"
   - "fixtures"
-# public_interface: name/arity PREDICATES, grouped per submodule.
+# public_interface: name/arity PREDICATES only (atoms need no export), grouped
+# per submodule -- keep in sync with the :- module(...) export lists re-exported
+# via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
   # -- kernel.clausal --
+  # (its input check is re-exported by queries.clausal, listed there)
   # -- citations.clausal --
   - "citation/2"
   # -- breach_notification_verdict.clausal --
-  - "decide_breach_notification_verdict/2"
-  - "breach_notification_verdict_status/2"
-  - "breach_notification_verdict_checklist/2"
-  - "breach_notification_verdict_decision_resolvable/1"
-  - "breach_notification_verdict_status_values/1"
   - "breach_notification_verdict/4"
   - "notification_obligation/2"
   - "authority_notification_content_check/2"
   - "data_subject_communication_check/2"
   - "authority_notification_period_end/3"
   - "notification_period_end_other_reading/4"
+  - "notification_position/3"
   - "no_notification_required/1"
   - "notify_supervisory_authority/1"
   - "notify_controller/1"
@@ -50,6 +53,11 @@ public_interface:
   - "wrong_type/1"
   - "duplicate_key/1"
   - "contradictory_inputs/1"
+  - "decide_breach_notification_verdict/2"
+  - "breach_notification_verdict_status/2"
+  - "breach_notification_verdict_checklist/2"
+  - "breach_notification_verdict_decision_resolvable/1"
+  - "breach_notification_verdict_status_values/1"
   # -- queries.clausal --
   - "je_data_protection_law_2018_art_20_breach_notification_profile_keys/1"
   - "je_data_protection_law_2018_art_20_breach_notification_input_problems/2"
@@ -59,83 +67,49 @@ public_interface:
   - "je_data_protection_law_2018_art_20_breach_notification_profile_for/2"
   - "je_data_protection_law_2018_art_20_breach_notification_assess/2"
 
-# root_atoms: the bare atoms the reference scorer reads as package-root
-# attributes (the twenty-seven profile keys, the seven enumeration atoms and
-# the judgement value unsure). Atoms are never in a module export list.
-root_atoms:
-  - "personal_data_breach_occurred"
-  - "breach_unlikely_to_result_in_risk"
-  - "breach_likely_to_result_in_high_risk"
-  - "delay_justified_by_reasons"
-  - "party_role"
-  - "notification_made_without_undue_delay"
-  - "notification_accompanied_by_reasons_for_delay"
-  - "notification_made_in_writing"
-  - "supervisory_authority_decision_on_communication"
-  - "proportionate_protection_measures_applied_to_affected_data"
-  - "subsequent_measures_ensure_high_risk_no_longer_likely"
-  - "communication_would_involve_disproportionate_effort"
-  - "notification_describes_nature_of_breach"
-  - "notification_gives_categories_and_approximate_numbers"
-  - "categories_and_approximate_numbers_possible"
-  - "notification_gives_contact_point"
-  - "notification_describes_likely_consequences"
-  - "notification_describes_measures_taken_or_proposed"
-  - "notification_describes_mitigation_measures"
-  - "mitigation_measures_appropriate"
-  - "information_not_possible_to_provide_at_the_same_time"
-  - "communication_made_without_undue_delay"
-  - "communication_describes_nature_in_clear_and_plain_language"
-  - "communication_gives_contact_point"
-  - "communication_describes_likely_consequences"
-  - "communication_describes_measures_taken_or_proposed"
-  - "communication_describes_mitigation_measures"
-  - "controller"
-  - "processor"
-  - "no_decision"
-  - "required_communication"
-  - "decided_point_a_condition_met"
-  - "decided_point_b_condition_met"
-  - "decided_point_c_condition_met"
-  - "unsure"
-
 # Independence classification: no external scorer yet -- the only check is a
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Reuse-declaration lever: shared backbone packages this domain imports.
-# Only kit modules (formalize_lib, library(datetime), library(reif)) are used.
+# Reuse-declaration lever: dotted module paths of shared backbone packages this
+# domain imports. This domain imports only kit modules (formalize_lib) and
+# library(datetime), library(reif), library(clpz); no shared backbone package.
 uses: []
 
-scope: "Data Protection (Jersey) Law 2018, Art 20 (notification of a personal data
-  breach to the Data Protection Authority and its communication to the data subject)
-  with Art 22(1)(g) (the processor's duty to notify the controller), in the official
-  consolidated text showing the law from 2 October 2026; Art 1(1) definition of
-  'personal data breach' read as the caller's optional judgement personal_data_breach_occurred.
-  Answered here: whether the controller's notification to the Authority was in time
-  and in order (breach_notification_verdict/4); which duties the controller or the
-  processor has (notification_obligation/2); whether a notification holds what Art
-  20(3) and (4) ask (authority_notification_content_check/2); whether a communication
-  to the data subjects meets Art 20(6) (data_subject_communication_check/2); when the
-  72 hours end, by this order's own legal end (authority_notification_period_end/3,
-  Regulation 1182/71 Art 3 as a counting reading) and by the drafter's start-of-hour
-  reading (notification_period_end_other_reading/4). Open-textured assessments (risk,
-  high risk, undue delay, proportionate, appropriate, possible, disproportionate, clear
-  and plain) are the caller's judgements and an unsure one goes to a lawyer. Out of
-  scope: whether the Law applies (Art 4), whether a person is a controller or processor,
-  the manner required by the Authority, non-notification, the earlier text of Art 20,
-  the adequacy of security measures, and the processor's other Art 22 duties."
+scope: >-
+  Data Protection (Jersey) Law 2018 (official consolidated version showing the
+  law from 2 October 2026), Article 20 (notification of a personal data breach
+  to the Data Protection Authority and its communication to the data subject)
+  with Article 22(1)(g) (the processor's duty to notify the controller) and the
+  Article 1(1) definitions of personal data breach and Authority. Decided here:
+  whether a controller's notification to the Authority was in time and in order
+  (breach_notification_verdict/4, from caller-measured whole hours, a partial
+  hour rounded up); which duties a controller or processor has
+  (notification_obligation/2); whether a notification meets Art 20(3) and (4)
+  and a communication meets Art 20(6) (the two content checks); when the 72
+  hours end for a UTC day and clock hour of awareness, by this order's own
+  end-of-hour reading (counting reading of Regulation 1182/71 Art 3) and by the
+  drafter's start-of-hour reading; and where a number of hours sits against the
+  72 hours (notification_position/3). Every open-textured assessment (risk,
+  high risk, undue delay, proportionate measures, disproportionate effort,
+  possible, appropriate, clear and plain, whether the incident is a personal
+  data breach) is a caller judgement; unsure judgements are referred to a
+  lawyer. Out of scope: whether the Law applies to the controller, processor or
+  processing; the earlier text of Article 20 before 2 October 2026; the
+  adequacy of security measures; what manner of notification the Authority
+  requires; whether a party is a controller or processor under Art 1(1);
+  non-notification where notification was due.
 
 sources:
-  - "Data Protection (Jersey) Law 2018, Art 20(1) to (8), official consolidated version 'Showing the law from 2 October 2026 to Current', jerseylaw.je, fetched 2026-11-27"
+  - "Data Protection (Jersey) Law 2018, Art 20(1) to (8), official consolidated version showing the law from 2 October 2026, jerseylaw.je, fetched 2026-11-27"
   - "Data Protection (Jersey) Law 2018, Art 22(1) lead-in and Art 22(1)(g), same consolidated version"
-  - "Data Protection (Jersey) Law 2018, Art 1(1) definitions of 'Authority', 'Authority Law', 'supervisory authority' and 'personal data breach', same consolidated version"
-  - "Regulation (EEC, Euratom) No 1182/71 (CELEX 31971R1182, OJ L 124, 8.6.1971), Art 3(1) first subparagraph, 3(2)(a), 3(3) and 3(4), used only as the counting reading of reading (17)"
+  - "Data Protection (Jersey) Law 2018, Art 1(1), definitions of Authority, Authority Law, supervisory authority, personal data breach, controller and processor, same consolidated version"
+  - "Regulation (EEC, Euratom) No 1182/71 (CELEX 31971R1182, OJ L 124, 8.6.1971), Art 3(1) first subparagraph, 3(2)(a), 3(3) and 3(4), used only as a counting reading of the end of the 72 hours"
 
 query_interface:
-  2: "breach_notification_verdict/4"      # eligibility: verdict with cited checklist (decide/status/checklist facade)
-  14: "notification_obligation/2"         # obligation_surfacing: the duties of the controller or processor
-  15: "authority_notification_period_end/3"  # deadline: end of the 72 hours (own legal end); the other reading is notification_period_end_other_reading/4
+  2: "breach_notification_verdict/4"                 # eligibility: verdict with cited CITES (checklist: breach_notification_verdict_checklist/2)
+  14: "notification_obligation/2"                    # obligation surfacing: the controller's or processor's duties
+  15: "authority_notification_period_end/3"          # deadline: end of the 72 hours (other reading /4, position /3)
   16: "je_data_protection_law_2018_art_20_breach_notification_what_if/4"    # what_if: re-evaluate under an overridden key
 
 deferred_set:

@@ -4,7 +4,7 @@
 
 ## Scope
 
-Data Protection (Jersey) Law 2018, Art 20 (notification of a personal data breach to the Data Protection Authority and its communication to the data subject) with Art 22(1)(g) (the processor's duty to notify the controller), in the official consolidated text showing the law from 2 October 2026; Art 1(1) definition of 'personal data breach' read as the caller's optional judgement personal_data_breach_occurred. Answered here: whether the controller's notification to the Authority was in time and in order (breach_notification_verdict/4); which duties the controller or the processor has (notification_obligation/2); whether a notification holds what Art 20(3) and (4) ask (authority_notification_content_check/2); whether a communication to the data subjects meets Art 20(6) (data_subject_communication_check/2); when the 72 hours end, by this order's own legal end (authority_notification_period_end/3, Regulation 1182/71 Art 3 as a counting reading) and by the drafter's start-of-hour reading (notification_period_end_other_reading/4). Open-textured assessments (risk, high risk, undue delay, proportionate, appropriate, possible, disproportionate, clear and plain) are the caller's judgements ...
+Data Protection (Jersey) Law 2018 (official consolidated version showing the law from 2 October 2026), Article 20 (notification of a personal data breach to the Data Protection Authority and its communication to the data subject) with Article 22(1)(g) (the processor's duty to notify the controller) and the Article 1(1) definitions of personal data breach and Authority. Decided here: whether a controller's notification to the Authority was in time and in order (breach_notification_verdict/4, from caller-measured whole hours, a partial hour rounded up); which duties a controller or processor has (notification_obligation/2); whether a notification meets Art 20(3) and (4) and a communication meets Art 20(6) (the two content checks); when the 72 hours end for a UTC day and clock hour of awareness, by this order's own end-of-hour reading (counting reading of Regulation 1182/71 Art 3) and by the drafter's start-of-hour reading; and where a number of hours sits against the 72 hours (notification_position/3). Every open-textured assessment (risk, high risk, undue delay, proportionate measures, disproportionate effort, possible, appropriate, clear and plain, whether the incident is a ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ Data Protection (Jersey) Law 2018, Art 20 (notification of a personal data breac
 
 ## What was checked
 
-- 216 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 222 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

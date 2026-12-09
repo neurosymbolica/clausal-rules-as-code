@@ -28,8 +28,12 @@ test(a_value_outside_the_type_of_payment_transactions_total_value_eur_first_prec
     findall(Problems, dora_tlpt_input_problems([attribute(payment_transactions_total_value_eur_first_preceding_calendar_year, outside_the_type)], Problems), Answers),
     Answers = [Problems],
     memberchk(wrong_type(payment_transactions_total_value_eur_first_preceding_calendar_year), Problems).
+test(a_value_outside_the_type_of_testers_are_of_highest_suitability_and_reputability_is_named) :-
+    findall(Problems, dora_tlpt_input_problems([attribute(testers_are_of_highest_suitability_and_reputability, outside_the_type)], Problems), Answers),
+    Answers = [Problems],
+    memberchk(wrong_type(testers_are_of_highest_suitability_and_reputability), Problems).
 
-cp_test_names([an_empty_attribute_list_gets_exactly_one_answer, a_profile_that_is_not_a_list_gets_one_non_empty_answer, an_unknown_key_is_named, a_value_outside_the_type_of_financial_entity_is_article_16_1_entity_is_named, a_value_outside_the_type_of_dora_entity_type_is_named, a_value_outside_the_type_of_payment_transactions_total_value_eur_first_preceding_calendar_year_is_named]).
+cp_test_names([an_empty_attribute_list_gets_exactly_one_answer, a_profile_that_is_not_a_list_gets_one_non_empty_answer, an_unknown_key_is_named, a_value_outside_the_type_of_financial_entity_is_article_16_1_entity_is_named, a_value_outside_the_type_of_dora_entity_type_is_named, a_value_outside_the_type_of_payment_transactions_total_value_eur_first_preceding_calendar_year_is_named, a_value_outside_the_type_of_testers_are_of_highest_suitability_and_reputability_is_named]).
 cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.

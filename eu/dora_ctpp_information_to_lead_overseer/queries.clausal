@@ -1,0 +1,199 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY layer for eu/dora_ctpp_information_to_lead_overseer.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Source: Commission Delegated Regulation (EU) 2025/295 (32025R0295),
+% Articles 1 to 5 and the Annex. Every reading is the drafter's reading,
+% not a lawyer's (NOTES.md S3).
+%
+% Query types served (manifest query_interface):
+%   #1  factual_lookup        document_content_requirement/4 (registered),
+%                             document_content_items/3,
+%                             template_information_category/3,
+%                             application_information_scope/3
+%   #14 obligation_surfacing  submission_duties/3
+%   #3  status_determination  submission_compliance/4 (and the facade
+%                             decide_/status predicates of the slice)
+%   #7  justification         the slice checklist, one cite per duty row
+%   #16 what-if               dora_ctpp_information_to_lead_overseer_what_if/4
+%
+% The six contract queries are defined in the determination slice and
+% re-exported here; the input check is defined in the kernel and
+% re-exported here, as the scaffold wrote it.
+%
+% The what-if combinator does not use query_combinators' override_key/4:
+% that predicate overrides a dict, and this order's profile is an
+% attribute list read by profile_get/3, so the override is an attribute
+% list edit (drop every attribute of the key, add the new one).
+%
+% RESULT ATOMS AND CONSTRUCTORS. The order reads its result atoms,
+% category atoms and duty atoms as package-root exports, so this module
+% records each one as a fact of its name. The result constructors are
+% data: they are exported and declared with constructors/1, and have no
+% clauses. They are vocabulary, never called as queries, and decide nothing.
+% =====================================================================
+
+:- module(queries, [
+    dora_ctpp_information_to_lead_overseer_profile_keys/1,
+    dora_ctpp_information_to_lead_overseer_input_problems/2,
+    dora_ctpp_information_to_lead_overseer_what_if/4,
+    document_content_requirement/4,
+    document_content_items/3,
+    template_information_category/3,
+    application_information_scope/3,
+    submission_duties/3,
+    submission_compliance/4,
+    required/0,
+    required_where_applicable/0,
+    required_where_available/0,
+    required_on_request/0,
+    not_named_for_this_document/0,
+    not_a_template_item/0,
+    ict_services_of_the_group_as_a_whole/0,
+    ict_services_of_the_provider/0,
+    no_submission_duty_in_this_regulation/0,
+    compliant/0,
+    not_compliant/0,
+    general_information/0,
+    overview_of_subcontracting_arrangements/0,
+    subcontractors_information/0,
+    description_of_services_provided_by_subcontractors/0,
+    subcontracting_governance_and_oversight/0,
+    risk_management_and_compliance/0,
+    business_continuity_and_contingency_planning/0,
+    reporting/0,
+    remediation_and_incident_management/0,
+    certifications_and_audits/0,
+    use_dedicated_secure_electronic_channel_indicated_in_request/0,
+    use_form_set_out_by_lead_overseer/0,
+    follow_structure_indicated_in_information_request/0,
+    clearly_locate_relevant_information/0,
+    use_language_customary_in_international_finance/0,
+    be_consistent_with_timeline_set_by_lead_overseer/0,
+    use_annex_template/0,
+    items/1,
+    minimum_items/1,
+    item/2,
+    category/1,
+    duties/1,
+    indeterminate/1,
+    needs_legal_review/2,
+    open_textured/2,
+    inputs_relied_on/1,
+    provenance/2,
+    input_problems/1,
+    unknown_key/1,
+    wrong_type/1,
+    duplicate_key/1
+]).
+
+:- constructors([
+    items(list),
+    minimum_items(list),
+    item(content_item, qualifier),
+    category(category),
+    duties(list),
+    indeterminate(missing_keys),
+    needs_legal_review(reason, context),
+    open_textured(input, citation),
+    inputs_relied_on(pairs),
+    provenance(clause, citations),
+    input_problems(problems),
+    unknown_key(key),
+    wrong_type(key),
+    duplicate_key(key)
+]).
+
+:- use_module(eu/dora_ctpp_information_to_lead_overseer/kernel, [dora_ctpp_information_to_lead_overseer_input_problems/2]).
+:- use_module(eu/dora_ctpp_information_to_lead_overseer/dora_ctpp_information_to_lead_overseer, [
+    dora_ctpp_information_to_lead_overseer_status/2,
+    document_content_requirement/4,
+    document_content_items/3,
+    template_information_category/3,
+    application_information_scope/3,
+    submission_duties/3,
+    submission_compliance/4
+]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+dora_ctpp_information_to_lead_overseer_profile_keys([provider_belongs_to_a_group, provided_through_channel_indicated_in_request, provided_in_form_set_out_by_lead_overseer, follows_structure_indicated_in_request, relevant_information_clearly_located, in_language_customary_in_international_finance, consistent_with_timeline_set_by_lead_overseer, provided_according_to_annex_template]).
+
+% #16 what-if: the compliance status of the request submission(Document,
+% Profile) with one key hypothetically set to NewValue. The profile is an
+% attribute list, so the override drops every attribute of the key (key
+% identity is ==) and adds the new one; the slice then re-evaluates it.
+% Profile plumbing only: it decides nothing statutory.
+dora_ctpp_information_to_lead_overseer_what_if(submission(Document, Profile), OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    dora_ctpp_information_to_lead_overseer_status(submission(Document, Hypothesis), NewStatus).
+
+override_attribute(Profile, Key, Value, [attribute(Key, Value)|Kept]) :-
+    drop_key(Profile, Key, Kept).
+
+drop_key([], _, []).
+drop_key([attribute(ElementKey, _)|Elements], Key, Kept) :-
+    ElementKey == Key,
+    drop_key(Elements, Key, Kept).
+drop_key([attribute(ElementKey, ElementValue)|Elements], Key, [attribute(ElementKey, ElementValue)|Kept]) :-
+    ElementKey \== Key,
+    drop_key(Elements, Key, Kept).
+
+% ---- result vocabulary (exported atoms) --------------------------------
+
+% Qualifiers and content answers (reading (5)).
+required.
+required_where_applicable.
+required_where_available.
+required_on_request.
+not_named_for_this_document.
+
+% Category query (reading (11)).
+not_a_template_item.
+
+% Application scope (reading (12)).
+ict_services_of_the_group_as_a_whole.
+ict_services_of_the_provider.
+
+% Duties and compliance (readings (13) and (14)).
+no_submission_duty_in_this_regulation.
+compliant.
+not_compliant.
+
+% The ten Annex categories, in the order of the Annex.
+general_information.
+overview_of_subcontracting_arrangements.
+subcontractors_information.
+description_of_services_provided_by_subcontractors.
+subcontracting_governance_and_oversight.
+risk_management_and_compliance.
+business_continuity_and_contingency_planning.
+reporting.
+remediation_and_incident_management.
+certifications_and_audits.
+
+% The seven duties, in DUTY ORDER.
+use_dedicated_secure_electronic_channel_indicated_in_request.
+use_form_set_out_by_lead_overseer.
+follow_structure_indicated_in_information_request.
+clearly_locate_relevant_information.
+use_language_customary_in_international_finance.
+be_consistent_with_timeline_set_by_lead_overseer.
+use_annex_template.
+
+% ---- tests ---------------------------------------------------------------
+
+test(what_if_the_template_is_used) :-
+    dora_ctpp_information_to_lead_overseer_what_if(submission(subcontracting_template, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, false)]), provided_according_to_annex_template, true, Status),
+    Status == compliant.
+test(what_if_the_template_is_used_is_not_not_compliant, fail) :-
+    dora_ctpp_information_to_lead_overseer_what_if(submission(subcontracting_template, [attribute(provided_through_channel_indicated_in_request, true), attribute(provided_in_form_set_out_by_lead_overseer, true), attribute(follows_structure_indicated_in_request, true), attribute(relevant_information_clearly_located, true), attribute(in_language_customary_in_international_finance, true), attribute(provided_according_to_annex_template, false)]), provided_according_to_annex_template, true, not_compliant).
+test(what_if_has_one_answer) :-
+    findall(Status, dora_ctpp_information_to_lead_overseer_what_if(submission(remediation_plan_report, []), consistent_with_timeline_set_by_lead_overseer, false, Status), Statuses),
+    Statuses == [not_compliant].
+test(the_profile_keys_are_eight) :-
+    dora_ctpp_information_to_lead_overseer_profile_keys(Keys),
+    length(Keys, 8).
+
+:- end_module(queries).

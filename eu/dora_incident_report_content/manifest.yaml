@@ -3,7 +3,11 @@ id: eu/dora_incident_report_content
 shape_family: deontic
 kit_version: "0.1.0"
 # The domain's .clausal file set, in import-DAG order (determination slices
-# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list.
+# over a shared kernel). SINGLE SOURCE OF TRUTH for the module list: the
+# scaffold writes it, and auto/pkginit.py (package facade), auto/phases.py
+# (per-phase file lists) and auto/gates.py (atom hints) all read it from
+# here. Keep it exact -- a module you drop from this list stops being
+# re-exported by the generated package facade (__init__.clausal).
 modules:
   - "kernel"
   - "citations"
@@ -11,19 +15,16 @@ modules:
   - "dora_incident_report_content"
   - "queries"
   - "fixtures"
-# public_interface: the name/arity PREDICATES the package serves, grouped per
-# submodule, each exported by its owning module.
+# public_interface: name/arity PREDICATES only, grouped per submodule -- kept
+# in sync with the :- module(...) export lists re-exported via the package
+# facade __init__.clausal. The /0 entries are the result atoms the order pins
+# as root exports (each is a fact exported by its owning module).
 public_interface:
   # -- kernel.clausal --
   # (dora_incident_report_content_input_problems/2 is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
-  # -- dora_incident_report_content.clausal --
-  - "decide_dora_incident_report_content/2"
-  - "dora_incident_report_content_status/2"
-  - "dora_incident_report_content_checklist/2"
-  - "dora_incident_report_content_decision_resolvable/1"
-  - "dora_incident_report_content_status_values/1"
+  # -- dora_incident_report_content.clausal: the thirteen contract queries --
   - "incident_field_requirement/5"
   - "report_field_type/3"
   - "incident_report_duties/4"
@@ -35,6 +36,15 @@ public_interface:
   - "aggregated_reporting_status/3"
   - "cyber_threat_notification_duties/3"
   - "cyber_threat_field_requirement/4"
+  - "report_information_requirement/4"
+  - "report_information_items/3"
+  # -- dora_incident_report_content.clausal: facade --
+  - "decide_dora_incident_report_content/2"
+  - "dora_incident_report_content_status/2"
+  - "dora_incident_report_content_checklist/2"
+  - "dora_incident_report_content_decision_resolvable/1"
+  - "dora_incident_report_content_status_values/1"
+  # -- dora_incident_report_content.clausal: result atoms --
   - "required/0"
   - "may_complete_where_information_held/0"
   - "not_required/0"
@@ -77,9 +87,16 @@ public_interface:
   - "may_aggregate/0"
   - "may_not_aggregate/0"
   - "no_cyber_threat_template_duty/0"
+  - "required_where_applicable/0"
+  - "required_where_available/0"
+  - "not_named_for_this_document/0"
+  # -- dora_incident_report_content.clausal: result constructors --
   - "duties/1"
   - "notify_reclassification/1"
   - "inform_of_outsourcing/1"
+  - "items/1"
+  - "minimum_items/1"
+  - "item/2"
   - "indeterminate/1"
   - "needs_legal_review/2"
   - "open_textured/2"
@@ -102,41 +119,39 @@ public_interface:
 # same-author differential one. Upgrade when an external anchor lands.
 independence: no_external_scorer
 
-# Shared backbone packages this domain imports: none (only kit modules
-# formalize_lib and library(reif)).
+# Shared backbone packages imported: none (formalize_lib and library(reif)
+# are kit / system libraries, not backbone packages).
 uses: []
 
 scope: >-
+  The content of the reports a financial entity makes on a major ICT-related
+  incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA), as set by
   Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with
-  Annexes I to IV (original OJ text, CELEX 32025R0302): the content of the
-  reports a financial entity makes on a major ICT-related incident under
-  Article 19(4) of Regulation (EU) 2022/2554 (DORA) and of the notification
-  of a significant cyber threat. Decided here, from caller facts and caller
-  judgements, for one entity and one incident or cyber threat: which data
-  field of the Annex I template each report must or may complete (the three
-  Mandatory-for columns of Annex II), the field type of each of the 96
-  fields, the duties of each report (Art 1, Art 7(3)), joint submission
-  (Art 2), recurring incidents (Art 3), the secure electronic channels
-  (Art 4), reclassification as non-major (Art 5), outsourcing of the
-  reporting (Art 6), aggregated reporting (Art 7(1) and (2)), and the
-  Annex III template and Annex IV fields for significant cyber threats
-  (Art 8). Out of scope: any clock or time limit (Delegated Regulation (EU)
-  2025/301, not pinned; the caller states time_limits_met), whether an
-  incident is major or a threshold of Delegated Regulation (EU) 2024/1772
-  is met (caller judgements; unsure is referred to a lawyer), who is a
-  financial entity, and whether a value entered in a field is right.
+  Annexes I to IV: which data field of the Annex I template a report must or
+  may complete (the three Mandatory for columns of Annex II), the field type
+  of each data field, the duties of each report, joint submission, recurring
+  incidents, the secure electronic channels, reclassification as non-major,
+  outsourcing of the reporting, aggregated reporting, and the notification of
+  significant cyber threats (Annexes III and IV); plus which information
+  Articles 1 to 4 and 6 of Commission Delegated Regulation (EU) 2025/301 list
+  for each document. Out of scope: any clock or time limit (Article 5 of
+  Delegated Regulation (EU) 2025/301, sibling order
+  dora-incident-report-deadlines), whether an incident is major or a threat
+  significant (Delegated Regulation (EU) 2024/1772, caller facts and
+  judgements; unsure judgements are handed to a lawyer), who is a financial
+  entity, and whether a value entered in a field is right.
 
 sources:
-  - "Commission Implementing Regulation (EU) 2025/302 of 23 October 2024 laying down implementing technical standards for the application of Regulation (EU) 2022/2554 with regard to the standard forms, templates and procedures for financial entities to report a major ICT-related incident and to notify a significant cyber threat (OJ L, 2025/302, 20.2.2025; CELEX 32025R0302), Articles 1 to 8 and Annexes I to IV"
-  - "Regulation (EU) 2022/2554 (DORA), Article 19(2), (4) and (5) -- named by the pinned text, not pinned, not read"
+  - "Commission Implementing Regulation (EU) 2025/302 (CELEX 32025R0302), original OJ text: Articles 1 to 8, Annexes I, II, III and IV"
+  - "Commission Delegated Regulation (EU) 2025/301 (CELEX 32025R0301), original OJ text: Articles 1 to 4 and 6 (Article 5 and Article 7 pinned, not formalised)"
 
 query_interface:
-  1: "report_field_type/3"                       # factual lookup: the field type of a field
-  2: "dora_incident_report_content_status/2"      # overall status of the profile-only determinations
-  3: "joint_submission_status/3"                 # status determination (Art 2)
-  7: "dora_incident_report_content_checklist/2"   # justification: one item per determination, with cite(...)
-  14: "incident_report_duties/4"                 # obligation surfacing: what the report must do
-  16: "dora_incident_report_content_what_if/4"    # what_if: re-evaluate under an overridden key
+  1: "report_field_type/3"                          # factual_lookup: the field type of a field
+  2: "dora_incident_report_content_status/2"        # status verdict over the profile queries
+  3: "dora_incident_report_content_status/2"        # status_determination
+  7: "dora_incident_report_content_checklist/2"     # justification: cite(...) per checklist item
+  14: "incident_report_duties/4"                    # obligation_surfacing: what the entity must do
+  16: "dora_incident_report_content_what_if/4"      # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings
@@ -622,20 +637,43 @@ deferred_set:
   debt: true
   open: formalisable; to be formalised in a later change to the orders, not in this
     order's rules; the deferral stands for this run.
+- what: delegated_regulation_2025_301_time_limits
+  units:
+  - 32025R0301#art_005
+  - 32025R0301#parag_005.001
+  - 32025R0301#point_005.001_a
+  - 32025R0301#point_005.001_b
+  - 32025R0301#point_005.001_c
+  - 32025R0301#parag_005.002
+  - 32025R0301#parag_005.003
+  - 32025R0301#parag_005.004
+  - 32025R0301#parag_005.005
+  - 32025R0301#parag_005.006
+  reason: 'Article 5 of Delegated Regulation (EU) 2025/301 sets the time limits for
+    the initial notification and for the intermediate and final reports, what an entity
+    unable to keep a time limit does, and the rule for a time limit that falls on
+    a weekend day or a bank holiday with its exceptions. It is formalised in the order
+    dora-incident-report-deadlines. This order computes no clock: whether the time
+    limits are met is the caller fact time_limits_met (reading (19), reading (39));
+    the Article is not quoted here.'
+  consequence: No answer of this order gives or checks a time limit; joint_submission_status
+    takes time_limits_met as the caller states it.
+  declaration: not_an_exception
+  not_formalized_because: in_sibling
+  decided_in: dora-incident-report-deadlines
+- what: delegated_regulation_2025_301_entry_into_force
+  units:
+  - 32025R0301#art_007
+  reason: Article 7 of Delegated Regulation (EU) 2025/301 says the Regulation enters
+    into force on the twentieth day following its publication in the Official Journal.
+    The information queries answer as if the Regulation applies to the document; no
+    date is read (reading (39)).
+  consequence: No answer says whether the Delegated Regulation was in force on a given
+    day.
+  declaration: not_an_exception
+  not_formalized_because: structural
 
 excluded_set:
-- what: report_content_and_time_limits
-  instrument: Commission Delegated Regulation (EU) 2025/301 Arts 2 to 5
-  cites:
-  - 32025R0301#art_002
-  - 32025R0301#art_003
-  - 32025R0301#art_004
-  - 32025R0301#art_005
-  reason: Not pinned in this domain. The information each report gives (Arts 2 to
-    4) is read through the Annex II columns (reading (3)); the time limits (Art 5)
-    are the caller fact time_limits_met (reading (19)).
-  consequence: The order states no content of those Articles and computes no time
-    limit.
 - what: classification_criteria_and_thresholds
   instrument: Commission Delegated Regulation (EU) 2024/1772 Art 8
   cites:
@@ -645,6 +683,23 @@ excluded_set:
     or threshold is met are caller facts and judgements (readings (12), (20), (22),
     (24)).
   consequence: The answers take the classification as the caller states it.
+- what: classification_criteria_named_by_the_information_items
+  instrument: Commission Delegated Regulation (EU) 2024/1772 Arts 1 to 7
+  cites:
+  - 32024R1772#art_001
+  - 32024R1772#art_002
+  - 32024R1772#art_003
+  - 32024R1772#art_004
+  - 32024R1772#art_005
+  - 32024R1772#art_006
+  - 32024R1772#art_007
+  reason: Not pinned in this domain. Articles 2(d), 3(d) and 6(e) of Delegated Regulation
+    (EU) 2025/301 name the criteria laid down in Articles 1 to 8 of Delegated Regulation
+    (EU) 2024/1772 (its Article 8 is the entry above; Article 2(b) names Article 8
+    alone). The information queries name the item and state no content of those Articles
+    (reading (36)).
+  consequence: No answer says what the classification criteria are or whether one
+    is met.
 - what: dora_reporting_duty_and_voluntary_notification
   instrument: Regulation (EU) 2022/2554 Art 19
   cites:

@@ -4,167 +4,145 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__eu_dora_tlpt_dora_tlpt, [tlpt_identification_basis/3, tlpt_duty/3]).
+:- use_module(m__eu_dora_tlpt_kernel, [dora_tlpt_input_problems/2]).
+:- use_module(m__eu_dora_tlpt_dora_tlpt, [dora_tlpt_status_values/1, tlpt_identification_basis/3, tlpt_duty/3, tlpt_tester_requirements_required/3, tlpt_tester_requirements_complete/3, tlpt_tester_requirements_outstanding/3]).
 :- use_module(m__eu_dora_tlpt_fixtures, [dora_tlpt_profile_for/2]).
 
-identification_of(Subject, Result) :-
+identification(Subject, Result) :-
     dora_tlpt_profile_for(Subject, Profile),
     tlpt_identification_basis(Profile, Result, _).
 
-duty_of(Subject, Result) :-
+duty(Subject, Result) :-
     dora_tlpt_profile_for(Subject, Profile),
     tlpt_duty(Profile, Result, _).
 
-test(a_float_premium_is_an_input_problem) :-
-    identification_of(float_premium_figure, input_problems([wrong_type(gross_written_premium_eur)])).
-test(an_integer_premium_is_no_input_problem) :-
-    tlpt_identification_basis([attribute(gross_written_premium_eur, 1500000000)], indeterminate([financial_entity_is_article_16_1_entity]), []).
-test(an_unknown_key_refuses_the_duty) :-
-    duty_of(unknown_key_present, input_problems([unknown_key(colour_of_logo)])).
-test(without_the_unknown_key_the_duty_answers) :-
-    tlpt_duty([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false)], indeterminate([identified_by_tlpt_authority_as_required_to_perform_tlpt]), []).
-test(an_article_16_1_entity_is_excluded) :-
-    identification_of(article_16_1_entity_identified, excluded_from_tlpt(article_16_1_entity)).
-test(a_microenterprise_is_excluded_as_a_microenterprise) :-
-    identification_of(microenterprise_identified, excluded_from_tlpt(microenterprise)).
-test(without_carve_outs_a_trading_venue_is_asked_its_system) :-
-    tlpt_identification_basis([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(dora_entity_type, trading_venue)], indeterminate([trading_venue_has_electronic_trading_system]), []).
-test(the_missing_article_16_1_fact_is_named) :-
-    identification_of(article_16_1_fact_missing, indeterminate([financial_entity_is_article_16_1_entity])).
-test(the_missing_microenterprise_fact_is_named) :-
-    identification_of(microenterprise_fact_missing, indeterminate([financial_entity_is_microenterprise])).
-test(a_stated_microenterprise_fact_lets_the_depository_be_listed) :-
-    identification_of(central_securities_depository_identification_missing, listed_for_tlpt(point_d)).
-test(the_missing_type_is_named) :-
-    identification_of(entity_type_missing_not_identified, indeterminate([dora_entity_type])).
-test(a_trade_repository_is_not_listed) :-
-    identification_of(trade_repository_identified, not_listed_for_tlpt).
-test(a_depository_is_listed) :-
-    identification_of(central_securities_depository_identified_standard_frequency, listed_for_tlpt(point_d)).
-test(an_exempted_payment_institution_is_not_listed_whatever_its_figures) :-
-    tlpt_identification_basis([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(dora_entity_type, exempted_payment_institution), attribute(payment_transactions_total_value_eur_first_preceding_calendar_year, 200000000000), attribute(payment_transactions_total_value_eur_second_preceding_calendar_year, 200000000000)], not_listed_for_tlpt, _).
-test(a_payment_institution_with_the_same_figures_is_listed) :-
-    tlpt_identification_basis([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(dora_entity_type, payment_institution), attribute(payment_transactions_total_value_eur_first_preceding_calendar_year, 200000000000), attribute(payment_transactions_total_value_eur_second_preceding_calendar_year, 200000000000)], listed_for_tlpt(point_b), _).
-test(a_missing_second_year_is_named) :-
-    identification_of(payment_institution_second_year_missing, indeterminate([payment_transactions_total_value_eur_second_preceding_calendar_year])).
-test(with_both_years_the_payment_institution_is_listed) :-
-    identification_of(payment_institution_above_threshold_both_years, listed_for_tlpt(point_b)).
-test(a_systemic_credit_institution_is_listed_under_point_a) :-
-    identification_of(systemic_credit_institution, listed_for_tlpt(point_a)).
-test(a_non_systemic_credit_institution_is_not_listed) :-
-    identification_of(non_systemic_credit_institution, not_listed_for_tlpt).
-test(payments_at_the_threshold_are_not_listed) :-
-    identification_of(payment_institution_at_threshold_first_year, not_listed_for_tlpt).
-test(an_electronic_money_institution_with_mixed_figures_is_listed) :-
-    identification_of(electronic_money_institution_mixed_figures, listed_for_tlpt(point_c)).
-test(electronic_money_at_the_threshold_is_not_listed) :-
-    identification_of(electronic_money_institution_at_money_threshold, not_listed_for_tlpt).
-test(a_central_counterparty_is_listed_under_point_e) :-
-    identification_of(central_counterparty_not_identified, listed_for_tlpt(point_e)).
-test(an_electronic_national_leader_is_listed_under_point_f) :-
-    identification_of(trading_venue_electronic_national_leader, listed_for_tlpt(point_f)).
-test(a_venue_without_an_electronic_system_is_not_listed) :-
-    identification_of(trading_venue_without_electronic_system, not_listed_for_tlpt).
-test(a_life_insurer_above_the_subset_share_is_listed) :-
-    identification_of(life_insurer_above_subset_share, listed_for_tlpt(point_g)).
-test(a_life_insurer_at_the_subset_share_is_not_listed) :-
-    identification_of(life_insurer_at_subset_share, not_listed_for_tlpt).
-test(a_non_life_insurer_above_the_second_list_share_is_listed) :-
-    identification_of(non_life_insurer_above_second_list_share, listed_for_tlpt(point_g)).
-test(a_non_life_insurer_at_the_second_list_share_is_not_listed) :-
-    identification_of(non_life_insurer_at_second_list_share, not_listed_for_tlpt).
-test(a_reinsurer_above_the_second_list_provisions_is_listed) :-
-    identification_of(reinsurer_above_second_list_provisions, listed_for_tlpt(point_g)).
-test(a_reinsurer_at_the_second_list_provisions_is_not_listed) :-
-    identification_of(reinsurer_at_second_list_provisions, not_listed_for_tlpt).
-test(a_reinsurer_above_the_subset_premium_is_listed) :-
-    identification_of(reinsurer_above_subset_premium, listed_for_tlpt(point_g)).
-test(a_reinsurer_at_the_subset_premium_is_not_listed) :-
-    identification_of(reinsurer_at_subset_premium, not_listed_for_tlpt).
-test(a_reinsurer_above_the_subset_provisions_is_listed) :-
-    identification_of(reinsurer_above_subset_provisions, listed_for_tlpt(point_g)).
-test(a_reinsurer_at_the_subset_provisions_is_not_listed) :-
-    identification_of(reinsurer_at_subset_provisions, not_listed_for_tlpt).
-test(a_reinsurer_above_the_second_list_premium_is_listed) :-
-    identification_of(reinsurer_above_second_list_premium, listed_for_tlpt(point_g)).
-test(a_reinsurer_at_the_second_list_premium_is_not_listed) :-
-    identification_of(reinsurer_at_second_list_premium, not_listed_for_tlpt).
-test(an_article_16_1_entity_has_no_duty) :-
-    duty_of(article_16_1_entity_identified, no_tlpt_duty(article_16_1_entity)).
-test(an_identified_microenterprise_has_no_duty) :-
-    duty_of(microenterprise_identified, no_tlpt_duty(microenterprise)).
-test(the_article_16_1_fact_is_asked_in_the_duty) :-
-    duty_of(article_16_1_fact_missing, indeterminate([financial_entity_is_article_16_1_entity])).
-test(the_microenterprise_fact_is_asked_in_the_duty) :-
-    duty_of(microenterprise_fact_missing, indeterminate([financial_entity_is_microenterprise])).
-test(a_listed_entity_not_identified_has_no_duty) :-
-    duty_of(central_counterparty_not_identified, no_tlpt_duty(not_identified)).
-test(an_identified_depository_must_test) :-
-    duty_of(central_securities_depository_identified_standard_frequency, tlpt_required(at_least_every_three_years)).
-test(a_missing_identification_is_named) :-
-    duty_of(central_securities_depository_identification_missing, indeterminate([identified_by_tlpt_authority_as_required_to_perform_tlpt])).
-test(a_stated_identification_names_the_frequency) :-
-    duty_of(central_securities_depository_frequency_missing, indeterminate([tlpt_frequency_changed_by_competent_authority])).
-test(a_changed_frequency_is_set_by_the_competent_authority) :-
-    duty_of(central_securities_depository_identified_changed_frequency, tlpt_required(frequency_set_by_competent_authority)).
+completeness(Subject, Result) :-
+    dora_tlpt_profile_for(Subject, Profile),
+    tlpt_tester_requirements_complete(Profile, Result, _).
 
-test(an_integer_premium_gives_no_input_problems, fail) :-
-    tlpt_identification_basis([attribute(gross_written_premium_eur, 1500000000)], input_problems(_), _).
-test(without_the_unknown_key_no_input_problems, fail) :-
-    tlpt_duty([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false)], input_problems(_), _).
-test(a_microenterprise_is_not_an_article_16_1_exclusion, fail) :-
-    identification_of(microenterprise_identified, excluded_from_tlpt(article_16_1_entity)).
-test(without_carve_outs_a_trading_venue_is_not_excluded, fail) :-
-    tlpt_identification_basis([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(dora_entity_type, trading_venue)], excluded_from_tlpt(_), _).
-test(a_stated_article_16_1_fact_is_not_asked, fail) :-
-    identification_of(microenterprise_identified, indeterminate(_)).
-test(a_stated_microenterprise_fact_is_not_asked, fail) :-
-    identification_of(central_securities_depository_identification_missing, indeterminate([financial_entity_is_microenterprise])).
-test(a_stated_type_is_not_asked, fail) :-
-    identification_of(central_securities_depository_identification_missing, indeterminate([dora_entity_type])).
-test(a_depository_is_not_unlisted, fail) :-
-    identification_of(central_securities_depository_identified_standard_frequency, not_listed_for_tlpt).
-test(an_exempted_payment_institution_is_not_under_point_b, fail) :-
-    tlpt_identification_basis([attribute(financial_entity_is_article_16_1_entity, false), attribute(financial_entity_is_microenterprise, false), attribute(dora_entity_type, exempted_payment_institution), attribute(payment_transactions_total_value_eur_first_preceding_calendar_year, 200000000000), attribute(payment_transactions_total_value_eur_second_preceding_calendar_year, 200000000000)], listed_for_tlpt(_), _).
-test(with_both_years_nothing_is_asked, fail) :-
-    identification_of(payment_institution_above_threshold_both_years, indeterminate(_)).
-test(a_non_systemic_credit_institution_is_not_under_point_a, fail) :-
-    identification_of(non_systemic_credit_institution, listed_for_tlpt(_)).
-test(payments_at_the_threshold_are_not_under_point_b, fail) :-
-    identification_of(payment_institution_at_threshold_first_year, listed_for_tlpt(_)).
-test(electronic_money_at_the_threshold_is_not_under_point_c, fail) :-
-    identification_of(electronic_money_institution_at_money_threshold, listed_for_tlpt(_)).
-test(a_venue_without_an_electronic_system_is_not_under_point_f, fail) :-
-    identification_of(trading_venue_without_electronic_system, listed_for_tlpt(_)).
-test(a_life_insurer_at_the_subset_share_is_not_under_point_g, fail) :-
-    identification_of(life_insurer_at_subset_share, listed_for_tlpt(_)).
-test(a_non_life_insurer_at_the_second_list_share_is_not_under_point_g, fail) :-
-    identification_of(non_life_insurer_at_second_list_share, listed_for_tlpt(_)).
-test(a_reinsurer_at_the_second_list_provisions_is_not_under_point_g, fail) :-
-    identification_of(reinsurer_at_second_list_provisions, listed_for_tlpt(_)).
-test(a_reinsurer_at_the_subset_premium_is_not_under_point_g, fail) :-
-    identification_of(reinsurer_at_subset_premium, listed_for_tlpt(_)).
-test(a_reinsurer_at_the_subset_provisions_is_not_under_point_g, fail) :-
-    identification_of(reinsurer_at_subset_provisions, listed_for_tlpt(_)).
-test(a_reinsurer_at_the_second_list_premium_is_not_under_point_g, fail) :-
-    identification_of(reinsurer_at_second_list_premium, listed_for_tlpt(_)).
-test(an_identified_microenterprise_is_not_required, fail) :-
-    duty_of(microenterprise_identified, tlpt_required(_)).
-test(a_stated_microenterprise_fact_is_not_asked_in_the_duty, fail) :-
-    duty_of(central_securities_depository_identification_missing, indeterminate([financial_entity_is_microenterprise])).
-test(an_identified_depository_is_not_unidentified, fail) :-
-    duty_of(central_securities_depository_identified_standard_frequency, no_tlpt_duty(_)).
-test(a_stated_identification_is_not_asked, fail) :-
-    duty_of(central_securities_depository_frequency_missing, indeterminate([identified_by_tlpt_authority_as_required_to_perform_tlpt])).
-test(a_stated_frequency_is_not_asked, fail) :-
-    duty_of(central_securities_depository_identified_standard_frequency, indeterminate(_)).
-test(a_changed_frequency_is_not_the_standard_frequency, fail) :-
-    duty_of(central_securities_depository_identified_changed_frequency, tlpt_required(at_least_every_three_years)).
-test(an_unchanged_frequency_is_not_set_by_the_authority, fail) :-
-    duty_of(central_securities_depository_identified_standard_frequency, tlpt_required(frequency_set_by_competent_authority)).
+outstanding_list(Subject, Result) :-
+    dora_tlpt_profile_for(Subject, Profile),
+    tlpt_tester_requirements_outstanding(Profile, Result, _).
 
-cp_test_names([a_float_premium_is_an_input_problem, an_integer_premium_is_no_input_problem, an_unknown_key_refuses_the_duty, without_the_unknown_key_the_duty_answers, an_article_16_1_entity_is_excluded, a_microenterprise_is_excluded_as_a_microenterprise, without_carve_outs_a_trading_venue_is_asked_its_system, the_missing_article_16_1_fact_is_named, the_missing_microenterprise_fact_is_named, a_stated_microenterprise_fact_lets_the_depository_be_listed, the_missing_type_is_named, a_trade_repository_is_not_listed, a_depository_is_listed, an_exempted_payment_institution_is_not_listed_whatever_its_figures, a_payment_institution_with_the_same_figures_is_listed, a_missing_second_year_is_named, with_both_years_the_payment_institution_is_listed, a_systemic_credit_institution_is_listed_under_point_a, a_non_systemic_credit_institution_is_not_listed, payments_at_the_threshold_are_not_listed, an_electronic_money_institution_with_mixed_figures_is_listed, electronic_money_at_the_threshold_is_not_listed, a_central_counterparty_is_listed_under_point_e, an_electronic_national_leader_is_listed_under_point_f, a_venue_without_an_electronic_system_is_not_listed, a_life_insurer_above_the_subset_share_is_listed, a_life_insurer_at_the_subset_share_is_not_listed, a_non_life_insurer_above_the_second_list_share_is_listed, a_non_life_insurer_at_the_second_list_share_is_not_listed, a_reinsurer_above_the_second_list_provisions_is_listed, a_reinsurer_at_the_second_list_provisions_is_not_listed, a_reinsurer_above_the_subset_premium_is_listed, a_reinsurer_at_the_subset_premium_is_not_listed, a_reinsurer_above_the_subset_provisions_is_listed, a_reinsurer_at_the_subset_provisions_is_not_listed, a_reinsurer_above_the_second_list_premium_is_listed, a_reinsurer_at_the_second_list_premium_is_not_listed, an_article_16_1_entity_has_no_duty, an_identified_microenterprise_has_no_duty, the_article_16_1_fact_is_asked_in_the_duty, the_microenterprise_fact_is_asked_in_the_duty, a_listed_entity_not_identified_has_no_duty, an_identified_depository_must_test, a_missing_identification_is_named, a_stated_identification_names_the_frequency, a_changed_frequency_is_set_by_the_competent_authority]).
-cp_test_fail_names([an_integer_premium_gives_no_input_problems, without_the_unknown_key_no_input_problems, a_microenterprise_is_not_an_article_16_1_exclusion, without_carve_outs_a_trading_venue_is_not_excluded, a_stated_article_16_1_fact_is_not_asked, a_stated_microenterprise_fact_is_not_asked, a_stated_type_is_not_asked, a_depository_is_not_unlisted, an_exempted_payment_institution_is_not_under_point_b, with_both_years_nothing_is_asked, a_non_systemic_credit_institution_is_not_under_point_a, payments_at_the_threshold_are_not_under_point_b, electronic_money_at_the_threshold_is_not_under_point_c, a_venue_without_an_electronic_system_is_not_under_point_f, a_life_insurer_at_the_subset_share_is_not_under_point_g, a_non_life_insurer_at_the_second_list_share_is_not_under_point_g, a_reinsurer_at_the_second_list_provisions_is_not_under_point_g, a_reinsurer_at_the_subset_premium_is_not_under_point_g, a_reinsurer_at_the_subset_provisions_is_not_under_point_g, a_reinsurer_at_the_second_list_premium_is_not_under_point_g, an_identified_microenterprise_is_not_required, a_stated_microenterprise_fact_is_not_asked_in_the_duty, an_identified_depository_is_not_unidentified, a_stated_identification_is_not_asked, a_stated_frequency_is_not_asked, a_changed_frequency_is_not_the_standard_frequency, an_unchanged_frequency_is_not_set_by_the_authority]).
+test(the_status_table_has_a_near_miss_atom) :-
+    dora_tlpt_status_values(StatusValues),
+    StatusValues = [_, _|_].
+test(an_article_16_entity_is_excluded_on_that_ground) :-
+    identification(article_16_entity, excluded_from_tlpt(article_16_1_entity)).
+test(a_microenterprise_is_excluded_as_microenterprise) :-
+    identification(microenterprise, excluded_from_tlpt(microenterprise)).
+test(an_entity_that_is_no_microenterprise_reaches_its_point) :-
+    identification(central_securities_depository, listed_for_tlpt(point_d)).
+test(a_systemic_credit_institution_is_listed) :-
+    identification(credit_institution_systemic, listed_for_tlpt(point_a)).
+test(a_credit_institution_that_is_not_systemic_is_not_listed_positively) :-
+    identification(credit_institution_not_systemic, not_listed_for_tlpt).
+test(a_payment_volume_one_euro_over_is_listed) :-
+    identification(payment_institution_above_threshold, listed_for_tlpt(point_b)).
+test(a_payment_volume_at_the_threshold_is_not_listed_positively) :-
+    identification(payment_institution_at_threshold, not_listed_for_tlpt).
+test(electronic_money_in_mixed_years_is_listed) :-
+    identification(electronic_money_institution_mixed_years, listed_for_tlpt(point_c)).
+test(electronic_money_at_the_threshold_is_not_listed_positively) :-
+    identification(electronic_money_institution_at_threshold, not_listed_for_tlpt).
+test(a_central_counterparty_is_listed) :-
+    identification(central_counterparty, listed_for_tlpt(point_e)).
+test(a_trade_repository_is_not_listed_positively) :-
+    identification(trade_repository, not_listed_for_tlpt).
+test(a_leading_electronic_trading_venue_is_listed) :-
+    identification(trading_venue_national_leader, listed_for_tlpt(point_f)).
+test(a_trading_venue_without_electronic_system_is_not_listed_positively) :-
+    identification(trading_venue_without_electronic_system, not_listed_for_tlpt).
+test(a_large_life_insurer_is_listed) :-
+    identification(life_insurer_above_thresholds, listed_for_tlpt(point_g)).
+test(a_life_insurer_at_the_assets_share_is_not_listed_positively) :-
+    identification(life_insurer_share_at_threshold, not_listed_for_tlpt).
+test(a_composite_insurer_over_the_subset_premium_is_listed) :-
+    identification(composite_insurer_premium_above_subset_threshold, listed_for_tlpt(point_g)).
+test(a_reinsurer_over_the_second_list_share_is_listed) :-
+    identification(reinsurer_share_above_second_list_threshold, listed_for_tlpt(point_g)).
+test(a_reinsurer_at_the_subset_provisions_is_not_listed_positively) :-
+    identification(reinsurer_provisions_at_subset_threshold, not_listed_for_tlpt).
+test(an_identified_entity_must_test) :-
+    duty(identified_entity, tlpt_required(at_least_every_three_years)).
+test(an_unidentified_entity_has_no_duty_positively) :-
+    duty(unidentified_entity, no_tlpt_duty(not_identified)).
+test(a_listed_entity_not_identified_is_listed) :-
+    identification(listed_but_not_identified, listed_for_tlpt(point_d)).
+test(a_changed_frequency_is_set_by_the_authority) :-
+    duty(identified_entity_with_changed_frequency, tlpt_required(frequency_set_by_competent_authority)).
+test(external_testers_carry_the_contract_duty) :-
+    tlpt_tester_requirements_required([attribute(tlpt_tester_kind, external_testers)], required(Duties), _),
+    member(ensure_contracts_with_external_testers_protect_tlpt_results, Duties).
+test(internal_testers_carry_the_approval_duty) :-
+    tlpt_tester_requirements_required([attribute(tlpt_tester_kind, internal_testers)], required(Duties), _),
+    member(obtain_approval_for_use_of_internal_testers, Duties).
+test(external_testers_all_met_are_complete) :-
+    completeness(external_testers_all_met, complete).
+test(a_failed_contract_is_incomplete) :-
+    completeness(external_testers_contract_failed, incomplete).
+test(internal_testers_all_met_are_complete) :-
+    completeness(internal_testers_all_met, complete).
+test(internal_testers_all_met_have_none_outstanding) :-
+    outstanding_list(internal_testers_all_met, none_outstanding).
+test(a_refused_approval_lists_the_approval) :-
+    outstanding_list(internal_testers_approval_refused, outstanding([obtain_approval_for_use_of_internal_testers])).
+test(an_unsure_judgement_with_nothing_missing_is_referred) :-
+    completeness(external_testers_suitability_unsure, needs_legal_review(open_textured(testers_are_of_highest_suitability_and_reputability, cite(eu_reg_2022_2554_art_27_1_a)), _)).
+test(an_unsure_judgement_with_a_key_missing_names_the_key) :-
+    completeness(external_testers_suitability_unsure_insurance_absent, indeterminate([testers_are_duly_and_fully_covered_by_professional_indemnity_insurances])).
+test(a_float_premium_is_wrong_type) :-
+    dora_tlpt_profile_for(float_premium, Profile),
+    dora_tlpt_input_problems(Profile, [wrong_type(gross_written_premium_eur)]).
+test(an_integer_premium_is_no_problem) :-
+    dora_tlpt_input_problems([attribute(gross_written_premium_eur, 1500000000)], []).
+
+test(a_microenterprise_is_not_excluded_as_article_16_entity, fail) :-
+    identification(microenterprise, excluded_from_tlpt(article_16_1_entity)).
+test(an_entity_that_is_no_microenterprise_is_not_excluded, fail) :-
+    identification(central_securities_depository, excluded_from_tlpt(_)).
+test(a_credit_institution_that_is_not_systemic_is_not_listed, fail) :-
+    identification(credit_institution_not_systemic, listed_for_tlpt(_)).
+test(a_payment_volume_at_the_threshold_is_not_listed, fail) :-
+    identification(payment_institution_at_threshold, listed_for_tlpt(_)).
+test(one_year_at_the_threshold_is_not_listed, fail) :-
+    identification(payment_institution_one_year_at_threshold, listed_for_tlpt(_)).
+test(electronic_money_at_the_threshold_is_not_listed, fail) :-
+    identification(electronic_money_institution_at_threshold, listed_for_tlpt(_)).
+test(a_trade_repository_is_not_listed, fail) :-
+    identification(trade_repository, listed_for_tlpt(_)).
+test(a_trading_venue_without_electronic_system_is_not_listed, fail) :-
+    identification(trading_venue_without_electronic_system, listed_for_tlpt(_)).
+test(a_life_insurer_at_the_assets_share_is_not_listed, fail) :-
+    identification(life_insurer_share_at_threshold, listed_for_tlpt(_)).
+test(a_composite_insurer_at_the_subset_premium_is_not_listed, fail) :-
+    identification(composite_insurer_premium_at_subset_threshold, listed_for_tlpt(_)).
+test(a_reinsurer_at_the_second_list_share_is_not_listed, fail) :-
+    identification(reinsurer_share_at_second_list_threshold, listed_for_tlpt(_)).
+test(a_reinsurer_at_the_subset_provisions_is_not_listed, fail) :-
+    identification(reinsurer_provisions_at_subset_threshold, listed_for_tlpt(_)).
+test(an_unidentified_entity_need_not_test, fail) :-
+    duty(unidentified_entity, tlpt_required(_)).
+test(the_list_alone_gives_no_duty, fail) :-
+    duty(listed_but_not_identified, tlpt_required(_)).
+test(a_changed_frequency_is_not_every_three_years, fail) :-
+    duty(identified_entity_with_changed_frequency, tlpt_required(at_least_every_three_years)).
+test(internal_testers_do_not_carry_the_contract_duty, fail) :-
+    tlpt_tester_requirements_required([attribute(tlpt_tester_kind, internal_testers)], required(Duties), _),
+    member(ensure_contracts_with_external_testers_protect_tlpt_results, Duties).
+test(a_failed_contract_is_not_complete, fail) :-
+    completeness(external_testers_contract_failed, complete).
+test(a_refused_approval_is_not_complete, fail) :-
+    completeness(internal_testers_approval_refused, complete).
+test(a_refused_approval_has_something_outstanding, fail) :-
+    outstanding_list(internal_testers_approval_refused, none_outstanding).
+test(an_unsure_judgement_with_a_key_missing_is_not_referred, fail) :-
+    completeness(external_testers_suitability_unsure_insurance_absent, needs_legal_review(_, _)).
+test(an_integer_premium_is_not_wrong_type, fail) :-
+    dora_tlpt_input_problems([attribute(gross_written_premium_eur, 1500000000)], [_|_]).
+
+cp_test_names([the_status_table_has_a_near_miss_atom, an_article_16_entity_is_excluded_on_that_ground, a_microenterprise_is_excluded_as_microenterprise, an_entity_that_is_no_microenterprise_reaches_its_point, a_systemic_credit_institution_is_listed, a_credit_institution_that_is_not_systemic_is_not_listed_positively, a_payment_volume_one_euro_over_is_listed, a_payment_volume_at_the_threshold_is_not_listed_positively, electronic_money_in_mixed_years_is_listed, electronic_money_at_the_threshold_is_not_listed_positively, a_central_counterparty_is_listed, a_trade_repository_is_not_listed_positively, a_leading_electronic_trading_venue_is_listed, a_trading_venue_without_electronic_system_is_not_listed_positively, a_large_life_insurer_is_listed, a_life_insurer_at_the_assets_share_is_not_listed_positively, a_composite_insurer_over_the_subset_premium_is_listed, a_reinsurer_over_the_second_list_share_is_listed, a_reinsurer_at_the_subset_provisions_is_not_listed_positively, an_identified_entity_must_test, an_unidentified_entity_has_no_duty_positively, a_listed_entity_not_identified_is_listed, a_changed_frequency_is_set_by_the_authority, external_testers_carry_the_contract_duty, internal_testers_carry_the_approval_duty, external_testers_all_met_are_complete, a_failed_contract_is_incomplete, internal_testers_all_met_are_complete, internal_testers_all_met_have_none_outstanding, a_refused_approval_lists_the_approval, an_unsure_judgement_with_nothing_missing_is_referred, an_unsure_judgement_with_a_key_missing_names_the_key, a_float_premium_is_wrong_type, an_integer_premium_is_no_problem]).
+cp_test_fail_names([a_microenterprise_is_not_excluded_as_article_16_entity, an_entity_that_is_no_microenterprise_is_not_excluded, a_credit_institution_that_is_not_systemic_is_not_listed, a_payment_volume_at_the_threshold_is_not_listed, one_year_at_the_threshold_is_not_listed, electronic_money_at_the_threshold_is_not_listed, a_trade_repository_is_not_listed, a_trading_venue_without_electronic_system_is_not_listed, a_life_insurer_at_the_assets_share_is_not_listed, a_composite_insurer_at_the_subset_premium_is_not_listed, a_reinsurer_at_the_second_list_share_is_not_listed, a_reinsurer_at_the_subset_provisions_is_not_listed, an_unidentified_entity_need_not_test, the_list_alone_gives_no_duty, a_changed_frequency_is_not_every_three_years, internal_testers_do_not_carry_the_contract_duty, a_failed_contract_is_not_complete, a_refused_approval_is_not_complete, a_refused_approval_has_something_outstanding, an_unsure_judgement_with_a_key_missing_is_not_referred, an_integer_premium_is_not_wrong_type]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

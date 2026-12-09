@@ -1,43 +1,31 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
-% queries.clausal -- QUERY-COMBINATOR layer for
-% je/je_data_protection_law_2018_art_20_breach_notification.
-% A TOP-LAYER consumer: it imports only the public predicates of the
-% determination slice that it calls.
+% queries.clausal -- QUERY-COMBINATOR layer for je/je_data_protection_law_2018_art_20_breach_notification.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
 %
-% The declared query types are served by the slice's contract queries.
-% The package facade exports them directly:
-%   #2  eligibility          breach_notification_verdict/4. The facade's
-%                            decide/status/checklist predicates work over
-%                            request(Profile, HoursElapsed).
-%   #14 obligation_surfacing notification_obligation/2
-%   #15 deadline             authority_notification_period_end/3 gives this
-%                            order's own legal end.
-%                            notification_period_end_other_reading/4 gives
-%                            the drafter's reading.
-%                            The consequence of missing the 72 hours is
-%                            Art 20(2), which the verdict scores (readings
-%                            (1) and (5)).
+% The three declared query types are served by the slice and reach
+% callers through the package facade:
+%   #2  eligibility          breach_notification_verdict/4 (with the cited
+%                            checklist breach_notification_verdict_checklist/2)
+%   #14 obligation surfacing notification_obligation/2
+%   #15 deadline             authority_notification_period_end/3 (own legal
+%                            end), notification_period_end_other_reading/4
+%                            (drafters_reading(start_of_hour)) and
+%                            notification_position/3 (within or after the
+%                            72 hours of Data Protection (Jersey) Law 2018
+%                            Art 20(1) and (2)).
 %
 % This layer adds:
-%   je_data_protection_law_2018_art_20_breach_notification_what_if/4
-%       (#16 what-if): it overrides one profile key of a request
-%       request(Profile, HoursElapsed) and re-evaluates the VERDICT.
-%   je_data_protection_law_2018_art_20_breach_notification_profile_keys/1
-%       gives the twenty-seven profile keys, in root_exports order.
-%   je_data_protection_law_2018_art_20_breach_notification_input_problems/2
-%       is the kernel's input check, re-exported as written.
-%
-% ROOT ATOMS: the scorer reads some bare atoms as package-root module
-% attributes (the twenty-seven profile key atoms, the seven enumeration
-% atoms and the judgement value unsure). An export list holds only
-% name/arity entries, so these atoms are listed under root_atoms in
-% manifest.yaml, and the package facade publishes them.
-%
-% The what-if overrides an ATTRIBUTE LIST (the order's PROFILE), not a
-% dict, so the override is a local list helper. It drops every item of the
-% key and adds one attribute(Key, Value). It decides nothing statutory and
-% carries no marker.
+%   je_data_protection_law_2018_art_20_breach_notification_what_if/4 (#16 what-if):
+%       re-evaluate the verdict of a case(Profile, HoursElapsed) with one
+%       profile key hypothetically set. The PROFILE is an attribute list,
+%       not a dict, so the override is done on the list itself
+%       (query_combinators' override_key/4 takes a dict only).
+%   je_data_protection_law_2018_art_20_breach_notification_profile_keys/1:
+%       the twenty-seven profile keys, in root_exports order.
+%   je_data_protection_law_2018_art_20_breach_notification_input_problems/2:
+%       the kernel's input check, re-exported as the scaffold wrote it.
 % =====================================================================
 
 :- module(queries, [
@@ -49,36 +37,42 @@
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/kernel, [je_data_protection_law_2018_art_20_breach_notification_input_problems/2]).
 :- use_module(je/je_data_protection_law_2018_art_20_breach_notification/breach_notification_verdict, [breach_notification_verdict_status/2]).
 
-% The schema of the profile keys: the keys of the order's typed input
-% contract, in its order.
+% The keys of the order's typed input contract, in its order (root_exports order).
 je_data_protection_law_2018_art_20_breach_notification_profile_keys([personal_data_breach_occurred, breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk, delay_justified_by_reasons, party_role, notification_made_without_undue_delay, notification_accompanied_by_reasons_for_delay, notification_made_in_writing, supervisory_authority_decision_on_communication, proportionate_protection_measures_applied_to_affected_data, subsequent_measures_ensure_high_risk_no_longer_likely, communication_would_involve_disproportionate_effort, notification_describes_nature_of_breach, notification_gives_categories_and_approximate_numbers, categories_and_approximate_numbers_possible, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_describes_mitigation_measures, mitigation_measures_appropriate, information_not_possible_to_provide_at_the_same_time, communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language, communication_gives_contact_point, communication_describes_likely_consequences, communication_describes_measures_taken_or_proposed, communication_describes_mitigation_measures]).
 
-% #16 what-if: the VERDICT of the request with one key overridden.
-je_data_protection_law_2018_art_20_breach_notification_what_if(request(Profile, HoursElapsed), OverriddenKey, NewValue, NewStatus) :-
-    is_list(Profile),
-    attribute_override(Profile, OverriddenKey, NewValue, Hypothesis),
-    breach_notification_verdict_status(request(Hypothesis, HoursElapsed), NewStatus).
+% #16 what-if: the verdict of the case with one profile key set to NewValue.
+% The hours are kept; the hypothesis passes the input check like any profile.
+je_data_protection_law_2018_art_20_breach_notification_what_if(case(Profile, HoursElapsed), OverriddenKey, NewValue, NewStatus) :-
+    override_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    breach_notification_verdict_status(case(Hypothesis, HoursElapsed), NewStatus).
 
-% attribute_override(Profile, Key, Value, Overridden): every item of Key is
-% dropped and attribute(Key, Value) is added at the end. List plumbing only.
-attribute_override([], Key, Value, [attribute(Key, Value)]).
-attribute_override([attribute(ElementKey, _)|Elements], Key, Value, Overridden) :-
-    ElementKey == Key,
-    attribute_override(Elements, Key, Value, Overridden).
-attribute_override([attribute(ElementKey, ElementValue)|Elements], Key, Value, [attribute(ElementKey, ElementValue)|Overridden]) :-
-    ElementKey \== Key,
-    attribute_override(Elements, Key, Value, Overridden).
+% override_attribute(Profile, Key, Value, NewProfile): every item of Key is
+% dropped and attribute(Key, Value) is added at the end (list plumbing).
+override_attribute([], KeyName, Value, [attribute(KeyName, Value)]).
+override_attribute([attribute(ElementKey, ElementValue)|Elements], KeyName, Value, [attribute(ElementKey, ElementValue)|Remaining]) :-
+    ElementKey \== KeyName,
+    override_attribute(Elements, KeyName, Value, Remaining).
+override_attribute([attribute(ElementKey, _)|Elements], KeyName, Value, Remaining) :-
+    ElementKey == KeyName,
+    override_attribute(Elements, KeyName, Value, Remaining).
 
-test(the_schema_holds_twenty_seven_keys) :-
-    je_data_protection_law_2018_art_20_breach_notification_profile_keys(Keys),
-    length(Keys, 27).
-
-test(the_override_replaces_the_key) :-
-    attribute_override([attribute(party_role, processor), attribute(notification_made_in_writing, true)], party_role, controller, Overridden),
-    Overridden == [attribute(notification_made_in_writing, true), attribute(party_role, controller)].
-
-test(the_what_if_changes_the_verdict) :-
-    findall(Status, je_data_protection_law_2018_art_20_breach_notification_what_if(request([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true), attribute(notification_made_without_undue_delay, true)], 72), notification_made_in_writing, false, Status), Statuses),
+% ---- tests -------------------------------------------------------------
+test(there_are_twenty_seven_profile_keys) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_keys(KeyNames),
+    length(KeyNames, 27).
+test(the_breach_key_comes_first) :-
+    je_data_protection_law_2018_art_20_breach_notification_profile_keys([personal_data_breach_occurred|_]).
+test(the_what_if_supplies_a_missing_timing_judgement) :-
+    findall(Status, je_data_protection_law_2018_art_20_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true)], 10), notification_made_without_undue_delay, true, Status), Statuses),
+    Statuses == [eligible].
+test(the_what_if_replaces_a_present_value) :-
+    findall(Status, je_data_protection_law_2018_art_20_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true)], 10), notification_made_in_writing, false, Status), Statuses),
     Statuses == [notification_requirement_not_met(in_writing)].
+test(the_what_if_of_a_false_breach_key_gives_no_duty) :-
+    findall(Status, je_data_protection_law_2018_art_20_breach_notification_what_if(case([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_in_writing, true)], 10), personal_data_breach_occurred, false, Status), Statuses),
+    Statuses == [not_a_personal_data_breach].
+test(the_reexported_input_check_reports_a_wrong_type) :-
+    je_data_protection_law_2018_art_20_breach_notification_input_problems([attribute(party_role, banana)], Problems),
+    Problems == [wrong_type(party_role)].
 
 :- end_module(queries).

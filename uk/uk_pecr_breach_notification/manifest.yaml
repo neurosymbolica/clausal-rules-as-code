@@ -19,22 +19,18 @@ modules:
 # per submodule -- keep in sync with the :- module(...) export lists re-exported
 # via the package facade __init__.clausal (regenerate from _tools/gen_interface_catalog.py).
 public_interface:
-  # -- kernel.clausal --
-  # (uk_pecr_breach_notification_input_problems/2 is re-exported by queries.clausal)
+  # -- kernel.clausal -- (its input check is re-exported by queries.clausal)
   # -- citations.clausal --
   - "citation/2"
-  # -- uk_pecr_breach_notification.clausal --
-  - "decide_uk_pecr_breach_notification/2"
-  - "uk_pecr_breach_notification_status/2"
-  - "uk_pecr_breach_notification_checklist/2"
-  - "uk_pecr_breach_notification_decision_resolvable/1"
-  - "uk_pecr_breach_notification_status_values/1"
+  # -- uk_pecr_breach_notification.clausal: the seven contract queries --
   - "personal_data_breach_notification_status/3"
   - "breach_notification_verdict/4"
   - "authority_notification_content_check/3"
   - "subscriber_or_user_notification_check/3"
   - "authority_notification_period_end/3"
   - "notification_period_end_other_reading/4"
+  - "notification_position/3"
+  # -- uk_pecr_breach_notification.clausal: result atoms --
   - "authority_and_individual_notification_due/0"
   - "authority_notification_due/0"
   - "not_applicable/0"
@@ -50,6 +46,9 @@ public_interface:
   - "contact_point/0"
   - "mitigation_measures_recommendations/0"
   - "start_of_hour/0"
+  - "within_72_hours/0"
+  - "after_72_hours/0"
+  # -- uk_pecr_breach_notification.clausal: result constructors --
   - "notification_requirement_not_met/1"
   - "requirements_not_met/1"
   - "period_end/2"
@@ -64,6 +63,12 @@ public_interface:
   - "wrong_type/1"
   - "duplicate_key/1"
   - "contradictory_inputs/1"
+  # -- uk_pecr_breach_notification.clausal: facade --
+  - "decide_uk_pecr_breach_notification/2"
+  - "uk_pecr_breach_notification_status/2"
+  - "uk_pecr_breach_notification_checklist/2"
+  - "uk_pecr_breach_notification_decision_resolvable/1"
+  - "uk_pecr_breach_notification_status_values/1"
   # -- queries.clausal --
   - "uk_pecr_breach_notification_profile_keys/1"
   - "uk_pecr_breach_notification_input_problems/2"
@@ -78,42 +83,43 @@ public_interface:
 independence: no_external_scorer
 
 # Reuse-declaration lever: dotted module paths of shared backbone packages this
-# domain imports. None: the package imports only the kit's formalize_lib and
-# library(datetime), which are not backbone domain packages.
+# domain imports. The domain imports only kit modules (formalize_lib) and
+# libraries (clpz, reif, datetime), none of them a shared backbone package.
 uses: []
 
 scope: >-
-  UK law in force (drafter's reading, not a lawyer's): regulation 5A of the
-  Privacy and Electronic Communications (EC Directive) Regulations 2003
-  (S.I. 2003/2426), text valid from 30 September 2026, read with reg 2(1) and
-  reg 5(1) and with Article 2(1) to (3) of Regulation (EU) No 611/2013 as it has
-  effect in the United Kingdom. Decided here: which notifications of a personal
-  data breach are due (to the Information Commission, and to the subscriber or
-  user under reg 5A(3), (6) and (7)); whether the notification to the Commission
-  was in time and in order (reg 5A(2) and (3A), 72 hours compared with the
-  caller's HOURS_ELAPSED, a partial hour rounded up); whether it holds what
-  reg 5A(4) asks; whether a notification to the subscriber or user meets
-  reg 5A(3) timing and reg 5A(5); and on which day and hour (UTC) the 72 hours
-  end, by this order's own end_of_hour reading (Art 3 of Regulation (EEC,
-  Euratom) No 1182/71, through Art 2(2) of Regulation No 611/2013) and by the
-  drafter's start_of_hour reading, one hour earlier. Open-textured judgements
-  (service provider, personal data breach, likely adverse effect, undue delay,
-  where feasible) are stated by the user, and an unsure judgement that matters is
-  referred to a lawyer. Out of scope: the inventory of reg 5A(8), the fixed
-  monetary penalty of reg 5C, Annex I of Regulation No 611/2013, the earlier
-  text of reg 5A before 30 September 2026, and the security duties of reg 5.
+  Regulation 5A of the Privacy and Electronic Communications (EC Directive)
+  Regulations 2003 (S.I. 2003/2426), in the text valid from 30 September 2026,
+  with Art 2(1) to (3) of Commission Regulation (EU) No 611/2013 as it has effect
+  in the United Kingdom: the notification of a personal data breach by a provider
+  of a public electronic communications service to the Information Commission
+  and to the subscriber or user concerned. Decided here: which notifications are
+  due (reg 5A(2), (3), (6), (7)); whether the notification to the Commission was
+  in time and in order against the 72 hours, undue delay, reasons for delay and
+  'where feasible' (reg 5A(2), (3A)); whether it holds what reg 5A(4) asks;
+  whether the notification to the subscriber or user meets reg 5A(3) timing and
+  reg 5A(5); the own end of the 72 hours (end of the hour of awareness, read with
+  Article 3 of Regulation (EEC, Euratom) No 1182/71) and the drafter's earlier
+  end counted from the start of that hour; and the position of a notification
+  against the 72 hours. Open-textured judgements (service provider, personal
+  data breach, likely adverse effect, undue delay, where feasible) are stated by
+  the caller; an unsure one that matters is referred to a lawyer. Out of scope:
+  the inventory of reg 5A(8), the fixed monetary penalty of reg 5C, Annex I and
+  Art 2(4) of Regulation No 611/2013, the security duties of reg 5, the text in
+  force before 30 September 2026, and the meaning of public electronic
+  communications service (Communications Act 2003 s.151).
 
 sources:
-  - "Privacy and Electronic Communications (EC Directive) Regulations 2003, S.I. 2003/2426, reg 2(1), reg 5(1), reg 5A(1) to (7) (legislation.gov.uk revised text valid from 30 September 2026)"
-  - "Commission Regulation (EU) No 611/2013 as it has effect in the United Kingdom, Art 2(1) to (3) (legislation.gov.uk revised text valid from 30 September 2026)"
-  - "Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971, Art 3(1) first subparagraph, 3(2)(a), 3(3) and 3(4) (CELEX 31971R1182, as adopted), read for the own end of the 72 hours"
-  - "Data (Use and Access) Act 2025 s.111(1); S.I. 2025/904 reg 2(p); S.I. 2026/386 reg 1(2) and Sch 3 para 6; S.I. 2026/1015 reg 2(c) (amending and commencement provisions, deferred: their effect is in the quoted text)"
+  - 'Privacy and Electronic Communications (EC Directive) Regulations 2003, S.I. 2003/2426, reg 2(1) (definitions), reg 5(1), reg 5A(1) to (7), revised text valid from 30 September 2026 (legislation.gov.uk)'
+  - 'Commission Regulation (EU) No 611/2013 as it has effect in the United Kingdom, Art 2(1) to (3), revised text valid from 30 September 2026 (legislation.gov.uk)'
+  - 'Regulation (EEC, Euratom) No 1182/71 of the Council of 3 June 1971 (CELEX 31971R1182), Art 3(1) first subparagraph, Art 3(2)(a), Art 3(3) and Art 3(4), as adopted (read by the own end of the 72 hours only)'
+  - 'Data (Use and Access) Act 2025 s.111(1); S.I. 2025/904 reg 2(p); S.I. 2026/386 reg 1(2) and Sch 3 para 6; S.I. 2026/1015 reg 2(c) (amending and commencement provisions, deferred; their effect is in the quoted text)'
 
 query_interface:
-  2: "breach_notification_verdict/4"                      # eligibility: verdict on the notification to the Commission
-  14: "personal_data_breach_notification_status/3"        # obligation surfacing: which notifications are due
-  15: "authority_notification_period_end/3"               # deadline: own legal end of the 72 hours
-  16: "uk_pecr_breach_notification_what_if/4"             # what_if: re-evaluate under an overridden key
+  2: "breach_notification_verdict/4"                # eligibility: verdict on the notification to the Commission
+  14: "personal_data_breach_notification_status/3"  # obligation surfacing: which notifications are due
+  15: "authority_notification_period_end/3"         # deadline: the own end of the 72 hours
+  16: "uk_pecr_breach_notification_what_if/4"       # what_if: re-evaluate under an overridden key
 
 deferred_set:
 - what: headings

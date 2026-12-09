@@ -1,4 +1,4 @@
-# Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I to IV (original OJ text, CELEX 32025R0302): the content of the reports a financial ...
+# The content of the reports a financial entity makes on a major ICT-related incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA), as set by Commission ...
 
 `eu/dora_incident_report_content`
 
@@ -7,16 +7,23 @@
 
 | Tests passed | Provision tracking | Citations | Parameters | Provenance |
 |---|---|---|---|---|
-| 264/264 | none (no provision-tracking ledger) | pass | pass | pass |
+| 233/233 | none (no provision-tracking ledger) | pass | pass | pass |
 
 ## Scope
 
-Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I to IV (original OJ text, CELEX 32025R0302): the content of the reports a financial entity makes on a major ICT-related incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA) and of the notification of a significant cyber threat. Decided here, from caller facts and caller judgements, for one entity and one incident or cyber threat: which data field of the Annex I template each report must or may complete (the three Mandatory-for columns of Annex II), the field type of each of the 96 fields, the duties of each report (Art 1, Art 7(3)), joint submission (Art 2), recurring incidents (Art 3), the secure electronic channels (Art 4), reclassification as non-major (Art 5), outsourcing of the reporting (Art 6), aggregated reporting (Art 7(1) and (2)), and the Annex III template and Annex IV fields for significant cyber threats (Art 8). Out of scope: any clock or time limit (Delegated Regulation (EU) 2025/301, not pinned; the caller states time_limits_met), whether an incident is major or a threshold of Delegated Regulation (EU) 2024/1772 is met (caller judgements; unsure is referred to a lawyer), who ...
+The content of the reports a financial entity makes on a major ICT-related incident under Article 19(4) of Regulation (EU) 2022/2554 (DORA), as set by Commission Implementing Regulation (EU) 2025/302, Articles 1 to 8 with Annexes I to IV: which data field of the Annex I template a report must or may complete (the three Mandatory for columns of Annex II), the field type of each data field, the duties of each report, joint submission, recurring incidents, the secure electronic channels, reclassification as non-major, outsourcing of the reporting, aggregated reporting, and the notification of significant cyber threats (Annexes III and IV); plus which information Articles 1 to 4 and 6 of Commission Delegated Regulation (EU) 2025/301 list for each document. Out of scope: any clock or time limit (Article 5 of Delegated Regulation (EU) 2025/301, sibling order dora-incident-report-deadlines), whether an incident is major or a threat significant (Delegated Regulation (EU) 2024/1772, caller facts and judgements; unsure judgements are handed to a lawyer), who is a financial entity, and whether a value entered in a field is right.
 
 ## Pinned sources
 
 | Document | Version | Fetched | SHA-256 (extract) |
 |---|---|---|---|
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `a1b7bf73e24bf1cc...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `84642cb7583be2e1...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `037ecbdf4c2803ef...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `b25699c898788a32...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `1d927f2c67be028f...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `48c4b38851a65caf...` |
+| CELEX 32025R0301 | as pinned | 2026-12-08 | `71d86b901ac38fbc...` |
 | CELEX 32025R0302 | as pinned | 2026-11-28 | `1c4550e2451e4026...` |
 | CELEX 32025R0302 | as pinned | 2026-11-28 | `a445f8d7db8e959d...` |
 | CELEX 32025R0302 | as pinned | 2026-11-28 | `029af04d37b33ccc...` |
