@@ -1,0 +1,149 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for cn/pipl_state_organs.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, the kernel input check, and the provenance marker.
+%
+% Source: PIPL (2021) Articles 33 and 37 (which bodies the State organ
+% Section reaches). The CHINESE text governs; glosses are the drafter's.
+%
+% pipl_state_organs_profile_keys/1     the ten contract keys, in order
+% pipl_state_organs_input_problems/2   the problems a profile has ([] = none)
+% pipl_state_organs_what_if/4          (#16 what-if): set one key, re-evaluate
+%                                      the coverage status
+% pipl_state_organs_coverage_checklist/2 (#7 justification): the coverage
+%                                      checklist, cite(KEY) on every item
+% pipl_state_organs_eligibility/2      (#2 eligibility): section_reaches_body |
+%                                      reach_undetermined |
+%                                      section_does_not_reach_body, decided
+%                                      from the cited checklist
+%
+% The checklist items are GATED in the ladder order of
+% state_organ_rules_apply/3: once an item is unknown every later item is
+% unknown on the same key, and once an item is unmet every later item is
+% unmet for the same reason. So no checklist mixes unmet and unknown items,
+% and the label always agrees with the coverage RESULT:
+%   applies_to_state_organ, applies_to_authorised_organisation
+%     -> section_reaches_body
+%   pinned_text_not_applicable, section_not_applicable
+%     -> section_does_not_reach_body
+%   indeterminate(_), input_problems(_) -> reach_undetermined
+% The open-textured judgements of Articles 34 to 36 are never decided
+% here: the article queries hand them to the user as needs_legal_review.
+% =====================================================================
+
+:- module(queries, [
+    pipl_state_organs_profile_keys/1,
+    pipl_state_organs_input_problems/2,
+    pipl_state_organs_what_if/4,
+    pipl_state_organs_coverage_checklist/2,
+    pipl_state_organs_eligibility/2
+]).
+
+:- use_module(formalize_lib, [profile_get/3, profile_lacks/2, eval_requirements/4, decide_labeled/3]).
+:- use_module(cn/pipl_state_organs/kernel, [pipl_state_organs_input_problems/2]).
+:- use_module(cn/pipl_state_organs/citations, [implements/1]).
+:- use_module(cn/pipl_state_organs/pipl_state_organs, [pipl_state_organs_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+pipl_state_organs_profile_keys([pinned_text_in_force_on_reference_day, handler_category, processing_for_statutory_duties, within_statutory_authority_and_procedure, within_necessary_scope_and_limit, article_18_1_case, notice_would_hinder_statutory_duties, provision_abroad_intended, provision_abroad_truly_necessary, security_assessment_conducted]).
+
+% ---- #16 what-if ------------------------------------------------------
+% The profile with every attribute of OverriddenKey removed and
+% attribute(OverriddenKey, NewValue) added, re-evaluated by the coverage
+% status. Defined for a profile that is a proper list (a hypothesis about
+% a list of attributes); a key not in the profile is added.
+pipl_state_organs_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    is_list(Profile),
+    exclude(attribute_named(OverriddenKey), Profile, OtherElements),
+    append(OtherElements, [attribute(OverriddenKey, NewValue)], Hypothesis),
+    pipl_state_organs_status(Hypothesis, NewStatus).
+
+% list plumbing: Element is an attribute whose key is identical to Key.
+attribute_named(Key, Element) :-
+    nonvar(Element),
+    Element = attribute(ElementKey, _),
+    ElementKey == Key.
+
+% ---- #7 justification: the cited coverage checklist --------------------
+pipl_state_organs_coverage_checklist(Profile, Checklist) :-
+    pipl_state_organs_input_problems(Profile, Problems),
+    coverage_checklist_checked(Problems, Profile, Checklist).
+
+coverage_checklist_checked([Problem|Problems], _, [item(profile_well_formed, unknown([Problem|Problems]), cite(cn_pipl_art_33_p1))]).
+coverage_checklist_checked([], Profile, [item(profile_well_formed, met, cite(cn_pipl_art_33_p1))|Items]) :-
+    eval_requirements([pinned_text_in_force, body_category_within_section, processing_purpose_within_section], Profile, coverage_requirement, Items).
+
+% profile plumbing: the state of one key (absent, or its value). Called only
+% on a profile the input check passed, so exactly one state holds.
+key_state(Profile, KeyName, absent) :-
+    profile_lacks(Profile, KeyName).
+key_state(Profile, KeyName, Value) :-
+    profile_get(Profile, KeyName, Value).
+
+% coverage_requirement(RequirementId, Profile, Status, Citation): the
+% eval_requirements/4 closure, RequirementId first.
+coverage_requirement(pinned_text_in_force, Profile, Status, cite(cn_pipl_art_33_p1)) :-
+    implements(cn_pipl_art_33_p1),
+    key_state(Profile, pinned_text_in_force_on_reference_day, TextState),
+    text_item_status(TextState, Status).
+coverage_requirement(body_category_within_section, Profile, Status, cite(cn_pipl_art_33_p1)) :-
+    implements(cn_pipl_art_33_p1),
+    key_state(Profile, pinned_text_in_force_on_reference_day, TextState),
+    key_state(Profile, handler_category, HandlerState),
+    body_item_status(TextState, HandlerState, Status).
+coverage_requirement(processing_purpose_within_section, Profile, Status, cite(cn_pipl_art_37_p1)) :-
+    implements(cn_pipl_art_37_p1),
+    key_state(Profile, pinned_text_in_force_on_reference_day, TextState),
+    key_state(Profile, handler_category, HandlerState),
+    key_state(Profile, processing_for_statutory_duties, DutiesState),
+    purpose_item_status(TextState, HandlerState, DutiesState, Status).
+
+% The pinned 2021 text in force on the reference day (reading (2)).
+text_item_status(true, met) :-
+    implements(cn_pipl_art_33_p1).
+text_item_status(false, unmet(pinned_text_not_applicable)) :-
+    implements(cn_pipl_art_33_p1).
+text_item_status(absent, unknown([pinned_text_in_force_on_reference_day])) :-
+    implements(cn_pipl_art_33_p1).
+
+% The kind of body (Art 33 State organs; Art 37 authorised organisations).
+body_item_status(absent, _, unknown([pinned_text_in_force_on_reference_day])) :-
+    implements(cn_pipl_art_33_p1).
+body_item_status(false, _, unmet(pinned_text_not_applicable)) :-
+    implements(cn_pipl_art_33_p1).
+body_item_status(true, absent, unknown([handler_category])) :-
+    implements(cn_pipl_art_33_p1).
+body_item_status(true, state_organ, met) :-
+    implements(cn_pipl_art_33_p1).
+body_item_status(true, authorised_public_affairs_organisation, met) :-
+    implements(cn_pipl_art_37_p1).
+body_item_status(true, other_handler, unmet(section_not_applicable)) :-
+    implements(cn_pipl_art_33_p1).
+
+% The purpose of the processing: Art 37's words 'to perform statutory
+% duties' bear on an authorised organisation only; a State organ is reached
+% whatever the purpose (Art 33), another handler is already unmet above.
+purpose_item_status(absent, _, _, unknown([pinned_text_in_force_on_reference_day])) :-
+    implements(cn_pipl_art_33_p1).
+purpose_item_status(false, _, _, unmet(pinned_text_not_applicable)) :-
+    implements(cn_pipl_art_33_p1).
+purpose_item_status(true, absent, _, unknown([handler_category])) :-
+    implements(cn_pipl_art_33_p1).
+purpose_item_status(true, state_organ, _, met) :-
+    implements(cn_pipl_art_33_p1).
+purpose_item_status(true, other_handler, _, unmet(section_not_applicable)) :-
+    implements(cn_pipl_art_33_p1).
+purpose_item_status(true, authorised_public_affairs_organisation, true, met) :-
+    implements(cn_pipl_art_37_p1).
+purpose_item_status(true, authorised_public_affairs_organisation, false, unmet(section_not_applicable)) :-
+    implements(cn_pipl_art_37_p1).
+purpose_item_status(true, authorised_public_affairs_organisation, absent, unknown([processing_for_statutory_duties])) :-
+    implements(cn_pipl_art_37_p1).
+
+% ---- #2 eligibility: the label decided from the cited checklist ---------
+pipl_state_organs_eligibility(Profile, Decision) :-
+    pipl_state_organs_coverage_checklist(Profile, Checklist),
+    decide_labeled(Checklist, labels(section_reaches_body, reach_undetermined, section_does_not_reach_body), Decision).
+
+:- end_module(queries).

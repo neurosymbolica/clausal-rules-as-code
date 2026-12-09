@@ -32,7 +32,7 @@ Every domain folder added on 2026-11-16, 2026-11-18, 2026-11-21, 2026-11-22, 202
 
 ## What is in it
 
-203 domains and 41,257 tests (41,226 in the domains, 31 in the shared procurement vocabulary),
+204 domains and 41,410 tests (41,379 in the domains, 31 in the shared procurement vocabulary),
 all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in force.
 
 | Area | Domains |
@@ -54,7 +54,7 @@ all passing on Clausal Prolog, Scryer Prolog and Trealla Prolog. All are law in 
 | Germany: Act on the Federal Office for Information Security (BSIG), NIS 2 implementation (entities and registration, risk management and reporting duties) | 2 |
 | Switzerland: Federal Act on Data Protection | 5 |
 | United Kingdom: UK GDPR, Data Protection Act 2018, Data (Use and Access) Act 2025, PECR, NIS Regulations | 11 |
-| China: Personal Information Protection Law | 3 |
+| China: Personal Information Protection Law | 4 |
 | India: Digital Personal Data Protection Act 2023 and Rules 2025 | 7 |
 | Singapore: GST registration, PDPA data breach notification, corporate service providers, small-company audit exemption, payment services licensing, securities offer exemptions | 6 |
 | United States: Virginia Consumer Data Protection Act, Colorado Privacy Act, Texas Data Privacy and Security Act | 3 |

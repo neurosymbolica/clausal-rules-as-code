@@ -4,10 +4,11 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(m__cn_pipl_individual_rights_pipl_individual_rights, [restriction_or_refusal_right/3, access_and_copy_duty/3, portability_duty/3, correction_duty/3, deletion_duty/3, explanation_duty/3, deceased_person_rights/3, request_mechanism/3, refusal_status/3, decide_pipl_individual_rights/2, pipl_individual_rights_status/2, pipl_individual_rights_checklist/2, pipl_individual_rights_decision_resolvable/1, pipl_individual_rights_status_values/1]).
 :- use_module(m__cn_pipl_individual_rights_kernel, [pipl_individual_rights_input_problems/2]).
 :- use_module(m__cn_pipl_individual_rights_queries, [pipl_individual_rights_what_if/4]).
+:- use_module(m__cn_pipl_individual_rights_pipl_individual_rights, [decide_pipl_individual_rights/2, pipl_individual_rights_status/2, pipl_individual_rights_checklist/2, pipl_individual_rights_decision_resolvable/1, pipl_individual_rights_status_values/1]).
 :- use_module(m__cn_pipl_individual_rights_fixtures, [pipl_individual_rights_subject/1, pipl_individual_rights_profile_for/2, pipl_individual_rights_assess/2]).
+:- use_module(m__cn_pipl_individual_rights_pipl_individual_rights, [restriction_or_refusal_right/3, access_and_copy_duty/3, portability_duty/3, correction_duty/3, deletion_duty/3, explanation_duty/3, deceased_person_rights/3, request_mechanism/3, refusal_status/3]).
 
 query_name(restriction_or_refusal_right).
 query_name(access_and_copy_duty).

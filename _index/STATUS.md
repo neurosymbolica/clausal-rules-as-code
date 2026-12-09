@@ -28,6 +28,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `cn/pipl_handler_duties` | 204/204 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_individual_rights` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_lawful_bases_consent` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |
+| `cn/pipl_state_organs` | 153/153 | none (no provision-tracking ledger) | pass | pass | pass |
 | `de/cybersecurity/bsig_entities_and_registration` | 253/253 | none (no provision-tracking ledger) | pass | pass | pass |
 | `de/cybersecurity/bsig_risk_and_reporting_duties` | 236/236 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/ai_act/ai_office_enforcement` | 281/281 | none (no provision-tracking ledger) | pass | pass | pass |

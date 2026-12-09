@@ -5,10 +5,11 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__cn_pipl_lawful_bases_consent_pipl_lawful_bases_consent, [decide_pipl_lawful_bases_consent/2, pipl_lawful_bases_consent_status/2, pipl_lawful_bases_consent_checklist/2, pipl_lawful_bases_consent_decision_resolvable/1, pipl_lawful_bases_consent_status_values/1, lawful_basis/4, consent_validity/4, withdrawal_method/4, refusal_of_service/3, notice_duty/3, sensitive_processing_conditions/3, separate_consent/4, sensitive_information_notice/3, guardian_consent/4, minor_processing_rules/3]).
+:- use_module(m__cn_pipl_lawful_bases_consent_pipl_lawful_bases_consent, [decide_pipl_lawful_bases_consent/2, pipl_lawful_bases_consent_status/2, pipl_lawful_bases_consent_checklist/2, pipl_lawful_bases_consent_decision_resolvable/1, pipl_lawful_bases_consent_status_values/1]).
 :- use_module(m__cn_pipl_lawful_bases_consent_fixtures, [pipl_lawful_bases_consent_subject/1, pipl_lawful_bases_consent_profile_for/2, pipl_lawful_bases_consent_assess/2]).
 :- use_module(m__cn_pipl_lawful_bases_consent_queries, [pipl_lawful_bases_consent_profile_keys/1, pipl_lawful_bases_consent_what_if/4]).
 :- use_module(m__cn_pipl_lawful_bases_consent_kernel, [pipl_lawful_bases_consent_input_problems/2]).
+:- use_module(m__cn_pipl_lawful_bases_consent_pipl_lawful_bases_consent, [lawful_basis/4, consent_validity/4, withdrawal_method/4, refusal_of_service/3, notice_duty/3, sensitive_processing_conditions/3, separate_consent/4, sensitive_information_notice/3, guardian_consent/4, minor_processing_rules/3]).
 
 expected_status(adult_routine_notice_given, checklist_satisfied).
 expected_status(adult_notice_given_late, checklist_breached).

@@ -5,10 +5,11 @@
 :- use_module(library(between)).
 :- use_module(library(dif)).
 :- use_module(clausal_lists_extra, [clausal_msort/2]).
-:- use_module(m__cn_pipl_handler_duties_pipl_handler_duties, [decide_pipl_handler_duties/2, pipl_handler_duties_status/2, pipl_handler_duties_checklist/2, pipl_handler_duties_decision_resolvable/1, pipl_handler_duties_status_values/1, duty_status/4, duty_contents/2, provenance/2]).
+:- use_module(m__cn_pipl_handler_duties_pipl_handler_duties, [decide_pipl_handler_duties/2, pipl_handler_duties_status/2, pipl_handler_duties_checklist/2, pipl_handler_duties_decision_resolvable/1, pipl_handler_duties_status_values/1, duty_contents/2, provenance/2]).
 :- use_module(m__cn_pipl_handler_duties_fixtures, [pipl_handler_duties_subject/1, pipl_handler_duties_profile_for/2, pipl_handler_duties_assess/2]).
 :- use_module(m__cn_pipl_handler_duties_kernel, [pipl_handler_duties_input_problems/2]).
 :- use_module(m__cn_pipl_handler_duties_queries, [pipl_handler_duties_what_if/4]).
+:- use_module(m__cn_pipl_handler_duties_pipl_handler_duties, [duty_status/4]).
 
 citation_set(no_citations, []).
 citation_set(not_in_force_citations, [cite(cn_pipl_art_74_p1)]).

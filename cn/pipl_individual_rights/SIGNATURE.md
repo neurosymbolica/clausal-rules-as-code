@@ -128,7 +128,7 @@ That is seventeen atoms. They are always written `cite(Key)` and never shortened
   - `ratio_bps`: no ratio.
   - `compliance_lib`: the ladders' first-step precedence is not the lattice's deny-overrides.
   - `assess/6`: the facade status must follow the ladder, not checklist aggregation.
-  - `rolling_window`, `currency_vocab`, `vat_category`, `country`: no use in this domain.
+  - `planner`, `optimization`, `rolling_window`, `currency_vocab`, `vat_category`, `country`: no use in this domain.
 - **No `_common` family backbone predicate applies.** The deontic ladders are domain-specific.
 
 ## 7 Determination slices

@@ -1,0 +1,233 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% kernel.clausal -- the SHARED FLOOR for cn/pipl_state_organs (deontic family).
+% DAG root of the determination-slices layout. It holds ONLY the
+% PREDICATES that two or more files CALL.
+% Exception: the scaffold writes the order's input check
+% pipl_state_organs_input_problems/2 here, exported, for the slice, the
+% queries and the facade to import:
+%   :- use_module(cn/pipl_state_organs/kernel, [pipl_state_organs_input_problems/2]).
+% This domain has ONE determination slice (pipl_state_organs.clausal), so
+% nothing else is shared and nothing else lives here.
+%
+% Source: Personal Information Protection Law of the People's Republic of
+% China (中华人民共和国个人信息保护法), 2021 adoption text, Articles 33 to 37
+% (the State organ Section, 本节), units cn-pipl-2021#art_33_p1 to
+% cn-pipl-2021#art_37_p1. The input check implements the order's typed
+% INPUT CONTRACT (INTERFACE - THE INPUT CHECK); it decides no statutory
+% condition and carries no provenance marker.
+%
+% Atoms and data terms need NO declaration and NO import. The comment
+% block below only RECORDS the result terms so every file spells them
+% alike.
+%
+% Result terms. Every query has the shape QUERY(PROFILE, RESULT, CITATIONS):
+%   state_organ_rules_apply/3, statutory_bounds/3, notice_duty/3,
+%   storage_and_provision_abroad/3.
+% RESULT is EXACTLY ONE of:
+%   - a final atom of that query:
+%       state_organ_rules_apply: pinned_text_not_applicable |
+%         applies_to_state_organ | applies_to_authorised_organisation |
+%         section_not_applicable
+%       statutory_bounds: pinned_text_not_applicable | within_article_34 |
+%         outside_article_34 | section_not_applicable
+%       notice_duty: pinned_text_not_applicable | notice_owed |
+%         notice_not_owed | section_not_applicable
+%       storage_and_provision_abroad: pinned_text_not_applicable |
+%         store_within_china | provision_abroad_not_permitted |
+%         security_assessment_required |
+%         provision_abroad_after_security_assessment | section_not_applicable
+%   - input_problems(PROBLEMS): PROBLEMS the non-empty list this check gives;
+%   - indeterminate([KEY]): exactly one missing profile key, the first the
+%     ladder names (the bare atom indeterminate is never written);
+%   - needs_legal_review(open_textured(KEY, cite(ARTICLE_KEY)),
+%       [inputs_relied_on(PAIRS)]): KEY the unsure judgement key,
+%     ARTICLE_KEY its article, PAIRS the present judgement keys of the
+%     query's PAIRS LIST as Key-Value terms.
+% CITATIONS is a set-like list of cite(KEY): [] for every non-final RESULT
+% and for pinned_text_not_applicable; otherwise the one fixed list of the
+% answer (Q13).
+% The facade wraps the coverage answer as
+%   pipl_state_organs_verdict(status, citations)
+% status the RESULT of state_organ_rules_apply/3, citations its CITATIONS.
+% Input problems: duplicate_key(KEY) | wrong_type(KEY) | unknown_key(KEY),
+% and wrong_type(profile) alone for a term that is not an attribute list.
+% =====================================================================
+
+:- module(kernel, [pipl_state_organs_input_problems/2]).
+
+:- use_module(library(reif), [memberd_t/3]).
+
+% ---- input checks: the problems a profile has, if any -----------
+% pipl_state_organs_input_problems(Profile, Problems): Problems = [] means the profile can be
+% judged. Written from the order's typed input contract
+% (input_contract.types.profile: attribute_list).
+% Each public query calls this check first: it gives its normal answer only when
+% Problems = [], and when Problems is not [] it gives the answer the order states for
+% a profile with input problems.
+% It gives exactly one answer for every Profile, and the answer is ground except for a
+% Key named as given:
+% - a Profile that is not an attribute list [attribute(Key, Value), ...] gives [wrong_type(profile)]:
+%   an unbound Profile, a partial list, a list holding an unbound item or an item that is
+%   not attribute(_, _);
+% - a Key that is not an atom (a number, a string, a compound term, an unbound variable)
+%   is a key outside the contract: unknown_key(Key), Key as given;
+% - otherwise, for each contract key in the contract's key order, duplicate_key(Key) when
+%   the key occurs more than once in Profile (whatever its values: none of them is read,
+%   so it is never also wrong_type(Key)), else wrong_type(Key) when its one value is
+%   outside its type; then unknown_key(Key) for each key outside the contract, in the
+%   order of its first occurrence in Profile. Each key is named once. An absent key is
+%   not a problem.
+% Every step is complementary clauses: exactly one clause holds for each input.
+pipl_state_organs_input_problems(Profile, Problems) :-
+    attribute_list_t(Profile, IsAttributeList),
+    profile_problems(IsAttributeList, Profile, Problems).
+
+profile_problems(false, _, [wrong_type(profile)]).
+profile_problems(true, Profile, Problems) :-
+    Keys = [pinned_text_in_force_on_reference_day, handler_category, processing_for_statutory_duties, within_statutory_authority_and_procedure, within_necessary_scope_and_limit, article_18_1_case, notice_would_hinder_statutory_duties, provision_abroad_intended, provision_abroad_truly_necessary, security_assessment_conducted],
+    unknown_keys(Profile, Keys, UnknownKeyProblems),
+    key_problems(Keys, Profile, UnknownKeyProblems, Problems).
+
+% The contract: each key and the type of its value.
+key_type(pinned_text_in_force_on_reference_day, boolean).
+key_type(handler_category, handler_category).
+key_type(processing_for_statutory_duties, boolean).
+key_type(within_statutory_authority_and_procedure, boolean).
+key_type(within_necessary_scope_and_limit, judgement).
+key_type(article_18_1_case, boolean).
+key_type(notice_would_hinder_statutory_duties, judgement).
+key_type(provision_abroad_intended, boolean).
+key_type(provision_abroad_truly_necessary, judgement).
+key_type(security_assessment_conducted, boolean).
+
+% attribute_list_t(Term, T): T is true when Term is a list of attribute(Key, Value)
+% items, whatever each Key is; false for anything else, an unbound Term or item included.
+attribute_list_t(Term, false) :-
+    var(Term).
+attribute_list_t(Term, true) :-
+    Term == [].
+attribute_list_t(Term, T) :-
+    nonvar(Term),
+    Term = [Element|Elements],
+    attribute_t(Element, ElementIsAttribute),
+    attribute_list_t(Elements, ElementsAreAttributes),
+    truth_and(ElementIsAttribute, ElementsAreAttributes, T).
+attribute_list_t(Term, false) :-
+    nonvar(Term),
+    Term \== [],
+    Term \= [_|_].
+
+attribute_t(Element, false) :-
+    var(Element).
+attribute_t(Element, true) :-
+    nonvar(Element),
+    Element = attribute(_, _).
+attribute_t(Element, false) :-
+    nonvar(Element),
+    Element \= attribute(_, _).
+
+% Unknown keys, in profile order, each once: Known grows by each key named. A key is
+% known when it is identical (==) to one in Known, so an unbound Key is never bound:
+% the same variable twice is one unknown key, two different variables are two.
+unknown_keys([], _, []).
+unknown_keys([attribute(Key, _)|Elements], Known, Problems) :-
+    known_t(Key, Known, IsKnown),
+    name_unknown_key(IsKnown, Key, Known, Elements, Problems).
+
+known_t(_, [], false).
+known_t(Key, [Known|_], true) :-
+    Known == Key.
+known_t(Key, [Known|Knowns], T) :-
+    Known \== Key,
+    known_t(Key, Knowns, T).
+
+name_unknown_key(true, _, Known, Elements, Problems) :-
+    unknown_keys(Elements, Known, Problems).
+name_unknown_key(false, Key, Known, Elements, [unknown_key(Key)|Problems]) :-
+    unknown_keys(Elements, [Key|Known], Problems).
+
+% Contract keys, in contract order: duplicate_key(Key) when the key occurs more than once
+% (none of its values is read), else wrong_type(Key) when its one value is outside the
+% key's type. An absent key has no value to check.
+key_problems([], _, Problems, Problems).
+key_problems([Key|Keys], Profile, LaterProblems, Problems) :-
+    key_type(Key, Type),
+    key_occurrences(Profile, Key, Occurrences),
+    key_problems(Keys, Profile, LaterProblems, KeyProblems),
+    name_key_problem(Occurrences, Key, Type, Profile, KeyProblems, Problems).
+
+% key_occurrences(Elements, Key, Occurrences): none, one or many items give Key.
+key_occurrences([], _, none).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey == Key,
+    key_occurrences(Elements, Key, RestOccurrences),
+    one_more_occurrence(RestOccurrences, Occurrences).
+key_occurrences([attribute(ElementKey, _)|Elements], Key, Occurrences) :-
+    ElementKey \== Key,
+    key_occurrences(Elements, Key, Occurrences).
+
+one_more_occurrence(none, one).
+one_more_occurrence(one, many).
+one_more_occurrence(many, many).
+
+name_key_problem(none, _, _, _, Problems, Problems).
+name_key_problem(many, Key, _, _, Problems, [duplicate_key(Key)|Problems]).
+name_key_problem(one, Key, Type, Profile, KeyProblems, Problems) :-
+    values_in_type_t(Profile, Key, Type, InType),
+    name_wrong_type(InType, Key, KeyProblems, Problems).
+
+name_wrong_type(true, _, Problems, Problems).
+name_wrong_type(false, Key, Problems, [wrong_type(Key)|Problems]).
+
+% values_in_type_t(Elements, Key, Type, T): T is true when every value Elements gives Key is
+% in Type (true when Elements gives Key none).
+values_in_type_t([], _, _, true).
+values_in_type_t([attribute(ElementKey, Value)|Elements], Key, Type, T) :-
+    ElementKey == Key,
+    value_in_type_t(Type, Value, ValueInType),
+    values_in_type_t(Elements, Key, Type, RestInType),
+    truth_and(ValueInType, RestInType, T).
+values_in_type_t([attribute(ElementKey, _)|Elements], Key, Type, T) :-
+    ElementKey \== Key,
+    values_in_type_t(Elements, Key, Type, T).
+
+% A value with an unbound part is outside every type; a ground one is checked.
+value_in_type_t(Type, Value, T) :-
+    term_variables(Value, Variables),
+    ground_value_in_type_t(Variables, Type, Value, T).
+
+ground_value_in_type_t([_|_], _, _, false).
+ground_value_in_type_t([], Type, Value, T) :-
+    in_type_t(Type, Value, T).
+
+% in_type_t(Type, Value, T): one clause per type, for a ground Value.
+in_type_t(handler_category, Value, T) :-
+    in_type_t(enum([state_organ, authorised_public_affairs_organisation, other_handler]), Value, T).
+
+in_type_t(judgement, Value, T) :-
+    in_type_t(one_of([boolean, enum([unsure])]), Value, T).
+
+in_type_t(boolean, Value, T) :-
+    memberd_t(Value, [true, false], T).
+
+in_type_t(enum(Values), Value, T) :-
+    memberd_t(Value, Values, T).
+
+in_type_t(one_of(Types), Value, T) :-
+    in_some_type_t(Types, Value, T).
+
+truth_and(true, T, T).
+truth_and(false, _, false).
+
+% in_some_type_t(Types, Value, T): T is true when Value is in at least one of Types.
+in_some_type_t([], _, false).
+in_some_type_t([Type|Types], Value, T) :-
+    in_type_t(Type, Value, InType),
+    in_some_type_t(Types, Value, InAnother),
+    truth_or(InType, InAnother, T).
+
+truth_or(true, _, true).
+truth_or(false, T, T).
+
+:- end_module(kernel).
