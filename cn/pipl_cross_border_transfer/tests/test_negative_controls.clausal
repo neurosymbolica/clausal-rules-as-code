@@ -1,0 +1,173 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% test_negative_controls.clausal -- NEGATIVE CONTROLS.
+% For each route: a POSITIVE case paired with a near-miss NEGATIVE control
+% (one required condition changed -> different answer), proving the route
+% is LOAD-BEARING and a wrong answer is NOT produced. A negative states
+% 'no solution' as `test(Name, fail) :- Goal.`, and every atom a negative
+% names is also asserted by a positive test, so a misspelt atom shows up.
+% Run: python -m clausal.testing cn/pipl_cross_border_transfer/tests/test_negative_controls.clausal
+% =====================================================================
+:- module(test_negative_controls, []).
+:- use_module(cn/pipl_cross_border_transfer/pipl_cross_border_transfer, [
+    pipl_cross_border_transfer_status/2,
+    pipl_cross_border_transfer_status_values/1,
+    pipl_cross_border_scope/3,
+    transfer_condition/3,
+    localisation_duty/3,
+    notice_and_separate_consent/3,
+    recipient_protection_measures/3,
+    foreign_authority_provision/3,
+    restriction_list_status/3
+]).
+:- use_module(cn/pipl_cross_border_transfer/fixtures, [pipl_cross_border_transfer_profile_for/2]).
+
+subject_answer(Query, Subject, Result) :-
+    pipl_cross_border_transfer_profile_for(Subject, Profile),
+    call(Query, Profile, Result, _).
+
+subject_status(Subject, Status) :-
+    pipl_cross_border_transfer_profile_for(Subject, Profile),
+    pipl_cross_border_transfer_status(Profile, Status).
+
+referral(needs_legal_review(open_textured(_, cite(_)), [inputs_relied_on(_)])).
+
+% ---- the verdict atoms the negatives name exist ------------------------
+test(the_status_table_holds_every_named_status) :-
+    pipl_cross_border_transfer_status_values(StatusValues),
+    member(eligible, StatusValues),
+    member(ineligible, StatusValues),
+    member(undetermined, StatusValues),
+    member(out_of_scope, StatusValues),
+    member(pinned_text_not_applicable, StatusValues),
+    member(input_invalid, StatusValues).
+
+% ---- transfer: the standard contract route -----------------------------
+test(standard_contract_route_meets_the_condition) :-
+    subject_answer(transfer_condition, domestic_handler_standard_contract, condition_met).
+test(without_a_route_no_condition_is_met) :-
+    subject_answer(transfer_condition, domestic_handler_without_route, no_condition_met).
+test(without_a_route_the_condition_is_not_met, fail) :-
+    subject_answer(transfer_condition, domestic_handler_without_route, condition_met).
+
+% ---- transfer: the treaty route (Art 38(2)) ----------------------------
+test(treaty_route_meets_the_condition) :-
+    subject_answer(transfer_condition, domestic_handler_treaty_route, condition_met).
+test(treaty_route_is_not_no_condition_met, fail) :-
+    subject_answer(transfer_condition, domestic_handler_treaty_route, no_condition_met).
+
+% ---- transfer: the Article 40 dispensation -----------------------------
+test(a_dispensed_operator_meets_the_condition) :-
+    subject_answer(transfer_condition, infrastructure_operator_dispensed, condition_met).
+test(an_operator_without_assessment_needs_it) :-
+    subject_answer(transfer_condition, infrastructure_operator_without_assessment, security_assessment_required).
+test(an_operator_without_assessment_is_not_met_by_the_standard_contract, fail) :-
+    subject_answer(transfer_condition, infrastructure_operator_without_assessment, condition_met).
+
+% ---- transfer: the security assessment ---------------------------------
+test(an_assessed_handler_above_the_quantity_meets_the_condition) :-
+    subject_answer(transfer_condition, handler_above_prescribed_quantity_assessed, condition_met).
+test(an_assessed_handler_does_not_need_the_assessment, fail) :-
+    subject_answer(transfer_condition, handler_above_prescribed_quantity_assessed, security_assessment_required).
+
+% ---- storage within the territory (Art 40) -----------------------------
+test(an_operator_must_store_in_china) :-
+    subject_answer(localisation_duty, infrastructure_operator_dispensed, store_in_china).
+test(an_ordinary_handler_need_not_store_in_china) :-
+    subject_answer(localisation_duty, domestic_handler_standard_contract, not_required).
+test(an_ordinary_handler_is_not_told_to_store_in_china, fail) :-
+    subject_answer(localisation_duty, domestic_handler_standard_contract, store_in_china).
+
+% ---- scope: Art 3(2) item (1) ------------------------------------------
+test(an_offshore_handler_targeting_china_is_in_scope) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_targeting_china, in_scope).
+test(an_offshore_handler_not_targeting_china_is_out_of_scope) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_not_targeting_china, out_of_scope).
+test(an_offshore_handler_not_targeting_china_is_not_in_scope, fail) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_not_targeting_china, in_scope).
+
+% ---- scope: Art 3(2) item (2) ------------------------------------------
+test(an_offshore_handler_analysing_china_is_in_scope) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_analysing_china, in_scope).
+test(an_unsure_analysis_goes_to_a_lawyer) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_unsure_analysis, Result),
+    referral(Result).
+test(an_unsure_analysis_is_not_in_scope, fail) :-
+    subject_answer(pipl_cross_border_scope, offshore_handler_unsure_analysis, in_scope).
+
+% ---- scope: the handler (Art 73 item (1)) ------------------------------
+test(a_handler_is_in_scope) :-
+    subject_answer(pipl_cross_border_scope, domestic_handler_standard_contract, in_scope).
+test(a_non_handler_is_out_of_scope) :-
+    subject_answer(pipl_cross_border_scope, not_a_handler, out_of_scope).
+test(a_non_handler_is_not_in_scope, fail) :-
+    subject_answer(pipl_cross_border_scope, not_a_handler, in_scope).
+test(an_unsure_handler_goes_to_a_lawyer) :-
+    subject_answer(pipl_cross_border_scope, handler_status_unsure, Result),
+    referral(Result).
+test(an_unsure_handler_is_not_out_of_scope, fail) :-
+    subject_answer(pipl_cross_border_scope, handler_status_unsure, out_of_scope).
+
+% ---- notice and separate consent (Art 39) ------------------------------
+test(informed_and_consented_meets_article_39) :-
+    subject_answer(notice_and_separate_consent, domestic_handler_standard_contract, requirement_met).
+test(a_refused_consent_does_not_meet_article_39) :-
+    subject_answer(notice_and_separate_consent, consent_refused, requirement_not_met).
+test(a_refused_consent_is_not_met, fail) :-
+    subject_answer(notice_and_separate_consent, consent_refused, requirement_met).
+test(an_unclear_separate_consent_goes_to_a_lawyer) :-
+    subject_answer(notice_and_separate_consent, consent_not_clearly_separate, Result),
+    referral(Result).
+test(an_unclear_separate_consent_is_not_met, fail) :-
+    subject_answer(notice_and_separate_consent, consent_not_clearly_separate, requirement_met).
+
+% ---- the recipient's standard (Art 38(3)) ------------------------------
+test(necessary_measures_meet_article_38_3) :-
+    subject_answer(recipient_protection_measures, domestic_handler_standard_contract, requirement_met).
+test(missing_measures_do_not_meet_article_38_3) :-
+    subject_answer(recipient_protection_measures, recipient_measures_not_taken, requirement_not_met).
+test(missing_measures_are_not_met, fail) :-
+    subject_answer(recipient_protection_measures, recipient_measures_not_taken, requirement_met).
+test(unsure_measures_go_to_a_lawyer) :-
+    subject_answer(recipient_protection_measures, recipient_measures_unsure, Result),
+    referral(Result).
+
+% ---- foreign judicial and law-enforcement bodies (Art 41) --------------
+test(an_approved_foreign_request_is_approval_obtained) :-
+    subject_answer(foreign_authority_provision, foreign_court_request_approved, approval_obtained).
+test(an_unapproved_foreign_request_is_prohibited) :-
+    subject_answer(foreign_authority_provision, foreign_court_request_unapproved, provision_prohibited).
+test(an_unapproved_foreign_request_is_not_approval_obtained, fail) :-
+    subject_answer(foreign_authority_provision, foreign_court_request_unapproved, approval_obtained).
+test(a_private_recipient_needs_no_approval) :-
+    subject_answer(foreign_authority_provision, domestic_handler_standard_contract, approval_not_required).
+
+% ---- the restriction list (Art 42) -------------------------------------
+test(a_listed_recipient_is_listed) :-
+    subject_answer(restriction_list_status, listed_recipient_case, listed_recipient).
+test(an_unlisted_recipient_is_not_listed) :-
+    subject_answer(restriction_list_status, domestic_handler_standard_contract, not_listed).
+test(a_listed_recipient_is_not_unlisted, fail) :-
+    subject_answer(restriction_list_status, listed_recipient_case, not_listed).
+
+% ---- the pinned text ---------------------------------------------------
+test(a_superseded_text_is_not_applicable) :-
+    subject_answer(transfer_condition, pinned_text_superseded, pinned_text_not_applicable).
+test(a_superseded_text_does_not_meet_the_condition, fail) :-
+    subject_answer(transfer_condition, pinned_text_superseded, condition_met).
+
+% ---- the facade verdict ------------------------------------------------
+test(a_compliant_provision_is_eligible) :-
+    subject_status(domestic_handler_standard_contract, eligible).
+test(a_listed_recipient_is_ineligible) :-
+    subject_status(listed_recipient_case, ineligible).
+test(a_listed_recipient_is_not_eligible, fail) :-
+    subject_status(listed_recipient_case, eligible).
+test(an_unapproved_foreign_request_is_not_eligible, fail) :-
+    subject_status(foreign_court_request_unapproved, eligible).
+test(a_malformed_profile_is_input_invalid) :-
+    subject_status(malformed_profile, input_invalid).
+test(a_malformed_profile_is_not_undetermined, fail) :-
+    subject_status(malformed_profile, undetermined).
+
+:- end_module(test_negative_controls).

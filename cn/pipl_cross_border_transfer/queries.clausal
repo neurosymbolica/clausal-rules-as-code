@@ -1,0 +1,96 @@
+% SPDX-License-Identifier: EUPL-1.2
+% =====================================================================
+% queries.clausal -- QUERY-COMBINATOR layer for cn/pipl_cross_border_transfer.
+% A TOP-LAYER consumer: it imports the determination slice's PUBLIC
+% predicates it calls, and nothing else.
+%
+% Source: Personal Information Protection Law of the PRC (2021 adoption text,
+% pinned units of cn-pipl-2021): Arts 3, 38 to 42, 73 item (1). The CHINESE
+% text governs; the glosses are the drafter's.
+%
+% Query types served by the package:
+%   #2 eligibility   -- decide_pipl_cross_border_transfer/2 and
+%                       pipl_cross_border_transfer_status/2 (the slice): the
+%                       facade verdict eligible | ineligible | undetermined, with
+%                       the gates input_invalid | pinned_text_not_applicable |
+%                       out_of_scope (Q16: a caller-side combination, not a
+%                       lawfulness ruling).
+%   #7 justification -- pipl_cross_border_transfer_checklist/2 (the slice): every
+%                       item carries its cite(...) list, met items included.
+%   #16 what-if      -- pipl_cross_border_transfer_what_if/4 (here): one key
+%                       hypothetically set, the verdict status re-evaluated.
+%   pipl_cross_border_transfer_profile_keys/1: the profile key schema, in the
+%                       order of the typed input contract.
+%   pipl_cross_border_transfer_input_problems/2: the input check, re-exported
+%                       from the kernel as the scaffold wrote it.
+%
+% The open-textured judgements are never resolved here: an unsure judgement
+% stays a needs_legal_review(...) answer of its query and an open item of the
+% checklist (handed to the user, no crisp test invented).
+%
+% what-if replaces EVERY attribute of the overridden key by one attribute, so
+% the hypothesis never gains a duplicate_key problem. A profile that already
+% has input problems is answered as it is (input_invalid): an override does not
+% repair a malformed profile. The profile is an attribute list, not a dict, so
+% the kit's dict override_key/4 does not apply; the replacement below is
+% profile plumbing: no implements/1 marker.
+% =====================================================================
+
+:- module(queries, [
+    pipl_cross_border_transfer_profile_keys/1,
+    pipl_cross_border_transfer_input_problems/2,
+    pipl_cross_border_transfer_what_if/4
+]).
+
+:- use_module(cn/pipl_cross_border_transfer/kernel, [pipl_cross_border_transfer_input_problems/2]).
+:- use_module(cn/pipl_cross_border_transfer/pipl_cross_border_transfer, [pipl_cross_border_transfer_status/2]).
+
+% schema of top-level profile keys: the keys of the order's typed input contract, in its order
+pipl_cross_border_transfer_profile_keys([pinned_text_in_force_at_provision, decides_purposes_and_means, processing_in_china, personal_information_of_individuals_in_china, offers_products_or_services_to_individuals_in_china, analyses_or_evaluates_individuals_in_china, other_case_prescribed_by_law, collected_or_generated_in_china, critical_information_infrastructure_operator, reaches_prescribed_quantity, security_assessment_passed, security_assessment_dispensed_with, protection_certification_obtained, standard_contract_concluded, other_prescribed_condition_met, treaty_conditions_followed, individuals_informed_of_transfer_matters, separate_consent_obtained, necessary_measures_taken, recipient_is_foreign_judicial_or_enforcement_body, stored_in_china, competent_authority_approved, recipient_on_restriction_list]).
+
+% #16 what-if: re-evaluate with one key hypothetically set.
+% Exactly one solution: the input check has one answer, and the two clauses of
+% hypothesis_status/5 are exclusive on it.
+pipl_cross_border_transfer_what_if(Profile, OverriddenKey, NewValue, NewStatus) :-
+    pipl_cross_border_transfer_input_problems(Profile, Problems),
+    hypothesis_status(Problems, Profile, OverriddenKey, NewValue, NewStatus).
+
+hypothesis_status([_|_], Profile, _, _, NewStatus) :-
+    pipl_cross_border_transfer_status(Profile, NewStatus).
+hypothesis_status([], Profile, OverriddenKey, NewValue, NewStatus) :-
+    replace_attribute(Profile, OverriddenKey, NewValue, Hypothesis),
+    pipl_cross_border_transfer_status(Hypothesis, NewStatus).
+
+% replace_attribute(Profile, Key, Value, Hypothesis): every attribute of Key
+% dropped, then attribute(Key, Value) added once (keys compared with ==).
+replace_attribute(Profile, Key, Value, Hypothesis) :-
+    exclude(attribute_has_key(Key), Profile, Kept),
+    append(Kept, [attribute(Key, Value)], Hypothesis).
+
+attribute_has_key(Key, attribute(ElementKey, _)) :-
+    ElementKey == Key.
+
+% ---- tests ----------------------------------------------------------
+test(the_key_schema_has_twenty_three_keys) :-
+    pipl_cross_border_transfer_profile_keys(Keys),
+    length(Keys, 23).
+test(the_key_schema_has_no_repeated_key) :-
+    pipl_cross_border_transfer_profile_keys(Keys),
+    sort(Keys, UniqueKeys),
+    length(UniqueKeys, 23).
+test(an_override_replaces_the_existing_attribute) :-
+    replace_attribute([attribute(stored_in_china, true), attribute(recipient_on_restriction_list, false)], recipient_on_restriction_list, true, Hypothesis),
+    Hypothesis == [attribute(stored_in_china, true), attribute(recipient_on_restriction_list, true)].
+test(an_override_adds_an_absent_attribute) :-
+    replace_attribute([attribute(stored_in_china, true)], recipient_on_restriction_list, false, Hypothesis),
+    Hypothesis == [attribute(stored_in_china, true), attribute(recipient_on_restriction_list, false)].
+test(setting_the_pinned_text_false_gives_not_applicable) :-
+    findall(Status, pipl_cross_border_transfer_what_if([], pinned_text_in_force_at_provision, false, Status), Statuses),
+    Statuses == [pinned_text_not_applicable].
+test(setting_the_pinned_text_false_is_not_undetermined, fail) :-
+    pipl_cross_border_transfer_what_if([], pinned_text_in_force_at_provision, false, undetermined).
+test(a_malformed_profile_stays_input_invalid) :-
+    findall(Status, pipl_cross_border_transfer_what_if(not_a_profile, stored_in_china, true, Status), Statuses),
+    Statuses == [input_invalid].
+
+:- end_module(queries).

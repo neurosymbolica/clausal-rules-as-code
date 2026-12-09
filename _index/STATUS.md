@@ -25,6 +25,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `ch/swiss_fadp_s2_information_duties_and_dpia` | 189/189 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ch/swiss_fadp_s3_right_of_access` | 272/272 | none (no provision-tracking ledger) | pass | pass | pass |
 | `ch/swiss_fadp_s4_criminal_provisions` | 189/189 | none (no provision-tracking ledger) | pass | pass | pass |
+| `cn/pipl_cross_border_transfer` | 240/240 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_handler_duties` | 204/204 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_individual_rights` | 199/199 | none (no provision-tracking ledger) | pass | pass | pass |
 | `cn/pipl_lawful_bases_consent` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |

@@ -18,5 +18,5 @@ One page per act, generated from `catalog.json`; do not edit by hand.
 | [Public procurement](public-procurement.md) | 6 |
 | [Anti-money laundering](aml.md) | 2 |
 | [Swiss FADP](swiss-fadp.md) | 5 |
-| [China PIPL](china-pipl.md) | 4 |
+| [China PIPL](china-pipl.md) | 5 |
 | [India DPDP Act](india-dpdp.md) | 7 |

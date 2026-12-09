@@ -44,7 +44,7 @@ Three determinations under the Digital Personal Data Protection Act 2023 and the
 
 ??? info "other_exemptions_of_section_17_1"
 
-    **Why:** s 17(1) disapplies Chapter II (except s 8(1) and (5)), Chapter III and s 16 in six cases (legal claims; courts and regulators; offences; foreign Data Principals under a contract; schemes of arrangement; defaulters' financial information), with an Explanation that takes two terms from the Insolvency and Bankruptcy Code 2016 (not pinned: see that instrument) and an Illustration. Not formalised here by the law agent's scope (asia-privacy-law, 2026-11-16); a later order if wanted (reading (18), Q11).
+    **Why:** s 17(1) disapplies Chapter II (except s 8(1) and (5)), Chapter III and s 16 in six cases (legal claims; courts and regulators; offences; foreign Data Principals under a contract; schemes of arrangement; defaulters' financial information), with an Explanation that takes two terms from the Insolvency and Bankruptcy Code 2016 (not pinned: see that instrument) and an Illustration. Not formalised here by the law agent's scope (2026-11-16); a later order if wanted (reading (18), Q11).
 
     **Consequence for a user:** not_exempt and the other answers never say whether s 17(1) exempts the processing.
 
