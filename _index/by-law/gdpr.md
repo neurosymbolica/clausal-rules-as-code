@@ -17,7 +17,7 @@ General Data Protection Regulation (EU) 2016/679
 | [`eu/data_protection/gdpr_art36_3_consultation_request`](../../eu/data_protection/gdpr_art36_3_consultation_request/) | 36 |
 | [`eu/data_protection/gdpr_art6_lawful_basis`](../../eu/data_protection/gdpr_art6_lawful_basis/) | 6, 9 |
 | [`eu/data_protection/gdpr_art89_research_safeguards`](../../eu/data_protection/gdpr_art89_research_safeguards/) | 89 |
-| [`eu/data_protection/gdpr_arts33_34_breach_notification`](../../eu/data_protection/gdpr_arts33_34_breach_notification/) | 33, 34 |
+| [`eu/data_protection/gdpr_arts33_34_breach_notification`](../../eu/data_protection/gdpr_arts33_34_breach_notification/) | 4, 33, 34 |
 | [`eu/data_protection/gdpr_binding_corporate_rules`](../../eu/data_protection/gdpr_binding_corporate_rules/) | 4, 47 |
 | [`eu/data_protection/gdpr_chapter_v_extras`](../../eu/data_protection/gdpr_chapter_v_extras/) | 30, 44, 48, 49 |
 | [`eu/data_protection/gdpr_chapter_v_transfers`](../../eu/data_protection/gdpr_chapter_v_transfers/) | 44, 45, 46, 47, 48, 49 |

@@ -1,295 +1,319 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % test_public_interface.clausal -- the package's PUBLIC surface, exercised
-% through the package facade (what an external caller sees). Each fixture
-% subject resolves to its concrete expected answer; each near-miss control
-% gets the other answer; every negative test has a positive partner.
+% through the generated package facade (what an external caller sees).
+% Each fixture subject resolves to its EXPECTED verdict; every near-miss
+% control gets the other verdict; each query yields exactly one solution.
 % Run: python -m clausal.testing eu/data_protection/gdpr_arts33_34_breach_notification/tests/test_public_interface.clausal
 % =====================================================================
 :- module(test_public_interface, []).
 :- use_module(eu/data_protection/gdpr_arts33_34_breach_notification, [
     breach_notification_verdict/4,
     notification_obligation/2,
+    reporting_obligation/2,
     authority_notification_deadline/3,
     authority_notification_period_end/3,
+    notification_period_end_other_reading/4,
+    notification_timing/5,
     authority_notification_content_check/2,
     data_subject_communication_check/2,
     gdpr_arts33_34_breach_notification_input_problems/2,
-    gdpr_arts33_34_breach_notification_what_if/4,
     decide_breach_notification_verdict/2,
     breach_notification_verdict_status/2,
     breach_notification_verdict_checklist/2,
     breach_notification_verdict_decision_resolvable/1,
     breach_notification_verdict_status_values/1,
+    gdpr_arts33_34_breach_notification_what_if/4,
     gdpr_arts33_34_breach_notification_subject/1,
     gdpr_arts33_34_breach_notification_profile_for/2,
-    gdpr_arts33_34_breach_notification_assess/2,
-    provenance/2,
-    duplicate_key/1
+    gdpr_arts33_34_breach_notification_assess/2
 ]).
 
-% ---- helpers ----------------------------------------------------------
-verdict_of(Subject, Status, Citations) :-
-    gdpr_arts33_34_breach_notification_assess(Subject, breach_notification_verdict_verdict(Status, Citations)).
-
-profile_of(Subject, Profile) :-
-    gdpr_arts33_34_breach_notification_profile_for(Subject, notification(Profile, _)).
+% ---- helpers ---------------------------------------------------------
+verdict_of(Subject, Verdict, Citations) :-
+    gdpr_arts33_34_breach_notification_assess(Subject, breach_notification_verdict_verdict(Verdict, Citations)).
 
 obligation_of(Subject, Obligation) :-
-    profile_of(Subject, Profile),
+    gdpr_arts33_34_breach_notification_profile_for(Subject, Profile),
     notification_obligation(Profile, Obligation).
 
-subject_has_one_answer(Subject) :-
+reporting_of(Subject, Obligation) :-
+    gdpr_arts33_34_breach_notification_profile_for(Subject, Profile),
+    reporting_obligation(Profile, Obligation).
+
+one_assessment(Subject) :-
     findall(Result, gdpr_arts33_34_breach_notification_assess(Subject, Result), Results),
     length(Results, 1).
 
-subject_checklist_is_not_empty(Subject) :-
-    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
-    breach_notification_verdict_checklist(Case, [_|_]).
+one_obligation(Subject) :-
+    findall(Obligation, obligation_of(Subject, Obligation), Obligations),
+    length(Obligations, 1).
 
-subject_is_resolvable(Subject) :-
-    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
-    breach_notification_verdict_decision_resolvable(Case).
+one_reporting(Subject) :-
+    findall(Obligation, reporting_of(Subject, Obligation), Obligations),
+    length(Obligations, 1).
 
-% ---- every subject: one answer, a checklist, resolvable ---------------
-test(every_subject_has_exactly_one_answer) :-
+% The ineligible route: a breach judged unlikely to result in a risk.
+unlikely_risk_profile([attribute(breach_unlikely_to_result_in_risk, true)]).
+
+% ---- registry and counting --------------------------------------------
+test(every_subject_is_registered_once) :-
     findall(Subject, gdpr_arts33_34_breach_notification_subject(Subject), Subjects),
-    length(Subjects, 24),
-    maplist(subject_has_one_answer, Subjects).
-test(every_subject_has_a_checklist) :-
+    Subjects = [_|_],
+    sort(Subjects, Sorted),
+    same_length(Subjects, Sorted).
+test(every_subject_has_exactly_one_verdict) :-
     findall(Subject, gdpr_arts33_34_breach_notification_subject(Subject), Subjects),
-    maplist(subject_checklist_is_not_empty, Subjects).
-test(every_subject_is_resolvable) :-
+    maplist(one_assessment, Subjects).
+test(every_subject_has_exactly_one_obligation) :-
     findall(Subject, gdpr_arts33_34_breach_notification_subject(Subject), Subjects),
-    maplist(subject_is_resolvable, Subjects).
-test(the_final_atoms_are_in_the_status_values) :-
-    breach_notification_verdict_status_values(StatusValues),
-    verdict_of(on_time_at_the_last_hour, Eligible, _),
-    verdict_of(unlikely_to_result_in_risk, Ineligible, _),
-    member(Eligible, StatusValues),
-    member(Ineligible, StatusValues).
+    maplist(one_obligation, Subjects).
+test(every_subject_has_exactly_one_reporting_obligation) :-
+    findall(Subject, gdpr_arts33_34_breach_notification_subject(Subject), Subjects),
+    maplist(one_reporting, Subjects).
 
-% ---- the 72-hour boundary: 72 in time, 73 late --------------------------
-test(the_last_hour_is_eligible) :-
-    verdict_of(on_time_at_the_last_hour, Status, Citations),
-    Status == eligible,
-    Citations == [cite(eu_reg_2016_679_art_33_1)].
-test(one_hour_late_without_reasons_is_not_met) :-
-    verdict_of(late_by_one_hour, Status, Citations),
-    Status == notification_requirement_not_met(reasons_for_delay),
-    Citations == [cite(eu_reg_2016_679_art_33_1)].
-test(one_hour_late_is_not_eligible, fail) :-
-    verdict_of(late_by_one_hour, eligible, _).
-test(one_hour_late_is_never_ineligible, fail) :-
-    verdict_of(late_by_one_hour, ineligible, _).
-test(the_last_hour_is_not_late, fail) :-
-    verdict_of(on_time_at_the_last_hour, notification_requirement_not_met(_), _).
+% ---- verdict routes: 72 / 73 hours ---------------------------------------
+test(a_notification_at_72_hours_without_undue_delay_is_eligible) :-
+    verdict_of(timely_notification_without_undue_delay, eligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(a_notification_at_72_hours_is_not_ineligible, fail) :-
+    verdict_of(timely_notification_without_undue_delay, ineligible, _).
+test(a_notification_at_73_hours_asks_for_the_reasons) :-
+    verdict_of(one_hour_past_the_period_without_reasons_key, Verdict, []),
+    Verdict == indeterminate([notification_accompanied_by_reasons_for_delay]).
+test(a_notification_at_73_hours_is_not_eligible_on_the_same_facts, fail) :-
+    verdict_of(one_hour_past_the_period_without_reasons_key, eligible, _).
+test(an_unduly_delayed_notification_within_the_period) :-
+    verdict_of(timely_notification_unduly_delayed, notification_requirement_not_met(without_undue_delay), [cite(eu_reg_2016_679_art_33_1)]).
+test(an_unsure_undue_delay_refers_with_the_timing_context) :-
+    verdict_of(timely_notification_with_undue_delay_unsure, Verdict, []),
+    Verdict == needs_legal_review(open_textured(notification_made_without_undue_delay, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-72, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])]).
+test(a_late_notification_with_justified_reasons_is_eligible) :-
+    verdict_of(late_notification_with_justified_reasons, eligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(a_late_notification_without_reasons_fails_the_requirement) :-
+    verdict_of(late_notification_without_reasons, notification_requirement_not_met(reasons_for_delay), [cite(eu_reg_2016_679_art_33_1)]).
+test(a_late_notification_is_never_ineligible_on_lateness, fail) :-
+    verdict_of(late_notification_without_reasons, ineligible, _).
+test(a_late_notification_with_unjustified_reasons_is_referred) :-
+    verdict_of(late_notification_with_unjustified_reasons, Verdict, []),
+    Verdict == needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-80, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]).
 
-% ---- the lower end of HOURS_ELAPSED ------------------------------------
-test(zero_hours_is_eligible) :-
-    verdict_of(hours_elapsed_zero, eligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(negative_hours_is_an_input_problem) :-
-    verdict_of(hours_elapsed_negative, Status, Citations),
-    Status == input_problems([wrong_type(hours_elapsed)]),
-    Citations == [].
-test(negative_hours_is_not_eligible, fail) :-
-    verdict_of(hours_elapsed_negative, eligible, _).
+% ---- verdict routes: risk -------------------------------------------------
+test(a_breach_unlikely_to_result_in_risk_is_ineligible) :-
+    unlikely_risk_profile(Profile),
+    breach_notification_verdict(Profile, 500, ineligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(a_breach_not_unlikely_to_result_in_risk_is_not_ineligible) :-
+    verdict_of(breach_not_unlikely_to_result_in_risk_near_miss, notification_requirement_not_met(reasons_for_delay), [cite(eu_reg_2016_679_art_33_1)]).
+test(the_near_miss_of_the_unlikely_risk_is_not_ineligible, fail) :-
+    verdict_of(breach_not_unlikely_to_result_in_risk_near_miss, ineligible, _).
+test(a_missing_risk_judgement_is_asked_for) :-
+    verdict_of(risk_judgement_missing, Verdict, []),
+    Verdict == indeterminate([breach_unlikely_to_result_in_risk]).
+test(an_unsure_risk_judgement_is_referred) :-
+    verdict_of(risk_judgement_unsure, Verdict, []),
+    Verdict == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]).
 
-% ---- the risk and the undue-delay judgements ----------------------------
-test(risk_not_ruled_out_is_eligible) :-
-    verdict_of(risk_not_ruled_out, Status, _),
-    Status == eligible.
-test(unlikely_risk_is_ineligible) :-
-    verdict_of(unlikely_to_result_in_risk, Status, Citations),
-    Status == ineligible,
-    Citations == [cite(eu_reg_2016_679_art_33_1)].
-test(unlikely_risk_is_not_eligible, fail) :-
-    verdict_of(unlikely_to_result_in_risk, eligible, _).
-test(an_undue_delay_inside_the_period_is_not_met) :-
-    verdict_of(unduly_delayed_within_the_period, Status, _),
-    Status == notification_requirement_not_met(without_undue_delay).
-test(an_undue_delay_is_not_ineligible, fail) :-
-    verdict_of(unduly_delayed_within_the_period, ineligible, _).
-test(a_missing_risk_judgement_is_named) :-
-    verdict_of(risk_judgement_missing, Status, Citations),
-    Status == indeterminate([breach_unlikely_to_result_in_risk]),
-    Citations == [].
-test(an_unsure_risk_judgement_refers) :-
-    verdict_of(risk_judgement_unsure, Status, Citations),
-    Status == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]),
-    Citations == [].
+% ---- verdict routes: the breach key ----------------------------------------
+test(an_incident_that_is_not_a_breach_gives_the_atom) :-
+    verdict_of(incident_not_a_personal_data_breach, not_a_personal_data_breach, [cite(eu_reg_2016_679_art_4_12)]).
+test(a_confirmed_breach_is_judged_as_before) :-
+    verdict_of(incident_confirmed_personal_data_breach_near_miss, eligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(a_confirmed_breach_is_not_the_atom, fail) :-
+    verdict_of(incident_confirmed_personal_data_breach_near_miss, not_a_personal_data_breach, _).
+test(an_unsure_breach_key_is_referred) :-
+    verdict_of(personal_data_breach_unsure, Verdict, []),
+    Verdict == needs_legal_review(open_textured(personal_data_breach_occurred, cite(eu_reg_2016_679_art_4_12)), [inputs_relied_on([personal_data_breach_occurred-unsure])]).
+test(no_obligation_for_an_incident_that_is_not_a_breach) :-
+    obligation_of(incident_not_a_personal_data_breach, not_a_personal_data_breach),
+    reporting_of(incident_not_a_personal_data_breach, not_a_personal_data_breach).
 
-% ---- after the 72 hours: reasons justified or not -----------------------
-test(late_with_justified_reasons_is_eligible) :-
-    verdict_of(late_with_justified_reasons, eligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(late_with_unjustified_reasons_refers) :-
-    verdict_of(late_with_unjustified_reasons, Status, Citations),
-    Status == needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-100, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]),
-    Citations == [].
-test(late_with_unjustified_reasons_is_not_ineligible, fail) :-
-    verdict_of(late_with_unjustified_reasons, ineligible, _).
-
-% ---- reading (8): contradictory inputs ----------------------------------
-test(the_contradictory_pair_is_refused) :-
-    verdict_of(contradictory_risk_judgements, Status, Citations),
-    Status == input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]),
-    Citations == [].
-test(an_unsure_high_risk_is_not_contradictory) :-
-    verdict_of(unlikely_risk_beside_an_unsure_high_risk, ineligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(the_input_check_names_the_contradiction) :-
-    profile_of(contradictory_risk_judgements, Profile),
-    gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
-    Problems == [contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])].
-test(the_input_check_accepts_the_control) :-
-    profile_of(unlikely_risk_beside_an_unsure_high_risk, Profile),
+% ---- input problems --------------------------------------------------------
+test(contradictory_risk_judgements_are_refused) :-
+    verdict_of(contradictory_risk_judgements, Verdict, []),
+    Verdict == input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]).
+test(contradictory_reasons_are_refused) :-
+    verdict_of(contradictory_reasons_for_delay, Verdict, []),
+    Verdict == input_problems([contradictory_inputs([delay_justified_by_reasons, notification_accompanied_by_reasons_for_delay])]).
+test(both_obligation_queries_refuse_alike) :-
+    obligation_of(contradictory_risk_judgements, Problems),
+    reporting_of(contradictory_risk_judgements, Problems),
+    Problems == input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]).
+test(an_unbound_key_is_reported_as_given) :-
+    gdpr_arts33_34_breach_notification_input_problems([attribute(Key, anything)], Problems),
+    Problems == [unknown_key(Key)].
+test(a_well_formed_fixture_has_no_problem) :-
+    gdpr_arts33_34_breach_notification_profile_for(controller_public_communication_example, Profile),
     gdpr_arts33_34_breach_notification_input_problems(Profile, []).
-test(the_contradiction_is_refused_by_the_obligation_query) :-
-    profile_of(contradictory_risk_judgements, Profile),
-    notification_obligation(Profile, Obligation),
-    Obligation == input_problems([contradictory_inputs([breach_unlikely_to_result_in_risk, breach_likely_to_result_in_high_risk])]).
-
-% ---- duplicate keys -------------------------------------------------------
-test(a_repeated_key_is_a_duplicate_key) :-
+test(a_negative_hours_elapsed_is_wrong_type) :-
+    breach_notification_verdict([], -1, input_problems([wrong_type(hours_elapsed)]), []).
+test(a_repeated_key_gives_the_duplicate_key_problem) :-
     gdpr_arts33_34_breach_notification_input_problems([attribute(party_role, controller), attribute(party_role, processor)], Problems),
-    Problems == [duplicate_key(party_role)],
-    Problems = [Problem],
-    Problem = duplicate_key(Key),
-    duplicate_key(Key).
-test(a_repeated_key_is_refused_by_the_verdict) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_unlikely_to_result_in_risk, false)], 10, Verdict, Citations),
-    Verdict == input_problems([duplicate_key(breach_unlikely_to_result_in_risk)]),
-    Citations == [].
-test(the_duplicate_key_constructor_holds_for_a_key_atom) :-
-    duplicate_key(breach_unlikely_to_result_in_risk).
-test(the_duplicate_key_constructor_refuses_a_number, fail) :-
-    duplicate_key(42).
+    Problems == [duplicate_key(party_role)].
+test(a_repeated_key_refuses_the_obligation) :-
+    notification_obligation([attribute(party_role, controller), attribute(party_role, controller)], Obligation),
+    Obligation == input_problems([duplicate_key(party_role)]).
 test(a_single_key_is_not_a_duplicate, fail) :-
     gdpr_arts33_34_breach_notification_input_problems([attribute(party_role, controller)], [duplicate_key(_)]).
 
-% ---- the provenance context item ----------------------------------------
-test(the_provenance_constructor_holds_for_a_clause_and_citations) :-
-    provenance(article_33_1_risk_threshold, [cite(eu_reg_2016_679_art_33_1)]).
-test(the_provenance_constructor_holds_for_no_citations) :-
-    provenance(article_33_1_risk_threshold, []).
-test(the_provenance_constructor_refuses_a_non_list, fail) :-
-    provenance(article_33_1_risk_threshold, cite(eu_reg_2016_679_art_33_1)).
-test(the_provenance_constructor_refuses_a_compound_clause, fail) :-
-    provenance(clause(one), [cite(eu_reg_2016_679_art_33_1)]).
-test(the_timing_context_carries_no_provenance, fail) :-
-    verdict_of(late_with_unjustified_reasons, needs_legal_review(_, Context), _),
-    member(provenance(_, _), Context).
+% ---- the optional provenance item of the CONTEXT ELSEWHERE ----------------
+test(the_provenance_term_holds_a_clause_and_citations) :-
+    Term = provenance(article_33_1_risk_assessment, [cite(eu_reg_2016_679_art_33_1)]),
+    Term = provenance(Clause, [cite(CitationKey)]),
+    Clause == article_33_1_risk_assessment,
+    CitationKey == eu_reg_2016_679_art_33_1.
+test(the_provenance_term_is_two_place) :-
+    Term = provenance(deciding_clause, [cite(eu_reg_1971_1182_art_3_2_a)]),
+    functor(Term, provenance, 2).
 
-% ---- the unbound variable as a key --------------------------------------
-test(an_unbound_key_is_named_as_itself) :-
-    gdpr_arts33_34_breach_notification_profile_for(unbound_variable_as_key, notification(Profile, HoursElapsed)),
-    Profile = [attribute(Key, _)],
-    breach_notification_verdict(Profile, HoursElapsed, input_problems([unknown_key(Found)]), Citations),
-    Found == Key,
-    Citations == [].
-test(an_unbound_key_is_not_a_profile_problem, fail) :-
-    verdict_of(unbound_variable_as_key, input_problems([wrong_type(profile)]), _).
-
-% ---- notification_obligation/2 ------------------------------------------
-test(the_point_c_substitute_duty) :-
-    obligation_of(controller_high_risk_point_c, Obligation),
+% ---- obligations -------------------------------------------------------------
+test(a_defaulted_controller_list_shows_the_default) :-
+    obligation_of(controller_with_defaulted_authority, Obligation),
+    Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1)), inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])].
+test(a_present_no_decision_is_not_shown) :-
+    obligation_of(controller_public_communication_example, Obligation),
     Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c))].
-test(no_exemption_owes_the_communication) :-
-    obligation_of(controller_high_risk_no_exemption, Obligation),
-    Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_1))].
-test(the_point_c_case_does_not_owe_the_communication, fail) :-
-    obligation_of(controller_high_risk_point_c, [_, _, communicate_to_data_subject(_)]).
-test(the_absent_decision_is_defaulted_and_shown) :-
-    obligation_of(controller_unlikely_defaulted, Obligation),
-    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1)), inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])].
-test(a_stated_no_decision_is_not_shown) :-
-    obligation_of(controller_unlikely_decision_stated, Obligation),
-    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1))].
-test(the_processor_notifies_the_controller) :-
-    obligation_of(processor_notifies_controller, Obligation),
-    Obligation == [notify_controller(cite(eu_reg_2016_679_art_33_2))].
-test(the_processor_does_not_notify_the_authority, fail) :-
-    obligation_of(processor_notifies_controller, [notify_supervisory_authority(_)|_]).
-test(a_requirement_of_the_authority_governs) :-
-    obligation_of(authority_required_communication, Obligation),
-    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))].
-test(an_absent_party_role_is_named) :-
-    obligation_of(risk_not_ruled_out, Obligation),
+test(a_processor_notifies_the_controller) :-
+    obligation_of(processor_notifies_controller, [notify_controller(cite(eu_reg_2016_679_art_33_2))]),
+    reporting_of(processor_notifies_controller, [notify_controller(cite(eu_reg_2016_679_art_33_2))]).
+test(an_absent_party_role_is_asked_for) :-
+    obligation_of(party_role_missing_near_miss, Obligation),
     Obligation == indeterminate([party_role]).
-test(the_obligation_has_one_answer) :-
-    profile_of(controller_high_risk_point_c, Profile),
-    findall(Obligation, notification_obligation(Profile, Obligation), Obligations),
-    length(Obligations, 1).
+test(an_absent_party_role_gives_no_processor_list, fail) :-
+    obligation_of(party_role_missing_near_miss, [notify_controller(_)]).
+test(a_required_communication_governs) :-
+    obligation_of(authority_requires_communication, Obligation),
+    Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))].
+test(a_required_communication_governs_over_an_unlikely_risk) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)], Obligation),
+    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))].
+test(the_reporting_part_is_the_start_of_the_duty_list) :-
+    obligation_of(controller_with_defaulted_authority, [Article33Term, Documentation|_]),
+    reporting_of(controller_with_defaulted_authority, Reporting),
+    Reporting == [Article33Term, Documentation].
+test(the_reporting_part_for_a_required_communication) :-
+    reporting_of(authority_requires_communication, Reporting),
+    Reporting == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5))].
+test(an_unsure_breach_key_of_a_processor_refers_without_the_default) :-
+    notification_obligation([attribute(party_role, processor), attribute(personal_data_breach_occurred, unsure)], Obligation),
+    Obligation == needs_legal_review(open_textured(personal_data_breach_occurred, cite(eu_reg_2016_679_art_4_12)), [inputs_relied_on([personal_data_breach_occurred-unsure])]).
+test(an_unsure_breach_key_of_a_controller_carries_the_default_pair) :-
+    notification_obligation([attribute(party_role, controller), attribute(personal_data_breach_occurred, unsure), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, false)], Obligation),
+    Obligation == needs_legal_review(open_textured(personal_data_breach_occurred, cite(eu_reg_2016_679_art_4_12)), [inputs_relied_on([personal_data_breach_occurred-unsure, supervisory_authority_decision_on_communication-no_decision])]).
+test(an_unsure_risk_in_the_reporting_part_carries_no_default_pair) :-
+    reporting_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure)], Obligation),
+    Obligation == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]).
 
-% ---- the content checks -------------------------------------------------
-test(a_missing_contact_point_follows_in_phases) :-
-    profile_of(notification_content_in_phases, Profile),
-    authority_notification_content_check(Profile, Result),
-    Result == information_to_follow_in_phases([contact_point]).
-test(a_missing_contact_point_not_in_phases_is_not_met) :-
-    profile_of(notification_content_not_in_phases, Profile),
-    authority_notification_content_check(Profile, Result),
-    Result == requirements_not_met([contact_point]).
-test(the_phased_notification_is_not_complete, fail) :-
-    profile_of(notification_content_in_phases, Profile),
-    authority_notification_content_check(Profile, all_requirements_met).
-test(a_communication_without_the_contact_point_is_not_met) :-
-    profile_of(communication_missing_contact_point, Profile),
-    data_subject_communication_check(Profile, Result),
-    Result == requirements_not_met([contact_point]).
-test(a_complete_communication_meets_every_requirement) :-
-    profile_of(communication_complete, Profile),
-    data_subject_communication_check(Profile, all_requirements_met).
-test(the_complete_communication_is_not_short, fail) :-
-    profile_of(communication_complete, Profile),
-    data_subject_communication_check(Profile, requirements_not_met(_)).
-
-% ---- the deadline and the period end -----------------------------------
+% ---- deadline and period ends (PERIODS worked examples) -----------------------
 test(the_deadline_crosses_a_month_end) :-
-    authority_notification_deadline(date(2025, 10, 31), Deadline, Hours),
-    Deadline = date(Year, Month, Day),
-    Year == 2025,
-    Month == 11,
-    Day == 3,
-    Hours == 72.
-test(the_deadline_reaches_a_leap_day) :-
-    authority_notification_deadline(date(2032, 2, 26), date(2032, 2, 29), 72).
-test(the_deadline_keeps_the_last_day_of_the_range) :-
-    authority_notification_deadline(date(9999, 12, 28), date(9999, 12, 31), 72).
-test(the_deadline_refuses_one_day_later) :-
-    authority_notification_deadline(date(9999, 12, 29), Deadline, Hours),
-    Deadline == input_problems([wrong_type(awareness_date)]),
-    Hours == 72.
-test(a_day_that_does_not_exist_is_refused) :-
-    authority_notification_deadline(date(2023, 2, 29), input_problems([wrong_type(awareness_date)]), 72).
-test(the_period_end_at_the_last_clock_hour) :-
+    authority_notification_deadline(date(2025, 10, 31), Deadline, 72),
+    Deadline == date(2025, 11, 3).
+test(the_deadline_lands_on_a_leap_day) :-
+    authority_notification_deadline(date(2032, 2, 26), Deadline, 72),
+    Deadline == date(2032, 2, 29).
+test(the_deadline_crosses_a_leap_day) :-
+    authority_notification_deadline(date(2032, 2, 27), Deadline, 72),
+    Deadline == date(2032, 3, 1).
+test(the_last_computable_awareness_day_is_accepted) :-
+    authority_notification_deadline(date(9999, 12, 28), Deadline, 72),
+    Deadline == date(9999, 12, 31).
+test(the_first_refused_awareness_day) :-
+    authority_notification_deadline(date(9999, 12, 29), input_problems([wrong_type(awareness_date)]), 72).
+test(the_deadline_has_exactly_one_solution) :-
+    findall(Deadline-Hours, authority_notification_deadline(date(2025, 10, 31), Deadline, Hours), Answers),
+    length(Answers, 1).
+test(the_book_end_at_hour_ten) :-
+    authority_notification_period_end(date(2025, 10, 31), 10, PeriodEnd),
+    PeriodEnd == period_end(date(2025, 11, 3), 11).
+test(the_book_end_at_hour_twenty_three_crosses_a_year_end) :-
     authority_notification_period_end(date(2025, 12, 30), 23, PeriodEnd),
     PeriodEnd == period_end(date(2026, 1, 2), 24).
-test(the_hour_after_the_last_clock_hour_is_refused) :-
-    authority_notification_period_end(date(2025, 12, 30), 24, PeriodEnd),
-    PeriodEnd == input_problems([wrong_type(awareness_hour)]).
-test(the_period_end_has_one_answer) :-
-    findall(PeriodEnd, authority_notification_period_end(date(2025, 10, 31), 10, PeriodEnd), PeriodEnds),
-    PeriodEnds == [period_end(date(2025, 11, 3), 11)].
+test(an_hour_of_twenty_four_is_wrong_type) :-
+    authority_notification_period_end(date(2025, 12, 30), 24, input_problems([wrong_type(awareness_hour)])).
+test(the_book_end_refuses_the_last_days_of_9999) :-
+    authority_notification_period_end(date(9999, 12, 31), 5, input_problems([wrong_type(awareness_date)])).
+test(the_other_reading_ends_one_hour_earlier) :-
+    notification_period_end_other_reading(date(2025, 10, 31), 10, Reading, PeriodEnd),
+    Reading == drafters_reading(start_of_hour),
+    PeriodEnd == period_end(date(2025, 11, 3), 10).
+test(the_other_reading_for_hour_zero) :-
+    notification_period_end_other_reading(date(2025, 10, 31), 0, drafters_reading(start_of_hour), PeriodEnd),
+    PeriodEnd == period_end(date(2025, 11, 2), 24).
+test(the_other_reading_refuses_the_last_days_of_9999) :-
+    notification_period_end_other_reading(date(9999, 12, 30), 0, drafters_reading(start_of_hour), input_problems([wrong_type(awareness_date)])).
 
-% ---- the facade and what-if --------------------------------------------
-test(the_facade_decides_a_case) :-
-    gdpr_arts33_34_breach_notification_profile_for(risk_not_ruled_out, Case),
-    decide_breach_notification_verdict(Case, breach_notification_verdict_verdict(eligible, [cite(eu_reg_2016_679_art_33_1)])).
+% ---- within or after the period ----------------------------------------------
+test(a_send_in_the_boundary_hour) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 10, timing_position(within_period, after_period_on_other_reading)).
+test(a_send_one_hour_after_the_boundary_hour) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 11, timing_position(after_period, same_on_other_reading)).
+test(a_send_one_hour_before_the_boundary_hour) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 9, timing_position(within_period, same_on_other_reading)).
+test(the_boundary_hour_for_awareness_at_hour_zero) :-
+    notification_timing(date(2026, 1, 10), 0, date(2026, 1, 13), 0, timing_position(within_period, after_period_on_other_reading)).
+test(the_next_hour_for_awareness_at_hour_twenty_three) :-
+    notification_timing(date(2026, 1, 10), 23, date(2026, 1, 14), 0, timing_position(after_period, same_on_other_reading)).
+test(a_send_in_the_hour_of_awareness_is_within) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 10), 10, timing_position(within_period, same_on_other_reading)).
+test(a_send_an_hour_before_the_awareness_is_contradictory) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 10), 9, input_problems([contradictory_inputs([awareness_hour, sent_hour])])).
+test(a_send_on_an_earlier_day_is_contradictory) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 9), 23, input_problems([contradictory_inputs([awareness_date, sent_date])])).
+test(a_send_on_the_last_day_of_9999_is_accepted) :-
+    notification_timing(date(9999, 12, 28), 10, date(9999, 12, 31), 10, timing_position(within_period, after_period_on_other_reading)).
+test(a_send_date_that_is_not_a_real_day_is_wrong_type) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 2, 30), 10, input_problems([wrong_type(sent_date)])).
+test(an_awareness_on_the_last_day_of_9999_is_refused_by_the_timing) :-
+    notification_timing(date(9999, 12, 31), 10, date(9999, 12, 31), 10, input_problems([wrong_type(awareness_date)])).
+test(every_argument_at_fault_is_named_in_order) :-
+    notification_timing(awareness, 24, sending, -1, Result),
+    Result == input_problems([wrong_type(awareness_date), wrong_type(awareness_hour), wrong_type(sent_date), wrong_type(sent_hour)]).
+test(the_timing_has_exactly_one_solution) :-
+    findall(Result, notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 10, Result), Results),
+    length(Results, 1).
+
+% ---- content checks -------------------------------------------------------
+test(a_complete_notification_meets_every_requirement) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], all_requirements_met).
+test(a_missing_nature_may_follow_in_phases) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], information_to_follow_in_phases([nature_of_breach])).
+test(a_missing_nature_without_phases_fails_the_requirement) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], requirements_not_met([nature_of_breach])).
+test(a_complete_communication_meets_every_requirement) :-
+    data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], all_requirements_met).
+test(a_late_communication_fails_its_requirement) :-
+    data_subject_communication_check([attribute(communication_made_without_undue_delay, false), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], requirements_not_met([without_undue_delay])).
+test(the_content_checks_give_the_atom_for_a_non_breach) :-
+    authority_notification_content_check([attribute(personal_data_breach_occurred, false)], not_a_personal_data_breach),
+    data_subject_communication_check([attribute(personal_data_breach_occurred, false)], not_a_personal_data_breach).
+
+% ---- facade: decision, status, checklist, what-if ---------------------------
+test(the_facade_decision_matches_the_verdict) :-
+    gdpr_arts33_34_breach_notification_profile_for(timely_notification_without_undue_delay, Profile),
+    decide_breach_notification_verdict(case(Profile, 72), breach_notification_verdict_verdict(eligible, [cite(eu_reg_2016_679_art_33_1)])),
+    breach_notification_verdict(Profile, 72, eligible, [cite(eu_reg_2016_679_art_33_1)]).
 test(the_status_projection) :-
-    gdpr_arts33_34_breach_notification_profile_for(unduly_delayed_within_the_period, Case),
-    breach_notification_verdict_status(Case, Status),
-    Status == notification_requirement_not_met(without_undue_delay).
-test(the_checklist_of_a_late_case) :-
-    gdpr_arts33_34_breach_notification_profile_for(late_by_one_hour, Case),
-    breach_notification_verdict_checklist(Case, Items),
-    Items == [item(notification_duty_arises, met, cite(eu_reg_2016_679_art_33_1)), item(notification_period, unmet(notified_after_the_period), cite(eu_reg_2016_679_art_33_1))].
-test(what_if_the_risk_were_unlikely) :-
-    gdpr_arts33_34_breach_notification_profile_for(risk_not_ruled_out, Case),
-    gdpr_arts33_34_breach_notification_what_if(Case, breach_unlikely_to_result_in_risk, true, Result),
-    Result == breach_notification_verdict_verdict(ineligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(what_if_the_late_reasons_were_justified) :-
-    gdpr_arts33_34_breach_notification_profile_for(late_with_unjustified_reasons, Case),
-    gdpr_arts33_34_breach_notification_what_if(Case, delay_justified_by_reasons, true, Result),
-    Result == breach_notification_verdict_verdict(eligible, [cite(eu_reg_2016_679_art_33_1)]).
+    unlikely_risk_profile(Profile),
+    breach_notification_verdict_status(case(Profile, 500), ineligible).
+test(the_status_values_hold_the_final_atoms) :-
+    breach_notification_verdict_status_values(Values),
+    member(eligible, Values),
+    member(ineligible, Values),
+    member(not_a_personal_data_breach, Values).
+test(the_checklist_of_an_eligible_case) :-
+    gdpr_arts33_34_breach_notification_profile_for(timely_notification_without_undue_delay, Profile),
+    breach_notification_verdict_decision_resolvable(case(Profile, 72)),
+    breach_notification_verdict_checklist(case(Profile, 72), [item(article_33_1_notification, met, [cite(eu_reg_2016_679_art_33_1)])]).
+test(the_checklist_of_an_ineligible_case) :-
+    unlikely_risk_profile(Profile),
+    breach_notification_verdict_checklist(case(Profile, 500), [item(article_33_1_notification, unmet(no_notification_duty), [cite(eu_reg_2016_679_art_33_1)])]).
+test(the_checklist_of_an_indeterminate_case) :-
+    gdpr_arts33_34_breach_notification_profile_for(one_hour_past_the_period_without_reasons_key, Profile),
+    breach_notification_verdict_checklist(case(Profile, 73), [item(article_33_1_notification, unknown([notification_accompanied_by_reasons_for_delay]), [])]).
+test(what_if_one_more_hour) :-
+    gdpr_arts33_34_breach_notification_profile_for(timely_notification_without_undue_delay, Profile),
+    gdpr_arts33_34_breach_notification_what_if(case(Profile, 72), hours_elapsed, 73, Status),
+    Status == indeterminate([notification_accompanied_by_reasons_for_delay]).
+test(what_if_the_incident_is_not_a_breach) :-
+    gdpr_arts33_34_breach_notification_profile_for(incident_confirmed_personal_data_breach_near_miss, Profile),
+    gdpr_arts33_34_breach_notification_what_if(case(Profile, 10), personal_data_breach_occurred, false, not_a_personal_data_breach).
 
 :- end_module(test_public_interface).

@@ -4,114 +4,98 @@
 :- use_module(library(iso_ext)).
 :- use_module(library(between)).
 :- use_module(library(dif)).
-:- use_module(clausal_lists_extra, [clausal_is_list/1]).
 :- use_module(library(clpz)).
-:- use_module(m__eu_data_protection_gdpr_arts33_34_breach_notification_breach_notification_verdict, [decide_breach_notification_verdict/2, breach_notification_verdict/4, notification_obligation/2, authority_notification_deadline/3, authority_notification_period_end/3]).
-:- use_module(m__eu_data_protection_gdpr_arts33_34_breach_notification_fixtures, [gdpr_arts33_34_breach_notification_subject/1, gdpr_arts33_34_breach_notification_profile_for/2]).
+:- use_module(m__eu_data_protection_gdpr_arts33_34_breach_notification_breach_notification_verdict, [notification_obligation/2, reporting_obligation/2, authority_notification_period_end/3, notification_period_end_other_reading/4]).
+:- use_module(m__eu_data_protection_gdpr_arts33_34_breach_notification_fixtures, [gdpr_arts33_34_breach_notification_subject/1, gdpr_arts33_34_breach_notification_profile_for/2, gdpr_arts33_34_breach_notification_assess/2]).
 
-subject_classifies(Subject) :-
-    gdpr_arts33_34_breach_notification_subject(Subject),
-    gdpr_arts33_34_breach_notification_profile_for(Subject, Profile),
-    decide_breach_notification_verdict(Profile, _Verdict).
-
-subject_set(SubjectSet) :-
+all_subjects(SubjectSet) :-
     findall(Subject, gdpr_arts33_34_breach_notification_subject(Subject), Subjects),
     sort(Subjects, SubjectSet).
 
-expected_cites(eligible, [cite(eu_reg_2016_679_art_33_1)]).
-expected_cites(ineligible, [cite(eu_reg_2016_679_art_33_1)]).
-expected_cites(notification_requirement_not_met(_), [cite(eu_reg_2016_679_art_33_1)]).
-expected_cites(indeterminate(_), []).
-expected_cites(needs_legal_review(_, _), []).
-expected_cites(input_problems(_), []).
-
-cites_consistent(Subject) :-
+subject_classifies(Subject) :-
     gdpr_arts33_34_breach_notification_subject(Subject),
-    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
-    decide_breach_notification_verdict(Case, breach_notification_verdict_verdict(Verdict, Cites)),
-    expected_cites(Verdict, Expected),
-    Cites == Expected.
+    gdpr_arts33_34_breach_notification_assess(Subject, _Result).
 
-exactly_one_verdict(Subject) :-
+subject_classifies_once(Subject) :-
     gdpr_arts33_34_breach_notification_subject(Subject),
-    gdpr_arts33_34_breach_notification_profile_for(Subject, Case),
-    findall(Verdict, decide_breach_notification_verdict(Case, Verdict), [_]).
+    findall(Result, gdpr_arts33_34_breach_notification_assess(Subject, Result), [_]).
 
-exactly_one_obligation(Subject) :-
+verdict_cites_consistent(eligible, [cite(eu_reg_2016_679_art_33_1)]).
+verdict_cites_consistent(ineligible, [cite(eu_reg_2016_679_art_33_1)]).
+verdict_cites_consistent(notification_requirement_not_met(_), [cite(eu_reg_2016_679_art_33_1)]).
+verdict_cites_consistent(not_a_personal_data_breach, [cite(eu_reg_2016_679_art_4_12)]).
+verdict_cites_consistent(indeterminate([_|_]), []).
+verdict_cites_consistent(needs_legal_review(open_textured(_, cite(_)), [_|_]), []).
+verdict_cites_consistent(input_problems([_|_]), []).
+
+subject_cites_consistent(Subject) :-
     gdpr_arts33_34_breach_notification_subject(Subject),
-    gdpr_arts33_34_breach_notification_profile_for(Subject, notification(Profile, _)),
-    findall(Obligation, notification_obligation(Profile, Obligation), [_]).
+    gdpr_arts33_34_breach_notification_assess(Subject, breach_notification_verdict_verdict(Verdict, Cites)),
+    verdict_cites_consistent(Verdict, Cites).
 
-article_thirty_four_term(communicate_to_data_subject(_)).
-article_thirty_four_term(no_communication_required(_)).
-article_thirty_four_term(public_communication_or_similar_measure(_)).
+reporting_consistent(input_problems(Problems), input_problems(Problems)).
+reporting_consistent(not_a_personal_data_breach, not_a_personal_data_breach).
+reporting_consistent([notify_controller(Citation)], [notify_controller(Citation)]).
+reporting_consistent([Article33Term, Documentation, _|_], [Article33Term, Documentation]).
+reporting_consistent(indeterminate(Keys), indeterminate(Keys)).
+reporting_consistent(needs_legal_review(open_textured(Key, Citation), _), needs_legal_review(open_textured(Key, Citation), _)).
+reporting_consistent(indeterminate([Key]), [_, _]) :-
+    article_34_key(Key).
+reporting_consistent(needs_legal_review(open_textured(Key, _), _), [_, _]) :-
+    article_34_key(Key).
 
-article_thirty_three_term(no_notification_required(cite(eu_reg_2016_679_art_33_1))).
-article_thirty_three_term(notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1))).
+article_34_key(breach_likely_to_result_in_high_risk).
+article_34_key(appropriate_protection_measures_applied_to_affected_data).
+article_34_key(subsequent_measures_ensure_high_risk_no_longer_likely).
+article_34_key(communication_would_involve_disproportionate_effort).
 
-final_controller_list(Subject, List) :-
+subject_reporting_consistent(Subject) :-
     gdpr_arts33_34_breach_notification_subject(Subject),
-    gdpr_arts33_34_breach_notification_profile_for(Subject, notification(Profile, _)),
-    member(attribute(party_role, controller), Profile),
-    notification_obligation(Profile, List),
-    clausal_is_list(List).
+    gdpr_arts33_34_breach_notification_profile_for(Subject, Profile),
+    notification_obligation(Profile, NotificationAnswer),
+    reporting_obligation(Profile, ReportingAnswer),
+    reporting_consistent(NotificationAnswer, ReportingAnswer).
 
-well_shaped_list(Subject) :-
-    final_controller_list(Subject, List),
-    List = [First, Second|_],
-    article_thirty_three_term(First),
-    Second == document_breach(cite(eu_reg_2016_679_art_33_5)),
-    findall(Term, (member(Term, List), article_thirty_four_term(Term)), [_]).
-
-on_time_profile([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true), attribute(notification_accompanied_by_reasons_for_delay, false)]).
+ends_one_hour_apart(Hour) :-
+    authority_notification_period_end(date(2026, 3, 27), Hour, period_end(BookDay, BookHour)),
+    notification_period_end_other_reading(date(2026, 3, 27), Hour, drafters_reading(start_of_hour), period_end(OtherDay, OtherHour)),
+    BookDay = date(2026, 3, 30),
+    OtherDay = date(2026, 3, 30),
+    OtherHour #= BookHour - 1.
 
 test(totality_every_subject_classifies) :-
-    subject_set(SubjectSet),
+    all_subjects(SubjectSet),
     findall(Subject, subject_classifies(Subject), ClassifiedSubjects),
     sort(ClassifiedSubjects, SubjectSet).
-test(determinism_every_subject_has_exactly_one_verdict) :-
-    subject_set(SubjectSet),
-    findall(Subject, exactly_one_verdict(Subject), OneVerdict),
-    sort(OneVerdict, SubjectSet).
-test(determinism_every_subject_has_exactly_one_obligation_answer) :-
-    subject_set(SubjectSet),
-    findall(Subject, exactly_one_obligation(Subject), OneObligation),
-    sort(OneObligation, SubjectSet).
-test(citation_completeness_cites_follow_the_verdict) :-
-    subject_set(SubjectSet),
-    findall(Subject, cites_consistent(Subject), Consistent),
-    sort(Consistent, SubjectSet).
-test(every_final_controller_list_is_in_article_order) :-
-    findall(Subject, final_controller_list(Subject, _), Listed),
-    Listed = [_, _, _, _, _|_],
-    sort(Listed, ListedSet),
-    findall(Subject, well_shaped_list(Subject), Shaped),
-    sort(Shaped, ListedSet).
-test(every_hour_up_to_seventy_two_is_eligible) :-
-    on_time_profile(Profile),
-    findall(Hours, (between(0, 72, Hours), breach_notification_verdict(Profile, Hours, eligible, _)), InTime),
-    length(InTime, 73).
-test(every_hour_after_seventy_two_needs_reasons) :-
-    on_time_profile(Profile),
-    findall(Hours, (between(73, 200, Hours), breach_notification_verdict(Profile, Hours, notification_requirement_not_met(reasons_for_delay), _)), Late),
-    length(Late, 128).
-test(every_day_of_a_month_has_one_deadline) :-
-    findall(Day - Deadline, (between(1, 31, Day), authority_notification_deadline(date(2026, 1, Day), Deadline, 72), Deadline = date(_, _, _)), Deadlines),
-    length(Deadlines, 31).
-test(every_clock_hour_ends_one_hour_later) :-
-    findall(Hour, (between(0, 23, Hour), authority_notification_period_end(date(2026, 1, 1), Hour, period_end(date(2026, 1, 4), EndHour)), EndHour #= Hour + 1), Hours),
-    length(Hours, 24).
+test(determinism_every_subject_classifies_exactly_once) :-
+    all_subjects(SubjectSet),
+    findall(Subject, subject_classifies_once(Subject), OnceSubjects),
+    sort(OnceSubjects, SubjectSet).
+test(citation_completeness_on_every_subject) :-
+    all_subjects(SubjectSet),
+    findall(Subject, subject_cites_consistent(Subject), ConsistentSubjects),
+    sort(ConsistentSubjects, SubjectSet).
+test(the_consistency_law_on_every_fixture_profile) :-
+    all_subjects(SubjectSet),
+    findall(Subject, subject_reporting_consistent(Subject), ConsistentSubjects),
+    sort(ConsistentSubjects, SubjectSet).
+test(every_hour_gives_exactly_one_book_end) :-
+    findall(PeriodEnd, (between(0, 23, Hour), authority_notification_period_end(date(2026, 3, 27), Hour, PeriodEnd)), Ends),
+    length(Ends, 24).
+test(every_hour_gives_exactly_one_other_end) :-
+    findall(PeriodEnd, (between(0, 23, Hour), notification_period_end_other_reading(date(2026, 3, 27), Hour, _Reading, PeriodEnd)), Ends),
+    length(Ends, 24).
+test(the_other_end_is_one_hour_earlier_for_hours_1_to_23) :-
+    findall(Hour, (between(1, 23, Hour), ends_one_hour_apart(Hour)), Hours),
+    length(Hours, 23).
+test(the_other_end_for_hour_zero_is_the_end_of_the_day_before) :-
+    authority_notification_period_end(date(2026, 3, 27), 0, BookEnd),
+    BookEnd = period_end(date(2026, 3, 30), 1),
+    notification_period_end_other_reading(date(2026, 3, 27), 0, drafters_reading(start_of_hour), OtherEnd),
+    OtherEnd = period_end(date(2026, 3, 29), 24).
 
-test(no_hour_after_seventy_two_is_eligible_without_reasons, fail) :-
-    on_time_profile(Profile),
-    between(73, 200, Hours),
-    breach_notification_verdict(Profile, Hours, eligible, _).
-test(late_is_never_ineligible, fail) :-
-    between(73, 200, Hours),
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], Hours, ineligible, _).
-
-cp_test_names([totality_every_subject_classifies, determinism_every_subject_has_exactly_one_verdict, determinism_every_subject_has_exactly_one_obligation_answer, citation_completeness_cites_follow_the_verdict, every_final_controller_list_is_in_article_order, every_hour_up_to_seventy_two_is_eligible, every_hour_after_seventy_two_needs_reasons, every_day_of_a_month_has_one_deadline, every_clock_hour_ends_one_hour_later]).
-cp_test_fail_names([no_hour_after_seventy_two_is_eligible_without_reasons, late_is_never_ineligible]).
+cp_test_names([totality_every_subject_classifies, determinism_every_subject_classifies_exactly_once, citation_completeness_on_every_subject, the_consistency_law_on_every_fixture_profile, every_hour_gives_exactly_one_book_end, every_hour_gives_exactly_one_other_end, the_other_end_is_one_hour_earlier_for_hours_1_to_23, the_other_end_for_hour_zero_is_the_end_of_the_day_before]).
+cp_test_fail_names([]).
 run_tests :- cp_test_names(Ns), cp_run(Ns, succeed), cp_test_fail_names(Fs),
     cp_run(Fs, fail), write(cp_tests_done), nl.
 cp_run([], _).

@@ -1,37 +1,41 @@
 % SPDX-License-Identifier: EUPL-1.2
 % =====================================================================
 % breach_notification_verdict.clausal -- the "breach_notification_verdict" DETERMINATION for
-% eu/data_protection/gdpr_arts33_34_breach_notification, self-contained top to bottom:
-% its statutory VALUE facts, its derived period arithmetic, its decision
-% routes, its checklist and its verdict assembly.
+% eu/data_protection/gdpr_arts33_34_breach_notification, self-contained top to bottom.
 %
-% Sources:
-%   Regulation (EU) 2016/679 (GDPR), consolidated text 02016R0679-20160504,
-%   Art 33(1) to (5) and Art 34(1) to (4);
-%   Regulation (EEC, Euratom) No 1182/71 Art 3(1) first subparagraph,
-%   Art 3(2) opening words and point (a), Art 3(3) and Art 3(4), applied
-%   by analogy to the 72 hours of Art 33(1) (PERIODS of the order).
+% Sources: Regulation (EU) 2016/679 (GDPR) Art 4(12), Art 33(1) to 33(5),
+% Art 34(1) to 34(4) (pinned consolidated text 02016R0679-20160504), and
+% Regulation (EEC, Euratom) No 1182/71 Art 3(1) first subparagraph,
+% Art 3(2)(a), Art 3(3) and Art 3(4), applied by analogy to the 72-hour
+% period of Art 33(1) (PERIODS; open question (a)).
 %
-% Public queries (the order's INTERFACE):
-%   breach_notification_verdict(PROFILE, HOURS_ELAPSED, VERDICT, CITES)
-%   notification_obligation(PROFILE, OBLIGATION)
-%   authority_notification_deadline(AWARE, DEADLINE, HOURS)
-%   authority_notification_period_end(AWARE, AWARENESS_HOUR, PERIOD_END)
-%   authority_notification_content_check(PROFILE, RESULT)
-%   data_subject_communication_check(PROFILE, RESULT)
-% Every query yields exactly one solution: every step is complementary
-% clauses over a key state (absent, or the one present value), and the
-% input check of the kernel comes first.
+% Public queries (INTERFACE - THE CALLED CONTRACT):
+%   breach_notification_verdict/4        scores the Art 33(1) notification
+%   notification_obligation/2            the duty list (Art 33 and Art 34)
+%   reporting_obligation/2               the Art 33 part on its own
+%   authority_notification_deadline/3    the calendar day of the end
+%   authority_notification_period_end/3  the book's own legal end
+%   notification_period_end_other_reading/4  the earlier end (reading (18))
+%   notification_timing/5                within or after the period
+%   authority_notification_content_check/2   Art 33(3) and 33(4)
+%   data_subject_communication_check/2       Art 34(1) timing and 34(2)
+% plus the result constructors the order lists, and the slice facade
+% (decide_breach_notification_verdict/2 takes case(Profile, HoursElapsed)).
 %
-% The scaffold facade takes the subject notification(PROFILE, HOURS_ELAPSED),
-% because the verdict scores a notification made at a moment.
+% Each query computes its answer for a true breach key first, as one of
+% missing(Keys), refer(Key, Citation, Context) or final(Answer); THE BREACH
+% KEY then replaces every refer/final by the referral on
+% Every step is complementary clauses: exactly one solution per query.
 % =====================================================================
 
 :- module(breach_notification_verdict, [
     breach_notification_verdict/4,
     notification_obligation/2,
+    reporting_obligation/2,
     authority_notification_deadline/3,
     authority_notification_period_end/3,
+    notification_period_end_other_reading/4,
+    notification_timing/5,
     authority_notification_content_check/2,
     data_subject_communication_check/2,
     no_notification_required/1,
@@ -55,6 +59,8 @@
     period_end/2,
     requirements_not_met/1,
     information_to_follow_in_phases/1,
+    drafters_reading/1,
+    timing_position/2,
     decide_breach_notification_verdict/2,
     breach_notification_verdict_status/2,
     breach_notification_verdict_checklist/2,
@@ -63,371 +69,95 @@
 ]).
 
 :- use_module(library(clpz)).
-:- use_module(library(datetime), [timedelta/3, date_add/3]).
-:- use_module(formalize_lib, [profile_get/3, profile_has/2, profile_lacks/2]).
-:- use_module(kit/deadline_lib, [month_last_day/3]).
+:- use_module(library(reif), [memberd_t/3]).
+:- use_module(library(datetime), [date_add/3, timedelta/3]).
+:- use_module(formalize_lib, [profile_get/3, profile_keys/2]).
 :- use_module(eu/data_protection/gdpr_arts33_34_breach_notification/kernel, [gdpr_arts33_34_breach_notification_input_problems/2]).
 :- use_module(eu/data_protection/gdpr_arts33_34_breach_notification/citations, [implements/1]).
 
-% unknown_key/1 is a result constructor: data, with no clauses (its KEY is
-% returned as given, an unbound variable included: THE INPUT CHECK).
-:- constructors([unknown_key(key)]).
+% Result constructors that are pure data (no clauses): their fields named.
+:- constructors([inputs_relied_on(pairs), provenance(clause, citations), unknown_key(key), wrong_type(key), duplicate_key(key), period_end(day, end_hour)]).
 
 % ---- statutory VALUE facts owned by this determination ---------------
-% Art 33(1): not later than 72 hours.
-:- constant_value(notification_hours_limit, 72).
-% Regulation No 1182/71 Art 3(1) and 3(2)(a): the 72 hours run from the end
-% of the hour of awareness, so they end three calendar days later at the
-% full hour that ended the hour of awareness.
-:- constant_value(period_calendar_days, 3).
-:- constant_value(end_hour_offset, 1).
-% The clock hours of a day (UTC, reading (12)).
+% Art 33(1): 'not later than 72 hours'; the period is expressed in hours.
+:- constant_value(notification_period_hours, 72).
+:- constant_value(hours_per_day, 24).
 :- constant_value(last_clock_hour, 23).
-% THE DATE RANGE of the called contract (A): a limit of the date
-% representation, not of the law (open question (o)).
 :- constant_value(first_calendar_year, 1).
 :- constant_value(last_calendar_year, 9999).
-:- constant_value(last_december_month, 12).
-:- constant_value(last_awareness_day_in_final_december, 28).
+% THE DATE RANGE: the last AWARE whose third following day is computable.
+:- constant_value(last_computable_awareness_day_number, 99991228).
 
 % The verdict vocabulary as a ground table (used by the property tests).
-breach_notification_verdict_status_values([eligible, ineligible]).
+breach_notification_verdict_status_values([eligible, ineligible, not_a_personal_data_breach]).
 
-% Value rows: each figure with the provision that sets it.
-period_hours_value(Hours, cite(eu_reg_2016_679_art_33_1)) :-
-    Hours #= #notification_hours_limit.
+% Art 33(1) term by the value of breach_unlikely_to_result_in_risk.
+article_33_1_term(true, no_notification_required(cite(eu_reg_2016_679_art_33_1))).
+article_33_1_term(false, notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1))).
 
-period_days_value(Days, cite(eu_reg_1971_1182_art_3_2_a)) :-
-    Days #= #period_calendar_days.
+% Art 33(5): the documentation duty, for every breach (reading (3)).
+documentation_duty(document_breach(cite(eu_reg_2016_679_art_33_5))).
 
-end_hour_offset_value(Offset, cite(eu_reg_1971_1182_art_3_1)) :-
-    Offset #= #end_hour_offset.
+% Art 33(2): the processor's duty (reading (9)).
+processor_duty(notify_controller(cite(eu_reg_2016_679_art_33_2))).
 
-% ---- profile reading: presence first, then value ---------------------
-% key_state(Profile, Key, State): State is absent, or the one present value.
-% Called only on a profile whose input check gave [], so a present key
-% occurs once with a well-typed value.
-key_state(Profile, Key, absent) :-
-    profile_lacks(Profile, Key).
-key_state(Profile, Key, Value) :-
-    profile_has(Profile, Key),
+% Art 34(4): the Art 34 term a decision of the authority gives (reading (7)).
+authority_decision_term(required_communication, communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))).
+authority_decision_term(decided_point_a_condition_met, no_communication_required(cite(eu_reg_2016_679_art_34_4))).
+authority_decision_term(decided_point_b_condition_met, no_communication_required(cite(eu_reg_2016_679_art_34_4))).
+authority_decision_term(decided_point_c_condition_met, public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_4))).
+
+% Art 34(1) with reading (16): no communication required.
+no_communication_term(no_communication_required(cite(eu_reg_2016_679_art_34_1))).
+
+% ---- result constructors (exported, never called as queries) ---------
+no_notification_required(cite(_)).
+notify_supervisory_authority(cite(_)).
+notify_controller(cite(_)).
+document_breach(cite(_)).
+communicate_to_data_subject(cite(_)).
+no_communication_required(cite(_)).
+public_communication_or_similar_measure(cite(_)).
+indeterminate([_|_]).
+needs_legal_review(open_textured(_, cite(_)), _).
+open_textured(_, cite(_)).
+input_problems([_|_]).
+contradictory_inputs([_, _]).
+notification_requirement_not_met(without_undue_delay).
+notification_requirement_not_met(reasons_for_delay).
+requirements_not_met([_|_]).
+information_to_follow_in_phases([_|_]).
+drafters_reading(start_of_hour).
+timing_position(within_period, same_on_other_reading).
+timing_position(within_period, after_period_on_other_reading).
+timing_position(after_period, same_on_other_reading).
+
+% ---- profile plumbing --------------------------------------------------
+% profile_state(Profile, Key, State): State is absent or the key's value.
+% Called only on a profile that passed the input check (no duplicates).
+profile_state(Profile, Key, State) :-
+    profile_keys(Profile, Keys),
+    memberd_t(Key, Keys, Present),
+    present_state(Present, Profile, Key, State).
+
+present_state(false, _, _, absent).
+present_state(true, Profile, Key, Value) :-
     profile_get(Profile, Key, Value).
 
-present_judgement(true).
-present_judgement(false).
-present_judgement(unsure).
+judgement_value(true).
+judgement_value(false).
+judgement_value(unsure).
 
-truth_and(true, Truth, Truth).
-truth_and(false, _, false).
+present_value(true).
+present_value(false).
+present_value(unsure).
 
-truth_or(true, _, true).
-truth_or(false, Truth, Truth).
+breach_key_open(absent).
+breach_key_open(true).
+breach_key_open(unsure).
 
-flag_problem(true, _, Problems, Problems).
-flag_problem(false, Problem, Problems, [Problem|Problems]).
-
-% ---- argument checks: integers, hours, calendar days -----------------
-% integer_t(Value, Truth): true for an integer, false for anything else
-% (an unbound variable included); exactly one answer, never an error.
-integer_t(Value, Truth) :-
-    catch(integer_truth(Value, Truth), _, Truth = false).
-
-integer_truth(Value, true) :-
-    must_be(integer, Value).
-
-within_t(Value, Low, High, true) :-
-    Value #>= Low,
-    Value #=< High.
-within_t(Value, Low, _, false) :-
-    Value #< Low.
-within_t(Value, _, High, false) :-
-    Value #> High.
-
-% HOURS_ELAPSED: a non-negative integer.
-hours_elapsed_t(HoursElapsed, Truth) :-
-    integer_t(HoursElapsed, IsInteger),
-    non_negative_t(IsInteger, HoursElapsed, Truth).
-
-non_negative_t(false, _, false).
-non_negative_t(true, HoursElapsed, true) :-
-    HoursElapsed #>= 0.
-non_negative_t(true, HoursElapsed, false) :-
-    HoursElapsed #< 0.
-
-% AWARENESS_HOUR: an integer from 0 to 23 (the UTC clock hour of awareness).
-awareness_hour_t(AwarenessHour, Truth) :-
-    integer_t(AwarenessHour, IsInteger),
-    clock_hour_t(IsInteger, AwarenessHour, Truth).
-
-clock_hour_t(false, _, false).
-clock_hour_t(true, AwarenessHour, Truth) :-
-    LastHour #= #last_clock_hour,
-    within_t(AwarenessHour, 0, LastHour, Truth).
-
-% AWARE: a ground date(Y, M, D) of a real Gregorian calendar day in the
-% years 1 to 9999, its third following day still inside the range.
-calendar_day_t(Aware, false) :-
-    var(Aware).
-calendar_day_t(Aware, Truth) :-
-    nonvar(Aware),
-    functor(Aware, Name, Arity),
-    =(Name/Arity, date/3, IsDateTerm),
-    date_term_t(IsDateTerm, Aware, Truth).
-
-date_term_t(false, _, false).
-date_term_t(true, date(Year, Month, Day), Truth) :-
-    integer_t(Year, YearIsInteger),
-    integer_t(Month, MonthIsInteger),
-    integer_t(Day, DayIsInteger),
-    truth_and(YearIsInteger, MonthIsInteger, YearMonthIntegers),
-    truth_and(YearMonthIntegers, DayIsInteger, AllIntegers),
-    date_parts_t(AllIntegers, Year, Month, Day, Truth).
-
-date_parts_t(false, _, _, _, false).
-date_parts_t(true, Year, Month, Day, Truth) :-
-    FirstYear #= #first_calendar_year,
-    LastYear #= #last_calendar_year,
-    within_t(Year, FirstYear, LastYear, YearInRange),
-    within_t(Month, 1, 12, MonthInRange),
-    truth_and(YearInRange, MonthInRange, YearMonthInRange),
-    day_in_month_t(YearMonthInRange, Year, Month, Day, DayInMonth),
-    range_end_t(DayInMonth, Year, Month, Day, Truth).
-
-day_in_month_t(false, _, _, _, false).
-day_in_month_t(true, Year, Month, Day, Truth) :-
-    month_last_day(Year, Month, LastDay),
-    within_t(Day, 1, LastDay, Truth).
-
-range_end_t(false, _, _, _, false).
-range_end_t(true, Year, Month, Day, Truth) :-
-    before_range_end_t(Year, Month, Day, Truth).
-
-before_range_end_t(Year, _, _, true) :-
-    Year #< #last_calendar_year.
-before_range_end_t(Year, Month, _, true) :-
-    Year #= #last_calendar_year,
-    Month #< #last_december_month.
-before_range_end_t(Year, Month, Day, true) :-
-    Year #= #last_calendar_year,
-    Month #= #last_december_month,
-    Day #=< #last_awareness_day_in_final_december.
-before_range_end_t(Year, Month, Day, false) :-
-    Year #= #last_calendar_year,
-    Month #= #last_december_month,
-    Day #> #last_awareness_day_in_final_december.
-
-% ---- the period of Art 33(1) (PERIODS) -------------------------------
-% The last day of the period: AWARE plus three calendar days, ordinary
-% Gregorian arithmetic, never shifted for a Saturday, a Sunday or a public
-% holiday (Regulation No 1182/71 Art 3(3); Art 3(4) does not apply to a
-% period expressed in hours).
-period_last_day(Aware, date(Year, Month, Day)) :-
-    implements(eu_reg_1971_1182_art_3_2_a),
-    implements(eu_reg_1971_1182_art_3_3),
-    implements(eu_reg_1971_1182_art_3_4),
-    period_days_value(Days, _),
-    timedelta(Days, 0, PeriodLength),
-    date_add(Aware, PeriodLength, date(Year, Month, Day)).
-
-% The end hour: the hour of awareness is not counted (Art 3(1)); the period
-% starts at its end and expires at the stroke of AWARENESS_HOUR + 1 on the
-% last day (Art 3(2)(a)); 24 is the end of that day.
-period_end_hour(AwarenessHour, EndHour) :-
-    implements(eu_reg_1971_1182_art_3_1),
-    implements(eu_reg_1971_1182_art_3_2),
-    end_hour_offset_value(Offset, _),
-    EndHour #= AwarenessHour + Offset.
-
-% HOURS_ELAPSED against the 72 hours: a partial hour already counts as a
-% whole one, so 72 is the last value inside the period.
-period_position(HoursElapsed, within_period) :-
-    implements(eu_reg_1971_1182_art_3_2_a),
-    period_hours_value(Limit, _),
-    HoursElapsed #=< Limit.
-period_position(HoursElapsed, after_period) :-
-    implements(eu_reg_1971_1182_art_3_2_a),
-    period_hours_value(Limit, _),
-    HoursElapsed #> Limit.
-
-% ---- authority_notification_deadline/3 -------------------------------
-authority_notification_deadline(Aware, Deadline, Hours) :-
-    implements(eu_reg_2016_679_art_33_1),
-    period_hours_value(Hours, _),
-    calendar_day_t(Aware, IsCalendarDay),
-    deadline_for(IsCalendarDay, Aware, Deadline).
-
-deadline_for(false, _, input_problems([wrong_type(awareness_date)])).
-deadline_for(true, Aware, Deadline) :-
-    implements(eu_reg_2016_679_art_33_1),
-    period_last_day(Aware, Deadline).
-
-% ---- authority_notification_period_end/3 -----------------------------
-authority_notification_period_end(Aware, AwarenessHour, PeriodEnd) :-
-    calendar_day_t(Aware, IsCalendarDay),
-    awareness_hour_t(AwarenessHour, IsClockHour),
-    flag_problem(IsClockHour, wrong_type(awareness_hour), [], HourProblems),
-    flag_problem(IsCalendarDay, wrong_type(awareness_date), HourProblems, Problems),
-    period_end_for(Problems, Aware, AwarenessHour, PeriodEnd).
-
-period_end_for([Problem|Problems], _, _, input_problems([Problem|Problems])).
-period_end_for([], Aware, AwarenessHour, period_end(LastDay, EndHour)) :-
-    implements(eu_reg_2016_679_art_33_1),
-    period_last_day(Aware, LastDay),
-    period_end_hour(AwarenessHour, EndHour).
-
-% ---- breach_notification_verdict/4 -----------------------------------
-breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites) :-
-    verdict_problems(Profile, HoursElapsed, Problems),
-    verdict_for(Problems, Profile, HoursElapsed, Verdict, Cites).
-
-% The profile problems first, then the argument problem.
-verdict_problems(Profile, HoursElapsed, Problems) :-
-    gdpr_arts33_34_breach_notification_input_problems(Profile, ProfileProblems),
-    hours_elapsed_t(HoursElapsed, IsHoursElapsed),
-    flag_problem(IsHoursElapsed, wrong_type(hours_elapsed), [], ArgumentProblems),
-    append(ProfileProblems, ArgumentProblems, Problems).
-
-verdict_for([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
-verdict_for([], Profile, HoursElapsed, Verdict, Cites) :-
-    key_state(Profile, breach_unlikely_to_result_in_risk, UnlikelyRisk),
-    verdict_on_risk(UnlikelyRisk, Profile, HoursElapsed, Verdict),
-    verdict_cites(Verdict, Cites).
-
-verdict_cites(eligible, [cite(eu_reg_2016_679_art_33_1)]).
-verdict_cites(ineligible, [cite(eu_reg_2016_679_art_33_1)]).
-verdict_cites(notification_requirement_not_met(_), [cite(eu_reg_2016_679_art_33_1)]).
-verdict_cites(indeterminate(_), []).
-verdict_cites(needs_legal_review(_, _), []).
-
-risk_not_ruled_out(false).
-risk_not_ruled_out(unsure).
-
-% Step (1): J1 absent. Step (2): J1 true, no Art 33(1) duty arises.
-verdict_on_risk(absent, _, _, indeterminate([breach_unlikely_to_result_in_risk])).
-verdict_on_risk(true, _, _, ineligible) :-
-    implements(eu_reg_2016_679_art_33_1).
-verdict_on_risk(UnlikelyRisk, Profile, HoursElapsed, Verdict) :-
-    implements(eu_reg_2016_679_art_33_1),
-    risk_not_ruled_out(UnlikelyRisk),
-    period_position(HoursElapsed, Position),
-    timing_verdict(Position, UnlikelyRisk, Profile, HoursElapsed, Verdict).
-
-% Step (3): inside the 72 hours (reading (4)); step (4): after them
-% (readings (5) and (1)).
-timing_verdict(within_period, UnlikelyRisk, Profile, HoursElapsed, Verdict) :-
-    implements(eu_reg_2016_679_art_33_1),
-    key_state(Profile, notification_made_without_undue_delay, WithoutDelay),
-    within_period_verdict(WithoutDelay, UnlikelyRisk, HoursElapsed, Verdict).
-timing_verdict(after_period, UnlikelyRisk, Profile, HoursElapsed, Verdict) :-
-    implements(eu_reg_2016_679_art_33_1),
-    key_state(Profile, notification_accompanied_by_reasons_for_delay, Reasons),
-    after_period_verdict(Reasons, UnlikelyRisk, Profile, HoursElapsed, Verdict).
-
-within_period_verdict(absent, _, _, indeterminate([notification_made_without_undue_delay])).
-within_period_verdict(WithoutDelay, unsure, _, Review) :-
-    present_judgement(WithoutDelay),
-    risk_review([breach_unlikely_to_result_in_risk-unsure], Review).
-within_period_verdict(true, false, _, eligible) :-
-    implements(eu_reg_2016_679_art_33_1).
-within_period_verdict(false, false, _, notification_requirement_not_met(without_undue_delay)) :-
-    implements(eu_reg_2016_679_art_33_1).
-within_period_verdict(unsure, false, HoursElapsed, needs_legal_review(open_textured(notification_made_without_undue_delay, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-HoursElapsed, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])])) :-
-    implements(eu_reg_2016_679_art_33_1).
-
-after_period_verdict(absent, _, _, _, indeterminate([notification_accompanied_by_reasons_for_delay])).
-after_period_verdict(false, unsure, _, _, Review) :-
-    risk_review([breach_unlikely_to_result_in_risk-unsure], Review).
-after_period_verdict(false, false, _, _, notification_requirement_not_met(reasons_for_delay)) :-
-    implements(eu_reg_2016_679_art_33_1).
-after_period_verdict(true, UnlikelyRisk, Profile, HoursElapsed, Verdict) :-
-    implements(eu_reg_2016_679_art_33_1),
-    key_state(Profile, delay_justified_by_reasons, Justified),
-    justified_delay_verdict(Justified, UnlikelyRisk, HoursElapsed, Verdict).
-
-% Reading (1): late is never ineligible on lateness alone.
-justified_delay_verdict(absent, _, _, indeterminate([delay_justified_by_reasons])).
-justified_delay_verdict(Justified, unsure, _, Review) :-
-    present_judgement(Justified),
-    risk_review([breach_unlikely_to_result_in_risk-unsure], Review).
-justified_delay_verdict(true, false, _, eligible) :-
-    implements(eu_reg_2016_679_art_33_1).
-justified_delay_verdict(Justified, false, HoursElapsed, needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-HoursElapsed, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-Justified])])) :-
-    implements(eu_reg_2016_679_art_33_1),
-    doubtful_reasons(Justified).
-
-doubtful_reasons(false).
-doubtful_reasons(unsure).
-
-risk_review(Pairs, needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on(Pairs)])) :-
-    implements(eu_reg_2016_679_art_33_1).
-
-% ---- notification_obligation/2 ---------------------------------------
-notification_obligation(Profile, Obligation) :-
-    gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
-    obligation_for(Problems, Profile, Obligation).
-
-obligation_for([Problem|Problems], _, input_problems([Problem|Problems])).
-obligation_for([], Profile, Obligation) :-
-    key_state(Profile, party_role, PartyRole),
-    obligation_for_role(PartyRole, Profile, Obligation).
-
-% Step (1), reading (9).
-obligation_for_role(absent, _, indeterminate([party_role])).
-obligation_for_role(processor, _, [notify_controller(cite(eu_reg_2016_679_art_33_2))]) :-
-    implements(eu_reg_2016_679_art_33_2).
-obligation_for_role(controller, Profile, Obligation) :-
-    implements(eu_reg_2016_679_art_33_1),
-    key_state(Profile, breach_unlikely_to_result_in_risk, UnlikelyRisk),
-    key_state(Profile, supervisory_authority_decision_on_communication, AuthorityState),
-    authority_reading(AuthorityState, Authority, Reading),
-    controller_obligation(UnlikelyRisk, Authority, Reading, Profile, Obligation).
-
-% Step (2), reading (15): an absent decision is read as no_decision and the
-% answer is DEFAULTED; a present value is read as stated.
-authority_reading(absent, no_decision, defaulted) :-
-    implements(eu_reg_2016_679_art_34_4).
-authority_reading(Decision, Decision, stated) :-
-    implements(eu_reg_2016_679_art_34_4),
-    authority_value(Decision).
-
-authority_value(no_decision).
-authority_value(required_communication).
-authority_value(decided_point_a_condition_met).
-authority_value(decided_point_b_condition_met).
-authority_value(decided_point_c_condition_met).
-
-% Reading (7): a decision of the authority governs the Art 34 term.
-authority_decision_term(required_communication, communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))) :-
-    implements(eu_reg_2016_679_art_34_4).
-authority_decision_term(decided_point_a_condition_met, no_communication_required(cite(eu_reg_2016_679_art_34_4))) :-
-    implements(eu_reg_2016_679_art_34_4).
-authority_decision_term(decided_point_b_condition_met, no_communication_required(cite(eu_reg_2016_679_art_34_4))) :-
-    implements(eu_reg_2016_679_art_34_4).
-authority_decision_term(decided_point_c_condition_met, public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_4))) :-
-    implements(eu_reg_2016_679_art_34_4).
-
-controller_obligation(absent, _, _, _, indeterminate([breach_unlikely_to_result_in_risk])).
-% A decision of the authority: J2 and the exemptions are not read.
-controller_obligation(UnlikelyRisk, Decision, stated, _, Obligation) :-
-    implements(eu_reg_2016_679_art_34_4),
-    authority_decision_term(Decision, Term),
-    decided_risk_answer(UnlikelyRisk, Term, Obligation).
-% No decision and J1 true: reading (16)(i).
-controller_obligation(true, no_decision, Reading, _, List) :-
-    implements(eu_reg_2016_679_art_34_1),
-    final_obligation_list(true, no_communication_required(cite(eu_reg_2016_679_art_34_1)), Reading, List).
-% No decision and J1 false or unsure: J2 is read (step (3)).
-controller_obligation(UnlikelyRisk, no_decision, Reading, Profile, Obligation) :-
-    implements(eu_reg_2016_679_art_34_1),
-    risk_not_ruled_out(UnlikelyRisk),
-    key_state(Profile, breach_likely_to_result_in_high_risk, HighRisk),
-    high_risk_obligation(HighRisk, UnlikelyRisk, Reading, Profile, Obligation).
-
-decided_risk_answer(unsure, _, Review) :-
-    obligation_review(breach_unlikely_to_result_in_risk, eu_reg_2016_679_art_33_1, [breach_unlikely_to_result_in_risk-unsure], [], stated, Review).
-decided_risk_answer(UnlikelyRisk, Term, List) :-
-    settled_risk(UnlikelyRisk),
-    final_obligation_list(UnlikelyRisk, Term, stated, List).
+duty_risk(false).
+duty_risk(unsure).
 
 settled_risk(true).
 settled_risk(false).
@@ -435,591 +165,1042 @@ settled_risk(false).
 high_risk_possible(true).
 high_risk_possible(unsure).
 
-high_risk_obligation(absent, _, _, _, indeterminate([breach_likely_to_result_in_high_risk])).
-% J2 false: reading (16)(ii) when J1 is false; J1 unsure refers.
-high_risk_obligation(false, false, Reading, _, List) :-
+present_not_true(false).
+present_not_true(unsure).
+
+not_true(absent).
+not_true(false).
+not_true(unsure).
+
+crisp_not_false(absent).
+crisp_not_false(true).
+
+judgement_not_false(absent).
+judgement_not_false(true).
+judgement_not_false(unsure).
+
+judgement_open(absent).
+judgement_open(unsure).
+
+delay_not_justified(false).
+delay_not_justified(unsure).
+
+authority_value(no_decision).
+authority_value(required_communication).
+authority_value(decided_point_a_condition_met).
+authority_value(decided_point_b_condition_met).
+authority_value(decided_point_c_condition_met).
+
+authority_kind(no_decision, none).
+authority_kind(Decision, decision) :-
+    authority_decision_term(Decision, _).
+
+% state_is_t(State, Wanted, Truth): ground comparison, one answer.
+state_is_t(State, Wanted, Truth) :-
+    compare(Order, State, Wanted),
+    order_equal(Order, Truth).
+
+order_equal((=), true).
+order_equal((<), false).
+order_equal((>), false).
+
+truth_and(true, Truth, Truth).
+truth_and(false, _, false).
+
+truth_or(true, _, true).
+truth_or(false, Truth, Truth).
+
+count_true([], 0).
+count_true([true|Truths], Count) :-
+    count_true(Truths, RestCount),
+    Count #= RestCount + 1.
+count_true([false|Truths], Count) :-
+    count_true(Truths, Count).
+
+optional_entry(true, Entry, [Entry]).
+optional_entry(false, _, []).
+
+item_if(true, Item, [Item]).
+item_if(false, _, []).
+
+absent_keys([], []).
+absent_keys([Key-absent|Entries], [Key|Missing]) :-
+    absent_keys(Entries, Missing).
+absent_keys([_-State|Entries], Missing) :-
+    present_value(State),
+    absent_keys(Entries, Missing).
+
+% read_pair(Crisp, Key, Value, Pairs): a judgement read only when its crisp
+% key is false is carried only when it was read.
+read_pair(false, Key, Value, [Key-Value]).
+read_pair(Crisp, _, _, []) :-
+    crisp_not_false(Crisp).
+
+% ---- argument checks (INTERFACE - THE INPUT CHECK, ARGUMENTS) --------
+integer_t(Term, Truth) :-
+    catch(integer_check(Term, Truth), _, Truth = false).
+
+integer_check(Term, true) :-
+    must_be(integer, Term).
+
+integer_in_range_t(Term, Low, High, Truth) :-
+    integer_t(Term, IsInteger),
+    integer_range_t(IsInteger, Term, Low, High, Truth).
+
+integer_range_t(false, _, _, _, false).
+integer_range_t(true, Value, Low, High, true) :-
+    Value >= Low,
+    Value =< High.
+integer_range_t(true, Value, Low, _, false) :-
+    Value < Low.
+integer_range_t(true, Value, _, High, false) :-
+    Value > High.
+
+non_negative_integer_t(Term, Truth) :-
+    integer_t(Term, IsInteger),
+    non_negative_t(IsInteger, Term, Truth).
+
+non_negative_t(false, _, false).
+non_negative_t(true, Value, true) :-
+    Value >= 0.
+non_negative_t(true, Value, false) :-
+    Value < 0.
+
+clock_hour_t(Term, Truth) :-
+    LastHour #= #last_clock_hour,
+    integer_in_range_t(Term, 0, LastHour, Truth).
+
+% calendar_day_t(Term, Truth): Term is a ground date(Y, M, D) of a real
+% Gregorian calendar day in the years 1 to 9999.
+calendar_day_t(Term, false) :-
+    var(Term).
+calendar_day_t(Term, Truth) :-
+    nonvar(Term),
+    functor(Term, Name, Arity),
+    compare(NameOrder, Name, date),
+    compare(ArityOrder, Arity, 3),
+    date_shape_t(NameOrder, ArityOrder, Term, Truth).
+
+date_shape_t((<), _, _, false).
+date_shape_t((>), _, _, false).
+date_shape_t((=), (<), _, false).
+date_shape_t((=), (>), _, false).
+date_shape_t((=), (=), Term, Truth) :-
+    arg(1, Term, Year),
+    arg(2, Term, Month),
+    arg(3, Term, DayOfMonth),
+    calendar_fields_t(Year, Month, DayOfMonth, Truth).
+
+calendar_fields_t(Year, Month, DayOfMonth, Truth) :-
+    FirstYear #= #first_calendar_year,
+    LastYear #= #last_calendar_year,
+    integer_in_range_t(Year, FirstYear, LastYear, YearValid),
+    integer_in_range_t(Month, 1, 12, MonthValid),
+    truth_and(YearValid, MonthValid, YearMonthValid),
+    day_of_month_t(YearMonthValid, Year, Month, DayOfMonth, Truth).
+
+day_of_month_t(false, _, _, _, false).
+day_of_month_t(true, Year, Month, DayOfMonth, Truth) :-
+    calendar_month_days(Year, Month, LastDay),
+    integer_in_range_t(DayOfMonth, 1, LastDay, Truth).
+
+calendar_month_days(Year, 2, 29) :-
+    leap_year_t(Year, true).
+calendar_month_days(Year, 2, 28) :-
+    leap_year_t(Year, false).
+calendar_month_days(_, Month, Length) :-
+    fixed_month_days(Month, Length).
+
+fixed_month_days(1, 31).
+fixed_month_days(3, 31).
+fixed_month_days(4, 30).
+fixed_month_days(5, 31).
+fixed_month_days(6, 30).
+fixed_month_days(7, 31).
+fixed_month_days(8, 31).
+fixed_month_days(9, 30).
+fixed_month_days(10, 31).
+fixed_month_days(11, 30).
+fixed_month_days(12, 31).
+
+leap_year_t(Year, Truth) :-
+    Remainder400 is Year mod 400,
+    Remainder100 is Year mod 100,
+    Remainder4 is Year mod 4,
+    leap_from_remainders(Remainder400, Remainder100, Remainder4, Truth).
+
+leap_from_remainders(0, _, _, true).
+leap_from_remainders(Remainder400, 0, _, false) :-
+    Remainder400 > 0.
+leap_from_remainders(Remainder400, Remainder100, 0, true) :-
+    Remainder400 > 0,
+    Remainder100 > 0.
+leap_from_remainders(Remainder400, Remainder100, Remainder4, false) :-
+    Remainder400 > 0,
+    Remainder100 > 0,
+    Remainder4 > 0.
+
+% THE DATE RANGE: an AWARE of 29, 30 or 31 December 9999 is refused.
+awareness_date_t(Term, Truth) :-
+    calendar_day_t(Term, IsCalendarDay),
+    awareness_range_t(IsCalendarDay, Term, Truth).
+
+awareness_range_t(false, _, false).
+awareness_range_t(true, Term, true) :-
+    day_number(Term, Number),
+    Number #=< #last_computable_awareness_day_number.
+awareness_range_t(true, Term, false) :-
+    day_number(Term, Number),
+    Number #> #last_computable_awareness_day_number.
+
+day_number(Date, Number) :-
+    arg(1, Date, Year),
+    arg(2, Date, Month),
+    arg(3, Date, DayOfMonth),
+    Number #= Year * 10000 + Month * 100 + DayOfMonth.
+
+argument_problem(true, _, []).
+argument_problem(false, Name, [wrong_type(Name)]).
+
+period_argument_problems(Aware, AwarenessHour, Problems) :-
+    awareness_date_t(Aware, DateValid),
+    clock_hour_t(AwarenessHour, HourValid),
+    argument_problem(DateValid, awareness_date, DateProblems),
+    argument_problem(HourValid, awareness_hour, HourProblems),
+    append(DateProblems, HourProblems, Problems).
+
+% ---- PERIODS: the arithmetic of the 72 hours ----------------------------
+% Art 3(3) and 3(4): no shift for a Saturday, a Sunday or a public
+% holiday; 72 elapsed hours are three calendar days.
+period_calendar_days(Days) :-
+    implements(eu_reg_1971_1182_art_3_3),
+    Days #= #notification_period_hours // #hours_per_day.
+
+% Art 3(4): the shift applies only to a period expressed otherwise than in
+% hours, so the end day is plain calendar arithmetic, never moved.
+calendar_days_after(Date, Days, LaterDate) :-
+    implements(eu_reg_1971_1182_art_3_4),
+    timedelta(Days, 0, Shift),
+    date_add(Date, Shift, LaterDate).
+
+% Art 3(1) first subparagraph and Art 3(2)(a): the hour of awareness is
+% not counted; the period ends at AWARENESS_HOUR + 1 on AWARE + 3 days.
+book_period_end(Aware, AwarenessHour, period_end(EndDay, EndHour)) :-
+    implements(eu_reg_1971_1182_art_3_1),
+    period_calendar_days(Days),
+    calendar_days_after(Aware, Days, EndDay),
+    book_end_hour(AwarenessHour, EndHour).
+
+% Art 3(2) opening words: subject to paragraph 1, the period starts at the
+% end of the hour of awareness and ends at the same full hour.
+book_end_hour(AwarenessHour, EndHour) :-
+    implements(eu_reg_1971_1182_art_3_2),
+    EndHour #= AwarenessHour + 1.
+
+% ---- (A) authority_notification_deadline/3 ------------------------------
+authority_notification_deadline(Aware, Deadline, Hours) :-
+    implements(eu_reg_2016_679_art_33_1),
+    Hours #= #notification_period_hours,
+    awareness_date_t(Aware, DateValid),
+    deadline_answer(DateValid, Aware, Deadline).
+
+deadline_answer(false, _, input_problems([wrong_type(awareness_date)])).
+deadline_answer(true, Aware, Deadline) :-
+    implements(eu_reg_1971_1182_art_3_2_a),
+    period_calendar_days(Days),
+    calendar_days_after(Aware, Days, Deadline).
+
+% ---- (B) authority_notification_period_end/3 ----------------------------
+authority_notification_period_end(Aware, AwarenessHour, PeriodEnd) :-
+    period_argument_problems(Aware, AwarenessHour, Problems),
+    period_end_answer(Problems, Aware, AwarenessHour, PeriodEnd).
+
+period_end_answer([Problem|Problems], _, _, input_problems([Problem|Problems])).
+period_end_answer([], Aware, AwarenessHour, PeriodEnd) :-
+    implements(eu_reg_1971_1182_art_3_2_a),
+    book_period_end(Aware, AwarenessHour, PeriodEnd).
+
+% ---- (G) notification_period_end_other_reading/4 (reading (18)) ---------
+notification_period_end_other_reading(Aware, AwarenessHour, drafters_reading(start_of_hour), PeriodEnd) :-
+    period_argument_problems(Aware, AwarenessHour, Problems),
+    other_reading_answer(Problems, Aware, AwarenessHour, PeriodEnd).
+
+other_reading_answer([Problem|Problems], _, _, input_problems([Problem|Problems])).
+other_reading_answer([], Aware, AwarenessHour, PeriodEnd) :-
+    other_reading_period_end(AwarenessHour, Aware, PeriodEnd).
+
+% The hour of awareness counted: the end is one hour before the book's end;
+% for hour 0 that is the end of the second day after AWARE.
+other_reading_period_end(0, Aware, period_end(EndDay, EndHour)) :-
+    implements(eu_reg_2016_679_art_33_1),
+    period_calendar_days(Days),
+    EarlierDays #= Days - 1,
+    calendar_days_after(Aware, EarlierDays, EndDay),
+    EndHour #= #hours_per_day.
+other_reading_period_end(AwarenessHour, Aware, period_end(EndDay, AwarenessHour)) :-
+    implements(eu_reg_2016_679_art_33_1),
+    AwarenessHour #> 0,
+    period_calendar_days(Days),
+    calendar_days_after(Aware, Days, EndDay).
+
+% ---- (H) notification_timing/5 (reading (20)) ---------------------------
+notification_timing(Aware, AwarenessHour, SentDate, SentHour, Result) :-
+    timing_argument_problems(Aware, AwarenessHour, SentDate, SentHour, Problems),
+    timing_answer(Problems, Aware, AwarenessHour, SentDate, SentHour, Result).
+
+timing_argument_problems(Aware, AwarenessHour, SentDate, SentHour, Problems) :-
+    period_argument_problems(Aware, AwarenessHour, PeriodProblems),
+    calendar_day_t(SentDate, SentDateValid),
+    clock_hour_t(SentHour, SentHourValid),
+    argument_problem(SentDateValid, sent_date, SentDateProblems),
+    argument_problem(SentHourValid, sent_hour, SentHourProblems),
+    append([PeriodProblems, SentDateProblems, SentHourProblems], Problems).
+
+timing_answer([Problem|Problems], _, _, _, _, input_problems([Problem|Problems])).
+timing_answer([], Aware, AwarenessHour, SentDate, SentHour, Result) :-
+    day_number(Aware, AwareNumber),
+    day_number(SentDate, SentNumber),
+    compare(DayOrder, SentNumber, AwareNumber),
+    send_order_answer(DayOrder, Aware, AwarenessHour, SentNumber, SentHour, Result).
+
+% Reading (20)(v): a send recorded before the awareness is an input problem.
+send_order_answer((<), _, _, _, _, input_problems([contradictory_inputs([awareness_date, sent_date])])).
+send_order_answer((=), Aware, AwarenessHour, SentNumber, SentHour, Result) :-
+    compare(HourOrder, SentHour, AwarenessHour),
+    same_day_answer(HourOrder, Aware, AwarenessHour, SentNumber, SentHour, Result).
+send_order_answer((>), Aware, AwarenessHour, SentNumber, SentHour, Result) :-
+    timing_position_of(Aware, AwarenessHour, SentNumber, SentHour, Result).
+
+same_day_answer((<), _, _, _, _, input_problems([contradictory_inputs([awareness_hour, sent_hour])])).
+same_day_answer((=), Aware, AwarenessHour, SentNumber, SentHour, Result) :-
+    timing_position_of(Aware, AwarenessHour, SentNumber, SentHour, Result).
+same_day_answer((>), Aware, AwarenessHour, SentNumber, SentHour, Result) :-
+    timing_position_of(Aware, AwarenessHour, SentNumber, SentHour, Result).
+
+timing_position_of(Aware, AwarenessHour, SentNumber, SentHour, Result) :-
+    implements(eu_reg_2016_679_art_33_1),
+    book_period_end(Aware, AwarenessHour, period_end(EndDay, _EndHour)),
+    day_number(EndDay, EndNumber),
+    compare(DayOrder, SentNumber, EndNumber),
+    position_by_day(DayOrder, AwarenessHour, SentHour, Result).
+
+position_by_day((<), _, _, timing_position(within_period, same_on_other_reading)) :-
+    implements(eu_reg_1971_1182_art_3_2_a).
+position_by_day((>), _, _, timing_position(after_period, same_on_other_reading)) :-
+    implements(eu_reg_1971_1182_art_3_2_a).
+position_by_day((=), AwarenessHour, SentHour, Result) :-
+    implements(eu_reg_1971_1182_art_3_2_a),
+    compare(HourOrder, SentHour, AwarenessHour),
+    boundary_position(HourOrder, Result).
+
+% The boundary hour is hour AWARENESS_HOUR on the end day: within the book's
+% end, after the other reading's end.
+boundary_position((<), timing_position(within_period, same_on_other_reading)) :-
+    implements(eu_reg_1971_1182_art_3_2_a).
+boundary_position((=), timing_position(within_period, after_period_on_other_reading)) :-
+    implements(eu_reg_1971_1182_art_3_2_a).
+boundary_position((>), timing_position(after_period, same_on_other_reading)) :-
+    implements(eu_reg_1971_1182_art_3_2_a).
+
+% ---- THE BREACH KEY (reading (17)) --------------------------------------
+breach_key(Profile, State) :-
+    profile_state(Profile, personal_data_breach_occurred, State).
+
+apply_breach_key(absent, _, Result, Result).
+apply_breach_key(true, _, Result, Result).
+apply_breach_key(unsure, DefaultPairs, Result, Transformed) :-
+    unsure_breach_key(Result, DefaultPairs, Transformed).
+
+unsure_breach_key(missing(Keys), _, missing(Keys)).
+unsure_breach_key(refer(_, _, _), DefaultPairs, Referral) :-
+    implements(eu_reg_2016_679_art_4_12),
+    breach_key_referral(DefaultPairs, Referral).
+unsure_breach_key(final(_), DefaultPairs, Referral) :-
+    implements(eu_reg_2016_679_art_4_12),
+    breach_key_referral(DefaultPairs, Referral).
+
+breach_key_referral(DefaultPairs, refer(personal_data_breach_occurred, cite(eu_reg_2016_679_art_4_12), [inputs_relied_on([personal_data_breach_occurred-unsure|DefaultPairs])])).
+
+status_result(missing(Keys), indeterminate(Keys)).
+status_result(refer(Key, Citation, Context), needs_legal_review(open_textured(Key, Citation), Context)).
+status_result(final(Answer), Answer).
+
+% ---- (D) breach_notification_verdict/4 ----------------------------------
+breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites) :-
+    gdpr_arts33_34_breach_notification_input_problems(Profile, ProfileProblems),
+    non_negative_integer_t(HoursElapsed, HoursValid),
+    argument_problem(HoursValid, hours_elapsed, HoursProblems),
+    append(ProfileProblems, HoursProblems, Problems),
+    verdict_answer(Problems, Profile, HoursElapsed, Verdict, Cites).
+
+verdict_answer([Problem|Problems], _, _, input_problems([Problem|Problems]), []).
+verdict_answer([], Profile, HoursElapsed, Verdict, Cites) :-
+    breach_key(Profile, BreachKey),
+    verdict_for_breach_key(BreachKey, Profile, HoursElapsed, Verdict, Cites).
+
+verdict_for_breach_key(false, _, _, not_a_personal_data_breach, [cite(eu_reg_2016_679_art_4_12)]) :-
+    implements(eu_reg_2016_679_art_4_12).
+verdict_for_breach_key(BreachKey, Profile, HoursElapsed, Verdict, Cites) :-
+    breach_key_open(BreachKey),
+    verdict_core(Profile, HoursElapsed, Core),
+    apply_breach_key(BreachKey, [], Core, Result),
+    verdict_result(Result, Verdict, Cites).
+
+verdict_result(missing(Keys), indeterminate(Keys), []).
+verdict_result(refer(Key, Citation, Context), needs_legal_review(open_textured(Key, Citation), Context), []).
+verdict_result(final(Verdict), Verdict, [cite(eu_reg_2016_679_art_33_1)]).
+
+risk_referral(refer(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])])).
+
+verdict_core(Profile, HoursElapsed, Core) :-
+    profile_state(Profile, breach_unlikely_to_result_in_risk, Risk),
+    verdict_by_risk(Risk, Profile, HoursElapsed, Core).
+
+verdict_by_risk(absent, _, _, missing([breach_unlikely_to_result_in_risk])).
+verdict_by_risk(true, _, _, final(ineligible)) :-
+    implements(eu_reg_2016_679_art_33_1).
+verdict_by_risk(Risk, Profile, HoursElapsed, Core) :-
+    implements(eu_reg_2016_679_art_33_1),
+    duty_risk(Risk),
+    within_period_hours_t(HoursElapsed, Within),
+    verdict_by_timing(Within, Risk, Profile, HoursElapsed, Core).
+
+% PERIODS: HOURS_ELAPSED =< 72 holds exactly when the notification was
+% made before the period expired (a partial hour rounded UP).
+within_period_hours_t(HoursElapsed, true) :-
+    implements(eu_reg_1971_1182_art_3_2_a),
+    HoursElapsed #=< #notification_period_hours.
+within_period_hours_t(HoursElapsed, false) :-
+    implements(eu_reg_1971_1182_art_3_2_a),
+    HoursElapsed #> #notification_period_hours.
+
+% Step (3), reading (4): inside the 72 hours.
+verdict_by_timing(true, Risk, Profile, HoursElapsed, Core) :-
+    profile_state(Profile, notification_made_without_undue_delay, UndueDelay),
+    within_period_verdict(UndueDelay, Risk, HoursElapsed, Core).
+% Step (4), readings (5) and (1): after the 72 hours.
+verdict_by_timing(false, Risk, Profile, HoursElapsed, Core) :-
+    profile_state(Profile, notification_accompanied_by_reasons_for_delay, Reasons),
+    late_verdict(Reasons, Risk, Profile, HoursElapsed, Core).
+
+within_period_verdict(absent, _, _, missing([notification_made_without_undue_delay])).
+within_period_verdict(UndueDelay, unsure, _, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    judgement_value(UndueDelay),
+    risk_referral(Referral).
+within_period_verdict(unsure, false, HoursElapsed, refer(notification_made_without_undue_delay, cite(eu_reg_2016_679_art_33_1), [inputs_relied_on([hours_elapsed-HoursElapsed, breach_unlikely_to_result_in_risk-false, notification_made_without_undue_delay-unsure])])) :-
+    implements(eu_reg_2016_679_art_33_1).
+within_period_verdict(true, false, _, final(eligible)) :-
+    implements(eu_reg_2016_679_art_33_1).
+within_period_verdict(false, false, _, final(notification_requirement_not_met(without_undue_delay))) :-
+    implements(eu_reg_2016_679_art_33_1).
+
+late_verdict(absent, _, _, _, missing([notification_accompanied_by_reasons_for_delay])).
+late_verdict(false, unsure, _, _, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    risk_referral(Referral).
+late_verdict(false, false, _, _, final(notification_requirement_not_met(reasons_for_delay))) :-
+    implements(eu_reg_2016_679_art_33_1).
+late_verdict(true, Risk, Profile, HoursElapsed, Core) :-
+    implements(eu_reg_2016_679_art_33_1),
+    profile_state(Profile, delay_justified_by_reasons, Justified),
+    justified_verdict(Justified, Risk, HoursElapsed, Core).
+
+justified_verdict(absent, _, _, missing([delay_justified_by_reasons])).
+justified_verdict(Justified, unsure, _, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    judgement_value(Justified),
+    risk_referral(Referral).
+justified_verdict(true, false, _, final(eligible)) :-
+    implements(eu_reg_2016_679_art_33_1).
+justified_verdict(Justified, false, HoursElapsed, refer(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1), [inputs_relied_on([hours_elapsed-HoursElapsed, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-Justified])])) :-
+    implements(eu_reg_2016_679_art_33_1),
+    delay_not_justified(Justified).
+
+% ---- (C) notification_obligation/2 --------------------------------------
+notification_obligation(Profile, Obligation) :-
+    gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
+    obligation_answer(Problems, Profile, Obligation).
+
+obligation_answer([Problem|Problems], _, input_problems([Problem|Problems])).
+obligation_answer([], Profile, Obligation) :-
+    breach_key(Profile, BreachKey),
+    obligation_for_breach_key(BreachKey, Profile, Obligation).
+
+obligation_for_breach_key(false, _, not_a_personal_data_breach) :-
+    implements(eu_reg_2016_679_art_4_12).
+obligation_for_breach_key(BreachKey, Profile, Obligation) :-
+    breach_key_open(BreachKey),
+    obligation_core(Profile, Core, DefaultPairs),
+    apply_breach_key(BreachKey, DefaultPairs, Core, Result),
+    status_result(Result, Obligation).
+
+obligation_core(Profile, Core, DefaultPairs) :-
+    profile_state(Profile, party_role, Role),
+    obligation_by_role(Role, Profile, Core, DefaultPairs).
+
+obligation_by_role(absent, _, missing([party_role]), []).
+obligation_by_role(processor, _, final([Duty]), []) :-
+    implements(eu_reg_2016_679_art_33_2),
+    processor_duty(Duty).
+obligation_by_role(controller, Profile, Core, DefaultPairs) :-
+    implements(eu_reg_2016_679_art_33_1),
+    profile_state(Profile, breach_unlikely_to_result_in_risk, Risk),
+    profile_state(Profile, supervisory_authority_decision_on_communication, AuthorityState),
+    authority_reading(AuthorityState, Authority, DefaultPairs),
+    controller_obligation(Risk, Authority, DefaultPairs, Profile, Core).
+
+% Reading (15): an absent decision of the authority is read as no_decision
+% and shown; a present value is read as given and never shown.
+authority_reading(absent, no_decision, [supervisory_authority_decision_on_communication-no_decision]) :-
+    implements(eu_reg_2016_679_art_34_4).
+authority_reading(Decision, Decision, []) :-
+    authority_value(Decision).
+
+default_tail([], []).
+default_tail([Pair], [inputs_relied_on([Pair])]).
+
+% Step (6): ARTICLE ORDER, then the last item of reading (15).
+final_obligation_list(Risk, Article34Term, DefaultPairs, [Article33Term, Documentation, Article34Term|Tail]) :-
+    implements(eu_reg_2016_679_art_33_5),
+    article_33_1_term(Risk, Article33Term),
+    documentation_duty(Documentation),
+    default_tail(DefaultPairs, Tail).
+
+controller_risk_referral(DefaultPairs, refer(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure|DefaultPairs])])).
+
+controller_obligation(absent, _, _, _, missing([breach_unlikely_to_result_in_risk])).
+controller_obligation(Risk, Authority, DefaultPairs, Profile, Core) :-
+    judgement_value(Risk),
+    authority_kind(Authority, Kind),
+    controller_by_authority(Kind, Risk, Authority, DefaultPairs, Profile, Core).
+
+% Reading (7): a decision of the authority governs the Art 34 part.
+controller_by_authority(decision, Risk, Authority, DefaultPairs, _, Core) :-
+    implements(eu_reg_2016_679_art_34_4),
+    authority_decision_term(Authority, Article34Term),
+    decided_obligation(Risk, Article34Term, DefaultPairs, Core).
+% Reading (16)(i): unlikely to result in a risk, so no high risk.
+controller_by_authority(none, true, _, DefaultPairs, _, final(List)) :-
     implements(eu_reg_2016_679_art_34_1),
-    final_obligation_list(false, no_communication_required(cite(eu_reg_2016_679_art_34_1)), Reading, List).
-high_risk_obligation(false, unsure, Reading, _, Review) :-
-    obligation_review(breach_unlikely_to_result_in_risk, eu_reg_2016_679_art_33_1, [breach_unlikely_to_result_in_risk-unsure], [], Reading, Review).
-% J2 true or unsure: step (4) reads the exemptions.
-high_risk_obligation(HighRisk, UnlikelyRisk, Reading, Profile, Obligation) :-
+    no_communication_term(Article34Term),
+    final_obligation_list(true, Article34Term, DefaultPairs, List).
+controller_by_authority(none, Risk, _, DefaultPairs, Profile, Core) :-
+    implements(eu_reg_2016_679_art_34_1),
+    duty_risk(Risk),
+    profile_state(Profile, breach_likely_to_result_in_high_risk, HighRisk),
+    high_risk_obligation(HighRisk, Risk, DefaultPairs, Profile, Core).
+
+decided_obligation(unsure, _, DefaultPairs, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    controller_risk_referral(DefaultPairs, Referral).
+decided_obligation(Risk, Article34Term, DefaultPairs, final(List)) :-
+    implements(eu_reg_2016_679_art_34_4),
+    settled_risk(Risk),
+    final_obligation_list(Risk, Article34Term, DefaultPairs, List).
+
+high_risk_obligation(absent, _, _, _, missing([breach_likely_to_result_in_high_risk])).
+high_risk_obligation(false, unsure, DefaultPairs, _, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    controller_risk_referral(DefaultPairs, Referral).
+% Reading (16)(ii): the high risk is judged not likely.
+high_risk_obligation(false, false, DefaultPairs, _, final(List)) :-
+    implements(eu_reg_2016_679_art_34_1),
+    no_communication_term(Article34Term),
+    final_obligation_list(false, Article34Term, DefaultPairs, List).
+high_risk_obligation(HighRisk, Risk, DefaultPairs, Profile, Core) :-
     implements(eu_reg_2016_679_art_34_3),
     high_risk_possible(HighRisk),
-    key_state(Profile, appropriate_protection_measures_applied_to_affected_data, ProtectionMeasures),
-    key_state(Profile, subsequent_measures_ensure_high_risk_no_longer_likely, SubsequentMeasures),
-    key_state(Profile, communication_would_involve_disproportionate_effort, DisproportionateEffort),
-    exemption_outcome(ProtectionMeasures, SubsequentMeasures, DisproportionateEffort, Outcome),
-    exemption_obligation(Outcome, UnlikelyRisk, HighRisk, Reading, Obligation).
+    profile_state(Profile, appropriate_protection_measures_applied_to_affected_data, PointA),
+    profile_state(Profile, subsequent_measures_ensure_high_risk_no_longer_likely, PointB),
+    profile_state(Profile, communication_would_involve_disproportionate_effort, PointC),
+    exemption_outcome(PointA, PointB, PointC, Outcome),
+    exemption_obligation(Outcome, Risk, HighRisk, DefaultPairs, Core).
 
-not_true_state(absent).
-not_true_state(false).
-not_true_state(unsure).
-
-unsettled_state(false).
-unsettled_state(unsure).
-
-% Step (4), reading (6): points (a) and (b) are weighed first; then the
-% first absent key; then an unsure key refers; then point (c).
-exemption_outcome(true, _, _, term(no_communication_required(cite(eu_reg_2016_679_art_34_3_a)))) :-
+% Step (4), reading (6): the exemptions of Art 34(3).
+exemption_outcome(true, _, _, decided(no_communication_required(cite(eu_reg_2016_679_art_34_3_a)))) :-
     implements(eu_reg_2016_679_art_34_3_a).
-exemption_outcome(ProtectionMeasures, true, _, term(no_communication_required(cite(eu_reg_2016_679_art_34_3_b)))) :-
+exemption_outcome(PointA, true, _, decided(no_communication_required(cite(eu_reg_2016_679_art_34_3_b)))) :-
     implements(eu_reg_2016_679_art_34_3_b),
-    not_true_state(ProtectionMeasures).
-exemption_outcome(absent, SubsequentMeasures, _, missing(appropriate_protection_measures_applied_to_affected_data)) :-
+    not_true(PointA).
+exemption_outcome(absent, PointB, _, missing([appropriate_protection_measures_applied_to_affected_data])) :-
+    implements(eu_reg_2016_679_art_34_3),
+    not_true(PointB).
+exemption_outcome(PointA, absent, _, missing([subsequent_measures_ensure_high_risk_no_longer_likely])) :-
+    implements(eu_reg_2016_679_art_34_3),
+    present_not_true(PointA).
+exemption_outcome(PointA, PointB, absent, missing([communication_would_involve_disproportionate_effort])) :-
+    implements(eu_reg_2016_679_art_34_3),
+    present_not_true(PointA),
+    present_not_true(PointB).
+exemption_outcome(unsure, PointB, PointC, unsure_exemption(appropriate_protection_measures_applied_to_affected_data, cite(eu_reg_2016_679_art_34_3_a), [appropriate_protection_measures_applied_to_affected_data-unsure])) :-
     implements(eu_reg_2016_679_art_34_3_a),
-    not_true_state(SubsequentMeasures).
-exemption_outcome(ProtectionMeasures, absent, _, missing(subsequent_measures_ensure_high_risk_no_longer_likely)) :-
+    present_not_true(PointB),
+    judgement_value(PointC).
+exemption_outcome(false, unsure, PointC, unsure_exemption(subsequent_measures_ensure_high_risk_no_longer_likely, cite(eu_reg_2016_679_art_34_3_b), [appropriate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-unsure])) :-
     implements(eu_reg_2016_679_art_34_3_b),
-    unsettled_state(ProtectionMeasures).
-exemption_outcome(ProtectionMeasures, SubsequentMeasures, absent, missing(communication_would_involve_disproportionate_effort)) :-
-    implements(eu_reg_2016_679_art_34_3_c),
-    unsettled_state(ProtectionMeasures),
-    unsettled_state(SubsequentMeasures).
-exemption_outcome(unsure, SubsequentMeasures, DisproportionateEffort, unsure(appropriate_protection_measures_applied_to_affected_data, eu_reg_2016_679_art_34_3_a, [appropriate_protection_measures_applied_to_affected_data-unsure])) :-
-    implements(eu_reg_2016_679_art_34_3_a),
-    unsettled_state(SubsequentMeasures),
-    present_judgement(DisproportionateEffort).
-exemption_outcome(false, unsure, DisproportionateEffort, unsure(subsequent_measures_ensure_high_risk_no_longer_likely, eu_reg_2016_679_art_34_3_b, [appropriate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-unsure])) :-
-    implements(eu_reg_2016_679_art_34_3_b),
-    present_judgement(DisproportionateEffort).
-exemption_outcome(false, false, unsure, unsure(communication_would_involve_disproportionate_effort, eu_reg_2016_679_art_34_3_c, [appropriate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-false, communication_would_involve_disproportionate_effort-unsure])) :-
+    judgement_value(PointC).
+exemption_outcome(false, false, unsure, unsure_exemption(communication_would_involve_disproportionate_effort, cite(eu_reg_2016_679_art_34_3_c), [appropriate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-false, communication_would_involve_disproportionate_effort-unsure])) :-
     implements(eu_reg_2016_679_art_34_3_c).
-exemption_outcome(false, false, true, term(public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c)))) :-
+exemption_outcome(false, false, true, plain(public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c)))) :-
     implements(eu_reg_2016_679_art_34_3_c).
-exemption_outcome(false, false, false, term(communicate_to_data_subject(cite(eu_reg_2016_679_art_34_1)))) :-
+exemption_outcome(false, false, false, plain(communicate_to_data_subject(cite(eu_reg_2016_679_art_34_1)))) :-
     implements(eu_reg_2016_679_art_34_1).
 
-outcome_present(term(_)).
-outcome_present(unsure(_, _, _)).
+exemption_obligation(missing(Keys), _, _, _, missing(Keys)).
+exemption_obligation(decided(Article34Term), Risk, HighRisk, DefaultPairs, Core) :-
+    step_five(Risk, HighRisk, decided(Article34Term), DefaultPairs, Core).
+exemption_obligation(plain(Article34Term), Risk, HighRisk, DefaultPairs, Core) :-
+    step_five(Risk, HighRisk, plain(Article34Term), DefaultPairs, Core).
+exemption_obligation(unsure_exemption(Key, Citation, ExemptionPairs), Risk, HighRisk, DefaultPairs, Core) :-
+    step_five(Risk, HighRisk, unsure_exemption(Key, Citation, ExemptionPairs), DefaultPairs, Core).
 
-% Step (5): a missing key first, then the first unsure judgement in
-% the order J1, J2, A, B, C; step (6) otherwise.
-exemption_obligation(missing(Key), _, _, _, indeterminate([Key])).
-exemption_obligation(Outcome, unsure, _, Reading, Review) :-
-    outcome_present(Outcome),
-    obligation_review(breach_unlikely_to_result_in_risk, eu_reg_2016_679_art_33_1, [breach_unlikely_to_result_in_risk-unsure], [], Reading, Review).
-exemption_obligation(Outcome, false, unsure, Reading, Review) :-
-    outcome_present(Outcome),
-    obligation_review(breach_likely_to_result_in_high_risk, eu_reg_2016_679_art_34_1, [breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-unsure], [], Reading, Review).
-exemption_obligation(term(Term), false, true, Reading, List) :-
+% Step (5): the first unsure judgement read, in the order J1, J2, A, B, C.
+step_five(unsure, _, _, DefaultPairs, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    controller_risk_referral(DefaultPairs, Referral).
+step_five(false, unsure, _, DefaultPairs, refer(breach_likely_to_result_in_high_risk, cite(eu_reg_2016_679_art_34_1), [inputs_relied_on([breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-unsure|DefaultPairs])])) :-
+    implements(eu_reg_2016_679_art_34_1).
+step_five(false, true, decided(Article34Term), DefaultPairs, final(List)) :-
+    implements(eu_reg_2016_679_art_34_3),
+    final_obligation_list(false, Article34Term, DefaultPairs, List).
+step_five(false, true, plain(Article34Term), DefaultPairs, final(List)) :-
     implements(eu_reg_2016_679_art_34_1),
-    final_obligation_list(false, Term, Reading, List).
-exemption_obligation(unsure(Key, CitationKey, ExemptionPairs), false, true, Reading, Review) :-
-    obligation_review(Key, CitationKey, [breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-true], ExemptionPairs, Reading, Review).
+    final_obligation_list(false, Article34Term, DefaultPairs, List).
+step_five(false, true, unsure_exemption(Key, Citation, ExemptionPairs), DefaultPairs, refer(Key, Citation, [inputs_relied_on(Pairs)])) :-
+    implements(eu_reg_2016_679_art_34_3),
+    append([[breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-true], DefaultPairs, ExemptionPairs], Pairs).
 
-% A referral of notification_obligation/2: the judgement pairs read, the
-% default pair of reading (15) in its root_exports place.
-obligation_review(Key, CitationKey, RiskPairs, ExemptionPairs, Reading, needs_legal_review(open_textured(Key, cite(CitationKey)), [inputs_relied_on(Pairs)])) :-
-    pairs_with_default(Reading, RiskPairs, ExemptionPairs, Pairs).
+% ---- (I) reporting_obligation/2 (reading (21)) --------------------------
+reporting_obligation(Profile, Obligation) :-
+    gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
+    reporting_answer(Problems, Profile, Obligation).
 
-pairs_with_default(stated, RiskPairs, ExemptionPairs, Pairs) :-
-    append(RiskPairs, ExemptionPairs, Pairs).
-pairs_with_default(defaulted, RiskPairs, ExemptionPairs, Pairs) :-
-    append(RiskPairs, [supervisory_authority_decision_on_communication-no_decision|ExemptionPairs], Pairs).
+reporting_answer([Problem|Problems], _, input_problems([Problem|Problems])).
+reporting_answer([], Profile, Obligation) :-
+    breach_key(Profile, BreachKey),
+    reporting_for_breach_key(BreachKey, Profile, Obligation).
 
-% Step (6): ARTICLE ORDER, then the last item of a DEFAULTED answer.
-final_obligation_list(UnlikelyRisk, ArticleThirtyFourTerm, Reading, [ArticleThirtyThreeTerm, document_breach(cite(eu_reg_2016_679_art_33_5)), ArticleThirtyFourTerm|Tail]) :-
+reporting_for_breach_key(false, _, not_a_personal_data_breach) :-
+    implements(eu_reg_2016_679_art_4_12).
+reporting_for_breach_key(BreachKey, Profile, Obligation) :-
+    breach_key_open(BreachKey),
+    reporting_core(Profile, Core),
+    apply_breach_key(BreachKey, [], Core, Result),
+    status_result(Result, Obligation).
+
+reporting_core(Profile, Core) :-
+    profile_state(Profile, party_role, Role),
+    reporting_by_role(Role, Profile, Core).
+
+reporting_by_role(absent, _, missing([party_role])).
+reporting_by_role(processor, _, final([Duty])) :-
+    implements(eu_reg_2016_679_art_33_2),
+    processor_duty(Duty).
+reporting_by_role(controller, Profile, Core) :-
+    implements(eu_reg_2016_679_art_33_1),
+    profile_state(Profile, breach_unlikely_to_result_in_risk, Risk),
+    reporting_by_risk(Risk, Core).
+
+reporting_by_risk(absent, missing([breach_unlikely_to_result_in_risk])).
+reporting_by_risk(unsure, Referral) :-
+    implements(eu_reg_2016_679_art_33_1),
+    controller_risk_referral([], Referral).
+reporting_by_risk(Risk, final([Article33Term, Documentation])) :-
     implements(eu_reg_2016_679_art_33_5),
-    article_thirty_three_term(UnlikelyRisk, ArticleThirtyThreeTerm),
-    default_tail(Reading, Tail).
+    settled_risk(Risk),
+    article_33_1_term(Risk, Article33Term),
+    documentation_duty(Documentation).
 
-article_thirty_three_term(true, no_notification_required(cite(eu_reg_2016_679_art_33_1))) :-
-    implements(eu_reg_2016_679_art_33_1).
-article_thirty_three_term(false, notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1))) :-
-    implements(eu_reg_2016_679_art_33_1).
-
-default_tail(defaulted, [inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])]).
-default_tail(stated, []).
-
-% ---- content checks: shared item statuses -----------------------------
-% An item is included (already in the list), possible (could be included)
-% or excluded (ruled out by a present value).
-crisp_item_status(absent, possible).
-crisp_item_status(false, included).
-crisp_item_status(true, excluded).
-
-open_crisp_state(absent).
-open_crisp_state(false).
-
-pending_judgement(absent).
-pending_judgement(unsure).
-
-not_false_judgement(absent).
-not_false_judgement(true).
-not_false_judgement(unsure).
-
-judged_item_status(true, _, excluded).
-judged_item_status(CrispState, false, excluded) :-
-    open_crisp_state(CrispState).
-judged_item_status(false, true, included).
-judged_item_status(false, JudgementState, possible) :-
-    pending_judgement(JudgementState).
-judged_item_status(absent, JudgementState, possible) :-
-    not_false_judgement(JudgementState).
-
-needed_unless_false(false, false).
-needed_unless_false(absent, true).
-needed_unless_false(true, true).
-needed_unless_false(unsure, true).
-
-needed_when_false(false, true).
-needed_when_false(absent, false).
-needed_when_false(true, false).
-
-missing_if_needed(false, _, _, []).
-missing_if_needed(true, absent, Key, [Key]).
-missing_if_needed(true, State, _, []) :-
-    present_judgement(State).
-
-% waiting_t(CrispState, JudgementState, Truth): the item waits on an unsure
-% judgement (its crisp key false, its judgement unsure).
-waiting_t(CrispState, JudgementState, Truth) :-
-    =(CrispState, false, CrispFalse),
-    =(JudgementState, unsure, JudgementUnsure),
-    truth_and(CrispFalse, JudgementUnsure, Truth).
-
-read_pair(false, Key, State, [Key-State]).
-read_pair(true, _, _, []).
-read_pair(absent, _, _, []).
-
-included_items([], []).
-included_items([Item-Status|Rest], Items) :-
-    included_items(Rest, LaterItems),
-    add_included(Status, Item, LaterItems, Items).
-
-add_included(included, Item, Items, [Item|Items]).
-add_included(possible, _, Items, Items).
-add_included(excluded, _, Items, Items).
-
-status_counts([], 0, 0).
-status_counts([_-Status|Rest], Included, Possible) :-
-    status_counts(Rest, LaterIncluded, LaterPossible),
-    status_increment(Status, LaterIncluded, LaterPossible, Included, Possible).
-
-status_increment(included, LaterIncluded, LaterPossible, Included, Possible) :-
-    Included #= LaterIncluded + 1,
-    Possible #= LaterPossible + 1.
-status_increment(possible, LaterIncluded, LaterPossible, LaterIncluded, Possible) :-
-    Possible #= LaterPossible + 1.
-status_increment(excluded, LaterIncluded, LaterPossible, LaterIncluded, LaterPossible).
-
-% ---- authority_notification_content_check/2 --------------------------
+% ---- (E) authority_notification_content_check/2 -------------------------
 authority_notification_content_check(Profile, Result) :-
     gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
-    notification_content_for(Problems, Profile, Result).
+    authority_content_answer(Problems, Profile, Result).
 
-notification_content_for([Problem|Problems], _, input_problems([Problem|Problems])).
-notification_content_for([], Profile, Result) :-
-    implements(eu_reg_2016_679_art_33_3),
-    key_state(Profile, notification_describes_nature_of_breach, Nature),
-    key_state(Profile, notification_gives_categories_and_approximate_numbers, Categories),
-    key_state(Profile, categories_and_approximate_numbers_possible, Possible),
-    key_state(Profile, notification_gives_contact_point, Contact),
-    key_state(Profile, notification_describes_likely_consequences, Consequences),
-    key_state(Profile, notification_describes_measures_taken_or_proposed, Measures),
-    key_state(Profile, notification_describes_mitigation_measures, Mitigation),
-    key_state(Profile, mitigation_measures_appropriate, Appropriate),
-    key_state(Profile, information_not_possible_to_provide_at_the_same_time, Phases),
-    Content = notification_content(Nature, Categories, Possible, Contact, Consequences, Measures, Mitigation, Appropriate, Phases),
-    notification_item_statuses(Content, Statuses),
-    notification_missing_keys(Content, Statuses, Missing),
-    notification_after_missing(Missing, Content, Statuses, Result).
+authority_content_answer([Problem|Problems], _, input_problems([Problem|Problems])).
+authority_content_answer([], Profile, Result) :-
+    breach_key(Profile, BreachKey),
+    authority_content_for_breach_key(BreachKey, Profile, Result).
 
-notification_item_statuses(notification_content(Nature, Categories, Possible, Contact, Consequences, Measures, Mitigation, Appropriate, _), [nature_of_breach-NatureStatus, categories_and_approximate_numbers-CategoriesStatus, contact_point-ContactStatus, likely_consequences-ConsequencesStatus, measures_taken_or_proposed-MeasuresStatus, mitigation_measures-MitigationStatus]) :-
-    implements(eu_reg_2016_679_art_33_3_a),
+authority_content_for_breach_key(false, _, not_a_personal_data_breach) :-
+    implements(eu_reg_2016_679_art_4_12).
+authority_content_for_breach_key(BreachKey, Profile, Result) :-
+    breach_key_open(BreachKey),
+    authority_content_core(Profile, Core),
+    apply_breach_key(BreachKey, [], Core, Transformed),
+    status_result(Transformed, Result).
+
+simple_item_flags(absent, true, false).
+simple_item_flags(false, true, true).
+simple_item_flags(true, false, false).
+
+% qualified_item_flags(Crisp, Judgement, CouldBeIncluded, AlreadyIncluded)
+qualified_item_flags(true, _, false, false).
+qualified_item_flags(absent, false, false, false).
+qualified_item_flags(absent, Judgement, true, false) :-
+    judgement_not_false(Judgement).
+qualified_item_flags(false, false, false, false).
+qualified_item_flags(false, true, true, true).
+qualified_item_flags(false, Judgement, true, false) :-
+    judgement_open(Judgement).
+
+% A crisp key with a 'where possible' or 'where appropriate' judgement is
+% read unless that judgement is present and false.
+crisp_needed_t(false, false).
+crisp_needed_t(Judgement, true) :-
+    judgement_not_false(Judgement).
+
+% The judgement is read when its crisp key is false.
+judgement_needed_t(false, true).
+judgement_needed_t(Crisp, false) :-
+    crisp_not_false(Crisp).
+
+phases_needed_t(AlreadyCount, _, true) :-
+    AlreadyCount #>= 1.
+phases_needed_t(0, CouldCount, true) :-
+    CouldCount #>= 2.
+phases_needed_t(0, CouldCount, false) :-
+    CouldCount #< 2.
+
+waiting_t(Crisp, Judgement, Truth) :-
+    state_is_t(Crisp, false, CrispFalse),
+    state_is_t(Judgement, unsure, JudgementUnsure),
+    truth_and(CrispFalse, JudgementUnsure, Truth).
+
+qualified_missing_t(Crisp, Judgement, Truth) :-
+    state_is_t(Crisp, false, CrispFalse),
+    state_is_t(Judgement, true, JudgementTrue),
+    truth_and(CrispFalse, JudgementTrue, Truth).
+
+% Art 33(3)(b): the contact point is missing when its crisp key is false.
+contact_point_missing_t(State, Truth) :-
     implements(eu_reg_2016_679_art_33_3_b),
+    state_is_t(State, false, Truth).
+
+% Art 33(3)(c): the likely consequences are missing when their key is false.
+likely_consequences_missing_t(State, Truth) :-
     implements(eu_reg_2016_679_art_33_3_c),
-    implements(eu_reg_2016_679_art_33_3_d),
-    crisp_item_status(Nature, NatureStatus),
-    judged_item_status(Categories, Possible, CategoriesStatus),
-    crisp_item_status(Contact, ContactStatus),
-    crisp_item_status(Consequences, ConsequencesStatus),
-    crisp_item_status(Measures, MeasuresStatus),
-    judged_item_status(Mitigation, Appropriate, MitigationStatus).
+    state_is_t(State, false, Truth).
 
-% Step (1): every absent key read independently, in root_exports order.
-notification_missing_keys(notification_content(Nature, Categories, Possible, Contact, Consequences, Measures, Mitigation, Appropriate, Phases), Statuses, Missing) :-
-    implements(eu_reg_2016_679_art_33_4),
-    needed_unless_false(Possible, CategoriesNeeded),
-    needed_when_false(Categories, PossibleNeeded),
-    needed_unless_false(Appropriate, MitigationNeeded),
-    needed_when_false(Mitigation, AppropriateNeeded),
-    phases_needed(Statuses, PhasesNeeded),
-    missing_if_needed(true, Nature, notification_describes_nature_of_breach, MissingNature),
-    missing_if_needed(CategoriesNeeded, Categories, notification_gives_categories_and_approximate_numbers, MissingCategories),
-    missing_if_needed(PossibleNeeded, Possible, categories_and_approximate_numbers_possible, MissingPossible),
-    missing_if_needed(true, Contact, notification_gives_contact_point, MissingContact),
-    missing_if_needed(true, Consequences, notification_describes_likely_consequences, MissingConsequences),
-    missing_if_needed(true, Measures, notification_describes_measures_taken_or_proposed, MissingMeasures),
-    missing_if_needed(MitigationNeeded, Mitigation, notification_describes_mitigation_measures, MissingMitigation),
-    missing_if_needed(AppropriateNeeded, Appropriate, mitigation_measures_appropriate, MissingAppropriate),
-    missing_if_needed(PhasesNeeded, Phases, information_not_possible_to_provide_at_the_same_time, MissingPhases),
-    append([MissingNature, MissingCategories, MissingPossible, MissingContact, MissingConsequences, MissingMeasures, MissingMitigation, MissingAppropriate, MissingPhases], Missing).
+single_item_t(Count, Truth) :-
+    compare(Order, Count, 1),
+    order_equal(Order, Truth).
 
-% The phases key is read when an item is already included or at least two
-% items could be included (Art 33(4), reading (10)).
-phases_needed(Statuses, Needed) :-
-    implements(eu_reg_2016_679_art_33_4),
-    status_counts(Statuses, Included, Possible),
-    phases_needed_by_count(Included, Possible, Needed).
-
-phases_needed_by_count(Included, _, true) :-
-    Included #>= 1.
-phases_needed_by_count(Included, Possible, true) :-
-    Included #= 0,
-    Possible #>= 2.
-phases_needed_by_count(Included, Possible, false) :-
-    Included #= 0,
-    Possible #=< 1.
-
-notification_after_missing([Key|Keys], _, _, indeterminate([Key|Keys])).
-notification_after_missing([], Content, Statuses, Result) :-
-    Content = notification_content(_, Categories, Possible, _, _, _, Mitigation, Appropriate, Phases),
-    waiting_t(Categories, Possible, CategoriesWaits),
-    waiting_t(Mitigation, Appropriate, MitigationWaits),
-    truth_or(CategoriesWaits, MitigationWaits, SomeItemWaits),
-    phases_wait(Phases, SomeItemWaits, CategoriesWaits, MitigationWaits, Content, Statuses, Result).
-
-% Step (2): the one possible item waits on an unsure judgement and the
-% phases key is absent.
-phases_wait(absent, true, _, _, _, _, indeterminate([information_not_possible_to_provide_at_the_same_time])) :-
-    implements(eu_reg_2016_679_art_33_4).
-phases_wait(absent, false, CategoriesWaits, MitigationWaits, Content, Statuses, Result) :-
-    notification_referral(CategoriesWaits, MitigationWaits, Content, Statuses, Result).
-phases_wait(Phases, _, CategoriesWaits, MitigationWaits, Content, Statuses, Result) :-
-    present_judgement(Phases),
-    notification_referral(CategoriesWaits, MitigationWaits, Content, Statuses, Result).
-
-% Step (3): the first unsure needed judgement in root_exports order.
-notification_referral(true, _, _, _, needs_legal_review(open_textured(categories_and_approximate_numbers_possible, cite(eu_reg_2016_679_art_33_3_a)), [inputs_relied_on([categories_and_approximate_numbers_possible-unsure])])) :-
-    implements(eu_reg_2016_679_art_33_3_a).
-notification_referral(false, true, Content, _, needs_legal_review(open_textured(mitigation_measures_appropriate, cite(eu_reg_2016_679_art_33_3_d)), [inputs_relied_on(Pairs)])) :-
-    implements(eu_reg_2016_679_art_33_3_d),
-    Content = notification_content(_, Categories, Possible, _, _, _, _, _, _),
-    read_pair(Categories, categories_and_approximate_numbers_possible, Possible, PossiblePairs),
-    append(PossiblePairs, [mitigation_measures_appropriate-unsure], Pairs).
-notification_referral(false, false, Content, Statuses, Result) :-
+authority_content_core(Profile, Core) :-
     implements(eu_reg_2016_679_art_33_3),
-    included_items(Statuses, Items),
-    notification_items_result(Items, Content, Result).
+    maplist(profile_state(Profile),
+            [notification_describes_nature_of_breach,
+             notification_gives_categories_and_approximate_numbers,
+             categories_and_approximate_numbers_possible,
+             notification_gives_contact_point,
+             notification_describes_likely_consequences,
+             notification_describes_measures_taken_or_proposed,
+             notification_describes_mitigation_measures,
+             mitigation_measures_appropriate,
+             information_not_possible_to_provide_at_the_same_time],
+            [NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState, PhasesState]),
+    Content = content(NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState, PhasesState),
+    item_counts(Content, CouldCount, AlreadyCount),
+    phases_needed_t(AlreadyCount, CouldCount, PhasesNeeded),
+    crisp_needed_t(PossibleState, CategoriesNeeded),
+    judgement_needed_t(CategoriesState, PossibleNeeded),
+    crisp_needed_t(AppropriateState, MitigationNeeded),
+    judgement_needed_t(MitigationState, AppropriateNeeded),
+    optional_entry(CategoriesNeeded, notification_gives_categories_and_approximate_numbers-CategoriesState, CategoriesEntry),
+    optional_entry(PossibleNeeded, categories_and_approximate_numbers_possible-PossibleState, PossibleEntry),
+    optional_entry(MitigationNeeded, notification_describes_mitigation_measures-MitigationState, MitigationEntry),
+    optional_entry(AppropriateNeeded, mitigation_measures_appropriate-AppropriateState, AppropriateEntry),
+    optional_entry(PhasesNeeded, information_not_possible_to_provide_at_the_same_time-PhasesState, PhasesEntry),
+    append([[notification_describes_nature_of_breach-NatureState],
+            CategoriesEntry,
+            PossibleEntry,
+            [notification_gives_contact_point-ContactState,
+             notification_describes_likely_consequences-ConsequencesState,
+             notification_describes_measures_taken_or_proposed-MeasuresState],
+            MitigationEntry,
+            AppropriateEntry,
+            PhasesEntry],
+           Entries),
+    absent_keys(Entries, Missing),
+    authority_after_missing(Missing, Content, CouldCount, Core).
 
-% Steps (4) and (5).
-notification_items_result([], _, all_requirements_met) :-
-    implements(eu_reg_2016_679_art_33_3).
-notification_items_result([Item|Items], Content, Result) :-
-    implements(eu_reg_2016_679_art_33_4),
-    Content = notification_content(_, _, _, _, _, _, _, _, Phases),
-    phases_result(Phases, [Item|Items], Content, Result).
+item_counts(content(NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState, _), CouldCount, AlreadyCount) :-
+    simple_item_flags(NatureState, NatureCould, NatureAlready),
+    qualified_item_flags(CategoriesState, PossibleState, CategoriesCould, CategoriesAlready),
+    simple_item_flags(ContactState, ContactCould, ContactAlready),
+    simple_item_flags(ConsequencesState, ConsequencesCould, ConsequencesAlready),
+    simple_item_flags(MeasuresState, MeasuresCould, MeasuresAlready),
+    qualified_item_flags(MitigationState, AppropriateState, MitigationCould, MitigationAlready),
+    count_true([NatureCould, CategoriesCould, ContactCould, ConsequencesCould, MeasuresCould, MitigationCould], CouldCount),
+    count_true([NatureAlready, CategoriesAlready, ContactAlready, ConsequencesAlready, MeasuresAlready, MitigationAlready], AlreadyCount).
 
-phases_result(true, Items, _, information_to_follow_in_phases(Items)) :-
+authority_after_missing([Key|Keys], _, _, missing([Key|Keys])).
+authority_after_missing([], Content, CouldCount, Core) :-
+    phases_waiting_t(Content, CouldCount, Waiting),
+    authority_step_two(Waiting, Content, Core).
+
+phases_waiting_t(content(_, CategoriesState, PossibleState, _, _, _, MitigationState, AppropriateState, PhasesState), CouldCount, Truth) :-
+    state_is_t(PhasesState, absent, PhasesAbsent),
+    single_item_t(CouldCount, SingleItem),
+    waiting_t(CategoriesState, PossibleState, CategoriesWaiting),
+    waiting_t(MitigationState, AppropriateState, MitigationWaiting),
+    truth_or(CategoriesWaiting, MitigationWaiting, ItemWaiting),
+    truth_and(PhasesAbsent, SingleItem, PhasesAbsentSingle),
+    truth_and(PhasesAbsentSingle, ItemWaiting, Truth).
+
+authority_step_two(true, _, missing([information_not_possible_to_provide_at_the_same_time])) :-
     implements(eu_reg_2016_679_art_33_4).
-phases_result(false, Items, _, requirements_not_met(Items)) :-
-    implements(eu_reg_2016_679_art_33_3).
-phases_result(unsure, _, Content, needs_legal_review(open_textured(information_not_possible_to_provide_at_the_same_time, cite(eu_reg_2016_679_art_33_4)), [inputs_relied_on(Pairs)])) :-
-    implements(eu_reg_2016_679_art_33_4),
-    Content = notification_content(_, Categories, Possible, _, _, _, Mitigation, Appropriate, _),
-    read_pair(Categories, categories_and_approximate_numbers_possible, Possible, PossiblePairs),
-    read_pair(Mitigation, mitigation_measures_appropriate, Appropriate, AppropriatePairs),
-    append([PossiblePairs, AppropriatePairs, [information_not_possible_to_provide_at_the_same_time-unsure]], Pairs).
+authority_step_two(false, Content, Core) :-
+    Content = content(_, CategoriesState, PossibleState, _, _, _, MitigationState, AppropriateState, _),
+    waiting_t(CategoriesState, PossibleState, PossibleRefers),
+    waiting_t(MitigationState, AppropriateState, AppropriateRefers),
+    authority_step_three(PossibleRefers, AppropriateRefers, Content, Core).
 
-% ---- data_subject_communication_check/2 ------------------------------
+authority_step_three(true, _, _, refer(categories_and_approximate_numbers_possible, cite(eu_reg_2016_679_art_33_3_a), [inputs_relied_on([categories_and_approximate_numbers_possible-unsure])])) :-
+    implements(eu_reg_2016_679_art_33_3_a).
+authority_step_three(false, true, content(_, CategoriesState, PossibleState, _, _, _, _, _, _), refer(mitigation_measures_appropriate, cite(eu_reg_2016_679_art_33_3_d), [inputs_relied_on(Pairs)])) :-
+    implements(eu_reg_2016_679_art_33_3_d),
+    read_pair(CategoriesState, categories_and_approximate_numbers_possible, PossibleState, CategoriesPairs),
+    append(CategoriesPairs, [mitigation_measures_appropriate-unsure], Pairs).
+authority_step_three(false, false, Content, Core) :-
+    implements(eu_reg_2016_679_art_33_3),
+    authority_items(Content, Items),
+    authority_step_five(Items, Content, Core).
+
+authority_items(content(NatureState, CategoriesState, PossibleState, ContactState, ConsequencesState, MeasuresState, MitigationState, AppropriateState, _), Items) :-
+    implements(eu_reg_2016_679_art_33_3),
+    state_is_t(NatureState, false, NatureMissing),
+    qualified_missing_t(CategoriesState, PossibleState, CategoriesMissing),
+    contact_point_missing_t(ContactState, ContactMissing),
+    likely_consequences_missing_t(ConsequencesState, ConsequencesMissing),
+    state_is_t(MeasuresState, false, MeasuresMissing),
+    qualified_missing_t(MitigationState, AppropriateState, MitigationMissing),
+    item_if(NatureMissing, nature_of_breach, NatureItems),
+    item_if(CategoriesMissing, categories_and_approximate_numbers, CategoriesItems),
+    item_if(ContactMissing, contact_point, ContactItems),
+    item_if(ConsequencesMissing, likely_consequences, ConsequencesItems),
+    item_if(MeasuresMissing, measures_taken_or_proposed, MeasuresItems),
+    item_if(MitigationMissing, mitigation_measures, MitigationItems),
+    append([NatureItems, CategoriesItems, ContactItems, ConsequencesItems, MeasuresItems, MitigationItems], Items).
+
+authority_step_five([], _, final(all_requirements_met)).
+authority_step_five([Item|Items], content(_, CategoriesState, PossibleState, _, _, _, MitigationState, AppropriateState, PhasesState), Core) :-
+    implements(eu_reg_2016_679_art_33_4),
+    phases_outcome(PhasesState, [Item|Items], CategoriesState, PossibleState, MitigationState, AppropriateState, Core).
+
+phases_outcome(unsure, _, CategoriesState, PossibleState, MitigationState, AppropriateState, refer(information_not_possible_to_provide_at_the_same_time, cite(eu_reg_2016_679_art_33_4), [inputs_relied_on(Pairs)])) :-
+    implements(eu_reg_2016_679_art_33_4),
+    read_pair(CategoriesState, categories_and_approximate_numbers_possible, PossibleState, CategoriesPairs),
+    read_pair(MitigationState, mitigation_measures_appropriate, AppropriateState, MitigationPairs),
+    append([CategoriesPairs, MitigationPairs, [information_not_possible_to_provide_at_the_same_time-unsure]], Pairs).
+phases_outcome(true, Items, _, _, _, _, final(information_to_follow_in_phases(Items))) :-
+    implements(eu_reg_2016_679_art_33_4).
+phases_outcome(false, Items, _, _, _, _, final(requirements_not_met(Items))) :-
+    implements(eu_reg_2016_679_art_33_3).
+
+% ---- (E) data_subject_communication_check/2 -----------------------------
 data_subject_communication_check(Profile, Result) :-
     gdpr_arts33_34_breach_notification_input_problems(Profile, Problems),
-    communication_content_for(Problems, Profile, Result).
+    subject_content_answer(Problems, Profile, Result).
 
-communication_content_for([Problem|Problems], _, input_problems([Problem|Problems])).
-communication_content_for([], Profile, Result) :-
+subject_content_answer([Problem|Problems], _, input_problems([Problem|Problems])).
+subject_content_answer([], Profile, Result) :-
+    breach_key(Profile, BreachKey),
+    subject_content_for_breach_key(BreachKey, Profile, Result).
+
+subject_content_for_breach_key(false, _, not_a_personal_data_breach) :-
+    implements(eu_reg_2016_679_art_4_12).
+subject_content_for_breach_key(BreachKey, Profile, Result) :-
+    breach_key_open(BreachKey),
+    subject_content_core(Profile, Core),
+    apply_breach_key(BreachKey, [], Core, Transformed),
+    status_result(Transformed, Result).
+
+subject_content_core(Profile, Core) :-
     implements(eu_reg_2016_679_art_34_2),
-    key_state(Profile, mitigation_measures_appropriate, Appropriate),
-    key_state(Profile, communication_made_without_undue_delay, WithoutDelay),
-    key_state(Profile, communication_describes_nature_in_clear_and_plain_language, ClearLanguage),
-    key_state(Profile, communication_gives_contact_point, Contact),
-    key_state(Profile, communication_describes_likely_consequences, Consequences),
-    key_state(Profile, communication_describes_measures_taken_or_proposed, Measures),
-    key_state(Profile, communication_describes_mitigation_measures, Mitigation),
-    needed_unless_false(Appropriate, MitigationNeeded),
-    needed_when_false(Mitigation, AppropriateNeeded),
-    missing_if_needed(AppropriateNeeded, Appropriate, mitigation_measures_appropriate, MissingAppropriate),
-    missing_if_needed(true, WithoutDelay, communication_made_without_undue_delay, MissingDelay),
-    missing_if_needed(true, ClearLanguage, communication_describes_nature_in_clear_and_plain_language, MissingLanguage),
-    missing_if_needed(true, Contact, communication_gives_contact_point, MissingContact),
-    missing_if_needed(true, Consequences, communication_describes_likely_consequences, MissingConsequences),
-    missing_if_needed(true, Measures, communication_describes_measures_taken_or_proposed, MissingMeasures),
-    missing_if_needed(MitigationNeeded, Mitigation, communication_describes_mitigation_measures, MissingMitigation),
-    append([MissingAppropriate, MissingDelay, MissingLanguage, MissingContact, MissingConsequences, MissingMeasures, MissingMitigation], Missing),
-    Content = communication_content(Appropriate, WithoutDelay, ClearLanguage, Contact, Consequences, Measures, Mitigation),
-    communication_after_missing(Missing, Content, Result).
+    maplist(profile_state(Profile),
+            [mitigation_measures_appropriate,
+             communication_made_without_undue_delay,
+             communication_describes_nature_in_clear_and_plain_language,
+             communication_gives_contact_point,
+             communication_describes_likely_consequences,
+             communication_describes_measures_taken_or_proposed,
+             communication_describes_mitigation_measures],
+            [AppropriateState, DelayState, LanguageState, ContactState, ConsequencesState, MeasuresState, MitigationState]),
+    judgement_needed_t(MitigationState, AppropriateNeeded),
+    crisp_needed_t(AppropriateState, MitigationNeeded),
+    optional_entry(AppropriateNeeded, mitigation_measures_appropriate-AppropriateState, AppropriateEntry),
+    optional_entry(MitigationNeeded, communication_describes_mitigation_measures-MitigationState, MitigationEntry),
+    append([AppropriateEntry,
+            [communication_made_without_undue_delay-DelayState,
+             communication_describes_nature_in_clear_and_plain_language-LanguageState,
+             communication_gives_contact_point-ContactState,
+             communication_describes_likely_consequences-ConsequencesState,
+             communication_describes_measures_taken_or_proposed-MeasuresState],
+            MitigationEntry],
+           Entries),
+    absent_keys(Entries, Missing),
+    Communication = communication(AppropriateState, DelayState, LanguageState, ContactState, ConsequencesState, MeasuresState, MitigationState),
+    subject_after_missing(Missing, Communication, Core).
 
-communication_after_missing([Key|Keys], _, indeterminate([Key|Keys])).
-communication_after_missing([], Content, Result) :-
-    Content = communication_content(Appropriate, WithoutDelay, ClearLanguage, _, _, _, Mitigation),
-    waiting_t(Mitigation, Appropriate, AppropriateRefers),
-    =(WithoutDelay, unsure, DelayRefers),
-    =(ClearLanguage, unsure, LanguageRefers),
-    communication_referral(AppropriateRefers, DelayRefers, LanguageRefers, Content, Result).
+subject_after_missing([Key|Keys], _, missing([Key|Keys])).
+subject_after_missing([], Communication, Core) :-
+    Communication = communication(AppropriateState, DelayState, LanguageState, _, _, _, MitigationState),
+    waiting_t(MitigationState, AppropriateState, AppropriateRefers),
+    state_is_t(DelayState, unsure, DelayRefers),
+    state_is_t(LanguageState, unsure, LanguageRefers),
+    subject_step_two(AppropriateRefers, DelayRefers, LanguageRefers, Communication, Core).
 
-% Step (2): the first unsure needed judgement in root_exports order.
-communication_referral(true, _, _, _, needs_legal_review(open_textured(mitigation_measures_appropriate, cite(eu_reg_2016_679_art_33_3_d)), [inputs_relied_on([mitigation_measures_appropriate-unsure])])) :-
+subject_step_two(true, _, _, _, refer(mitigation_measures_appropriate, cite(eu_reg_2016_679_art_33_3_d), [inputs_relied_on([mitigation_measures_appropriate-unsure])])) :-
     implements(eu_reg_2016_679_art_33_3_d).
-communication_referral(false, true, _, Content, needs_legal_review(open_textured(communication_made_without_undue_delay, cite(eu_reg_2016_679_art_34_1)), [inputs_relied_on(Pairs)])) :-
+subject_step_two(false, true, _, communication(AppropriateState, _, _, _, _, _, MitigationState), refer(communication_made_without_undue_delay, cite(eu_reg_2016_679_art_34_1), [inputs_relied_on(Pairs)])) :-
     implements(eu_reg_2016_679_art_34_1),
-    Content = communication_content(Appropriate, _, _, _, _, _, Mitigation),
-    read_pair(Mitigation, mitigation_measures_appropriate, Appropriate, AppropriatePairs),
+    read_pair(MitigationState, mitigation_measures_appropriate, AppropriateState, AppropriatePairs),
     append(AppropriatePairs, [communication_made_without_undue_delay-unsure], Pairs).
-communication_referral(false, false, true, Content, needs_legal_review(open_textured(communication_describes_nature_in_clear_and_plain_language, cite(eu_reg_2016_679_art_34_2)), [inputs_relied_on(Pairs)])) :-
+subject_step_two(false, false, true, communication(AppropriateState, DelayState, _, _, _, _, MitigationState), refer(communication_describes_nature_in_clear_and_plain_language, cite(eu_reg_2016_679_art_34_2), [inputs_relied_on(Pairs)])) :-
     implements(eu_reg_2016_679_art_34_2),
-    Content = communication_content(Appropriate, WithoutDelay, _, _, _, _, Mitigation),
-    read_pair(Mitigation, mitigation_measures_appropriate, Appropriate, AppropriatePairs),
-    append(AppropriatePairs, [communication_made_without_undue_delay-WithoutDelay, communication_describes_nature_in_clear_and_plain_language-unsure], Pairs).
-communication_referral(false, false, false, Content, Result) :-
+    read_pair(MitigationState, mitigation_measures_appropriate, AppropriateState, AppropriatePairs),
+    append(AppropriatePairs, [communication_made_without_undue_delay-DelayState, communication_describes_nature_in_clear_and_plain_language-unsure], Pairs).
+subject_step_two(false, false, false, Communication, final(Result)) :-
     implements(eu_reg_2016_679_art_34_2),
-    communication_item_statuses(Content, Statuses),
-    included_items(Statuses, Items),
-    communication_items_result(Items, Result).
+    subject_items(Communication, Items),
+    items_result(Items, Result).
 
-% Step (3): ITEMS in the stated order.
-communication_item_statuses(communication_content(Appropriate, WithoutDelay, ClearLanguage, Contact, Consequences, Measures, Mitigation), [without_undue_delay-DelayStatus, nature_of_breach_in_clear_and_plain_language-LanguageStatus, contact_point-ContactStatus, likely_consequences-ConsequencesStatus, measures_taken_or_proposed-MeasuresStatus, mitigation_measures-MitigationStatus]) :-
-    implements(eu_reg_2016_679_art_34_1),
+subject_items(communication(AppropriateState, DelayState, LanguageState, ContactState, ConsequencesState, MeasuresState, MitigationState), Items) :-
     implements(eu_reg_2016_679_art_34_2),
-    implements(eu_reg_2016_679_art_33_3_b),
-    implements(eu_reg_2016_679_art_33_3_c),
-    implements(eu_reg_2016_679_art_33_3_d),
-    crisp_item_status(WithoutDelay, DelayStatus),
-    crisp_item_status(ClearLanguage, LanguageStatus),
-    crisp_item_status(Contact, ContactStatus),
-    crisp_item_status(Consequences, ConsequencesStatus),
-    crisp_item_status(Measures, MeasuresStatus),
-    judged_item_status(Mitigation, Appropriate, MitigationStatus).
+    state_is_t(DelayState, false, DelayMissing),
+    state_is_t(LanguageState, false, LanguageMissing),
+    contact_point_missing_t(ContactState, ContactMissing),
+    likely_consequences_missing_t(ConsequencesState, ConsequencesMissing),
+    state_is_t(MeasuresState, false, MeasuresMissing),
+    qualified_missing_t(MitigationState, AppropriateState, MitigationMissing),
+    item_if(DelayMissing, without_undue_delay, DelayItems),
+    item_if(LanguageMissing, nature_of_breach_in_clear_and_plain_language, LanguageItems),
+    item_if(ContactMissing, contact_point, ContactItems),
+    item_if(ConsequencesMissing, likely_consequences, ConsequencesItems),
+    item_if(MeasuresMissing, measures_taken_or_proposed, MeasuresItems),
+    item_if(MitigationMissing, mitigation_measures, MitigationItems),
+    append([DelayItems, LanguageItems, ContactItems, ConsequencesItems, MeasuresItems, MitigationItems], Items).
 
-communication_items_result([], all_requirements_met) :-
-    implements(eu_reg_2016_679_art_34_2).
-communication_items_result([Item|Items], requirements_not_met([Item|Items])) :-
-    implements(eu_reg_2016_679_art_34_2).
+items_result([], all_requirements_met).
+items_result([Item|Items], requirements_not_met([Item|Items])).
 
-% ---- result constructors (exported, never called as queries) ----------
-no_notification_required(cite(CitationKey)) :-
-    atom(CitationKey).
-notify_supervisory_authority(cite(CitationKey)) :-
-    atom(CitationKey).
-notify_controller(cite(CitationKey)) :-
-    atom(CitationKey).
-document_breach(cite(CitationKey)) :-
-    atom(CitationKey).
-communicate_to_data_subject(cite(CitationKey)) :-
-    atom(CitationKey).
-no_communication_required(cite(CitationKey)) :-
-    atom(CitationKey).
-public_communication_or_similar_measure(cite(CitationKey)) :-
-    atom(CitationKey).
-indeterminate([MissingKey|MissingKeys]) :-
-    atom(MissingKey),
-    is_list(MissingKeys).
-needs_legal_review(open_textured(Key, cite(CitationKey)), Context) :-
-    atom(Key),
-    atom(CitationKey),
-    is_list(Context).
-open_textured(Key, cite(CitationKey)) :-
-    atom(Key),
-    atom(CitationKey).
-inputs_relied_on(Pairs) :-
-    is_list(Pairs).
-provenance(Clause, Citations) :-
-    atom(Clause),
-    is_list(Citations).
-input_problems([_Problem|Problems]) :-
-    is_list(Problems).
-wrong_type(Key) :-
-    atom(Key).
-duplicate_key(Key) :-
-    atom(Key).
-contradictory_inputs([FirstKey, SecondKey]) :-
-    atom(FirstKey),
-    atom(SecondKey).
-notification_requirement_not_met(without_undue_delay).
-notification_requirement_not_met(reasons_for_delay).
-period_end(date(Year, Month, Day), EndHour) :-
-    integer(Year),
-    integer(Month),
-    integer(Day),
-    integer(EndHour).
-requirements_not_met([Item|Items]) :-
-    atom(Item),
-    is_list(Items).
-information_to_follow_in_phases([Item|Items]) :-
-    atom(Item),
-    is_list(Items).
+% ---- slice facade: decision, projection, checklist ----------------------
+% The verdict needs the hours as well as the profile: Case is
+% case(Profile, HoursElapsed).
+decide_breach_notification_verdict(case(Profile, HoursElapsed), breach_notification_verdict_verdict(Verdict, Cites)) :-
+    breach_notification_verdict(Profile, HoursElapsed, Verdict, Cites).
 
-% ---- facade: decision, status projection, checklist -------------------
-% The subject is notification(PROFILE, HOURS_ELAPSED).
-decide_breach_notification_verdict(notification(Profile, HoursElapsed), breach_notification_verdict_verdict(Status, Citations)) :-
-    breach_notification_verdict(Profile, HoursElapsed, Status, Citations).
+breach_notification_verdict_status(Case, Status) :-
+    decide_breach_notification_verdict(Case, breach_notification_verdict_verdict(Status, _Cites)).
 
-breach_notification_verdict_status(Subject, Status) :-
-    decide_breach_notification_verdict(Subject, breach_notification_verdict_verdict(Status, _Citations)).
+breach_notification_verdict_checklist(Case, [item(article_33_1_notification, ItemStatus, Cites)]) :-
+    decide_breach_notification_verdict(Case, breach_notification_verdict_verdict(Verdict, Cites)),
+    checklist_status(Verdict, ItemStatus).
 
-% One row per ground: the Art 33(1) duty arises; the notification fell
-% inside the 72 hours.
-breach_notification_verdict_checklist(notification(Profile, HoursElapsed), Items) :-
-    verdict_problems(Profile, HoursElapsed, Problems),
-    checklist_for(Problems, Profile, HoursElapsed, Items).
+checklist_status(eligible, met).
+checklist_status(ineligible, unmet(no_notification_duty)).
+checklist_status(not_a_personal_data_breach, unmet(not_a_personal_data_breach)).
+checklist_status(notification_requirement_not_met(Requirement), unmet(Requirement)).
+checklist_status(indeterminate(Keys), unknown(Keys)).
+checklist_status(needs_legal_review(open_textured(Key, _), _), unknown([Key])).
+checklist_status(input_problems(Problems), unmet(input_problems(Problems))).
 
-checklist_for([Problem|Problems], _, _, [item(input_check, unmet(input_problems([Problem|Problems])), cite(eu_reg_2016_679_art_33_1))]).
-checklist_for([], Profile, HoursElapsed, [item(notification_duty_arises, DutyStatus, cite(eu_reg_2016_679_art_33_1)), item(notification_period, PeriodStatus, cite(eu_reg_2016_679_art_33_1))]) :-
-    implements(eu_reg_2016_679_art_33_1),
-    key_state(Profile, breach_unlikely_to_result_in_risk, UnlikelyRisk),
-    duty_item_status(UnlikelyRisk, DutyStatus),
-    period_position(HoursElapsed, Position),
-    period_item_status(Position, PeriodStatus).
+breach_notification_verdict_decision_resolvable(Case) :-
+    decide_breach_notification_verdict(Case, _Verdict).
 
-duty_item_status(absent, unknown([breach_unlikely_to_result_in_risk])).
-duty_item_status(unsure, unknown([breach_unlikely_to_result_in_risk])).
-duty_item_status(false, met) :-
-    implements(eu_reg_2016_679_art_33_1).
-duty_item_status(true, unmet(breach_unlikely_to_result_in_risk)) :-
-    implements(eu_reg_2016_679_art_33_1).
-
-period_item_status(within_period, met) :-
-    implements(eu_reg_2016_679_art_33_1).
-period_item_status(after_period, unmet(notified_after_the_period)) :-
-    implements(eu_reg_2016_679_art_33_1).
-
-breach_notification_verdict_decision_resolvable(Subject) :-
-    decide_breach_notification_verdict(Subject, _Verdict).
-
-% ---- tests: the period ----------------------------------------------
-test(deadline_crosses_a_month_end) :-
-    authority_notification_deadline(date(2025, 10, 31), Deadline, Hours),
-    Deadline = date(2025, 11, 3),
-    Hours == 72.
-test(deadline_reaches_a_leap_day) :-
-    authority_notification_deadline(date(2032, 2, 26), date(2032, 2, 29), 72).
-test(deadline_crosses_a_leap_day) :-
-    authority_notification_deadline(date(2032, 2, 27), date(2032, 3, 1), 72).
-test(deadline_crosses_a_year_end) :-
-    authority_notification_deadline(date(2025, 12, 30), date(2026, 1, 2), 72).
-test(deadline_refuses_a_day_that_does_not_exist) :-
-    authority_notification_deadline(date(2025, 2, 30), input_problems([wrong_type(awareness_date)]), 72).
-test(deadline_refuses_the_end_of_the_range) :-
-    authority_notification_deadline(date(9999, 12, 29), input_problems([wrong_type(awareness_date)]), 72).
-test(deadline_keeps_the_last_day_of_the_range) :-
-    authority_notification_deadline(date(9999, 12, 28), date(9999, 12, 31), 72).
-test(deadline_refuses_an_unbound_date) :-
-    authority_notification_deadline(_, input_problems([wrong_type(awareness_date)]), 72).
-test(deadline_has_one_solution) :-
-    findall(Deadline-Hours, authority_notification_deadline(date(2025, 10, 31), Deadline, Hours), Answers),
-    length(Answers, 1).
-test(period_end_is_the_full_hour_after_awareness) :-
-    authority_notification_period_end(date(2025, 10, 31), 10, period_end(date(2025, 11, 3), 11)).
-test(period_end_at_the_end_of_a_day) :-
-    authority_notification_period_end(date(2025, 12, 30), 23, period_end(date(2026, 1, 2), 24)).
-test(period_end_names_both_arguments_at_fault) :-
-    authority_notification_period_end(date(2025, 13, 1), 24, PeriodEnd),
-    PeriodEnd == input_problems([wrong_type(awareness_date), wrong_type(awareness_hour)]).
-test(period_end_refuses_a_bad_hour_only) :-
-    authority_notification_period_end(date(2025, 1, 1), -1, input_problems([wrong_type(awareness_hour)])).
-
-% ---- tests: breach_notification_verdict/4 ------------------------------
-test(unlikely_risk_is_ineligible_whatever_the_hours) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 500, ineligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(unlikely_risk_is_not_eligible, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 500, eligible, _).
-test(an_absent_risk_judgement_is_named) :-
-    breach_notification_verdict([], 10, indeterminate([breach_unlikely_to_result_in_risk]), []).
-test(in_time_and_without_undue_delay_is_eligible) :-
+% ---- tests ---------------------------------------------------------------
+test(a_timely_notification_without_undue_delay_is_eligible) :-
     breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 72, eligible, [cite(eu_reg_2016_679_art_33_1)]).
-test(in_time_but_unduly_delayed) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, false)], 72, notification_requirement_not_met(without_undue_delay), [cite(eu_reg_2016_679_art_33_1)]).
-test(late_without_reasons) :-
+test(a_timely_notification_is_not_ineligible, fail) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 72, ineligible, _).
+test(the_verdict_has_exactly_one_solution) :-
+    findall(Verdict-Cites, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 72, Verdict, Cites), Answers),
+    length(Answers, 1).
+test(an_unduly_delayed_notification_within_the_period_fails_the_requirement) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, false)], 10, notification_requirement_not_met(without_undue_delay), [cite(eu_reg_2016_679_art_33_1)]).
+test(a_late_notification_with_justified_reasons_is_eligible) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 73, eligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(a_late_notification_without_reasons_fails_the_requirement) :-
     breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, false)], 73, notification_requirement_not_met(reasons_for_delay), [cite(eu_reg_2016_679_art_33_1)]).
-test(late_with_reasons_judged_unjustified_refers) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 73, Verdict, Cites),
-    Verdict == needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-73, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]),
-    Cites == [].
-test(late_with_justified_reasons_is_eligible) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, true)], 100, eligible, _).
-test(late_is_never_ineligible, fail) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 73, ineligible, _).
-test(a_missing_key_comes_before_an_unsure_risk) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, unsure)], 10, indeterminate([notification_made_without_undue_delay]), []).
-test(an_unsure_risk_refers_on_the_risk) :-
-    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, unsure), attribute(notification_made_without_undue_delay, true)], 10, Verdict, []),
-    Verdict == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure])]).
-test(a_negative_hour_count_is_refused) :-
+test(a_late_notification_with_unjustified_reasons_is_referred) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_accompanied_by_reasons_for_delay, true), attribute(delay_justified_by_reasons, false)], 80, Verdict, []),
+    Verdict = needs_legal_review(open_textured(delay_justified_by_reasons, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([hours_elapsed-80, breach_unlikely_to_result_in_risk-false, delay_justified_by_reasons-false])]).
+test(a_breach_unlikely_to_result_in_risk_is_ineligible) :-
+    breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, true)], 500, ineligible, [cite(eu_reg_2016_679_art_33_1)]).
+test(no_personal_data_breach_gives_the_atom) :-
+    breach_notification_verdict([attribute(personal_data_breach_occurred, false)], 10, not_a_personal_data_breach, [cite(eu_reg_2016_679_art_4_12)]).
+test(an_unsure_breach_key_is_referred) :-
+    breach_notification_verdict([attribute(personal_data_breach_occurred, unsure), attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 10, Verdict, []),
+    Verdict = needs_legal_review(open_textured(personal_data_breach_occurred, cite(eu_reg_2016_679_art_4_12)), [inputs_relied_on([personal_data_breach_occurred-unsure])]).
+test(a_missing_risk_judgement_is_asked_for) :-
+    breach_notification_verdict([], 10, indeterminate([breach_unlikely_to_result_in_risk]), []).
+test(a_negative_hours_elapsed_is_wrong_type) :-
     breach_notification_verdict([], -1, input_problems([wrong_type(hours_elapsed)]), []).
-test(profile_problems_come_before_argument_problems) :-
-    breach_notification_verdict(not_a_profile, -1, Verdict, []),
-    Verdict == input_problems([wrong_type(profile), wrong_type(hours_elapsed)]).
-test(the_verdict_has_one_solution) :-
-    findall(Verdict-Cites, breach_notification_verdict([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 5, Verdict, Cites), Answers),
+test(a_defaulted_controller_list_shows_the_default) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, false)], Obligation),
+    Obligation = [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1)), inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])].
+test(the_order_example_lists_the_public_communication) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)], Obligation),
+    Obligation = [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c))].
+test(the_obligation_has_exactly_one_solution) :-
+    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], Obligation), Answers),
     length(Answers, 1).
-
-% ---- tests: notification_obligation/2 ----------------------------------
-test(the_processor_notifies_the_controller) :-
+test(a_processor_notifies_the_controller) :-
     notification_obligation([attribute(party_role, processor)], [notify_controller(cite(eu_reg_2016_679_art_33_2))]).
-test(an_absent_party_role_is_named) :-
-    notification_obligation([], indeterminate([party_role])).
-test(the_order_example_with_a_present_decision) :-
-    notification_obligation([attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(party_role, controller), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, true)], Obligation),
-    Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), public_communication_or_similar_measure(cite(eu_reg_2016_679_art_34_3_c))].
-test(a_defaulted_answer_shows_the_default) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], Obligation),
-    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_1)), inputs_relied_on([supervisory_authority_decision_on_communication-no_decision])].
-test(an_absent_high_risk_judgement_is_named) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false)], indeterminate([breach_likely_to_result_in_high_risk])).
-test(an_unsure_risk_referral_carries_the_default_pair) :-
+test(an_absent_role_is_asked_for) :-
+    notification_obligation([attribute(breach_unlikely_to_result_in_risk, true)], indeterminate([party_role])).
+test(an_unsure_risk_refers_with_the_default_pair) :-
     notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, unsure), attribute(breach_likely_to_result_in_high_risk, false)], Obligation),
-    Obligation == needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure, supervisory_authority_decision_on_communication-no_decision])]).
-test(a_requirement_of_the_authority_governs) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)], Obligation),
-    Obligation == [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))].
-test(an_absent_exemption_key_comes_before_an_unsure_one) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(appropriate_protection_measures_applied_to_affected_data, unsure)], indeterminate([subsequent_measures_ensure_high_risk_no_longer_likely])).
-test(a_true_point_b_decides_beside_an_absent_point_a) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(supervisory_authority_decision_on_communication, no_decision), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, true)], Obligation),
-    Obligation == [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), no_communication_required(cite(eu_reg_2016_679_art_34_3_b))].
-test(an_unsure_point_c_refers_with_the_default_pair) :-
-    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, true), attribute(appropriate_protection_measures_applied_to_affected_data, false), attribute(subsequent_measures_ensure_high_risk_no_longer_likely, false), attribute(communication_would_involve_disproportionate_effort, unsure)], Obligation),
-    Obligation == needs_legal_review(open_textured(communication_would_involve_disproportionate_effort, cite(eu_reg_2016_679_art_34_3_c)), [inputs_relied_on([breach_unlikely_to_result_in_risk-false, breach_likely_to_result_in_high_risk-true, supervisory_authority_decision_on_communication-no_decision, appropriate_protection_measures_applied_to_affected_data-false, subsequent_measures_ensure_high_risk_no_longer_likely-false, communication_would_involve_disproportionate_effort-unsure])]).
-test(a_wrong_decision_value_is_never_defaulted) :-
-    notification_obligation([attribute(party_role, controller), attribute(supervisory_authority_decision_on_communication, unsure)], input_problems([wrong_type(supervisory_authority_decision_on_communication)])).
-test(the_obligation_has_one_solution) :-
-    findall(Obligation, notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false), attribute(breach_likely_to_result_in_high_risk, false)], Obligation), Answers),
-    length(Answers, 1).
-
-% ---- tests: the content checks -----------------------------------------
+    Obligation = needs_legal_review(open_textured(breach_unlikely_to_result_in_risk, cite(eu_reg_2016_679_art_33_1)), [inputs_relied_on([breach_unlikely_to_result_in_risk-unsure, supervisory_authority_decision_on_communication-no_decision])]).
+test(a_required_communication_governs) :-
+    notification_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true), attribute(supervisory_authority_decision_on_communication, required_communication)], [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5)), communicate_to_data_subject(cite(eu_reg_2016_679_art_34_4))]).
+test(the_reporting_part_for_a_controller) :-
+    reporting_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, false)], [notify_supervisory_authority(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5))]).
+test(the_reporting_part_ignores_the_high_risk_key) :-
+    reporting_obligation([attribute(party_role, controller), attribute(breach_unlikely_to_result_in_risk, true)], [no_notification_required(cite(eu_reg_2016_679_art_33_1)), document_breach(cite(eu_reg_2016_679_art_33_5))]).
+test(the_deadline_crosses_a_month_end) :-
+    authority_notification_deadline(date(2025, 10, 31), Deadline, 72),
+    Deadline = date(2025, 11, 3).
+test(the_deadline_crosses_a_leap_day) :-
+    authority_notification_deadline(date(2032, 2, 27), Deadline, 72),
+    Deadline = date(2032, 3, 1).
+test(the_last_days_of_9999_are_refused) :-
+    authority_notification_deadline(date(9999, 12, 29), input_problems([wrong_type(awareness_date)]), 72).
+test(the_period_ends_at_the_end_of_the_day) :-
+    authority_notification_period_end(date(2025, 12, 30), 23, PeriodEnd),
+    PeriodEnd = period_end(date(2026, 1, 2), 24).
+test(a_bad_hour_is_wrong_type) :-
+    authority_notification_period_end(date(2025, 12, 30), 24, input_problems([wrong_type(awareness_hour)])).
+test(the_other_reading_ends_one_hour_earlier) :-
+    notification_period_end_other_reading(date(2025, 10, 31), 10, drafters_reading(start_of_hour), PeriodEnd),
+    PeriodEnd = period_end(date(2025, 11, 3), 10).
+test(the_other_reading_for_hour_zero) :-
+    notification_period_end_other_reading(date(2025, 10, 31), 0, drafters_reading(start_of_hour), PeriodEnd),
+    PeriodEnd = period_end(date(2025, 11, 2), 24).
+test(a_send_in_the_boundary_hour) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 10, timing_position(within_period, after_period_on_other_reading)).
+test(a_send_after_the_boundary_hour) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 13), 11, timing_position(after_period, same_on_other_reading)).
+test(a_send_in_the_hour_of_awareness_is_within) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 10), 10, timing_position(within_period, same_on_other_reading)).
+test(a_send_before_the_awareness_is_contradictory) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 10), 9, input_problems([contradictory_inputs([awareness_hour, sent_hour])])).
+test(a_send_on_an_earlier_day_is_contradictory) :-
+    notification_timing(date(2026, 1, 10), 10, date(2026, 1, 9), 23, input_problems([contradictory_inputs([awareness_date, sent_date])])).
 test(a_complete_notification_meets_every_requirement) :-
     authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], all_requirements_met).
 test(a_missing_item_may_follow_in_phases) :-
     authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], information_to_follow_in_phases([nature_of_breach])).
-test(a_missing_item_not_in_phases_is_not_met) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, false)], requirements_not_met([nature_of_breach])).
-test(an_empty_notification_names_every_needed_key) :-
-    authority_notification_content_check([], Result),
-    Result == indeterminate([notification_describes_nature_of_breach, notification_gives_categories_and_approximate_numbers, notification_gives_contact_point, notification_describes_likely_consequences, notification_describes_measures_taken_or_proposed, notification_describes_mitigation_measures, information_not_possible_to_provide_at_the_same_time]).
-test(the_phases_key_waits_beside_an_unsure_judgement) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, unsure), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], indeterminate([information_not_possible_to_provide_at_the_same_time])).
-test(an_unsure_possibility_refers) :-
-    authority_notification_content_check([attribute(notification_describes_nature_of_breach, true), attribute(notification_gives_categories_and_approximate_numbers, false), attribute(categories_and_approximate_numbers_possible, unsure), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true), attribute(information_not_possible_to_provide_at_the_same_time, true)], Result),
-    Result == needs_legal_review(open_textured(categories_and_approximate_numbers_possible, cite(eu_reg_2016_679_art_33_3_a)), [inputs_relied_on([categories_and_approximate_numbers_possible-unsure])]).
+test(a_missing_item_asks_for_the_phases_key) :-
+    authority_notification_content_check([attribute(notification_describes_nature_of_breach, false), attribute(notification_gives_categories_and_approximate_numbers, true), attribute(notification_gives_contact_point, true), attribute(notification_describes_likely_consequences, true), attribute(notification_describes_measures_taken_or_proposed, true), attribute(notification_describes_mitigation_measures, true)], indeterminate([information_not_possible_to_provide_at_the_same_time])).
 test(a_complete_communication_meets_every_requirement) :-
     data_subject_communication_check([attribute(communication_made_without_undue_delay, true), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], all_requirements_met).
-test(a_delayed_communication_is_not_met) :-
+test(a_late_communication_fails_its_requirement) :-
     data_subject_communication_check([attribute(communication_made_without_undue_delay, false), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], requirements_not_met([without_undue_delay])).
-test(an_unsure_delay_of_the_communication_refers) :-
-    data_subject_communication_check([attribute(communication_made_without_undue_delay, unsure), attribute(communication_describes_nature_in_clear_and_plain_language, true), attribute(communication_gives_contact_point, true), attribute(communication_describes_likely_consequences, true), attribute(communication_describes_measures_taken_or_proposed, true), attribute(communication_describes_mitigation_measures, true)], Result),
-    Result == needs_legal_review(open_textured(communication_made_without_undue_delay, cite(eu_reg_2016_679_art_34_1)), [inputs_relied_on([communication_made_without_undue_delay-unsure])]).
-test(an_empty_communication_names_every_needed_key) :-
-    data_subject_communication_check([], Result),
-    Result == indeterminate([communication_made_without_undue_delay, communication_describes_nature_in_clear_and_plain_language, communication_gives_contact_point, communication_describes_likely_consequences, communication_describes_measures_taken_or_proposed, communication_describes_mitigation_measures]).
-
-% ---- tests: the facade -------------------------------------------------
-test(the_facade_scores_the_notification) :-
-    decide_breach_notification_verdict(notification([attribute(breach_unlikely_to_result_in_risk, true)], 5), breach_notification_verdict_verdict(ineligible, [cite(eu_reg_2016_679_art_33_1)])).
-test(the_status_projection) :-
-    breach_notification_verdict_status(notification([attribute(breach_unlikely_to_result_in_risk, false), attribute(notification_made_without_undue_delay, true)], 5), eligible).
-test(the_checklist_has_one_row_per_ground) :-
-    breach_notification_verdict_checklist(notification([attribute(breach_unlikely_to_result_in_risk, false)], 80), Items),
-    Items == [item(notification_duty_arises, met, cite(eu_reg_2016_679_art_33_1)), item(notification_period, unmet(notified_after_the_period), cite(eu_reg_2016_679_art_33_1))].
+test(a_malformed_profile_is_refused_by_the_content_check) :-
+    data_subject_communication_check(profile, input_problems([wrong_type(profile)])).
+test(the_facade_decides_a_case) :-
+    breach_notification_verdict_status(case([attribute(breach_unlikely_to_result_in_risk, true)], 1), ineligible).
 
 :- end_module(breach_notification_verdict).

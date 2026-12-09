@@ -4,7 +4,7 @@
 
 ## Scope
 
-The notification of a personal data breach under Regulation (EU) 2016/679 (GDPR) Articles 33 and 34, with the 72-hour period of Art 33(1) counted under Regulation (EEC, Euratom) No 1182/71 Art 3 applied by analogy, in UTC. Decided here: (1) the verdict on the controller's notification to the supervisory authority (Art 33(1): the risk exemption, the 72 hours, undue delay and the reasons for a delay); (2) the duties of the party (Art 33(1) notification, Art 33(2) processor's notice, Art 33(5) documentation, Art 34(1) communication, the Art 34(3) exemptions and the substitute public communication, the Art 34(4) decision of the supervisory authority, an absent decision read as no decision); (3) the calendar day and the full hour at which the 72 hours expire; (4) the content of the notification (Art 33(3) and 33(4)) and of the communication (Art 34(1) timing and Art 34(2)). Every open-textured assessment (risk, high risk, undue delay, justified reasons, the exemptions, 'where possible', 'where appropriate', 'clear and plain language', information in phases) is a tri-state judgement the caller states; an unsure judgement is referred to a lawyer. Out of scope: which supervisory authority ...
+Personal data breach notification under Regulation (EU) 2016/679 (GDPR) Articles 33 and 34, with the definition of a personal data breach in Art 4(12) read as the caller's judgement, and the 72-hour period of Art 33(1) counted by applying Regulation (EEC, Euratom) No 1182/71 Art 3 by analogy (UTC, the hour of awareness not counted, never extended for weekends or holidays). Decided here: the verdict on the controller's notification to the supervisory authority (eligible, ineligible, notification_requirement_not_met, not_a_personal_data_breach, or a status); the duty list of the controller (Art 33(1), Art 33(5), Art 34(1), the Art 34(3) exemptions and the Art 34(4) decision of the authority) or of the processor (Art 33(2)); the Art 33 reporting part on its own; the calendar day and the two hour-resolution ends of the 72 hours (the book's end under Art 3(2)(a) and the drafter's start-of-hour reading); the position of a recorded send against both ends; the content of the notification (Art 33(3), 33(4)) and of the communication (Art 34(1) timing, Art 34(2)). Out of scope and handed to the caller or a lawyer: every open-textured judgement (risk, high risk, undue delay, justification of ...
 
 ## Where the open questions are
 
@@ -14,7 +14,7 @@ The notification of a personal data breach under Regulation (EU) 2016/679 (GDPR)
 
 ## What was checked
 
-- 211 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
+- 223 tests, passing on Clausal Prolog, Scryer Prolog and Trealla Prolog (see the repository README).
 - Every citation record quotes its statute word for word against the pinned text under `sources/` (`_tools/check_citations.py`).
 - This domain has no provision-tracking ledger (`provisions.yaml`): the share of the statute it covers has not been accounted unit by unit.
 

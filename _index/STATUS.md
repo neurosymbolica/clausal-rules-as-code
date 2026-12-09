@@ -62,7 +62,7 @@ The 8 domains of the first release have a provision-tracking ledger. The domains
 | `eu/data_protection/gdpr_art36_3_consultation_request` | 147/147 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art6_lawful_basis` | 265/265 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_art89_research_safeguards` | 146/146 | none (no provision-tracking ledger) | pass | pass | pass |
-| `eu/data_protection/gdpr_arts33_34_breach_notification` | 211/211 | none (no provision-tracking ledger) | pass | pass | pass |
+| `eu/data_protection/gdpr_arts33_34_breach_notification` | 223/223 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_binding_corporate_rules` | 214/214 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_chapter_v_extras` | 142/142 | none (no provision-tracking ledger) | pass | pass | pass |
 | `eu/data_protection/gdpr_chapter_v_transfers` | 198/198 | none (no provision-tracking ledger) | pass | pass | pass |
